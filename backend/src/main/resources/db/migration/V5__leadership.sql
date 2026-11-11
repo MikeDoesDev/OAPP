@@ -1,0 +1,9 @@
+CREATE TABLE leadership_officers(member_id UUID REFERENCES members(id),semester_id UUID REFERENCES semesters(id),PRIMARY KEY(member_id,semester_id));
+CREATE TABLE leadership_groups(id UUID PRIMARY KEY,semester_id UUID NOT NULL REFERENCES semesters(id),name TEXT NOT NULL,UNIQUE(semester_id,name));
+CREATE TABLE group_members(group_id UUID REFERENCES leadership_groups(id),semester_id UUID REFERENCES semesters(id),member_id UUID REFERENCES members(id),PRIMARY KEY(semester_id,member_id));
+CREATE TABLE personal_goals(id UUID PRIMARY KEY,group_id UUID REFERENCES leadership_groups(id),member_id UUID REFERENCES members(id),title TEXT NOT NULL,target INTEGER NOT NULL CHECK(target>0),progress INTEGER NOT NULL DEFAULT 0 CHECK(progress>=0),due_on DATE NOT NULL);
+CREATE TABLE goal_updates(id UUID PRIMARY KEY,goal_id UUID REFERENCES personal_goals(id),member_id UUID REFERENCES members(id),body TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE leadership_challenges(id UUID PRIMARY KEY,semester_id UUID REFERENCES semesters(id),title TEXT NOT NULL,instructions TEXT NOT NULL,unit TEXT NOT NULL,target INTEGER NOT NULL CHECK(target>0),starts_on DATE NOT NULL,ends_on DATE NOT NULL CHECK(ends_on>=starts_on));
+CREATE TABLE challenge_participants(challenge_id UUID REFERENCES leadership_challenges(id),group_id UUID REFERENCES leadership_groups(id),member_id UUID REFERENCES members(id),PRIMARY KEY(challenge_id,member_id));
+CREATE TABLE challenge_entries(challenge_id UUID REFERENCES leadership_challenges(id),member_id UUID REFERENCES members(id),amount INTEGER NOT NULL CHECK(amount>=0),PRIMARY KEY(challenge_id,member_id));
+CREATE TABLE goal_photos(id UUID PRIMARY KEY,goal_id UUID REFERENCES personal_goals(id),member_id UUID REFERENCES members(id),image BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());

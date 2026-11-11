@@ -1,0 +1,24 @@
+package org.orgpoints;
+import java.util.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+@RestController @RequestMapping("/api")
+public class RosterController{
+ private final RosterService roster;private final MemberAccess access;
+ public RosterController(RosterService roster,MemberAccess access){this.roster=roster;this.access=access;}
+ public record Add(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(max=160) String name){}
+ public record Invite(@Email @Size(max=254) String email,@Min(1) @Max(30) int days,@Min(1) @Max(500) int limit){}
+ public record Review(boolean approve){}
+ @PostMapping("/officer/roster/{id}/deactivate") Object deactivate(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){return roster.deactivate(access.officer(u).id(),id);}
+ @GetMapping("/officer/roster") Object list(@AuthenticationPrincipal OidcUser u){access.officer(u);return roster.list();}
+ @PostMapping("/officer/roster") Object add(@AuthenticationPrincipal OidcUser u,@Valid @RequestBody Add r){return roster.add(access.officer(u).id(),r.email(),r.name());}
+ @GetMapping("/officer/invitations") Object invites(@AuthenticationPrincipal OidcUser u){access.officer(u);return roster.invites();}
+ @PostMapping("/officer/invitations") Object invite(@AuthenticationPrincipal OidcUser u,@Valid @RequestBody Invite r){return roster.invite(access.officer(u).id(),r.email(),r.days(),r.limit());}
+ @PostMapping("/officer/invitations/{id}/revoke") Object revoke(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){return roster.revoke(access.officer(u).id(),id);}
+ @GetMapping("/officer/join-requests") Object requests(@AuthenticationPrincipal OidcUser u){access.officer(u);return roster.requests();}
+ @PostMapping("/officer/join-requests/{id}") Object review(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@RequestBody Review r){return roster.review(access.officer(u).id(),id,r.approve());}
+ @PostMapping("/join/{token}") Object join(@AuthenticationPrincipal OidcUser u,@PathVariable String token){return roster.join(token,u);}
+}

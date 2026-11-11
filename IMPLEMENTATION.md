@@ -1,0 +1,53 @@
+# Java implementation ledger
+
+User explicitly chose Java/Spring Boot after stack comparison. This supersedes the short-lived TypeScript backend draft. React/TypeScript remains the frontend plan.
+
+Scope of this delivery: backend foundation for roster-based Google sign-in, officer events, QR generation, server-validated attendance, PostgreSQL uniqueness and category progress. The complete application is not yet delivered.
+
+Java, javac, Maven, Docker and a local Maven Spring cache were not found. Network package resolution also failed. Tests must be written now but cannot be executed in this environment; no red/green or compilation claim is made. This is an environment blocker to verification, not passing evidence.
+
+Use JDBC rather than JPA for the initial attendance slice: explicit PostgreSQL INSERT ON CONFLICT provides a small, inspectable duplicate-safe write. All credit is persisted; there is no in-memory production store.
+
+Use a clean feature/attendance-core branch in a new repository. Existing projects and the live spreadsheet remain unchanged.
+
+Source review: corrected Spring Boot 4 OAuth starter naming against the official migration guide. Independent review identified a self-invoked transaction boundary on officer identity resolution; added @Transactional to the public officer entry point so roster row locking is retained. This correction is not runtime verified. No additional concrete critical/important findings were reported. Remaining verification: compilation, PostgreSQL concurrency, OAuth/CSRF integration and complete application behavior.
+
+Static checks: POM XML parsed successfully and staged whitespace check passed. These do not establish a successful build. Work remains uncommitted because runtime verification is blocked.
+
+## Resumed implementation — November 10, 2026
+
+Portable JDK 21 and Maven were downloaded into a sibling tools directory; no global Java installation or system settings were changed. Environment-specific Maven proxy configuration stays outside the repository. Frontend dependencies now install successfully.
+
+Added React/TypeScript frontend, shadcn-style Radix Button, Tailwind, member progress/history, officer event creation/QR/closure and event check-in. Source-only fixture APIs live in browser tests, never in the application. Added integrated static resources, same-origin sign-in routing and safe QR return destinations.
+
+Java compilation and the initial 6 unit tests passed. PostgreSQL 14 test binaries failed with Windows DLL relocation; tests now use PostgreSQL 17.11.0. Its default sandbox-temp data directory failed WAL renames; a unique backend/target data directory resolved this. The 9-test suite then passed, including concurrent attendance; two additional roster/permission tests were subsequently added for final verification.
+
+Frontend API client tests were observed failing before implementation, then all 3 passed. Production frontend build passed. All 8 Playwright desktop/mobile fixture tests passed. Final verification outputs are summarized in the delivery.
+
+Logo materialization is still blocked by the transfer helper's unsupported os.setxattr on Windows. Its source identity remains libfile_3d4ef6ab228c81919cd78047bb2dfcdd; no substitute organization logo or claimed extracted palette was introduced.
+
+No live Google OAuth credentials are configured. Google Sheets synchronization, GD tasks, corrections and deployment remain pending. No changes to the live spreadsheet.
+
+Final verified results: 11 backend tests passed (including 5 real PostgreSQL tests); 3 frontend API tests passed; 8 desktop/mobile browser fixture tests passed; TypeScript and Vite production build passed. Live Google OAuth and the complete browser-to-real-backend flow remain unverified.
+
+## Approved Officer Portal release — November 10, 2026
+
+Implemented the user-approved plan without a visual redesign: optional protected event check-in, password replacement and guessing limits; officer-only portal near profile; five-second visible-page polling; event history and attendance detail; member category totals; missed attendance, revoke/restore, and category adjustments with audit history and idempotency keys. Member progress/history polls its own records. Ordinary members cannot access officer endpoints.
+
+Schema V2 was applied through Flyway after backing up the local data. Migration verified preservation of 1 member, 1 event and 1 attendance record, with zero revoked records. No synthetic check-ins or corrections were inserted into the live local database. Tests use a separate temporary PostgreSQL instance.
+
+Verification: 19 backend tests passed; 3 API-client tests passed; 18 desktop/mobile browser fixture tests passed; TypeScript/Vite build and executable Spring Boot packaging passed. A packaged-server startup check uses a temporary local port and does not replace the user's existing running instance. The user should restart their normal Spring Boot process to load the new release.
+
+Source review: password hashes are excluded from previews/reports; correction writes serialize on the affected member and use advisory request locks; revoked attendance cannot be recreated through member check-in; original credit timestamps/snapshots are retained. Actual Google OAuth login remains a manual check.
+## November 10 follow-up
+
+Implemented reusable officer event links/QR retrieval (original links retained), light/dark preference, accepted-check-in confetti with reduced-motion support, dated semester creation with academic-year label, event search, officer CSV exports, and a personal semester attendance recap.
+
+V3 is additive and has been tested against an isolated PostgreSQL database. It has NOT been applied to the live database during this work. Restarting the backend applies it automatically. Back up the live database first.
+
+Verification: frontend production build and 3 API-client tests passed; 21 backend tests passed. Existing 18 desktop/mobile browser checks passed. Theme persistence checks passed on both layouts. Browser tests use mocked APIs.
+
+Remaining scope: configurable semester requirements, semester-specific enrollment, archive/current-semester controls, recurring event templates, correction requests, GD completion, calendars, broader milestones, and transition checklist. Hosting, access changes and security setup are deferred for joint work. The share token is a stored random bearer link, only retrieved through an officer-authorized endpoint; it is not encrypted at rest. Password and check-in window checks still apply.
+
+## Roster release — November 11, 2026
+Added RosterService/RosterController, V4 migration, Officer Portal roster tab, manual member creation, personal/group invitations, expiry and usage limits, explicit request approval/rejection, invitation revocation and non-officer deactivation. All new accounts receive member role; inactive accounts cannot self-reactivate through an invitation. Invitation bearer values are shown once and stored as hashes. Join paths survive Google sign-in; authenticated nonmembers can submit requests without passing roster authorization. No live migration/deployment performed. See docs/roster-and-launch.md for operational limits and joint launch steps.

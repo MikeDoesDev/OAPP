@@ -1,0 +1,23 @@
+package org.orgpoints;
+import java.util.UUID;
+import java.util.Map;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+@RestController @RequestMapping("/api/officer")
+public class OfficerController {
+ private final MemberAccess access;private final OfficerService officers;private final EventService events;
+ public OfficerController(MemberAccess access,OfficerService officers,EventService events){this.access=access;this.officers=officers;this.events=events;}
+ @PostMapping("/events/{id}/share") Object share(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){access.officer(user);return events.share(id);}
+ @GetMapping("/events") Object events(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId){access.officer(user);return officers.events(semesterId);}
+ @GetMapping("/events/{id}/attendance") Object event(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){access.officer(user);return officers.event(id);}
+ @GetMapping("/members") Object members(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId){access.officer(user);return officers.members(semesterId);}
+ @GetMapping("/members/{id}") Object member(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@RequestParam UUID semesterId){access.officer(user);return officers.member(id,semesterId);}
+ public record PasswordRequest(@Size(max=72) String password){}
+ @PostMapping("/events/{id}/password") Object password(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody PasswordRequest request){access.officer(user);events.replacePassword(id,request.password());return Map.of("status","UPDATED");}
+ @PostMapping("/events/{id}/attendance") Object add(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody OfficerService.Correction request){return officers.addAttendance(access.officer(user),id,request);}
+ @PostMapping("/attendance/{id}/status") Object state(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody OfficerService.StateChange request){return officers.setRevoked(access.officer(user),id,request);}
+ @PostMapping("/adjustments") Object adjust(@AuthenticationPrincipal OidcUser user,@Valid @RequestBody OfficerService.Adjustment request){return officers.adjust(access.officer(user),request);}
+}

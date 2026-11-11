@@ -1,0 +1,94 @@
+package org.orgpoints;
+import java.util.*;
+import jakarta.validation.constraints.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+@Service
+public class OfficerService {
+ private final JdbcTemplate db;private final AttendanceService attendance;
+ public OfficerService(JdbcTemplate db,AttendanceService attendance){this.db=db;this.attendance=attendance;}
+ public record Correction(@NotNull UUID requestId,@NotNull UUID memberId,@NotNull UUID semesterId,
+  @NotBlank @Size(max=500) String reason){}
+ public record Adjustment(@NotNull UUID requestId,@NotNull UUID memberId,@NotNull UUID semesterId,
+  @Pattern(regexp="Service|Brotherhood|Leadership") @NotNull String category,@Min(-1000) @Max(1000) int delta,
+  @NotBlank @Size(max=500) String reason){}
+ public record StateChange(@NotNull UUID requestId,boolean revoked,@NotBlank @Size(max=500) String reason){}
+ private ApiException error(String code,String message){return new ApiException(HttpStatus.CONFLICT,code,message);}
+ private void lockMember(UUID member){if(db.queryForList("SELECT id FROM members WHERE id=? FOR UPDATE",member).isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Member not found.");}
+ private boolean repeat(MemberAccess.Member actor,UUID request,String fingerprint){
+  if(!actor.role().equals("officer"))throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Officer access is required.");
+  db.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",actor.id()+":"+request);
+  var prior=db.queryForList("SELECT fingerprint FROM point_audit WHERE actor_id=? AND request_id=?",actor.id(),request);
+  if(prior.isEmpty())return false;
+  if(!fingerprint.equals(prior.getFirst().get("fingerprint")))throw error("REQUEST_CONFLICT","This request ID was already used for a different correction.");
+  return true;
+ }
+ private String fingerprint(Object...values){return EventService.hash(Arrays.toString(values));}
+ private int total(UUID member,UUID semester,String category){return db.queryForObject("SELECT COALESCE(sum(points),0)::integer FROM (SELECT awarded_points AS points FROM attendance WHERE member_id=? AND semester_id=? AND category=? AND NOT revoked UNION ALL SELECT delta AS points FROM point_adjustments WHERE member_id=? AND semester_id=? AND category=?) credit",Integer.class,member,semester,category,member,semester,category);}
+ private void nonnegative(UUID member,UUID semester,String category,int delta){if(total(member,semester,category)+delta<0)throw error("NEGATIVE_TOTAL","This correction would make the category total negative. Review earlier adjustments first.");}
+ private void audit(MemberAccess.Member actor,UUID request,String fingerprint,UUID member,UUID semester,UUID attendanceId,String category,int delta,String action,String reason){
+  db.update("INSERT INTO point_audit(id,request_id,fingerprint,actor_id,member_id,semester_id,attendance_id,category,delta,action,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?)",UUID.randomUUID(),request,fingerprint,actor.id(),member,semester,attendanceId,category,delta,action,reason.trim());
+ }
+ private Map<String,String> done(boolean repeated){return Map.of("status",repeated?"ALREADY_APPLIED":"APPLIED");}
+ @Transactional
+ public Map<String,String> adjust(MemberAccess.Member actor,Adjustment request){
+  if(request.delta()==0)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_ADJUSTMENT","Enter a nonzero adjustment.");
+  String fp=fingerprint("adjust",request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason());
+  if(repeat(actor,request.requestId(),fp))return done(true);
+  lockMember(request.memberId());
+  if(db.queryForObject("SELECT count(*) FROM semesters WHERE id=?",Integer.class,request.semesterId())==0)throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
+  nonnegative(request.memberId(),request.semesterId(),request.category(),request.delta());
+  db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by) VALUES (?,?,?,?,?,?,?)",UUID.randomUUID(),request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason().trim(),actor.id());
+  audit(actor,request.requestId(),fp,request.memberId(),request.semesterId(),null,request.category(),request.delta(),"POINT_ADJUSTMENT",request.reason());
+  return done(false);
+ }
+ @Transactional
+ public Map<String,String> addAttendance(MemberAccess.Member actor,UUID eventId,Correction request){
+  String fp=fingerprint("add",eventId,request.memberId(),request.semesterId(),request.reason());
+  if(repeat(actor,request.requestId(),fp))return done(true);
+  lockMember(request.memberId());
+  if(!Boolean.TRUE.equals(db.queryForObject("SELECT active FROM members WHERE id=?",Boolean.class,request.memberId())))throw error("INACTIVE_MEMBER","This member is inactive.");
+  var rows=db.queryForList("SELECT * FROM events WHERE id=? FOR SHARE",eventId);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  var event=rows.getFirst();
+  if(!event.get("semester_id").equals(request.semesterId()))throw error("SEMESTER_MISMATCH","Choose the event's semester.");
+  if(!db.queryForList("SELECT id FROM attendance WHERE member_id=? AND event_id=?",request.memberId(),eventId).isEmpty())throw error("ATTENDANCE_EXISTS","Attendance already exists. Restore it if it was revoked.");
+  UUID id=UUID.randomUUID();int points=((Number)event.get("points")).intValue();String category=(String)event.get("category");
+  db.update("INSERT INTO attendance(id,member_id,event_id,semester_id,category,awarded_points,source,recorded_by) VALUES (?,?,?,?,?,?,'officer',?)",id,request.memberId(),eventId,request.semesterId(),category,points,actor.id());
+  audit(actor,request.requestId(),fp,request.memberId(),request.semesterId(),id,category,points,"ATTENDANCE_ADDED",request.reason());
+  return done(false);
+ }
+ @Transactional
+ public Map<String,String> setRevoked(MemberAccess.Member actor,UUID attendanceId,StateChange request){
+  String fp=fingerprint("state",attendanceId,request.revoked(),request.reason());
+  if(repeat(actor,request.requestId(),fp))return done(true);
+  var owners=db.queryForList("SELECT member_id FROM attendance WHERE id=?",attendanceId);
+  if(owners.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Attendance not found.");
+  UUID member=(UUID)owners.getFirst().get("member_id");lockMember(member);
+  var row=db.queryForMap("SELECT * FROM attendance WHERE id=? FOR UPDATE",attendanceId);
+  if(Boolean.valueOf(request.revoked()).equals(row.get("revoked")))throw error("STATE_UNCHANGED","Attendance already has this status. Refresh the view.");
+  int delta=((Number)row.get("awarded_points")).intValue()*(request.revoked()?-1:1);String category=(String)row.get("category");UUID semester=(UUID)row.get("semester_id");
+  nonnegative(member,semester,category,delta);
+  db.update("UPDATE attendance SET revoked=? WHERE id=?",request.revoked(),attendanceId);
+  audit(actor,request.requestId(),fp,member,semester,attendanceId,category,delta,request.revoked()?"ATTENDANCE_REVOKED":"ATTENDANCE_RESTORED",request.reason());
+  return done(false);
+ }
+ public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.closed,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
+ public Map<String,Object> event(UUID id){
+  var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,closed,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  var list=db.queryForList("SELECT a.id,a.member_id,m.display_name,m.email,a.recorded_at,a.awarded_points,a.category,a.revoked,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN members m ON m.id=a.member_id WHERE a.event_id=? ORDER BY a.recorded_at DESC",id);
+  return Map.of("event",rows.getFirst(),"attendance",list,"validCount",list.stream().filter(a->!Boolean.TRUE.equals(a.get("revoked"))).count());
+ }
+ public List<Map<String,Object>> members(UUID semester){
+  return db.queryForList("WITH credits AS (SELECT member_id,category,awarded_points AS points FROM attendance WHERE semester_id=? AND NOT revoked UNION ALL SELECT member_id,category,delta AS points FROM point_adjustments WHERE semester_id=?) SELECT m.id,m.display_name,m.email,m.active,COALESCE(sum(c.points) FILTER(WHERE c.category='Service'),0) AS service,COALESCE(sum(c.points) FILTER(WHERE c.category='Brotherhood'),0) AS brotherhood,COALESCE(sum(c.points) FILTER(WHERE c.category='Leadership'),0) AS leadership FROM members m LEFT JOIN credits c ON c.member_id=m.id GROUP BY m.id ORDER BY lower(m.display_name),m.id",semester,semester);
+ }
+ public Map<String,Object> member(UUID member,UUID semester){
+  var rows=db.queryForList("SELECT id,display_name,email,active FROM members WHERE id=?",member);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Member not found.");
+  var changes=db.queryForList("SELECT p.id,p.action,p.category,p.delta,p.reason,p.created_at,m.display_name AS officer_name FROM point_audit p JOIN members m ON m.id=p.actor_id WHERE p.member_id=? AND p.semester_id=? ORDER BY p.created_at DESC",member,semester);
+  return Map.of("member",rows.getFirst(),"progress",attendance.progress(member,semester),"attendance",attendance.history(member,semester),"changes",changes);
+ }
+}

@@ -1,0 +1,57 @@
+package org.orgpoints;
+import java.time.Clock;
+import java.sql.Timestamp;
+import java.util.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+@Service
+public class AttendanceService {
+ private final JdbcTemplate db;
+ private final Clock clock;
+ private final PasswordGate passwords;
+ public AttendanceService(JdbcTemplate db,Clock clock,PasswordGate passwords) { this.db=db; this.clock=clock;this.passwords=passwords; }
+ public record Result(String status,UUID attendanceId) {}
+ @Transactional
+ public Result checkIn(UUID memberId,String token) {
+  return checkIn(memberId,token,null);
+ }
+ @Transactional
+ public Result checkIn(UUID memberId,String token,String password) {
+  // Row locks serialize event closure and roster deactivation against credit acceptance.
+  var members=db.queryForList("SELECT active FROM members WHERE id=? FOR SHARE",memberId);
+  if(members.isEmpty() || !Boolean.TRUE.equals(members.getFirst().get("active"))) throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Active membership is required.");
+  var events=db.queryForList("SELECT * FROM events WHERE token_hash=? OR share_token=? FOR SHARE",EventService.hash(token),token);
+  if(events.isEmpty()) throw new ApiException(HttpStatus.GONE,"CHECK_IN_UNAVAILABLE","This check-in link is unavailable.");
+  var event=events.getFirst();
+  var prior=db.queryForList("SELECT id,revoked FROM attendance WHERE member_id=? AND event_id=?",memberId,event.get("id"));
+  if(!prior.isEmpty()) {
+   if(Boolean.TRUE.equals(prior.getFirst().get("revoked")))throw new ApiException(HttpStatus.CONFLICT,"ATTENDANCE_REVOKED","An officer revoked this credit. Contact an officer to review it.");
+   return new Result("ALREADY_RECORDED",(UUID)prior.getFirst().get("id"));
+  }
+  if(!AttendancePolicy.canCheckIn(true,(Boolean)event.get("closed"),((Timestamp)event.get("opens_at")).toInstant(),((Timestamp)event.get("closes_at")).toInstant(),clock.instant()))
+   throw new ApiException(HttpStatus.GONE,"CHECK_IN_CLOSED","The check-in window is closed.");
+  String passwordResult=passwords.validate(memberId,(UUID)event.get("id"),((Number)event.get("password_version")).intValue(),(String)event.get("password_hash"),password);
+  if(!passwordResult.equals("OK"))throw new ApiException(passwordResult.equals("PASSWORD_RATE_LIMITED")?HttpStatus.TOO_MANY_REQUESTS:HttpStatus.UNPROCESSABLE_ENTITY,passwordResult,passwordResult.equals("PASSWORD_RATE_LIMITED")?"Too many incorrect attempts. Wait five minutes or contact an officer.":"The event password is incorrect.");
+  UUID id=UUID.randomUUID();
+  int added=db.update("INSERT INTO attendance(id,member_id,event_id,semester_id,category,awarded_points) VALUES (?,?,?,?,?,?) ON CONFLICT(member_id,event_id) DO NOTHING",
+   id,memberId,event.get("id"),event.get("semester_id"),event.get("category"),event.get("points"));
+  if(added==1) return new Result("ACCEPTED",id);
+  UUID existing=db.queryForObject("SELECT id FROM attendance WHERE member_id=? AND event_id=?",UUID.class,memberId,event.get("id"));
+  return new Result("ALREADY_RECORDED",existing);
+ }
+ public Map<String,Object> progress(UUID memberId,UUID semesterId) {
+  if(db.queryForObject("SELECT count(*) FROM semesters WHERE id=?",Integer.class,semesterId)!=1) throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
+  var totals=new HashMap<String,Integer>();
+  db.queryForList("SELECT category,sum(points) AS earned FROM (SELECT category,awarded_points AS points FROM attendance WHERE member_id=? AND semester_id=? AND NOT revoked UNION ALL SELECT category,delta AS points FROM point_adjustments WHERE member_id=? AND semester_id=?) credits GROUP BY category",memberId,semesterId,memberId,semesterId)
+   .forEach(row->totals.put((String)row.get("category"),((Number)row.get("earned")).intValue()));
+  var categories=new LinkedHashMap<String,AttendancePolicy.CategoryProgress>();
+  Map.of("Service",6,"Brotherhood",3,"Leadership",4).forEach((name,required)->categories.put(name,AttendancePolicy.progress(totals.getOrDefault(name,0),required)));
+  return Map.of("categories",categories,"eligibility","POLICY_NOT_CONFIGURED");
+ }
+ public List<Map<String,Object>> history(UUID memberId,UUID semesterId) {
+  return db.queryForList("SELECT a.id,e.title,a.category,a.awarded_points,a.recorded_at,a.revoked,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN events e ON e.id=a.event_id WHERE a.member_id=? AND a.semester_id=? ORDER BY a.recorded_at DESC",memberId,semesterId);
+ }
+ public List<Map<String,Object>> changes(UUID memberId,UUID semesterId){return db.queryForList("SELECT id,action,category,delta,reason,created_at FROM point_audit WHERE member_id=? AND semester_id=? ORDER BY created_at DESC",memberId,semesterId);}
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.log
+.superpowers/
+
+target/
+.idea/
+*.iml
+playwright-report/
+test-results/

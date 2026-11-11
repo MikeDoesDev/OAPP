@@ -1,0 +1,49 @@
+package org.orgpoints;
+import java.util.*;
+import java.io.ByteArrayOutputStream;
+import jakarta.validation.Valid;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.*;
+@RestController
+@RequestMapping("/api")
+public class ApiController {
+ private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl;
+ public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl) {
+  this.access=access; this.events=events; this.attendance=attendance; this.db=db; this.publicUrl=publicUrl.replaceAll("/$","");
+ }
+ @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"headerName",token.getHeaderName()); }
+ @GetMapping("/me") MemberAccess.Member me(@AuthenticationPrincipal OidcUser user) { return access.require(user); }
+ @GetMapping("/semesters") Object semesters(@AuthenticationPrincipal OidcUser user) { access.require(user); return db.queryForList("SELECT id,name,starts_on,ends_on,academic_year FROM semesters ORDER BY starts_on DESC NULLS LAST,name DESC"); }
+ public record SemesterInput(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=80) String name,@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=30) String academicYear,@jakarta.validation.constraints.NotNull java.time.LocalDate startsOn,@jakarta.validation.constraints.NotNull java.time.LocalDate endsOn){}
+ @PostMapping("/officer/semesters") @ResponseStatus(HttpStatus.CREATED)
+ Object semester(@AuthenticationPrincipal OidcUser user,@Valid @RequestBody SemesterInput input){
+  access.officer(user);
+  if(!input.endsOn().isAfter(input.startsOn()))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_DATES","End date must follow start date.");
+  if(db.queryForObject("SELECT count(*) FROM semesters WHERE lower(name)=lower(?)",Integer.class,input.name().trim())>0)throw new ApiException(HttpStatus.CONFLICT,"DUPLICATE_SEMESTER","A semester with this name already exists.");
+  UUID id=UUID.randomUUID();db.update("INSERT INTO semesters(id,name,academic_year,starts_on,ends_on) VALUES (?,?,?,?,?)",id,input.name().trim(),input.academicYear().trim(),input.startsOn(),input.endsOn());return Map.of("id",id);
+ }
+ @GetMapping("/me/progress") Object progress(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.progress(access.require(user).id(),semesterId); }
+ @GetMapping("/me/attendance") Object history(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.history(access.require(user).id(),semesterId); }
+ @GetMapping("/me/changes") Object changes(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.changes(access.require(user).id(),semesterId); }
+ @GetMapping("/check-ins/{token}") Object preview(@AuthenticationPrincipal OidcUser user,@PathVariable String token) { access.require(user); return events.preview(token); }
+ public record CheckInRequest(@jakarta.validation.constraints.Size(max=100) String password){}
+ @PostMapping("/check-ins/{token}") Object checkIn(@AuthenticationPrincipal OidcUser user,@PathVariable String token,@Valid @RequestBody(required=false) CheckInRequest request) { return attendance.checkIn(access.require(user).id(),token,request==null?null:request.password()); }
+ @PostMapping("/officer/events") @ResponseStatus(HttpStatus.CREATED)
+ Object create(@AuthenticationPrincipal OidcUser user,@Valid @RequestBody EventService.CreateEvent request) { return events.create(access.officer(user),request); }
+ @PostMapping("/officer/events/{id}/close") Object close(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id) { access.officer(user); events.close(id); return Map.of("status","CLOSED"); }
+ // Raw token is returned only when created. Client retains it to request a QR image.
+ @GetMapping(value="/officer/qr/{token}",produces=MediaType.IMAGE_PNG_VALUE)
+ byte[] qr(@AuthenticationPrincipal OidcUser user,@PathVariable String token) throws Exception {
+  access.officer(user); events.preview(token);
+  var matrix=new MultiFormatWriter().encode(publicUrl+"/check-in/"+token,BarcodeFormat.QR_CODE,360,360);
+  var output=new ByteArrayOutputStream(); MatrixToImageWriter.writeToStream(matrix,"PNG",output); return output.toByteArray();
+ }
+}

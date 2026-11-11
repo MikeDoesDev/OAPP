@@ -1,4 +1,7 @@
-param([switch]$Test)
+# Usage: run.ps1        build frontend, then mvn spring-boot:run
+#        run.ps1 -Jar   run the already-packaged backend/target jar (no rebuild; build it with mvn package first)
+#        run.ps1 -Test  backend tests
+param([switch]$Test,[switch]$Jar)
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path -Parent $PSScriptRoot
 $toolRoot=Join-Path (Split-Path -Parent $projectRoot) 'org-points-tools'
@@ -30,6 +33,12 @@ if(Test-Path -LiteralPath $envFile){
 foreach($key in @('DATABASE_PASSWORD','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET')){
  $value=[Environment]::GetEnvironmentVariable($key,'Process')
  if(-not $value -or $value.StartsWith('replace-')){throw "Set $key in .env before running. No real credentials are included."}
+}
+if($Jar){
+ $jarFile=Get-ChildItem -LiteralPath (Join-Path $projectRoot 'backend\target') -Filter 'org-points-*.jar' -ErrorAction SilentlyContinue | Where-Object Name -NotLike '*.original' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+ if(-not $jarFile){throw 'No packaged jar found. Build the frontend, then run mvn package in backend.'}
+ & java -jar $jarFile.FullName;if($LASTEXITCODE -ne 0){throw 'Spring Boot failed to start.'}
+ exit
 }
 Push-Location (Join-Path $projectRoot 'frontend')
 try{

@@ -15,8 +15,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
- private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl;
- public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl) {
+ private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl; private final MemberEvents memberEvents;
+ public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl,MemberEvents memberEvents) {
+  this.memberEvents=memberEvents;
   this.access=access; this.events=events; this.attendance=attendance; this.db=db; this.publicUrl=publicUrl.replaceAll("/$","");
  }
  @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"headerName",token.getHeaderName()); }
@@ -52,6 +53,10 @@ public class ApiController {
  @PostMapping("/check-ins/{token}") Object checkIn(@AuthenticationPrincipal OidcUser user,@PathVariable String token,@Valid @RequestBody(required=false) CheckInRequest request) { return attendance.checkIn(access.require(user).id(),token,request==null?null:request.password()); }
  @PostMapping("/officer/events") @ResponseStatus(HttpStatus.CREATED)
  Object create(@AuthenticationPrincipal OidcUser user,@Valid @RequestBody EventService.CreateEvent request) { return events.create(access.officer(user),request); }
+ /** The semester's events with the caller's own status for each (no check-in links). */
+ @GetMapping("/me/events") Object myEvents(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return memberEvents.list(access.require(user).id(),semesterId); }
+ /** Officers mark an event mandatory/optional and set its location. */
+ @PostMapping("/officer/events/{id}/details") Object eventDetails(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody MemberEvents.Details details) { access.officer(user); memberEvents.updateDetails(id,details); return Map.of("status","UPDATED"); }
  @PostMapping("/officer/events/{id}/close") Object close(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id) { access.officer(user); events.close(id); return Map.of("status","CLOSED"); }
  // Raw token is returned only when created. Client retains it to request a QR image.
  @GetMapping(value="/officer/qr/{token}",produces=MediaType.IMAGE_PNG_VALUE)

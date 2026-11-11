@@ -16,9 +16,11 @@ public class EventService {
  public record CreateEvent(@NotBlank @Size(max=160) String title,@NotNull UUID semesterId,
   @NotBlank @Pattern(regexp="Service|Brotherhood|Leadership") String category,
   @NotNull @Min(0) @Max(1000) Integer points,@NotNull Instant opensAt,@NotNull Instant closesAt,
-  @Size(max=72) String password) {
-  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt){this(title,semesterId,category,points,opensAt,closesAt,null);}
+  @Size(max=72) String password,Boolean mandatory,@Size(max=120) String location) {
+  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt){this(title,semesterId,category,points,opensAt,closesAt,null,false,null);}
+  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password){this(title,semesterId,category,points,opensAt,closesAt,password,false,null);}
  }
+ static String cleanLocation(String location){return location==null||location.isBlank()?null:location.trim();}
  public record Created(UUID id,String token) {}
  public Created create(MemberAccess.Member actor,CreateEvent input) {
   if(!input.closesAt().isAfter(input.opensAt())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_WINDOW","Closing time must follow opening time.");
@@ -26,8 +28,8 @@ public class EventService {
    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_SEMESTER","Choose an existing semester.");
   byte[] bytes=new byte[32]; new SecureRandom().nextBytes(bytes);
   String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); UUID id=UUID.randomUUID();
-  db.update("INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,token_hash,created_by,password_hash) VALUES (?,?,?,?,?,?,?,?,?,?)",
-   id,input.semesterId(),input.title().trim(),input.category(),input.points(),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()));
+  db.update("INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,token_hash,created_by,password_hash,mandatory,location) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+   id,input.semesterId(),input.title().trim(),input.category(),input.points(),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()),Boolean.TRUE.equals(input.mandatory()),cleanLocation(input.location()));
   return new Created(id,token);
  }
  static String hash(String token) {

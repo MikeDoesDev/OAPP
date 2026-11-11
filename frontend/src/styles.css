@@ -101,3 +101,30 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;al
 
 /* Dark success badges: the light style uses !important, so the dark one must too */
 [data-theme="dark"] .success{background:#203e32!important;color:#a8e9c7!important}
+
+/* Member Events page */
+.event-day+.event-day{margin-top:14px}
+.event-day-heading{font-size:.9rem;color:var(--muted);margin:10px 0 6px}
+.event-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
+.event-item{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;padding:12px}
+.event-item.cancelled .event-body h4{text-decoration:line-through;opacity:.7}
+.date-tile{display:grid;justify-items:center;flex:none;width:54px;padding:6px 0;border-radius:8px;background:#ecebf7;color:var(--primary);line-height:1.15;text-transform:uppercase;font-size:.68rem;font-weight:700}
+.date-tile strong{font-size:1.35rem;line-height:1.1}
+.event-body{min-width:0;flex:1}
+.event-body h4{margin:0 0 2px;font-size:1rem;overflow-wrap:anywhere}
+.event-body p{margin:0}
+.event-body svg{display:inline-block;vertical-align:-2px}
+.event-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.status.mandatory{background:var(--primary);color:white}
+.status.open{background:#e3ecff;color:#1d3f8f}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chip{border:1px solid var(--border);background:none;color:var(--muted);border-radius:999px;padding:6px 12px;min-height:36px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.chip.active{background:var(--primary);border-color:var(--primary);color:white}
+.chip:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.event-member-details{margin:8px 0}
+[data-theme="dark"] .event-item{border-color:var(--border)}
+[data-theme="dark"] .date-tile{background:#2b3a5c;color:#e3e2ff}
+[data-theme="dark"] .status.mandatory,[data-theme="dark"] .chip.active{background:var(--primary);color:#0d0b33}
+[data-theme="dark"] .status.open{background:#22355e;color:#c8d8ff}
+/* Tailwind's base makes svg display:block; icons inside a sentence should stay inline. */
+p>svg{display:inline-block;vertical-align:-2px;margin-right:2px}

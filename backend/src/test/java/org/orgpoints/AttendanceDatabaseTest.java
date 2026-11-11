@@ -27,6 +27,7 @@ class AttendanceDatabaseTest {
   @Bean RosterService roster(JdbcTemplate db,Clock clock){return new RosterService(db,clock);}
   @Bean EventService events(JdbcTemplate db){return new EventService(db);}
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}
+  @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock){return new MemberEvents(db,clock);}
   @Bean OfficerService officers(JdbcTemplate db,AttendanceService attendance){return new OfficerService(db,attendance);}
  }
  @BeforeAll static void start() throws Exception {
@@ -229,4 +230,51 @@ class AttendanceDatabaseTest {
   assertEquals("AT_RISK", officerRow.get("brotherhood_pace"));
  }
  static java.util.List<Integer> totals(PacePolicy.Standing s) { return java.util.List.of(s.earned(), s.required(), s.remaining()); }
+ @Test
+ void memberEventsShowEachStatusWithoutCheckInSecrets() {
+  // Clock: 2026-11-10T18:00Z. "Now" window is 17:00-19:00Z.
+  Instant nowOpen = Instant.parse("2026-11-10T17:00:00Z"), nowClose = Instant.parse("2026-11-10T19:00:00Z");
+  Instant pastOpen = Instant.parse("2026-11-03T17:00:00Z"), pastClose = Instant.parse("2026-11-03T19:00:00Z");
+  Instant nextOpen = Instant.parse("2026-11-17T17:00:00Z"), nextClose = Instant.parse("2026-11-17T19:00:00Z");
+  java.util.function.Function<Object[], EventService.Created> make = a -> events.create(officer,
+      new EventService.CreateEvent((String) a[0], semester, "Service", 1, (Instant) a[1], (Instant) a[2], "pw".equals(a[4]) ? "secret-pw" : null, (Boolean) a[3], "  Rudder Plaza  "));
+  var attended = make.apply(new Object[]{"Attended mandatory", nowOpen, nowClose, true, null});
+  make.apply(new Object[]{"Open optional", nowOpen, nowClose, false, "pw"});
+  make.apply(new Object[]{"Upcoming", nextOpen, nextClose, true, null});
+  make.apply(new Object[]{"Missed mandatory", pastOpen, pastClose, true, null});
+  make.apply(new Object[]{"Skipped optional", pastOpen, pastClose, false, null});
+  var cancelled = make.apply(new Object[]{"Cancelled", nextOpen, nextClose, true, null});
+  var revoked = make.apply(new Object[]{"Revoked", nowOpen, nowClose, false, null});
+  attendance.checkIn(member, attended.token(), null);
+  attendance.checkIn(member, revoked.token(), null);
+  db.update("UPDATE attendance SET revoked = true WHERE event_id = ?", revoked.id());
+  events.close(cancelled.id());
+
+  var result = context.getBean(MemberEvents.class).list(member, semester);
+  @SuppressWarnings("unchecked") var rows = (List<Map<String, Object>>) result.get("events");
+  var byTitle = new HashMap<String, Map<String, Object>>();
+  rows.forEach(r -> byTitle.put((String) r.get("title"), r));
+  assertEquals("ATTENDED", byTitle.get("Attended mandatory").get("status"));
+  assertEquals("OPEN", byTitle.get("Open optional").get("status"));
+  assertEquals("UPCOMING", byTitle.get("Upcoming").get("status"));
+  assertEquals("MISSED", byTitle.get("Missed mandatory").get("status"));
+  assertEquals("NOT_ATTENDED", byTitle.get("Skipped optional").get("status"));
+  assertEquals("CANCELLED", byTitle.get("Cancelled").get("status"));
+  assertEquals("CREDIT_REMOVED", byTitle.get("Revoked").get("status"));
+  assertEquals("Rudder Plaza", byTitle.get("Upcoming").get("location"));
+  assertEquals("Missed mandatory", rows.getFirst().get("title"), "oldest first");
+  assertEquals(Map.of("mandatoryHeld", 2, "mandatoryAttended", 1), result.get("summary"));
+  for (var row : rows) for (String key : row.keySet())
+   assertFalse(key.contains("token") || key.contains("password") || key.contains("share"), "leaked " + key);
+
+  // Another member sees the same events with their own statuses.
+  UUID other = UUID.randomUUID();
+  db.update("INSERT INTO members(id,email,display_name) VALUES (?,?,?)", other, "other@example.com", "Other");
+  @SuppressWarnings("unchecked") var theirs = (List<Map<String, Object>>) context.getBean(MemberEvents.class).list(other, semester).get("events");
+  assertTrue(theirs.stream().filter(r -> "Attended mandatory".equals(r.get("title"))).allMatch(r -> "OPEN".equals(r.get("status"))));
+
+  context.getBean(MemberEvents.class).updateDetails(cancelled.id(), new MemberEvents.Details(false, "   "));
+  assertEquals(Boolean.FALSE, db.queryForObject("SELECT mandatory FROM events WHERE id = ?", Boolean.class, cancelled.id()));
+  assertNull(db.queryForObject("SELECT location FROM events WHERE id = ?", String.class, cancelled.id()));
+ }
 }

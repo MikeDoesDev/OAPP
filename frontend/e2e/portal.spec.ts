@@ -14,6 +14,8 @@ test('member progress is readable and has no officer controls',async({page})=>{
  await expect(page.getByRole('button',{name:'Officer Portal'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:`test-results/progress-${test.info().project.name}.png`,fullPage:true});
+ // Phones reach attendance history from the Events tab; desktop keeps it in the sidebar.
+ if(test.info().project.name==='mobile')await page.getByRole('button',{name:'Events',exact:true}).click();
  await page.getByRole('button',{name:'My attendance'}).click();
  await expect(page.getByRole('heading',{name:'Your first event starts here'})).toBeVisible();
 });

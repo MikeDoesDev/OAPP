@@ -21,8 +21,22 @@ public class ApiController {
  }
  @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"headerName",token.getHeaderName()); }
  @GetMapping("/me") MemberAccess.Member me(@AuthenticationPrincipal OidcUser user) { return access.require(user); }
+ /** The signed-in member's own profile for the Me tab. Nobody else's details are returned. */
+ @GetMapping("/me/profile") Object profile(@AuthenticationPrincipal OidcUser user) {
+  var me=access.require(user);
+  return db.queryForMap("SELECT display_name AS \"displayName\",email,role FROM members WHERE id=?",me.id());
+ }
  @GetMapping("/semesters") Object semesters(@AuthenticationPrincipal OidcUser user) { access.require(user); return db.queryForList("SELECT id,name,starts_on,ends_on,academic_year FROM semesters ORDER BY starts_on DESC NULLS LAST,name DESC"); }
  public record SemesterInput(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=80) String name,@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=30) String academicYear,@jakarta.validation.constraints.NotNull java.time.LocalDate startsOn,@jakarta.validation.constraints.NotNull java.time.LocalDate endsOn){}
+ public record SemesterDatesInput(@jakarta.validation.constraints.NotNull java.time.LocalDate startsOn,@jakarta.validation.constraints.NotNull java.time.LocalDate endsOn){}
+ /** Set or correct the dates of an existing semester (used for pace). Points are unaffected. */
+ @PostMapping("/officer/semesters/{id}/dates")
+ Object semesterDates(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody SemesterDatesInput input){
+  access.officer(user);
+  if(!input.endsOn().isAfter(input.startsOn()))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_DATES","End date must follow start date.");
+  if(db.update("UPDATE semesters SET starts_on=?,ends_on=? WHERE id=?",input.startsOn(),input.endsOn(),id)!=1)throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
+  return Map.of("status","UPDATED");
+ }
  @PostMapping("/officer/semesters") @ResponseStatus(HttpStatus.CREATED)
  Object semester(@AuthenticationPrincipal OidcUser user,@Valid @RequestBody SemesterInput input){
   access.officer(user);

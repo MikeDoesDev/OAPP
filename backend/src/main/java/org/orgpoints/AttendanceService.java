@@ -1,5 +1,7 @@
 package org.orgpoints;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.sql.Timestamp;
 import java.util.*;
 import org.springframework.http.HttpStatus;
@@ -46,10 +48,24 @@ public class AttendanceService {
   var totals=new HashMap<String,Integer>();
   db.queryForList("SELECT category,sum(points) AS earned FROM (SELECT category,awarded_points AS points FROM attendance WHERE member_id=? AND semester_id=? AND NOT revoked UNION ALL SELECT category,delta AS points FROM point_adjustments WHERE member_id=? AND semester_id=?) credits GROUP BY category",memberId,semesterId,memberId,semesterId)
    .forEach(row->totals.put((String)row.get("category"),((Number)row.get("earned")).intValue()));
-  var categories=new LinkedHashMap<String,AttendancePolicy.CategoryProgress>();
-  Map.of("Service",6,"Brotherhood",3,"Leadership",4).forEach((name,required)->categories.put(name,AttendancePolicy.progress(totals.getOrDefault(name,0),required)));
-  return Map.of("categories",categories,"eligibility","POLICY_NOT_CONFIGURED");
+  var dates=semesterDates(semesterId);
+  LocalDate today=today();
+  var categories=new LinkedHashMap<String,PacePolicy.Standing>();
+  PacePolicy.REQUIREMENTS.forEach((name,required)->categories.put(name,PacePolicy.standing(totals.getOrDefault(name,0),required,dates.startsOn(),dates.endsOn(),today)));
+  var semester=new LinkedHashMap<String,Object>();
+  semester.put("startsOn",dates.startsOn());semester.put("endsOn",dates.endsOn());
+  return Map.of("categories",categories,"semester",semester,"eligibility","POLICY_NOT_CONFIGURED");
  }
+ /** Semester start/end (either may be null when an officer has not set dates). */
+ public record SemesterDates(LocalDate startsOn,LocalDate endsOn) {}
+ public SemesterDates semesterDates(UUID semesterId){
+  var rows=db.queryForList("SELECT starts_on,ends_on FROM semesters WHERE id=?",semesterId);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
+  var r=rows.getFirst();
+  return new SemesterDates(r.get("starts_on")==null?null:((java.sql.Date)r.get("starts_on")).toLocalDate(),r.get("ends_on")==null?null:((java.sql.Date)r.get("ends_on")).toLocalDate());
+ }
+ /** Today's date in Central Time, the organization's calendar. */
+ public LocalDate today(){return LocalDate.now(clock.withZone(ZoneId.of("America/Chicago")));}
  public List<Map<String,Object>> history(UUID memberId,UUID semesterId) {
   return db.queryForList("SELECT a.id,e.title,a.category,a.awarded_points,a.recorded_at,a.revoked,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN events e ON e.id=a.event_id WHERE a.member_id=? AND a.semester_id=? ORDER BY a.recorded_at DESC",memberId,semesterId);
  }

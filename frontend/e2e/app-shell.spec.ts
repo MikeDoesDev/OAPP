@@ -34,7 +34,7 @@ test('phones get a bottom tab bar; desktop keeps the sidebar', async ({page}) =>
   }
   await expect(sidebarNav).toBeHidden();
   await expect(tabbar).toBeVisible();
-  await expect(tabbar.getByRole('button')).toHaveCount(4);
+  await expect(tabbar.getByRole('button')).toHaveCount(5); // Progress, Attendance, Group, Officer, Me
   await expect(tabbar.getByRole('button', {name: 'My progress'})).toHaveAttribute('aria-current', 'page');
 
   // Pinned to the bottom edge of the screen.

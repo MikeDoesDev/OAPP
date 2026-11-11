@@ -42,10 +42,13 @@ test('signed-out check-in preserves destination in sign-in link',async({page})=>
  await expect(page.getByRole('link',{name:'Continue with Google'})).toHaveAttribute('href','/sign-in?next=%2Fcheck-in%2Ftest-token');
 });
 test('theme preference persists after reload',async({page})=>{
- await fixture(page);await page.goto('/');await page.getByRole('button',{name:'Dark mode',exact:true}).click();
+ // Desktop uses the header toggle; phones use Me > Appearance (the header toggle moves there).
+ const mobile=test.info().project.name==='mobile';
+ const choose=async(theme:'Dark'|'Light')=>{if(mobile){await page.getByRole('button',{name:'Me',exact:true}).click();await page.getByRole('radio',{name:theme}).click()}else{await page.getByRole('button',{name:theme+' mode',exact:true}).click()}};
+ await fixture(page);await page.goto('/');await choose('Dark');
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.reload();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
- await page.getByRole('button',{name:'Light mode',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await choose('Light');await expect(page.locator('html')).toHaveAttribute('data-theme','light');
 });
 test('check-in celebration respects reduced motion',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await fixture(page);await page.goto('/check-in/test-token');

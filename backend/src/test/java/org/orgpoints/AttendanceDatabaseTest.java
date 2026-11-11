@@ -153,16 +153,16 @@ class AttendanceDatabaseTest {
   assertEquals("officer",db.queryForObject("SELECT source FROM attendance",String.class));
   var revoke=new OfficerService.StateChange(UUID.randomUUID(),true,"Wrong member");service.setRevoked(officer,id,revoke);service.setRevoked(officer,id,revoke);
   assertEquals("ATTENDANCE_REVOKED",assertThrows(ApiException.class,()->attendance.checkIn(member,event.token())).code);
-  assertEquals(new AttendancePolicy.CategoryProgress(0,6,6),((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service"));
+  assertEquals(java.util.List.of(0,6,6),totals((PacePolicy.Standing)((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service")));
   service.setRevoked(officer,id,new OfficerService.StateChange(UUID.randomUUID(),false,"Confirmed attendance"));
-  assertEquals(new AttendancePolicy.CategoryProgress(2,6,4),((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service"));
+  assertEquals(java.util.List.of(2,6,4),totals((PacePolicy.Standing)((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service")));
   assertEquals(3,db.queryForObject("SELECT count(*) FROM point_audit",Integer.class));
  }
  @Test void adjustmentsRejectNegativeTotalsAndEnforceRequestIdentity(){
   var service=context.getBean(OfficerService.class);var request=new OfficerService.Adjustment(UUID.randomUUID(),member,semester,"Service",3,"Approved correction");
   service.adjust(officer,request);service.adjust(officer,request);
   assertEquals(1,db.queryForObject("SELECT count(*) FROM point_adjustments",Integer.class));
-  assertEquals(new AttendancePolicy.CategoryProgress(3,6,3),((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service"));
+  assertEquals(java.util.List.of(3,6,3),totals((PacePolicy.Standing)((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service")));
   assertEquals("REQUEST_CONFLICT",assertThrows(ApiException.class,()->service.adjust(officer,new OfficerService.Adjustment(request.requestId(),member,semester,"Service",4,"Different request"))).code);
   assertEquals("NEGATIVE_TOTAL",assertThrows(ApiException.class,()->service.adjust(officer,new OfficerService.Adjustment(UUID.randomUUID(),member,semester,"Service",-4,"Too much"))).code);
   assertEquals(1,db.queryForObject("SELECT count(*) FROM point_adjustments",Integer.class));
@@ -205,4 +205,28 @@ class AttendanceDatabaseTest {
   assertFalse(db.queryForObject("SELECT revoked FROM attendance WHERE id=?",Boolean.class,id));
   assertEquals("Prior correction",attendance.changes(member,semester).getFirst().get("reason"));
  }
+
+ @Test
+ void progressAndOfficerListIncludePaceOnceSemesterHasDates() {
+  // No dates yet: totals still work, pace says so.
+  var before = (PacePolicy.Standing) ((Map<?, ?>) attendance.progress(member, semester).get("categories")).get("Service");
+  assertEquals("NO_DATES", before.pace().status());
+
+  // Clock is fixed at 2026-11-10 (Central). Semester Aug 24 - Dec 13: about 79% elapsed.
+  db.update("UPDATE semesters SET starts_on = ?, ends_on = ? WHERE id = ?",
+      java.time.LocalDate.of(2026, 8, 24), java.time.LocalDate.of(2026, 12, 13), semester);
+  attendance.checkIn(member, event().token(), null); // 2 Service points
+  var categories = (Map<?, ?>) attendance.progress(member, semester).get("categories");
+  var service = (PacePolicy.Standing) categories.get("Service");
+  assertEquals(2, service.earned());
+  assertEquals("AT_RISK", service.pace().status(), "2 of 6 with a month left");
+  assertEquals(33, service.pace().daysLeft());
+  assertEquals(java.util.List.of("Service", "Brotherhood", "Leadership"), java.util.List.copyOf(categories.keySet()));
+
+  var officerRow = context.getBean(OfficerService.class).members(semester).stream()
+      .filter(r -> member.equals(r.get("id"))).findFirst().orElseThrow();
+  assertEquals("AT_RISK", officerRow.get("service_pace"));
+  assertEquals("AT_RISK", officerRow.get("brotherhood_pace"));
+ }
+ static java.util.List<Integer> totals(PacePolicy.Standing s) { return java.util.List.of(s.earned(), s.required(), s.remaining()); }
 }

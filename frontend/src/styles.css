@@ -43,7 +43,7 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;al
 .install-hint{display:flex;align-items:center;gap:12px;background:white;border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:8px;padding:12px 14px;margin-bottom:20px}
 .install-hint img{border-radius:10px;flex:none}
 .install-hint-text{display:grid;gap:2px;flex:1;min-width:0}
-.install-hint-text svg{display:inline-block;vertical-align:-2px;margin:0 2px}
+.install-steps svg{display:inline-block;vertical-align:-2px;margin:0 2px}
 [data-theme="dark"] .install-hint{background:#1b2734;border-color:var(--border);border-left-color:var(--primary)}
 
 /* Phone layout: brand-only header, sections in a fixed bottom tab bar (like a native app) */
@@ -62,3 +62,42 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;al
  [data-theme="dark"] .tabbar{background:rgba(17,25,35,.94);border-color:var(--border)}
  [data-theme="dark"] .tab.active .tab-icon{background:#2b3a5c}
 }
+
+/* Pace */
+.status.warning{background:#fff4d6;color:#7a4b00}
+.status.danger{background:#fde4e6;color:#a0202b}
+[data-theme="dark"] .status.warning{background:#46381b;color:#ffdf9a}
+[data-theme="dark"] .status.danger{background:#4a2530;color:#ffc4c9}
+.pace-bar{position:relative}
+.pace-tick{position:absolute;top:-4px;width:2px;height:15px;margin-left:-1px;background:var(--primary);border-radius:1px;opacity:.55}
+.semester-due{display:inline-flex;align-items:center;gap:6px;margin-top:6px;color:var(--muted);font-weight:600}
+.pace-flag{display:inline-block;margin-top:4px;padding:1px 7px;border-radius:999px;font-size:.72rem;font-weight:650}
+.pace-flag.warning{background:#fff4d6;color:#7a4b00}
+.pace-flag.danger{background:#fde4e6;color:#a0202b}
+[data-theme="dark"] .pace-flag.warning{background:#46381b;color:#ffdf9a}
+[data-theme="dark"] .pace-flag.danger{background:#4a2530;color:#ffc4c9}
+.semester-dates.needs-attention{border-left:3px solid #c98a00}
+
+/* Me tab */
+.me-profile{display:flex;align-items:center;gap:16px}
+.me-profile h2{margin:0}
+.avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:64px;height:64px;border-radius:50%;background:var(--primary);color:white;font-size:1.4rem;font-weight:700;letter-spacing:.02em}
+[data-theme="dark"] .avatar{color:#0d0b33}
+.role-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.me-list{list-style:none;padding:0;margin:8px 0;display:grid}
+.me-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-bottom:1px solid var(--border)}
+.me-list li:last-child{border-bottom:0}
+.me-value{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:440px;gap:4px;padding:4px;border:1px solid var(--border);border-radius:10px;margin-bottom:4px}
+.segment{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:40px;padding:6px 12px;border:0;border-radius:7px;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.segment.active{background:var(--primary);color:white}
+[data-theme="dark"] .segment.active{color:#0d0b33}
+.segment:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:760px){
+ /* Dark mode and Sign out live in the Me tab on phones */
+ .topbar .theme-toggle,.topbar .mobile-signout{display:none}
+ .topbar{min-height:auto;padding:12px 0;margin-bottom:16px}
+}
+
+/* Dark success badges: the light style uses !important, so the dark one must too */
+[data-theme="dark"] .success{background:#203e32!important;color:#a8e9c7!important}

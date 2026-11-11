@@ -1,0 +1,103 @@
+import {Check, LogOut, Monitor, Moon, Sun} from 'lucide-react';
+import {Button} from './components/ui/button';
+import {useLiveQuery} from './useLiveQuery';
+import {IosInstallSteps, useInstall} from './InstallHint';
+import {PaceBadge, type Standing} from './Pace';
+import {useTheme, type ThemeChoice} from './theme';
+
+type Profile = {displayName: string; email: string; role: 'member' | 'officer'};
+type Progress = {categories: Record<string, Standing>};
+
+function initials(name: string | undefined): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
+}
+
+const THEMES: Array<[ThemeChoice, string, typeof Sun]> = [['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'System', Monitor]];
+
+/** Profile, this semester at a glance, app install status, appearance and sign out. */
+export function MePage({semester, semesterName, onSignOut}: {semester: string | null; semesterName?: string; onSignOut: () => void}) {
+  const profile = useLiveQuery<Profile>('/api/me/profile');
+  const progress = useLiveQuery<Progress>(semester ? '/api/me/progress?semesterId=' + semester : null);
+  const attendance = useLiveQuery<Array<{revoked: boolean}>>(semester ? '/api/me/attendance?semesterId=' + semester : null);
+  const leadership = useLiveQuery<{manager: boolean}>(semester ? '/api/leadership/' + semester + '/access' : null);
+  const [theme, setTheme] = useTheme();
+  const {installed, canPrompt, ios, install} = useInstall();
+  const p = profile.data;
+  const attended = attendance.data?.filter(a => !a.revoked).length;
+
+  return (
+    <>
+      <div className="page-heading"><div><h1>Me</h1><p className="muted">Your profile, this semester, and app settings.</p></div></div>
+      {profile.error && <p className="notice error" role="alert">{profile.error}</p>}
+
+      <section className="panel me-profile" aria-label="Profile">
+        <span className="avatar" aria-hidden="true">{p ? initials(p.displayName) : ''}</span>
+        <div>
+          <h2>{p ? p.displayName || 'Your profile' : 'Loading…'}</h2>
+          {p?.email && <p className="muted small">{p.email}</p>}
+          <div className="role-chips">
+            {p && <span className="status">{p.role === 'officer' ? 'Officer' : 'Member'}</span>}
+            {leadership.data?.manager && <span className="status">Leadership Officer</span>}
+          </div>
+        </div>
+      </section>
+
+      {semester && (
+        <section className="panel" aria-labelledby="me-semester">
+          <h2 id="me-semester">{semesterName ?? 'This semester'}</h2>
+          <ul className="me-list">
+            {progress.data && Object.entries(progress.data.categories).map(([name, s]) => (
+              <li key={name}>
+                <span>{name}</span>
+                <span className="me-value">
+                  {s.earned} / {s.required}
+                  {s.remaining === 0 ? <span className="status success"><Check size={13}/>Complete</span> : <PaceBadge pace={s.pace}/>}
+                </span>
+              </li>
+            ))}
+            {attended !== undefined && (
+              <li><span>Events attended</span><span className="me-value">{attended}</span></li>
+            )}
+          </ul>
+        </section>
+      )}
+
+      <section className="panel" aria-labelledby="me-app">
+        <h2 id="me-app">App</h2>
+        <ul className="me-list">
+          <li>
+            <span>Install app</span>
+            <span className="me-value">
+              {installed ? <span className="status success"><Check size={13}/>Installed</span>
+                : canPrompt ? <Button onClick={() => void install()}>Install</Button>
+                : <span className="muted small">Not installed</span>}
+            </span>
+          </li>
+        </ul>
+        <p className="muted small">
+          {installed ? "You're using the installed app."
+            : canPrompt ? 'Adds One Army to your home screen. It opens full screen, like an app.'
+            : ios ? <IosInstallSteps/>
+            : 'Open this site on your phone to add it to your home screen.'}
+        </p>
+        <h3 id="me-appearance">Appearance</h3>
+        <div className="segmented" role="radiogroup" aria-labelledby="me-appearance">
+          {THEMES.map(([value, label, Icon]) => (
+            <button key={value} type="button" role="radio" aria-checked={theme === value}
+              className={theme === value ? 'segment active' : 'segment'} onClick={() => setTheme(value)}>
+              <Icon size={16} aria-hidden="true"/>{label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel" aria-labelledby="me-account">
+        <h2 id="me-account">Account</h2>
+        <p className="muted small">Your name and email come from the officer roster. Ask an officer if something is wrong.</p>
+        <p className="muted small">Personal goals and photos are only visible to your group. Officers can see attendance and points.</p>
+        <Button variant="outline" onClick={onSignOut}><LogOut size={17}/>Sign out</Button>
+      </section>
+    </>
+  );
+}

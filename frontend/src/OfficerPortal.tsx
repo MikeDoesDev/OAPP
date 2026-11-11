@@ -4,8 +4,9 @@ import {Plus,ArrowLeft,Users} from 'lucide-react';
 import {Button} from './components/ui/button';
 import {api} from './api';
 import {useLiveQuery} from './useLiveQuery';
+import {paceLabel,shortDay,type PaceStatus} from './Pace';
 type EventRow={id:string;semester_id:string;title:string;category:string;points:number;opens_at:string;closes_at:string;closed:boolean;password_required:boolean;attendee_count:number};
-type MemberRow={id:string;display_name:string;email:string;active:boolean;service:number;brotherhood:number;leadership:number};
+type MemberRow={id:string;display_name:string;email:string;active:boolean;service:number;brotherhood:number;leadership:number;service_pace?:PaceStatus;brotherhood_pace?:PaceStatus;leadership_pace?:PaceStatus};
 type Attendance={id:string;member_id?:string;display_name?:string;email?:string;title?:string;recorded_at:string;awarded_points:number;category:string;source:string;revoked:boolean;reason?:string};
 type Change={id:string;action:string;category:string;delta:number;reason:string;created_at:string;officer_name?:string};
 type MemberDetail={member:MemberRow;progress:{categories:Record<string,{earned:number;required:number;remaining:number}>};attendance:Attendance[];changes:Change[]};
@@ -27,7 +28,7 @@ function useCorrections(){
 }
 export function OfficerPortal({semester}:{semester:string}){
  const [tab,setTab]=useState<'events'|'members'|'roster'>('events'),[event,setEvent]=useState<string|null>(null),[member,setMember]=useState<string|null>(null);
- return <><div className="page-heading"><div><p className="eyebrow">Officer workspace</p><h1>Officer Portal</h1><p className="muted">Manage events, watch attendance, and review member points.</p></div></div><LeadershipAppointment semester={semester}/><SemesterCreator/><div className="portal-tabs" aria-label="Officer sections"><Button variant={tab==='events'?'default':'outline'} onClick={()=>{setTab('events');setEvent(null)}}>Events</Button><Button variant={tab==='members'?'default':'outline'} onClick={()=>{setTab('members');setMember(null)}}>Member points</Button><Button variant={tab==='roster'?'default':'outline'} onClick={()=>setTab('roster')}>Roster</Button></div>{tab==='roster'?<Roster/>:tab==='events'?(event?<EventAttendance key={semester+event} id={event} semester={semester} back={()=>setEvent(null)}/>:<EventManager key={semester} semester={semester} select={setEvent}/>):member?<MemberPoints key={semester+member} id={member} semester={semester} back={()=>setMember(null)}/>:<MemberList key={semester} semester={semester} select={setMember}/>}</>;
+ return <><div className="page-heading"><div><p className="eyebrow">Officer workspace</p><h1>Officer Portal</h1><p className="muted">Manage events, watch attendance, and review member points.</p></div></div><LeadershipAppointment semester={semester}/><SemesterCreator/><SemesterDates semester={semester}/><div className="portal-tabs" aria-label="Officer sections"><Button variant={tab==='events'?'default':'outline'} onClick={()=>{setTab('events');setEvent(null)}}>Events</Button><Button variant={tab==='members'?'default':'outline'} onClick={()=>{setTab('members');setMember(null)}}>Member points</Button><Button variant={tab==='roster'?'default':'outline'} onClick={()=>setTab('roster')}>Roster</Button></div>{tab==='roster'?<Roster/>:tab==='events'?(event?<EventAttendance key={semester+event} id={event} semester={semester} back={()=>setEvent(null)}/>:<EventManager key={semester} semester={semester} select={setEvent}/>):member?<MemberPoints key={semester+member} id={member} semester={semester} back={()=>setMember(null)}/>:<MemberList key={semester} semester={semester} select={setMember}/>}</>;
 }
 function EventManager({semester,select}:{semester:string;select:(id:string)=>void}){
  const live=useLiveQuery<EventRow[]>('/api/officer/events?semesterId='+semester);
@@ -54,8 +55,8 @@ function EventAttendance({id,semester,back}:{id:string;semester:string;back:()=>
 }
 function MemberList({semester,select}:{semester:string;select:(id:string)=>void}){
  const live=useLiveQuery<MemberRow[]>('/api/officer/members?semesterId='+semester);const [search,setSearch]=useState(''),[filter,setFilter]=useState('all');
- const rows=(live.data??[]).filter(m=>(m.display_name+' '+m.email).toLowerCase().includes(search.toLowerCase())&&(filter==='all'||filter==='Service'&&m.service<6||filter==='Brotherhood'&&m.brotherhood<3||filter==='Leadership'&&m.leadership<4));
- return <section className="panel"><div className="section-heading"><h2>Member points</h2><Button variant="outline" onClick={()=>exportRows('member-points',rows)}>Export displayed totals</Button><Users size={20}/></div><div className="filter-row"><label>Search members<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name or email"/></label><label>Missing requirement<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All members</option><option>Service</option><option>Brotherhood</option><option>Leadership</option></select></label></div><LiveStatus {...live}/><div className="table-wrap"><table><thead><tr><th>Member</th><th>Service</th><th>Brotherhood</th><th>Leadership</th><th>Actions</th></tr></thead><tbody>{rows.map(m=><tr key={m.id}><td><strong>{m.display_name}</strong><div className="small muted">{m.email}{!m.active?' · Inactive':''}</div></td><td>{m.service} / 6</td><td>{m.brotherhood} / 3</td><td>{m.leadership} / 4</td><td><Button variant="outline" onClick={()=>select(m.id)}>View / adjust</Button></td></tr>)}</tbody></table></div>{live.data&&rows.length===0&&<p className="muted">No members match these filters.</p>}</section>;
+ const rows=(live.data??[]).filter(m=>(m.display_name+' '+m.email).toLowerCase().includes(search.toLowerCase())&&(filter==='all'||filter==='Service'&&m.service<6||filter==='Brotherhood'&&m.brotherhood<3||filter==='Leadership'&&m.leadership<4||filter==='at-risk'&&paces(m).includes('AT_RISK')||filter==='behind'&&paces(m).some(s=>s==='AT_RISK'||s==='BEHIND')));
+ return <section className="panel"><div className="section-heading"><h2>Member points</h2><Button variant="outline" onClick={()=>exportRows('member-points',rows)}>Export displayed totals</Button><Users size={20}/></div><div className="filter-row"><label>Search members<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name or email"/></label><label>Missing requirement<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All members</option><option>Service</option><option>Brotherhood</option><option>Leadership</option><option value="behind">Behind or at risk (pace)</option><option value="at-risk">At risk (pace)</option></select></label></div><LiveStatus {...live}/><div className="table-wrap"><table><thead><tr><th>Member</th><th>Service</th><th>Brotherhood</th><th>Leadership</th><th>Actions</th></tr></thead><tbody>{rows.map(m=><tr key={m.id}><td><strong>{m.display_name}</strong><div className="small muted">{m.email}{!m.active?' · Inactive':''}</div></td><td>{m.service} / 6<PaceFlag status={m.service_pace}/></td><td>{m.brotherhood} / 3<PaceFlag status={m.brotherhood_pace}/></td><td>{m.leadership} / 4<PaceFlag status={m.leadership_pace}/></td><td><Button variant="outline" onClick={()=>select(m.id)}>View / adjust</Button></td></tr>)}</tbody></table></div>{live.data&&rows.length===0&&<p className="muted">No members match these filters.</p>}</section>;
 }
 function MemberPoints({id,semester,back}:{id:string;semester:string;back:()=>void}){
  const live=useLiveQuery<MemberDetail>('/api/officer/members/'+id+'?semesterId='+semester);const [category,setCategory]=useState('Service'),[delta,setDelta]=useState(''),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');const correct=useCorrections();
@@ -117,3 +118,54 @@ function LeadershipAppointment({semester}:{semester:string}){
     </details>
   );
 }
+
+const paces=(m:MemberRow)=>[m.service_pace,m.brotherhood_pace,m.leadership_pace];
+
+/** Small pace label under an officer table total; only shown when someone needs attention. */
+function PaceFlag({status}:{status?:PaceStatus}){
+  if(status!=='AT_RISK'&&status!=='BEHIND')return null;
+  return <div className={'pace-flag '+(status==='AT_RISK'?'danger':'warning')}>{paceLabel(status)}</div>;
+}
+
+type SemesterRow={id:string;name:string;starts_on:string|null;ends_on:string|null};
+
+/** Pace needs semester dates. Lets officers set or correct them for the selected semester. */
+function SemesterDates({semester}:{semester:string}){
+  const list=useLiveQuery<SemesterRow[]>('/api/semesters');
+  const current=list.data?.find(s=>s.id===semester);
+  const [editing,setEditing]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  if(!current)return null;
+  const missing=!current.starts_on||!current.ends_on;
+
+  async function save(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    const f=new FormData(e.currentTarget);
+    setBusy(true);setError('');
+    try{
+      await api.post('/api/officer/semesters/'+semester+'/dates',{startsOn:f.get('start'),endsOn:f.get('end')});
+      setEditing(false);list.refresh();
+    }catch(err){setError((err as Error).message)}
+    finally{setBusy(false)}
+  }
+
+  return (
+    <section className={'panel semester-dates'+(missing?' needs-attention':'')} aria-label="Semester dates">
+      {missing?(
+        <p><strong>{current.name} has no start and end dates.</strong> Members can't see whether they're on pace until they're set.</p>
+      ):(
+        <p><strong>{current.name}:</strong> {shortDay(current.starts_on!)} – {shortDay(current.ends_on!)}. Pace on every member's progress uses these dates.</p>
+      )}
+      {(missing||editing)?(
+        <form className="event-form" onSubmit={save}>
+          <label>Starts<input name="start" type="date" required defaultValue={current.starts_on??''}/></label>
+          <label>Ends<input name="end" type="date" required defaultValue={current.ends_on??''}/></label>
+          <Button disabled={busy}>Save semester dates</Button>
+          {error&&<p className="notice error" role="alert">{error}</p>}
+        </form>
+      ):<Button variant="outline" onClick={()=>setEditing(true)}>Change dates</Button>}
+    </section>
+  );
+}
+

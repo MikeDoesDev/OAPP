@@ -83,7 +83,16 @@ public class OfficerService {
   return Map.of("event",rows.getFirst(),"attendance",list,"validCount",list.stream().filter(a->!Boolean.TRUE.equals(a.get("revoked"))).count());
  }
  public List<Map<String,Object>> members(UUID semester){
-  return db.queryForList("WITH credits AS (SELECT member_id,category,awarded_points AS points FROM attendance WHERE semester_id=? AND NOT revoked UNION ALL SELECT member_id,category,delta AS points FROM point_adjustments WHERE semester_id=?) SELECT m.id,m.display_name,m.email,m.active,COALESCE(sum(c.points) FILTER(WHERE c.category='Service'),0) AS service,COALESCE(sum(c.points) FILTER(WHERE c.category='Brotherhood'),0) AS brotherhood,COALESCE(sum(c.points) FILTER(WHERE c.category='Leadership'),0) AS leadership FROM members m LEFT JOIN credits c ON c.member_id=m.id GROUP BY m.id ORDER BY lower(m.display_name),m.id",semester,semester);
+  var rows=db.queryForList("WITH credits AS (SELECT member_id,category,awarded_points AS points FROM attendance WHERE semester_id=? AND NOT revoked UNION ALL SELECT member_id,category,delta AS points FROM point_adjustments WHERE semester_id=?) SELECT m.id,m.display_name,m.email,m.active,COALESCE(sum(c.points) FILTER(WHERE c.category='Service'),0) AS service,COALESCE(sum(c.points) FILTER(WHERE c.category='Brotherhood'),0) AS brotherhood,COALESCE(sum(c.points) FILTER(WHERE c.category='Leadership'),0) AS leadership FROM members m LEFT JOIN credits c ON c.member_id=m.id GROUP BY m.id ORDER BY lower(m.display_name),m.id",semester,semester);
+  // Pace status per category (e.g. service_pace = AT_RISK), computed once per request for the whole list.
+  var dates=attendance.semesterDates(semester);var today=attendance.today();
+  for(var row:rows){
+   PacePolicy.REQUIREMENTS.forEach((name,required)->{
+    String key=name.toLowerCase(java.util.Locale.ROOT);
+    row.put(key+"_pace",PacePolicy.pace(((Number)row.get(key)).intValue(),required,dates.startsOn(),dates.endsOn(),today).status());
+   });
+  }
+  return rows;
  }
  public Map<String,Object> member(UUID member,UUID semester){
   var rows=db.queryForList("SELECT id,display_name,email,active FROM members WHERE id=?",member);

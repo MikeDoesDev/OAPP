@@ -6,7 +6,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -98,19 +97,19 @@ public class ChallengeController {
                      @RequestParam("photo") MultipartFile photo) throws java.io.IOException {
     UUID member = member(user);
     if (photo.getSize() > PhotoProcessor.MAX_INPUT_BYTES) {
-      throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "PHOTO", "Use an image up to 5 MB.");
+      throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "PHOTO", "Use a photo up to 20 MB.");
     }
     return Map.of("id", challenges.attachPhoto(member, id, photo.getBytes()));
   }
 
   @GetMapping("/challenge-photos/{id}")
   ResponseEntity<byte[]> photo(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
-    byte[] png = challenges.photo(member(user), id);
+    byte[] stored = challenges.photo(member(user), id);
     return ResponseEntity.ok()
         .header("Cache-Control", "no-store")
         .header("X-Content-Type-Options", "nosniff")
-        .contentType(MediaType.IMAGE_PNG)
-        .body(png);
+        .contentType(PhotoProcessor.contentType(stored))
+        .body(stored);
   }
 
   @PostMapping("/challenge-photos/{id}/delete")

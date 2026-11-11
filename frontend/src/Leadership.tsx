@@ -243,7 +243,7 @@ function Photos({goal, owner}: {goal: string; owner: boolean}) {
       {(error || live.error) && <p className="notice error" role="alert">{error || live.error}</p>}
       {owner && (
         <form onSubmit={upload}>
-          <label>Photo (JPEG or PNG)<input type="file" name="photo" accept="image/jpeg,image/png" required/></label>
+          <label>Photo (JPEG or PNG, up to 20 MB)<input type="file" name="photo" accept="image/jpeg,image/png" required/></label>
           <Button disabled={busy}>Upload photo</Button>
         </form>
       )}

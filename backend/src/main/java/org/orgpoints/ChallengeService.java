@@ -363,7 +363,7 @@ public class ChallengeService {
     if (mine != null && mine >= MAX_PHOTOS_PER_CHALLENGE) {
       throw conflict("You can attach at most " + MAX_PHOTOS_PER_CHALLENGE + " photos per challenge.");
     }
-    byte[] png = photos.toPng(upload);
+    byte[] png = photos.normalize(upload);
     UUID id = UUID.randomUUID();
     db.update("INSERT INTO challenge_log_photos (id, log_id, member_id, image) VALUES (?, ?, ?, ?)", id, logId, member, png);
     return id;

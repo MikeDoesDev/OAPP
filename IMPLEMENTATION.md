@@ -66,3 +66,8 @@ Verification: 39 backend tests (3 new, including metadata stripping with a synth
 
 ## One Army branding — November 11, 2026
 Replaced the OP placeholder with the official OA mark and the logo navy (#030048, sampled from both supplied logos). Added favicons, an iOS home-screen icon, the "One Army Points" name, and a dark-theme tint with a dedicated primary hover (dark mode previously had no readable primary hover). Contrast: 9.4:1 or better for every primary pairing. Originals saved in docs/brand/. 40 desktop/mobile browser checks passed, including screenshot review of sign-in, light and dark.
+
+## Real phone photos — November 11, 2026
+Found while planning launch: re-encoding to PNG made a 12 MP phone photo about 28 MB, over the 10 MB storage cap, so nearly all real photos were rejected (tests only used tiny images). PhotoProcessor now subsamples large decodes, scales to 1600 px, applies EXIF orientation (otherwise portrait photos would be stored sideways once metadata is dropped), and writes metadata-free JPEG. Limits raised to 20 MB / 60 MP to accept 24 MP and 48 MP phones; Spring multipart limits match. Measured: 12 MP input -> 222 KB in ~0.7 s; 24 MP -> 209 KB in ~0.9 s.
+
+Verification: 46 backend tests (new PhotoProcessorTest with 12 MP and 24 MP images, real EXIF orientation segments 1/3/6/8, transparency, header-only oversize rejection); 4 API-client; 38 browser fixtures; build passed.

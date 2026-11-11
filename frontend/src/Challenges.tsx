@@ -206,7 +206,7 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
           <label className="wide">Note (optional)<input name="note" maxLength={500}/></label>
           <label className="wide">Photo (optional)
             <input name="photo" type="file" accept={PHOTO_TYPES}/>
-            <span className="small muted">JPEG or PNG up to 5 MB. Only your group can see it; location data is removed.</span>
+            <span className="small muted">JPEG or PNG up to 20 MB. Only your group can see it; location data is removed and large photos are resized.</span>
           </label>
           <Button disabled={busy || (c.format === 'completion' && progress >= 1)}>
             {c.format === 'completion' ? 'Mark complete' : c.format === 'daily' ? 'Log this day' : 'Add entry'}

@@ -28,11 +28,11 @@ public class LeadershipController{
  @GetMapping("/goals/{id}/photos") Object photos(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){goal(member(u),id);return db.queryForList("SELECT id,member_id,created_at FROM goal_photos WHERE goal_id=? ORDER BY created_at DESC",id);}
  @PostMapping("/goals/{id}/photos") Object upload(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@RequestParam("photo") org.springframework.web.multipart.MultipartFile photo) throws java.io.IOException {
   UUID m=member(u);var g=goal(m,id);if(!m.equals(g.get("member_id")))throw denied();
-  if(photo.getSize()>PhotoProcessor.MAX_INPUT_BYTES)throw new ApiException(HttpStatus.BAD_REQUEST,"PHOTO","Use an image up to 5 MB.");
-  byte[] png=photos.toPng(photo.getBytes());
+  if(photo.getSize()>PhotoProcessor.MAX_INPUT_BYTES)throw new ApiException(HttpStatus.BAD_REQUEST,"PHOTO","Use a photo up to 20 MB.");
+  byte[] png=photos.normalize(photo.getBytes());
   if(db.queryForObject("SELECT count(*) FROM goal_photos WHERE goal_id=?",Integer.class,id)>=10)throw new ApiException(HttpStatus.CONFLICT,"PHOTO","Limit of ten photos per goal.");
   UUID photoId=UUID.randomUUID();db.update("INSERT INTO goal_photos(id,goal_id,member_id,image) VALUES (?,?,?,?)",photoId,id,m,png);return Map.of("id",photoId);
  }
- @GetMapping("/photos/{id}") org.springframework.http.ResponseEntity<byte[]> photo(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){UUID m=member(u);var rows=db.queryForList("SELECT goal_id FROM goal_photos WHERE id=?",id);if(rows.isEmpty())throw denied();goal(m,(UUID)rows.getFirst().get("goal_id"));byte[] bytes=db.queryForObject("SELECT image FROM goal_photos WHERE id=?",byte[].class,id);return org.springframework.http.ResponseEntity.ok().header("Cache-Control","no-store").header("X-Content-Type-Options","nosniff").contentType(org.springframework.http.MediaType.IMAGE_PNG).body(bytes);}
+ @GetMapping("/photos/{id}") org.springframework.http.ResponseEntity<byte[]> photo(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){UUID m=member(u);var rows=db.queryForList("SELECT goal_id FROM goal_photos WHERE id=?",id);if(rows.isEmpty())throw denied();goal(m,(UUID)rows.getFirst().get("goal_id"));byte[] bytes=db.queryForObject("SELECT image FROM goal_photos WHERE id=?",byte[].class,id);return org.springframework.http.ResponseEntity.ok().header("Cache-Control","no-store").header("X-Content-Type-Options","nosniff").contentType(PhotoProcessor.contentType(bytes)).body(bytes);}
  @PostMapping("/photos/{id}/delete") Object deletePhoto(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){UUID m=member(u);if(db.update("DELETE FROM goal_photos WHERE id=? AND member_id=?",id,m)!=1)throw denied();return Map.of("status","DELETED");}
 }

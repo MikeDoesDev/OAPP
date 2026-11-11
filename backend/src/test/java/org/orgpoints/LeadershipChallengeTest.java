@@ -290,7 +290,7 @@ class LeadershipChallengeTest {
   /** A JPEG with an APP1 "Exif" segment carrying a marker string, standing in for GPS metadata. */
   static byte[] jpegWithMetadata(String marker) {
     byte[] jpeg = image("jpg");
-    byte[] payload = ("Exif  " + marker).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+    byte[] payload = ("Exif\0\0" + marker).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
     var out = new java.io.ByteArrayOutputStream();
     out.write(jpeg, 0, 2); // SOI
     out.write(0xFF); out.write(0xE1);
@@ -303,24 +303,6 @@ class LeadershipChallengeTest {
 
   static boolean contains(byte[] haystack, String needle) {
     return new String(haystack, java.nio.charset.StandardCharsets.ISO_8859_1).contains(needle);
-  }
-
-  @Test
-  void photoProcessorStripsMetadataAndRejectsNonImages() {
-    var processor = new PhotoProcessor();
-    byte[] tagged = jpegWithMetadata("GPS-30.6187,-96.3365");
-    assertTrue(contains(tagged, "GPS-30.6187"), "fixture really carries the marker");
-    byte[] png = processor.toPng(tagged);
-    assertEquals((byte) 0x89, png[0]);
-    assertTrue(contains(png, "PNG"));
-    assertFalse(contains(png, "GPS-30.6187"));
-    assertFalse(contains(png, "Exif"));
-
-    assertNotNull(processor.toPng(image("png")));
-    assertThrows(ApiException.class, () -> processor.toPng("not an image".getBytes()));
-    assertThrows(ApiException.class, () -> processor.toPng(image("gif")), "GIF is not accepted");
-    assertThrows(ApiException.class, () -> processor.toPng(new byte[(int) PhotoProcessor.MAX_INPUT_BYTES + 1]));
-    assertThrows(ApiException.class, () -> processor.toPng(new byte[0]));
   }
 
   @Test

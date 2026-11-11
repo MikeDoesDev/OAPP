@@ -12,5 +12,5 @@ public class ApiErrors {
  @ExceptionHandler({MethodArgumentNotValidException.class,MethodArgumentTypeMismatchException.class,HttpMessageNotReadableException.class})
  ResponseEntity<?> invalid(Exception ex) { return ResponseEntity.unprocessableEntity().body(Map.of("code","INVALID_INPUT","message","Check the submitted fields and try again.")); }
  @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
- ResponseEntity<?> tooLarge(Exception ex) { return ResponseEntity.status(413).body(Map.of("code","PHOTO","message","Use an image up to 5 MB.")); }
+ ResponseEntity<?> tooLarge(Exception ex) { return ResponseEntity.status(413).body(Map.of("code","PHOTO","message","Use a photo up to 20 MB.")); }
 }

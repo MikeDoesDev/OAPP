@@ -2,11 +2,11 @@ import {test, expect, type Page, type Request} from '@playwright/test';
 
 const event = (id: string, title: string, opens: string, status: string, extra: Record<string, unknown> = {}) => ({
   id, title, category: 'Service', points: 2, opens_at: opens, closes_at: opens.replace('T23', 'T23').replace(/T(\d\d)/, (_, h) => `T${String(Math.min(23, +h + 2)).padStart(2, '0')}`),
-  mandatory: false, location: null, status, awarded_points: null, ...extra,
+  mandatory: false, location: null, status, awarded_points: null, absence_status: null, absence_note: null, can_request_absence: false, ...extra,
 });
 
 const response = {
-  summary: {mandatoryHeld: 2, mandatoryAttended: 1},
+  summary: {mandatoryHeld: 2, mandatoryAttended: 1, excused: 0, unexcused: 1, streak: 0, ratePercent: 50, lastTen: ['ATTENDED', 'MISSED']},
   events: [
     event('p1', 'Fall Kickoff', '2026-09-03T00:30:00Z', 'ATTENDED', {mandatory: true, awarded_points: 2}),
     event('p2', 'Chapter Meeting', '2026-10-15T00:30:00Z', 'MISSED', {mandatory: true}),
@@ -44,7 +44,7 @@ test('members see happening now, upcoming and past events with their status', as
   await page.goto('/');
   await page.getByRole('button', {name: 'Events', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
-  await expect(page.getByText('Mandatory events: attended 1 of 2')).toBeVisible();
+  await expect(page.getByText(/Attended 1 of 2 mandatory events/)).toBeVisible();
 
   const now = page.getByRole('region', {name: 'Happening now'});
   await expect(now.getByRole('listitem')).toHaveCount(1);

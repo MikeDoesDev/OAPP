@@ -28,6 +28,7 @@ class AttendanceDatabaseTest {
   @Bean EventService events(JdbcTemplate db){return new EventService(db);}
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}
   @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock){return new MemberEvents(db,clock);}
+  @Bean AbsenceService absences(JdbcTemplate db,Clock clock){return new AbsenceService(db,clock);}
   @Bean OfficerService officers(JdbcTemplate db,AttendanceService attendance){return new OfficerService(db,attendance);}
  }
  @BeforeAll static void start() throws Exception {
@@ -263,7 +264,10 @@ class AttendanceDatabaseTest {
   assertEquals("CREDIT_REMOVED", byTitle.get("Revoked").get("status"));
   assertEquals("Rudder Plaza", byTitle.get("Upcoming").get("location"));
   assertEquals("Missed mandatory", rows.getFirst().get("title"), "oldest first");
-  assertEquals(Map.of("mandatoryHeld", 2, "mandatoryAttended", 1), result.get("summary"));
+  var summary = (Map<?, ?>) result.get("summary");
+  assertEquals(2, summary.get("mandatoryHeld"));
+  assertEquals(1, summary.get("mandatoryAttended"));
+  assertEquals(1, summary.get("unexcused"));
   for (var row : rows) for (String key : row.keySet())
    assertFalse(key.contains("token") || key.contains("password") || key.contains("share"), "leaked " + key);
 
@@ -276,5 +280,68 @@ class AttendanceDatabaseTest {
   context.getBean(MemberEvents.class).updateDetails(cancelled.id(), new MemberEvents.Details(false, "   "));
   assertEquals(Boolean.FALSE, db.queryForObject("SELECT mandatory FROM events WHERE id = ?", Boolean.class, cancelled.id()));
   assertNull(db.queryForObject("SELECT location FROM events WHERE id = ?", String.class, cancelled.id()));
+ }
+ @Test
+ void excusedAbsencesFollowTheRulesAndFeedStreaks() {
+  var absences = context.getBean(AbsenceService.class);
+  var memberEvents = context.getBean(MemberEvents.class);
+  java.util.function.BiFunction<String, Object[], EventService.Created> make = (title, a) -> events.create(officer,
+      new EventService.CreateEvent(title, semester, "Service", 1, Instant.parse((String) a[0]), Instant.parse((String) a[1]), null, (Boolean) a[2], null));
+  // Clock: 2026-11-10T18:00Z
+  var lastWeek = make.apply("Chapter (last week)", new Object[]{"2026-11-03T22:00:00Z", "2026-11-04T00:00:00Z", true});
+  var monthAgo = make.apply("Chapter (month ago)", new Object[]{"2026-10-06T22:00:00Z", "2026-10-07T00:00:00Z", true});
+  var optional = make.apply("Optional social", new Object[]{"2026-11-03T22:00:00Z", "2026-11-04T00:00:00Z", false});
+  var today = make.apply("Chapter (today)", new Object[]{"2026-11-10T17:00:00Z", "2026-11-10T19:00:00Z", true});
+  var nextWeek = make.apply("Chapter (next week)", new Object[]{"2026-11-17T22:00:00Z", "2026-11-18T00:00:00Z", true});
+  attendance.checkIn(member, today.token(), null);
+
+  java.util.function.Function<UUID, String> code = ev -> assertThrows(ApiException.class,
+      () -> absences.submit(member, new AbsenceService.NewRequest(ev, "Exam"))).code;
+  assertEquals("ABSENCE", code.apply(optional.id()));
+  assertEquals("ABSENCE", code.apply(monthAgo.id()), "past the 7-day window");
+  assertEquals("ABSENCE", code.apply(today.id()), "already attended");
+
+  UUID first = absences.submit(member, new AbsenceService.NewRequest(lastWeek.id(), "  Family emergency  "));
+  assertEquals("ABSENCE", code.apply(lastWeek.id()), "one live request per event");
+  UUID other = UUID.randomUUID();
+  db.update("INSERT INTO members(id,email,display_name) VALUES (?,?,?)", other, "other@example.com", "Other");
+  assertThrows(ApiException.class, () -> absences.withdraw(other, first), "cannot withdraw someone else's");
+  absences.withdraw(member, first);
+  UUID second = absences.submit(member, new AbsenceService.NewRequest(lastWeek.id(), "Family emergency"));
+  UUID upcoming = absences.submit(member, new AbsenceService.NewRequest(nextWeek.id(), "Career fair travel"));
+
+  var queue = absences.queue(semester);
+  assertEquals(2, queue.size(), "withdrawn requests are hidden");
+  assertEquals("PENDING", queue.getFirst().get("status"));
+  assertEquals("Member", queue.getFirst().get("member_name"));
+  assertEquals(Boolean.FALSE, queue.getFirst().get("attended"));
+
+  assertEquals(400, assertThrows(ApiException.class,
+      () -> absences.decide(officer.id(), upcoming, new AbsenceService.Decision(false, " "))).status.value(), "denial needs a note");
+  absences.decide(officer.id(), upcoming, new AbsenceService.Decision(false, "Travel was optional"));
+  absences.decide(officer.id(), second, new AbsenceService.Decision(true, null));
+  assertThrows(ApiException.class, () -> absences.decide(officer.id(), second, new AbsenceService.Decision(false, "changed mind")));
+
+  var result = memberEvents.list(member, semester);
+  @SuppressWarnings("unchecked") var rows = (List<Map<String, Object>>) result.get("events");
+  var byTitle = new HashMap<String, Map<String, Object>>();
+  rows.forEach(r -> byTitle.put((String) r.get("title"), r));
+  assertEquals("EXCUSED", byTitle.get("Chapter (last week)").get("status"));
+  assertEquals("APPROVED", byTitle.get("Chapter (last week)").get("absence_status"));
+  assertEquals(false, byTitle.get("Chapter (last week)").get("can_request_absence"));
+  assertEquals("MISSED", byTitle.get("Chapter (month ago)").get("status"));
+  assertEquals(false, byTitle.get("Chapter (month ago)").get("can_request_absence"), "too late");
+  assertEquals("DENIED", byTitle.get("Chapter (next week)").get("absence_status"));
+  assertEquals("Travel was optional", byTitle.get("Chapter (next week)").get("absence_note"));
+  assertEquals(true, byTitle.get("Chapter (next week)").get("can_request_absence"), "may ask again after a denial");
+
+  var summary = (Map<?, ?>) result.get("summary");
+  assertEquals(1, summary.get("excused"));
+  assertEquals(1, summary.get("unexcused"));
+  assertEquals(1, summary.get("streak"), "today attended; excused last week is skipped; month-ago miss ends it");
+  assertEquals(50, summary.get("ratePercent"), "1 attended of 2 countable");
+  assertEquals(List.of("MISSED", "EXCUSED", "ATTENDED"), summary.get("lastTen"));
+  assertEquals("Family emergency", absences.mine(member, semester).stream()
+      .filter(r -> second.equals(r.get("id"))).findFirst().orElseThrow().get("reason"));
  }
 }

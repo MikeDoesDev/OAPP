@@ -128,3 +128,23 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;al
 [data-theme="dark"] .status.open{background:#22355e;color:#c8d8ff}
 /* Tailwind's base makes svg display:block; icons inside a sentence should stay inline. */
 p>svg{display:inline-block;vertical-align:-2px;margin-right:2px}
+
+/* Attendance record + excused absences */
+.attendance-card .small-heading{font-size:.95rem;margin:0 0 10px;color:var(--muted);font-weight:650}
+.attendance-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.stat-number{display:flex;align-items:center;gap:4px;margin:0;font-size:2rem;font-weight:650;line-height:1.1;color:var(--primary)}
+.stat-number .flame{color:#d9480f}
+.danger-text{color:var(--danger)!important}
+.history-bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;height:8px;margin-bottom:10px}
+.seg{border-radius:4px;background:#d5dbe2}
+.seg-attended{background:#2f9e5b}
+.seg-excused{background:#d4a017}
+.seg-missed{background:#c92a3a}
+.seg-credit_removed{background:#8c95a0}
+.status.excused{background:#fff4d6;color:#7a4b00}
+[data-theme="dark"] .status.excused{background:#46381b;color:#ffdf9a}
+.request-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+.absence-form{margin-top:8px}
+@media(max-width:760px){.stat-number{font-size:1.6rem}}
+/* Officer section tabs: two per row on phones so none fall off-screen */
+@media(max-width:760px){.portal-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.portal-tabs .button{min-width:0;width:100%}}

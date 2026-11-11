@@ -2,6 +2,7 @@ package org.orgpoints;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Service;
  * The semester's events as one member sees them, with that member's status for each.
  * Never exposes check-in tokens, share links or passwords: seeing an event does not let anyone check in.
  *
- * <p>Statuses: ATTENDED, CREDIT_REMOVED (attendance revoked by an officer), OPEN (check-in window is open now),
+ * <p>Statuses: EXCUSED (mandatory, ended, approved absence), ATTENDED, CREDIT_REMOVED (attendance revoked by an officer), OPEN (check-in window is open now),
  * UPCOMING, MISSED (a mandatory event that ended without attendance), NOT_ATTENDED (an optional event that ended),
  * CANCELLED (closed by an officer before check-in opened; never counts as missed).
  */
@@ -37,27 +38,44 @@ public class MemberEvents {
     Instant now = clock.instant();
     var rows = db.queryForList("""
         SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.mandatory, e.location,
-               a.awarded_points, a.revoked, a.recorded_at
+               a.awarded_points, a.revoked, a.recorded_at,
+               ab.absence_id, ab.absence_status, ab.absence_note
         FROM events e
         LEFT JOIN attendance a ON a.event_id = e.id AND a.member_id = ?
+        LEFT JOIN LATERAL (
+          SELECT r.id AS absence_id, r.status AS absence_status, r.decision_note AS absence_note
+          FROM absence_requests r
+          WHERE r.member_id = ? AND r.event_id = e.id AND r.status <> 'WITHDRAWN'
+          ORDER BY r.submitted_at DESC LIMIT 1
+        ) ab ON true
         WHERE e.semester_id = ?
-        ORDER BY e.opens_at, e.title""", member, semester);
+        ORDER BY e.opens_at, e.title""", member, member, semester);
 
-    int mandatoryHeld = 0, mandatoryAttended = 0;
+    var endedMandatory = new ArrayList<String>();
     for (var row : rows) {
       String status = status(row, now);
       row.put("status", status);
-      row.remove("closed");
       boolean mandatory = Boolean.TRUE.equals(row.get("mandatory"));
+      String absence = (String) row.get("absence_status");
+      boolean liveRequest = "PENDING".equals(absence) || "APPROVED".equals(absence);
+      Instant closes = ((java.sql.Timestamp) row.get("closes_at")).toInstant();
+      boolean requestable = mandatory && !liveRequest
+          && (status.equals("UPCOMING") || status.equals("OPEN") || status.equals("MISSED"))
+          && !now.isAfter(closes.plus(AbsenceService.LATE_WINDOW));
+      row.put("can_request_absence", requestable);
+      row.remove("closed");
       boolean ended = !status.equals("UPCOMING") && !status.equals("OPEN") && !status.equals("CANCELLED");
-      if (mandatory && ended) {
-        mandatoryHeld++;
-        if (status.equals("ATTENDED")) mandatoryAttended++;
-      }
+      if (mandatory && ended) endedMandatory.add(status);
     }
+    var stats = AttendanceStats.of(endedMandatory);
     var summary = new LinkedHashMap<String, Object>();
-    summary.put("mandatoryHeld", mandatoryHeld);
-    summary.put("mandatoryAttended", mandatoryAttended);
+    summary.put("mandatoryHeld", stats.held());
+    summary.put("mandatoryAttended", stats.attended());
+    summary.put("excused", stats.excused());
+    summary.put("unexcused", stats.unexcused());
+    summary.put("streak", stats.streak());
+    summary.put("ratePercent", stats.ratePercent());
+    summary.put("lastTen", stats.lastTen());
     var result = new LinkedHashMap<String, Object>();
     result.put("events", rows);
     result.put("summary", summary);
@@ -71,7 +89,8 @@ public class MemberEvents {
     if (row.get("revoked") != null) return Boolean.TRUE.equals(row.get("revoked")) ? "CREDIT_REMOVED" : "ATTENDED";
     if (now.isBefore(opens)) return closed ? "CANCELLED" : "UPCOMING";
     if (!closed && now.isBefore(closes)) return "OPEN";
-    return Boolean.TRUE.equals(row.get("mandatory")) ? "MISSED" : "NOT_ATTENDED";
+    if (!Boolean.TRUE.equals(row.get("mandatory"))) return "NOT_ATTENDED";
+    return "APPROVED".equals(row.get("absence_status")) ? "EXCUSED" : "MISSED";
   }
 
   /** Officer edit of the member-facing details. Points, category and times are unchanged. */

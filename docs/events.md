@@ -8,4 +8,17 @@ Officers mark events mandatory and add an optional location when creating an eve
 
 Navigation: Events is in the desktop sidebar and replaces Attendance in the phone tab bar (Progress, Events, Group, Officer, Me). The existing attendance history page is unchanged and opens from the Events page's "My attendance" button (and the desktop sidebar).
 
-Next on the roadmap: excused absences (officer-approved) and attendance streaks, built on the mandatory flag.
+
+## Excused absences and attendance record
+Rules (AbsenceService; change with tests if officers want different ones):
+- Only mandatory events can be excused. Members request any time before the event until 7 days after it ends, unless they already have attendance for it.
+- One live (pending or approved) request per member per event, enforced by a partial unique index. Denied or withdrawn requests stay as history; after a denial the member may ask again.
+- Any officer approves or denies from Officer Portal > Absences (count of pending shown on the tab). A denial requires a short reason, shown to the member. A request can only be decided once.
+- An approved excuse turns MISSED into EXCUSED. It never adds points, and real attendance always wins over an excuse.
+
+Attendance record on the Events page (AttendanceStats, from ended mandatory events):
+- Streak: consecutive attended mandatory events counting back from the most recent; excused ones are skipped, a miss or removed credit ends it.
+- Rate: attended out of the last 10 mandatory events, excluding excused ones.
+- Unexcused absences (all semester) and a 10-segment colored history bar.
+
+Endpoints: POST/GET /api/me/absences, POST /api/me/absences/{id}/withdraw, GET /api/officer/absences, POST /api/officer/absences/{id}/decide. V9 adds absence_requests.

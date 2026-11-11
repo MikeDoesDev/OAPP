@@ -27,8 +27,9 @@ function useCorrections(){
  };
 }
 export function OfficerPortal({semester}:{semester:string}){
- const [tab,setTab]=useState<'events'|'members'|'roster'>('events'),[event,setEvent]=useState<string|null>(null),[member,setMember]=useState<string|null>(null);
- return <><div className="page-heading"><div><p className="eyebrow">Officer workspace</p><h1>Officer Portal</h1><p className="muted">Manage events, watch attendance, and review member points.</p></div></div><LeadershipAppointment semester={semester}/><SemesterCreator/><SemesterDates semester={semester}/><div className="portal-tabs" aria-label="Officer sections"><Button variant={tab==='events'?'default':'outline'} onClick={()=>{setTab('events');setEvent(null)}}>Events</Button><Button variant={tab==='members'?'default':'outline'} onClick={()=>{setTab('members');setMember(null)}}>Member points</Button><Button variant={tab==='roster'?'default':'outline'} onClick={()=>setTab('roster')}>Roster</Button></div>{tab==='roster'?<Roster/>:tab==='events'?(event?<EventAttendance key={semester+event} id={event} semester={semester} back={()=>setEvent(null)}/>:<EventManager key={semester} semester={semester} select={setEvent}/>):member?<MemberPoints key={semester+member} id={member} semester={semester} back={()=>setMember(null)}/>:<MemberList key={semester} semester={semester} select={setMember}/>}</>;
+ const absenceQueue=useLiveQuery<AbsenceRow[]>('/api/officer/absences?semesterId='+semester);const absenceRows=Array.isArray(absenceQueue.data)?absenceQueue.data:null;const pendingAbsences=(absenceRows??[]).filter(r=>r.status==='PENDING').length;
+ const [tab,setTab]=useState<'events'|'members'|'roster'|'absences'>('events'),[event,setEvent]=useState<string|null>(null),[member,setMember]=useState<string|null>(null);
+ return <><div className="page-heading"><div><p className="eyebrow">Officer workspace</p><h1>Officer Portal</h1><p className="muted">Manage events, watch attendance, and review member points.</p></div></div><LeadershipAppointment semester={semester}/><SemesterCreator/><SemesterDates semester={semester}/><div className="portal-tabs" aria-label="Officer sections"><Button variant={tab==='events'?'default':'outline'} onClick={()=>{setTab('events');setEvent(null)}}>Events</Button><Button variant={tab==='members'?'default':'outline'} onClick={()=>{setTab('members');setMember(null)}}>Member points</Button><Button variant={tab==='roster'?'default':'outline'} onClick={()=>setTab('roster')}>Roster</Button><Button variant={tab==='absences'?'default':'outline'} onClick={()=>setTab('absences')}>{pendingAbsences?`Absences (${pendingAbsences})`:'Absences'}</Button></div>{tab==='absences'?<AbsenceQueue rows={absenceRows} error={absenceQueue.error} refresh={absenceQueue.refresh}/>:tab==='roster'?<Roster/>:tab==='events'?(event?<EventAttendance key={semester+event} id={event} semester={semester} back={()=>setEvent(null)}/>:<EventManager key={semester} semester={semester} select={setEvent}/>):member?<MemberPoints key={semester+member} id={member} semester={semester} back={()=>setMember(null)}/>:<MemberList key={semester} semester={semester} select={setMember}/>}</>;
 }
 function EventManager({semester,select}:{semester:string;select:(id:string)=>void}){
  const live=useLiveQuery<EventRow[]>('/api/officer/events?semesterId='+semester);
@@ -200,6 +201,71 @@ function EventMemberDetails({event,onSaved}:{event:EventRow;onSaved:()=>void}){
         </form>
       )}
     </div>
+  );
+}
+
+type AbsenceRow={id:string;title:string;opens_at:string;reason:string;status:'PENDING'|'APPROVED'|'DENIED';submitted_at:string;decided_at:string|null;decision_note:string|null;decided_by_name:string|null;member_name:string;member_email:string;attended:boolean};
+
+/** Officer review of excused-absence requests: pending first, then decisions from the last 30 days. */
+function AbsenceQueue({rows,error,refresh}:{rows:AbsenceRow[]|null;error:string;refresh:()=>void}){
+  const [denying,setDenying]=useState<string|null>(null);
+  const [note,setNote]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  const [actionError,setActionError]=useState('');
+  const pending=(rows??[]).filter(r=>r.status==='PENDING');
+  const decided=(rows??[]).filter(r=>r.status!=='PENDING');
+
+  async function decide(r:AbsenceRow,approve:boolean){
+    setBusy(true);setActionError('');setMessage('');
+    try{
+      await api.post('/api/officer/absences/'+r.id+'/decide',{approve,note:approve?null:note});
+      setMessage(`${approve?'Approved':'Denied'}: ${r.member_name}, ${r.title}.`);
+      setDenying(null);setNote('');refresh();
+    }catch(err){setActionError((err as Error).message)}
+    finally{setBusy(false)}
+  }
+
+  return (
+    <section className="panel" aria-labelledby="absence-queue">
+      <div className="section-heading"><h2 id="absence-queue">Excused absence requests</h2></div>
+      <p className="muted small">Approving keeps a missed mandatory event from counting against the member. It never adds points.</p>
+      {(error||actionError)&&<p className="notice error" role="alert">{error||actionError}</p>}
+      {message&&<p className="notice success" role="status">{message}</p>}
+      {rows&&pending.length===0&&<p className="muted">No pending requests.</p>}
+      <ul className="entry-log">
+        {pending.map(r=>(
+          <li key={r.id}>
+            <div className="request-head"><strong>{r.member_name}</strong><span className="muted small">{r.member_email}</span></div>
+            <div><strong>{r.title}</strong> <span className="muted small">· {time(r.opens_at)} · requested {time(r.submitted_at)}</span></div>
+            <p className="small">{r.reason}</p>
+            {r.attended&&<p className="notice small">This member has attendance for the event, so it already counts as attended.</p>}
+            {denying===r.id?(
+              <form className="correction-form" onSubmit={e=>{e.preventDefault();void decide(r,false)}}>
+                <label>Reason for denying (shown to the member)<textarea required maxLength={500} value={note} onChange={e=>setNote(e.target.value)}/></label>
+                <div><Button disabled={busy}>Deny request</Button> <Button type="button" variant="ghost" onClick={()=>setDenying(null)}>Cancel</Button></div>
+              </form>
+            ):(
+              <div><Button disabled={busy} onClick={()=>void decide(r,true)}>Approve</Button> <Button variant="outline" disabled={busy} onClick={()=>{setDenying(r.id);setNote('')}}>Deny</Button></div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {decided.length>0&&(
+        <details>
+          <summary>Recent decisions ({decided.length})</summary>
+          <ul className="entry-log">
+            {decided.map(r=>(
+              <li key={r.id}>
+                <div className="request-head"><strong>{r.member_name}</strong><span className="muted small">{r.title} · {time(r.opens_at)}</span><span className={'status '+(r.status==='APPROVED'?'success':'danger')}>{r.status==='APPROVED'?'Approved':'Denied'}</span></div>
+                <div className="small">{r.reason}</div>
+                <div className="small muted">{r.decided_by_name}{r.decision_note?`: ${r.decision_note}`:''}</div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }
 

@@ -29,6 +29,7 @@ class AttendanceDatabaseTest {
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}
   @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock){return new MemberEvents(db,clock);}
   @Bean AbsenceService absences(JdbcTemplate db,Clock clock){return new AbsenceService(db,clock);}
+  @Bean PointRequestService pointRequests(JdbcTemplate db,Clock clock,OfficerService officers,AttendanceService attendance){return new PointRequestService(db,clock,officers,attendance,new PhotoProcessor());}
   @Bean OfficerService officers(JdbcTemplate db,AttendanceService attendance){return new OfficerService(db,attendance);}
  }
  @BeforeAll static void start() throws Exception {
@@ -343,5 +344,91 @@ class AttendanceDatabaseTest {
   assertEquals(List.of("MISSED", "EXCUSED", "ATTENDED"), summary.get("lastTen"));
   assertEquals("Family emergency", absences.mine(member, semester).stream()
       .filter(r -> second.equals(r.get("id"))).findFirst().orElseThrow().get("reason"));
+ }
+
+ static byte[] tinyPng() {
+  try { var img = new java.awt.image.BufferedImage(20, 20, java.awt.image.BufferedImage.TYPE_INT_RGB); var out = new java.io.ByteArrayOutputStream(); javax.imageio.ImageIO.write(img, "png", out); return out.toByteArray(); }
+  catch (java.io.IOException e) { throw new RuntimeException(e); }
+ }
+ int serviceTotal() {
+  return ((PacePolicy.Standing) ((Map<?, ?>) attendance.progress(member, semester).get("categories")).get("Service")).earned();
+ }
+ @Test
+ void pointRequestsBecomeAuditedCreditOnlyThroughOfficerApproval() {
+  var requests = context.getBean(PointRequestService.class);
+  var me = new MemberAccess.Member(member, "Member", "member");
+  java.util.function.BiFunction<String, String[], EventService.Created> make = (title, w) -> events.create(officer,
+      new EventService.CreateEvent(title, semester, "Service", 3, Instant.parse(w[0]), Instant.parse(w[1])));
+  // Clock: 2026-11-10T18:00Z
+  var lastWeek = make.apply("Workday (last week)", new String[]{"2026-11-03T22:00:00Z", "2026-11-04T00:00:00Z"});
+  var old = make.apply("Workday (old)", new String[]{"2026-10-01T22:00:00Z", "2026-10-02T00:00:00Z"});
+  var future = make.apply("Workday (future)", new String[]{"2026-11-20T22:00:00Z", "2026-11-21T00:00:00Z"});
+  var attended = make.apply("Workday (attended)", new String[]{"2026-11-10T17:00:00Z", "2026-11-10T19:00:00Z"});
+  attendance.checkIn(member, attended.token(), null);
+  java.util.function.Function<PointRequestService.NewRequest, Integer> statusOf = r -> assertThrows(ApiException.class, () -> requests.submit(member, r)).status.value();
+  java.util.function.Function<UUID, PointRequestService.NewRequest> forEvent = ev -> new PointRequestService.NewRequest(semester, "EVENT", ev, null, null, null, "Phone died at the event", null);
+
+  assertEquals(409, statusOf.apply(forEvent.apply(future.id())), "not started");
+  assertEquals(409, statusOf.apply(forEvent.apply(old.id())), "past the 14-day window");
+  assertEquals(409, statusOf.apply(forEvent.apply(attended.id())), "already credited");
+  assertEquals(400, statusOf.apply(new PointRequestService.NewRequest(semester, "EVENT", lastWeek.id(), null, null, null, "x", member)), "witness must be an officer");
+
+  // Missed check-in: officer approval adds normal attendance with the event's points, audited under the request id.
+  int before = serviceTotal();
+  UUID eventRequest = requests.submit(member, new PointRequestService.NewRequest(semester, "EVENT", lastWeek.id(), null, null, null, "Phone died at the event", officer.id()));
+  assertEquals(409, statusOf.apply(forEvent.apply(lastWeek.id())), "one pending request per event");
+  assertEquals(before, serviceTotal(), "nothing credited until approved");
+  requests.attachPhoto(member, eventRequest, tinyPng());
+  assertEquals(409, assertThrows(ApiException.class, () -> requests.attachPhoto(member, eventRequest, tinyPng())).status.value(), "one photo");
+  UUID other = UUID.randomUUID();
+  db.update("INSERT INTO members(id,email,display_name) VALUES (?,?,?)", other, "other@example.com", "Other");
+  var otherMember = new MemberAccess.Member(other, "Other", "member");
+  assertEquals(403, assertThrows(ApiException.class, () -> requests.photo(otherMember, eventRequest)).status.value(), "other members cannot see proof");
+  assertNotNull(requests.photo(me, eventRequest));
+  assertNotNull(requests.photo(officer, eventRequest));
+  var queued = requests.queue(semester).getFirst();
+  assertEquals(true, queued.get("has_photo"));
+  assertEquals("Officer", queued.get("witness_name"));
+  assertEquals(3, ((Number) queued.get("points")).intValue());
+
+  requests.decide(officer, eventRequest, new PointRequestService.Decision(true, null, null));
+  assertEquals(before + 3, serviceTotal());
+  assertEquals("officer", db.queryForObject("SELECT source FROM attendance WHERE member_id = ? AND event_id = ?", String.class, member, lastWeek.id()));
+  assertEquals(1, db.queryForObject("SELECT count(*) FROM point_audit WHERE request_id = ? AND action = 'ATTENDANCE_ADDED'", Integer.class, eventRequest));
+  assertEquals(409, assertThrows(ApiException.class, () -> requests.decide(officer, eventRequest, new PointRequestService.Decision(true, null, null))).status.value());
+  assertEquals(before + 3, serviceTotal(), "a second approval cannot credit twice");
+  assertEquals(409, assertThrows(ApiException.class, () -> requests.attachPhoto(member, eventRequest, tinyPng())).status.value(), "no proof changes after review");
+
+  // Other activity: dates validated against today and the semester; officer may lower the points.
+  db.update("UPDATE semesters SET starts_on = ?, ends_on = ? WHERE id = ?", java.time.LocalDate.of(2026, 8, 24), java.time.LocalDate.of(2026, 12, 13), semester);
+  assertEquals(400, statusOf.apply(new PointRequestService.NewRequest(semester, "OTHER", null, "Service", 2, java.time.LocalDate.of(2026, 11, 12), "Future", null)));
+  assertEquals(400, statusOf.apply(new PointRequestService.NewRequest(semester, "OTHER", null, "Service", 2, java.time.LocalDate.of(2026, 8, 1), "Before semester", null)));
+  assertEquals(400, statusOf.apply(new PointRequestService.NewRequest(semester, "OTHER", null, null, 2, java.time.LocalDate.of(2026, 11, 8), "No category", null)));
+  UUID service = requests.submit(member, new PointRequestService.NewRequest(semester, "OTHER", null, "Service", 4, java.time.LocalDate.of(2026, 11, 8), "Food bank shift, 4 hours", null));
+  UUID denied = requests.submit(member, new PointRequestService.NewRequest(semester, "OTHER", null, "Leadership", 2, java.time.LocalDate.of(2026, 11, 9), "Led a study group", null));
+  UUID withdrawn = requests.submit(member, new PointRequestService.NewRequest(semester, "OTHER", null, "Brotherhood", 1, java.time.LocalDate.of(2026, 11, 9), "Dinner", null));
+  assertThrows(ApiException.class, () -> requests.withdraw(other, withdrawn));
+  requests.withdraw(member, withdrawn);
+
+  assertEquals(400, assertThrows(ApiException.class, () -> requests.decide(officer, denied, new PointRequestService.Decision(false, null, " "))).status.value(), "denial needs a reason");
+  requests.decide(officer, denied, new PointRequestService.Decision(false, null, "Not an organization activity"));
+  int beforeService = serviceTotal();
+  requests.decide(officer, service, new PointRequestService.Decision(true, 2, "Two points per our service policy"));
+  assertEquals(beforeService + 2, serviceTotal(), "officer lowered 4 to 2");
+
+  var mine = requests.mine(member, semester);
+  var byId = new HashMap<Object, Map<String, Object>>();
+  mine.forEach(r -> byId.put(r.get("id"), r));
+  assertEquals("APPROVED", byId.get(service).get("status"));
+  assertEquals(2, byId.get(service).get("approved_points"));
+  assertEquals("DENIED", byId.get(denied).get("status"));
+  assertEquals("Not an organization activity", byId.get(denied).get("decision_note"));
+  assertEquals("WITHDRAWN", byId.get(withdrawn).get("status"));
+  assertEquals("Workday (last week)", byId.get(eventRequest).get("event_title"));
+  assertTrue(requests.queue(semester).stream().noneMatch(r -> withdrawn.equals(r.get("id"))), "withdrawn hidden from officers");
+
+  for (int i = 0; i < PointRequestService.MAX_PENDING; i++)
+   requests.submit(member, new PointRequestService.NewRequest(semester, "OTHER", null, "Service", 1, java.time.LocalDate.of(2026, 11, 9), "Shift " + i, null));
+  assertEquals(409, statusOf.apply(new PointRequestService.NewRequest(semester, "OTHER", null, "Service", 1, java.time.LocalDate.of(2026, 11, 9), "One too many", null)));
  }
 }

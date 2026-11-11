@@ -8,6 +8,7 @@
 - Publish dated challenges in five formats: one-time completion, daily habit (one entry per day), count, completed rounds, and distance (two decimals). Presets: nickels and dimes, no phone first 30 minutes, kind acts. Participant groups are frozen at publication; publishing requires at least one assigned member.
 - Members log dated entries (between the challenge start and today, Central Time, while the challenge is open) with an optional note. Entries add up; daily habits count distinct days. Each group sees its own entry history.
 - Removing an entry keeps the row with who removed it and why. Members may remove their own entries while the challenge is open; the Leadership Officer may remove any entry at any time with a required reason, from a per-challenge review table (challenge entries only, never personal goals or photos).
+- Optional photo on each challenge entry (one per entry, at most 20 per member per challenge), attached when logging or afterwards while the challenge is open. Visible only to members of the entry owner's challenge group; Leadership Officer status, the review table and standings never expose photos. Same validation as goal photos (shared PhotoProcessor: JPEG/PNG, 5 MB, 12 MP, re-encoded PNG without metadata). Uploaders can delete their photo at any time; removing an entry deletes its photo.
 - Scoring: each participant's progress toward the target capped at 100%, averaged per group. No attendance points are awarded.
 - Officers list, appoint and revoke Leadership Officers per semester (Officer Portal > Leadership Officers). Appoint/revoke is recorded in leadership_audit.
 - Semester challenge history and aggregate standings, without publishing individual goals/photos to other groups.
@@ -18,7 +19,6 @@ Leadership management cannot read other groups' personal goals via management pe
 ## Remaining from the full approved plan
 - Full officer-position/VP migration and an audit-history UI (audit rows are stored but not yet displayed).
 - Alternative scoring modes (e.g. group totals) and detailed weekly summaries.
-- Photos attached to challenge entries; this version supports personal goal photos only.
 - Calendar-like weekly filtering and richer group history. (Challenges are now split into active, upcoming and collapsed past.)
 - Upload moderation/abuse controls and production capacity testing.
 - Badges deliberately deferred.

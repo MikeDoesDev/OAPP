@@ -2,8 +2,8 @@ package org.orgpoints;
 import java.util.*;import java.time.*;import jakarta.validation.Valid;import jakarta.validation.constraints.*;import org.springframework.web.bind.annotation.*;import org.springframework.security.core.annotation.AuthenticationPrincipal;import org.springframework.security.oauth2.core.oidc.user.OidcUser;import org.springframework.jdbc.core.JdbcTemplate;import org.springframework.http.HttpStatus;import org.springframework.transaction.annotation.Transactional;
 @RestController @RequestMapping("/api/leadership")
 public class LeadershipController{
- private final JdbcTemplate db;private final MemberAccess access;
- public LeadershipController(JdbcTemplate db,MemberAccess access){this.db=db;this.access=access;}
+ private final JdbcTemplate db;private final MemberAccess access;private final PhotoProcessor photos;
+ public LeadershipController(JdbcTemplate db,MemberAccess access,PhotoProcessor photos){this.db=db;this.access=access;this.photos=photos;}
  private ApiException denied(){return new ApiException(HttpStatus.FORBIDDEN,"GROUP_ACCESS","This content is restricted to your group.");}
  private UUID member(OidcUser u){return access.require(u).id();}
  private boolean manager(UUID m,UUID s){return db.queryForObject("SELECT count(*) FROM leadership_officers WHERE member_id=? AND semester_id=?",Integer.class,m,s)>0;}
@@ -26,15 +26,12 @@ public class LeadershipController{
  @PostMapping("/goals/{id}/comments") Object comment(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@Valid @RequestBody Comment r){UUID m=member(u);goal(m,id);db.update("INSERT INTO goal_updates(id,goal_id,member_id,body) VALUES (?,?,?,?)",UUID.randomUUID(),id,m,r.body().trim());return Map.of("status","SAVED");}
 
  @GetMapping("/goals/{id}/photos") Object photos(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){goal(member(u),id);return db.queryForList("SELECT id,member_id,created_at FROM goal_photos WHERE goal_id=? ORDER BY created_at DESC",id);}
- @PostMapping("/goals/{id}/photos") Object upload(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@RequestParam("photo") org.springframework.web.multipart.MultipartFile photo) throws Exception {
- UUID m=member(u);var g=goal(m,id);if(!m.equals(g.get("member_id")))throw denied();
- if(photo.isEmpty()||photo.getSize()>5*1024*1024)throw new ApiException(HttpStatus.BAD_REQUEST,"PHOTO","Use an image up to 5 MB.");
- try(var input=javax.imageio.ImageIO.createImageInputStream(photo.getInputStream())){
- var readers=javax.imageio.ImageIO.getImageReaders(input);if(!readers.hasNext())throw new ApiException(HttpStatus.BAD_REQUEST,"PHOTO","Use a JPEG or PNG image.");
- var reader=readers.next();try{reader.setInput(input);String format=reader.getFormatName();if(!(format.equalsIgnoreCase("JPEG")||format.equalsIgnoreCase("PNG"))||((long)reader.getWidth(0))*reader.getHeight(0)>12000000)throw new ApiException(HttpStatus.BAD_REQUEST,"PHOTO","Use JPEG/PNG with at most 12 megapixels.");
- var image=reader.read(0);var out=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",out);if(out.size()>10*1024*1024)throw new ApiException(HttpStatus.BAD_REQUEST,"PHOTO","Image is too large after processing.");
- if(db.queryForObject("SELECT count(*) FROM goal_photos WHERE goal_id=?",Integer.class,id)>=10)throw new ApiException(HttpStatus.CONFLICT,"PHOTO","Limit of ten photos per goal.");UUID photoId=UUID.randomUUID();db.update("INSERT INTO goal_photos(id,goal_id,member_id,image) VALUES (?,?,?,?)",photoId,id,m,out.toByteArray());return Map.of("id",photoId);
- }finally{reader.dispose();}}
+ @PostMapping("/goals/{id}/photos") Object upload(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@RequestParam("photo") org.springframework.web.multipart.MultipartFile photo) throws java.io.IOException {
+  UUID m=member(u);var g=goal(m,id);if(!m.equals(g.get("member_id")))throw denied();
+  if(photo.getSize()>PhotoProcessor.MAX_INPUT_BYTES)throw new ApiException(HttpStatus.BAD_REQUEST,"PHOTO","Use an image up to 5 MB.");
+  byte[] png=photos.toPng(photo.getBytes());
+  if(db.queryForObject("SELECT count(*) FROM goal_photos WHERE goal_id=?",Integer.class,id)>=10)throw new ApiException(HttpStatus.CONFLICT,"PHOTO","Limit of ten photos per goal.");
+  UUID photoId=UUID.randomUUID();db.update("INSERT INTO goal_photos(id,goal_id,member_id,image) VALUES (?,?,?,?)",photoId,id,m,png);return Map.of("id",photoId);
  }
  @GetMapping("/photos/{id}") org.springframework.http.ResponseEntity<byte[]> photo(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){UUID m=member(u);var rows=db.queryForList("SELECT goal_id FROM goal_photos WHERE id=?",id);if(rows.isEmpty())throw denied();goal(m,(UUID)rows.getFirst().get("goal_id"));byte[] bytes=db.queryForObject("SELECT image FROM goal_photos WHERE id=?",byte[].class,id);return org.springframework.http.ResponseEntity.ok().header("Cache-Control","no-store").header("X-Content-Type-Options","nosniff").contentType(org.springframework.http.MediaType.IMAGE_PNG).body(bytes);}
  @PostMapping("/photos/{id}/delete") Object deletePhoto(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id){UUID m=member(u);if(db.update("DELETE FROM goal_photos WHERE id=? AND member_id=?",id,m)!=1)throw denied();return Map.of("status","DELETED");}

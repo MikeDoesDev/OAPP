@@ -46,12 +46,16 @@ public class ChallengeService {
         ELSE coalesce(sum(l.amount), 0)
       END""";
 
+  static final int MAX_PHOTOS_PER_CHALLENGE = 20;
+
   private final JdbcTemplate db;
   private final Clock clock;
+  private final PhotoProcessor photos;
 
-  public ChallengeService(JdbcTemplate db, Clock clock) {
+  public ChallengeService(JdbcTemplate db, Clock clock, PhotoProcessor photos) {
     this.db = db;
     this.clock = clock;
+    this.photos = photos;
   }
 
   public record NewChallenge(
@@ -270,11 +274,12 @@ public class ChallengeService {
       throw new ApiException(HttpStatus.FORBIDDEN, "GROUP_ACCESS", "This content is restricted to your group.");
     }
     return db.queryForList("""
-        SELECT %s
+        SELECT %s, ph.id AS photo_id
         FROM challenge_logs l
         JOIN challenge_participants p ON p.challenge_id = l.challenge_id AND p.member_id = l.member_id
         JOIN members m ON m.id = l.member_id
         LEFT JOIN members v ON v.id = l.voided_by
+        LEFT JOIN challenge_log_photos ph ON ph.log_id = l.id
         WHERE l.challenge_id = ? AND p.group_id = ?
         ORDER BY l.entry_date DESC, l.created_at DESC
         LIMIT 200""".formatted(LOG_COLUMNS), challenge, groups.getFirst().get("group_id"));
@@ -329,5 +334,63 @@ public class ChallengeService {
     if (text.isEmpty()) text = "Removed by the member";
     db.update("UPDATE challenge_logs SET voided_at = now(), voided_by = ?, void_reason = ? WHERE id = ?",
         actor, text, logId);
+    // A removed entry no longer counts, and its optional photo goes with it.
+    db.update("DELETE FROM challenge_log_photos WHERE log_id = ?", logId);
+  }
+
+  // --- Photos on challenge entries ---
+
+  /** Attach one photo to the caller's own active entry while the challenge is open. */
+  @Transactional
+  public UUID attachPhoto(UUID member, UUID logId, byte[] upload) {
+    var rows = db.queryForList("""
+        SELECT l.member_id, l.voided_at, l.challenge_id, c.ends_on
+        FROM challenge_logs l JOIN leadership_challenges c ON c.id = l.challenge_id
+        WHERE l.id = ?
+        FOR UPDATE OF l""", logId);
+    if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Entry not found.");
+    var row = rows.getFirst();
+    if (!member.equals(row.get("member_id"))) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "GROUP_ACCESS", "You can only add photos to your own entries.");
+    }
+    if (row.get("voided_at") != null) throw conflict("That entry was removed.");
+    if (today().isAfter(((java.sql.Date) row.get("ends_on")).toLocalDate())) throw conflict("This challenge has ended.");
+    Integer existing = db.queryForObject("SELECT count(*) FROM challenge_log_photos WHERE log_id = ?", Integer.class, logId);
+    if (existing != null && existing > 0) throw conflict("This entry already has a photo. Delete it first to replace it.");
+    Integer mine = db.queryForObject("""
+        SELECT count(*) FROM challenge_log_photos ph JOIN challenge_logs l ON l.id = ph.log_id
+        WHERE l.challenge_id = ? AND ph.member_id = ?""", Integer.class, row.get("challenge_id"), member);
+    if (mine != null && mine >= MAX_PHOTOS_PER_CHALLENGE) {
+      throw conflict("You can attach at most " + MAX_PHOTOS_PER_CHALLENGE + " photos per challenge.");
+    }
+    byte[] png = photos.toPng(upload);
+    UUID id = UUID.randomUUID();
+    db.update("INSERT INTO challenge_log_photos (id, log_id, member_id, image) VALUES (?, ?, ?, ?)", id, logId, member, png);
+    return id;
+  }
+
+  /**
+   * Photo bytes for a viewer in the same challenge group as the entry owner. Leadership Officer status
+   * does not grant access: review and standings never include photos.
+   */
+  public byte[] photo(UUID viewer, UUID photoId) {
+    var rows = db.queryForList("""
+        SELECT ph.image
+        FROM challenge_log_photos ph
+        JOIN challenge_logs l ON l.id = ph.log_id
+        JOIN challenge_participants owner ON owner.challenge_id = l.challenge_id AND owner.member_id = l.member_id
+        JOIN challenge_participants me ON me.challenge_id = l.challenge_id AND me.member_id = ?
+        WHERE ph.id = ? AND me.group_id = owner.group_id""", viewer, photoId);
+    if (rows.isEmpty()) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "GROUP_ACCESS", "This content is restricted to your group.");
+    }
+    return (byte[]) rows.getFirst().get("image");
+  }
+
+  /** Uploaders can delete their own photo at any time, including after the challenge ends. */
+  public void deletePhoto(UUID member, UUID photoId) {
+    if (db.update("DELETE FROM challenge_log_photos WHERE id = ? AND member_id = ?", photoId, member) != 1) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "GROUP_ACCESS", "You can only delete your own photos.");
+    }
   }
 }

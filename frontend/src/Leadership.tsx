@@ -227,11 +227,7 @@ function Photos({goal, owner}: {goal: string; owner: boolean}) {
     setBusy(true);
     setError('');
     try {
-      const csrf = await api.get<{headerName: string; token: string}>('/api/csrf');
-      const response = await fetch('/api/leadership/goals/' + goal + '/photos', {
-        method: 'POST', credentials: 'same-origin', headers: {[csrf.headerName]: csrf.token}, body: new FormData(form),
-      });
-      if (!response.ok) throw new Error('Upload failed. Use JPEG/PNG up to 5 MB and 12 megapixels (maximum ten per goal).');
+      await api.postForm('/api/leadership/goals/' + goal + '/photos', new FormData(form));
       form.reset();
       live.refresh();
     } catch (err) {

@@ -6,7 +6,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /** HTTP layer for leadership challenges and Leadership Officer appointments. Rules live in the services. */
 @RestController
@@ -86,5 +89,33 @@ public class ChallengeController {
   Object remove(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody ChallengeService.Removal r) {
     challenges.remove(member(user), id, r.reason());
     return Map.of("status", "REMOVED");
+  }
+
+  // --- Entry photos (group-private) ---
+
+  @PostMapping("/challenge-logs/{id}/photo")
+  Object attachPhoto(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id,
+                     @RequestParam("photo") MultipartFile photo) throws java.io.IOException {
+    UUID member = member(user);
+    if (photo.getSize() > PhotoProcessor.MAX_INPUT_BYTES) {
+      throw new ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "PHOTO", "Use an image up to 5 MB.");
+    }
+    return Map.of("id", challenges.attachPhoto(member, id, photo.getBytes()));
+  }
+
+  @GetMapping("/challenge-photos/{id}")
+  ResponseEntity<byte[]> photo(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    byte[] png = challenges.photo(member(user), id);
+    return ResponseEntity.ok()
+        .header("Cache-Control", "no-store")
+        .header("X-Content-Type-Options", "nosniff")
+        .contentType(MediaType.IMAGE_PNG)
+        .body(png);
+  }
+
+  @PostMapping("/challenge-photos/{id}/delete")
+  Object deletePhoto(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    challenges.deletePhoto(member(user), id);
+    return Map.of("status", "DELETED");
   }
 }

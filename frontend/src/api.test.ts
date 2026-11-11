@@ -17,4 +17,14 @@ describe('API boundary',()=>{
  it('returns a useful error for a non-JSON upstream failure',async()=>{
   await expect(createApi(async()=>new Response('<html>Unavailable</html>',{status:502})).get('/api/me')).rejects.toMatchObject({status:502,message:'The server could not complete the request. Try again.'});
  });
+ it('uploads multipart forms with CSRF and surfaces the server message',async()=>{
+  const requests:Array<{url:string;init?:RequestInit}>=[];
+  const api=createApi(async(url,init)=>{requests.push({url,init});return url==='/api/csrf'?new Response(JSON.stringify({headerName:'X-CSRF-TOKEN',token:'t'}),{status:200}):new Response(JSON.stringify({message:'Use a JPEG or PNG image.'}),{status:400})});
+  const form=new FormData();form.append('photo',new Blob(['x'],{type:'image/png'}),'a.png');
+  await expect(api.postForm('/api/leadership/challenge-logs/l/photo',form)).rejects.toMatchObject({status:400,message:'Use a JPEG or PNG image.'});
+  const headers=new Headers(requests[1].init?.headers);
+  expect(headers.get('X-CSRF-TOKEN')).toBe('t');
+  expect(headers.get('Content-Type')).toBeNull();
+  expect(requests[1].init?.body).toBe(form);
+ });
 });

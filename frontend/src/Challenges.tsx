@@ -31,7 +31,16 @@ type LogEntry = {
   void_reason: string | null;
   voided_by_name: string | null;
   group_name?: string;
+  photo_id?: string | null;
 };
+
+const PHOTO_TYPES = 'image/jpeg,image/png';
+
+function photoForm(file: File): FormData {
+  const form = new FormData();
+  form.append('photo', file);
+  return form;
+}
 
 type Standing = {name: string; participants: number; completed: number; score: number};
 
@@ -124,12 +133,33 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
     const form = e.currentTarget;
     const f = new FormData(form);
     const amount = f.get('amount');
-    const ok = await run(() => api.post('/api/leadership/challenges/' + c.id + '/logs', {
-      entryDate: f.get('entryDate'),
-      amount: amount === null ? null : Number(amount),
-      note: f.get('note') || null,
-    }), 'Entry saved.');
+    const photo = f.get('photo');
+    const file = photo instanceof File && photo.size > 0 ? photo : null;
+    let photoError = '';
+    const ok = await run(async () => {
+      const created = await api.post<{id: string}>('/api/leadership/challenges/' + c.id + '/logs', {
+        entryDate: f.get('entryDate'),
+        amount: amount === null ? null : Number(amount),
+        note: f.get('note') || null,
+      });
+      if (file) {
+        try {
+          await api.postForm('/api/leadership/challenge-logs/' + created.id + '/photo', photoForm(file));
+        } catch (err) {
+          photoError = (err as Error).message;
+        }
+      }
+    }, file ? 'Entry and photo saved.' : 'Entry saved.');
     if (ok) form.reset();
+    if (photoError) {
+      setMessage('Entry saved.');
+      setError(`The photo wasn't added: ${photoError} You can add it from your group's entries.`);
+    }
+  }
+
+  async function addPhoto(logId: string, file: File | undefined) {
+    if (!file) return;
+    await run(() => api.postForm('/api/leadership/challenge-logs/' + logId + '/photo', photoForm(file)), 'Photo added.');
   }
 
   return (
@@ -174,6 +204,10 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
             </label>
           )}
           <label className="wide">Note (optional)<input name="note" maxLength={500}/></label>
+          <label className="wide">Photo (optional)
+            <input name="photo" type="file" accept={PHOTO_TYPES}/>
+            <span className="small muted">JPEG or PNG up to 5 MB. Only your group can see it; location data is removed.</span>
+          </label>
           <Button disabled={busy || (c.format === 'completion' && progress >= 1)}>
             {c.format === 'completion' ? 'Mark complete' : c.format === 'daily' ? 'Log this day' : 'Add entry'}
           </Button>
@@ -206,6 +240,25 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
                 <strong>{l.display_name}</strong> · {shortDate(l.entry_date)} · {amountText(c.format, l.amount, c.unit)}
                 {l.note && <div>{l.note}</div>}
                 {l.voided_at && <div className="small muted">Removed by {l.voided_by_name}: {l.void_reason}</div>}
+                {l.photo_id && (
+                  <div className="entry-photo">
+                    <img src={'/api/leadership/challenge-photos/' + l.photo_id} loading="lazy"
+                      alt={`${l.display_name}'s photo for ${shortDate(l.entry_date)}`}/>
+                    {l.member_id === memberId && (
+                      <Button variant="ghost" disabled={busy} onClick={() => {
+                        if (confirm('Delete this photo? Your entry stays.')) {
+                          void run(() => api.post('/api/leadership/challenge-photos/' + l.photo_id + '/delete', {}), 'Photo deleted.');
+                        }
+                      }}>Delete photo</Button>
+                    )}
+                  </div>
+                )}
+                {!l.voided_at && !l.photo_id && l.member_id === memberId && c.status === 'active' && (
+                  <label className="small">Add a photo
+                    <input type="file" accept={PHOTO_TYPES} disabled={busy}
+                      onChange={e => { void addPhoto(l.id, e.target.files?.[0]); e.target.value = ''; }}/>
+                  </label>
+                )}
                 {!l.voided_at && l.member_id === memberId && c.status === 'active' && (
                   <Button variant="ghost" disabled={busy} onClick={() => {
                     if (confirm('Remove this entry? It will still show as removed in your group history.')) {

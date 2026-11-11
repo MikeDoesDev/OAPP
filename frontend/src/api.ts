@@ -16,6 +16,11 @@ export function createApi(transport:Transport){
   post:async<T>(url:string,body:unknown):Promise<T>=>{
    const csrf=await request<{headerName:string;token:string}>('/api/csrf');
    return request<T>(url,{method:'POST',headers:{'Content-Type':'application/json',[csrf.headerName]:csrf.token},body:JSON.stringify(body)});
+  },
+  /** Multipart upload (e.g. photos). The browser sets the multipart boundary, so no Content-Type header. */
+  postForm:async<T>(url:string,form:FormData):Promise<T>=>{
+   const csrf=await request<{headerName:string;token:string}>('/api/csrf');
+   return request<T>(url,{method:'POST',headers:{[csrf.headerName]:csrf.token},body:form});
   }
  };
 }

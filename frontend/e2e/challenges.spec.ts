@@ -19,10 +19,20 @@ const challenges = [
     unit: 'days', target: 5, starts_on: day(-14), ends_on: day(-8), status: 'past', participating: true, my_progress: 4},
 ];
 
-async function mockApi(page: Page, opts: {manager?: boolean; role?: string; posts?: Request[]} = {}) {
+// 1x1 PNG.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+async function mockApi(page: Page, opts: {manager?: boolean; role?: string; posts?: Request[]; photoFails?: boolean} = {}) {
   await page.route('**/api/**', route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
+    if (path.includes('/challenge-photos/') && request.method() === 'GET') {
+      return route.fulfill({status: 200, contentType: 'image/png', body: PNG});
+    }
+    if (opts.photoFails && path.endsWith('/photo')) {
+      opts.posts?.push(request);
+      return route.fulfill({status: 400, json: {code: 'PHOTO', message: 'Use a JPEG or PNG image.'}});
+    }
     if (request.method() === 'POST') {
       opts.posts?.push(request);
       return route.fulfill({json: {status: 'SAVED', id: 'new'}});
@@ -36,7 +46,7 @@ async function mockApi(page: Page, opts: {manager?: boolean; role?: string; post
       path.endsWith('/s/challenges') ? challenges :
       path.endsWith('/standings') ? [{name: 'Group A', participants: 2, completed: 0, score: 30}, {name: 'Group B', participants: 1, completed: 0, score: 10}] :
       path.endsWith('/c-rounds/logs') ? [
-        {id: 'l1', member_id: 'm', display_name: 'Alex', entry_date: day(0), amount: 12, note: 'Felt good', created_at: new Date().toISOString(), voided_at: null, void_reason: null, voided_by_name: null},
+        {id: 'l1', member_id: 'm', display_name: 'Alex', entry_date: day(0), amount: 12, note: 'Felt good', created_at: new Date().toISOString(), voided_at: null, void_reason: null, voided_by_name: null, photo_id: 'p1'},
         {id: 'l2', member_id: 'b', display_name: 'Blake', entry_date: day(-1), amount: 30, note: null, created_at: new Date().toISOString(), voided_at: new Date().toISOString(), void_reason: 'Duplicate entry', voided_by_name: 'Leader'},
       ] :
       path.endsWith('/review') ? [] :
@@ -67,7 +77,7 @@ test('member logs rounds and sees group history with removals', async ({page}) =
 
   await card.getByText(/Your group's entries/).click();
   await expect(card.getByText('Removed by Leader: Duplicate entry')).toBeVisible();
-  await expect(card.getByRole('button', {name: 'Remove'})).toHaveCount(1);
+  await expect(card.getByRole('button', {name: 'Remove', exact: true})).toHaveCount(1);
 
   // Past challenges are collapsed and do not offer logging.
   await page.getByText('Past challenges (1)').click();
@@ -114,4 +124,41 @@ test('officer lists and revokes Leadership Officers', async ({page}) => {
   await page.getByRole('button', {name: 'Revoke'}).click();
   await expect(page.getByText('Leadership access removed.')).toBeVisible();
   expect(posts.some(p => p.url().endsWith('/s/officers/L/revoke'))).toBe(true);
+});
+
+test('member attaches a photo when logging and sees group photos', async ({page}) => {
+  const posts: Request[] = [];
+  await mockApi(page, {posts});
+  await page.goto('/');
+  await page.getByRole('button', {name: 'My Group', exact: true}).click();
+  const card = page.getByRole('article', {name: 'Nickels and dimes'});
+
+  await card.getByLabel('Rounds completed').fill('5');
+  await card.getByLabel('Photo (optional)').setInputFiles({name: 'set.png', mimeType: 'image/png', buffer: PNG});
+  await card.getByRole('button', {name: 'Add entry'}).click();
+  await expect(card.getByRole('status')).toHaveText('Entry and photo saved.');
+  const upload = posts.find(p => p.url().endsWith('/challenge-logs/new/photo'));
+  expect(upload).toBeTruthy();
+  expect(upload!.headers()['content-type']).toContain('multipart/form-data');
+  expect(upload!.headers()['x-csrf-token']).toBe('t');
+
+  await card.getByText(/Your group's entries/).click();
+  const img = card.getByRole('img', {name: /Alex's photo/});
+  await expect(img).toBeVisible();
+  expect(await img.evaluate(i => (i as HTMLImageElement).naturalWidth)).toBe(1);
+  await expect(card.getByRole('button', {name: 'Delete photo'})).toHaveCount(1);
+  await card.screenshot({path: `test-results/challenge-photo-${test.info().project.name}.png`});
+  expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('a failed photo upload keeps the entry and explains why', async ({page}) => {
+  await mockApi(page, {photoFails: true});
+  await page.goto('/');
+  await page.getByRole('button', {name: 'My Group', exact: true}).click();
+  const card = page.getByRole('article', {name: 'Nickels and dimes'});
+  await card.getByLabel('Rounds completed').fill('5');
+  await card.getByLabel('Photo (optional)').setInputFiles({name: 'set.gif', mimeType: 'image/png', buffer: PNG});
+  await card.getByRole('button', {name: 'Add entry'}).click();
+  await expect(card.getByRole('status')).toHaveText('Entry saved.');
+  await expect(card.getByRole('alert')).toContainText("The photo wasn't added: Use a JPEG or PNG image.");
 });

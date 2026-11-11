@@ -28,7 +28,7 @@ class LeadershipChallengeTest {
     @Bean DataSourceTransactionManager transactionManager(DataSource source) { return new DataSourceTransactionManager(source); }
     @Bean JdbcTemplate db(DataSource source) { return new JdbcTemplate(source); }
     @Bean Clock clock() { return Clock.fixed(Instant.parse("2026-11-10T18:00:00Z"), ZoneOffset.UTC); }
-    @Bean ChallengeService challenges(JdbcTemplate db, Clock clock) { return new ChallengeService(db, clock); }
+    @Bean ChallengeService challenges(JdbcTemplate db, Clock clock) { return new ChallengeService(db, clock, new PhotoProcessor()); }
     @Bean LeadershipOfficers officers(JdbcTemplate db) { return new LeadershipOfficers(db); }
   }
 
@@ -271,5 +271,96 @@ class LeadershipChallengeTest {
     assertEquals(0, new BigDecimal("13").compareTo((BigDecimal) carried.get("amount")));
     LocalDate date = ((java.sql.Date) carried.get("entry_date")).toLocalDate();
     assertFalse(date.isBefore(LocalDate.of(2026, 11, 2)) || date.isAfter(LocalDate.of(2026, 11, 8)));
+  }
+
+  // --- Photos on challenge entries ---
+
+  static byte[] image(String format) {
+    try {
+      var img = new java.awt.image.BufferedImage(40, 30, java.awt.image.BufferedImage.TYPE_INT_RGB);
+      img.setRGB(5, 5, 0xff0000);
+      var out = new java.io.ByteArrayOutputStream();
+      javax.imageio.ImageIO.write(img, format, out);
+      return out.toByteArray();
+    } catch (java.io.IOException e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  /** A JPEG with an APP1 "Exif" segment carrying a marker string, standing in for GPS metadata. */
+  static byte[] jpegWithMetadata(String marker) {
+    byte[] jpeg = image("jpg");
+    byte[] payload = ("Exif  " + marker).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+    var out = new java.io.ByteArrayOutputStream();
+    out.write(jpeg, 0, 2); // SOI
+    out.write(0xFF); out.write(0xE1);
+    int length = payload.length + 2;
+    out.write(length >> 8); out.write(length & 0xFF);
+    out.write(payload, 0, payload.length);
+    out.write(jpeg, 2, jpeg.length - 2);
+    return out.toByteArray();
+  }
+
+  static boolean contains(byte[] haystack, String needle) {
+    return new String(haystack, java.nio.charset.StandardCharsets.ISO_8859_1).contains(needle);
+  }
+
+  @Test
+  void photoProcessorStripsMetadataAndRejectsNonImages() {
+    var processor = new PhotoProcessor();
+    byte[] tagged = jpegWithMetadata("GPS-30.6187,-96.3365");
+    assertTrue(contains(tagged, "GPS-30.6187"), "fixture really carries the marker");
+    byte[] png = processor.toPng(tagged);
+    assertEquals((byte) 0x89, png[0]);
+    assertTrue(contains(png, "PNG"));
+    assertFalse(contains(png, "GPS-30.6187"));
+    assertFalse(contains(png, "Exif"));
+
+    assertNotNull(processor.toPng(image("png")));
+    assertThrows(ApiException.class, () -> processor.toPng("not an image".getBytes()));
+    assertThrows(ApiException.class, () -> processor.toPng(image("gif")), "GIF is not accepted");
+    assertThrows(ApiException.class, () -> processor.toPng(new byte[(int) PhotoProcessor.MAX_INPUT_BYTES + 1]));
+    assertThrows(ApiException.class, () -> processor.toPng(new byte[0]));
+  }
+
+  @Test
+  void entryPhotosAreGroupPrivateAndOwnerControlled() {
+    UUID c = publishThisWeek("rounds", null, "20");
+    UUID entry = challenges.log(alex, c, entry(TODAY, "5"));
+    UUID caseyEntry = challenges.log(casey, c, entry(TODAY, "5"));
+
+    assertEquals(403, status(() -> challenges.attachPhoto(blake, entry, image("png"))), "teammate cannot attach to my entry");
+    UUID photo = challenges.attachPhoto(alex, entry, jpegWithMetadata("secret-location"));
+    assertEquals(409, status(() -> challenges.attachPhoto(alex, entry, image("png"))), "one photo per entry");
+
+    assertFalse(contains(challenges.photo(blake, photo), "secret-location"), "teammate sees the stripped copy");
+    assertNotNull(challenges.photo(alex, photo));
+    assertEquals(403, status(() -> challenges.photo(casey, photo)), "other group");
+    assertEquals(403, status(() -> challenges.photo(leader, photo)), "Leadership Officer status does not unlock photos");
+
+    assertEquals(photo, challenges.groupLogs(blake, c).stream()
+        .filter(r -> entry.equals(r.get("id"))).findFirst().orElseThrow().get("photo_id"));
+    assertFalse(challenges.review(leader, c).getFirst().containsKey("photo_id"), "review never lists photos");
+
+    assertEquals(403, status(() -> challenges.deletePhoto(blake, photo)));
+    challenges.deletePhoto(alex, photo);
+    assertEquals(403, status(() -> challenges.photo(alex, photo)));
+
+    UUID caseyPhoto = challenges.attachPhoto(casey, caseyEntry, image("png"));
+    challenges.remove(leader, caseyEntry, "Wrong challenge");
+    assertEquals(0, db.queryForObject("SELECT count(*) FROM challenge_log_photos WHERE id = ?", Integer.class, caseyPhoto),
+        "removing an entry deletes its photo");
+    assertEquals(409, status(() -> challenges.attachPhoto(casey, caseyEntry, image("png"))), "removed entry");
+  }
+
+  @Test
+  void entryPhotosStopAfterChallengeEndsButCanStillBeDeleted() {
+    UUID c = publishThisWeek("count", "acts", "3");
+    UUID entry = challenges.log(alex, c, entry(TODAY, "1"));
+    UUID photo = challenges.attachPhoto(alex, entry, image("png"));
+    UUID second = challenges.log(alex, c, entry(TODAY, "1"));
+    db.update("UPDATE leadership_challenges SET ends_on = ? WHERE id = ?", TODAY.minusDays(1), c);
+    assertEquals(409, status(() -> challenges.attachPhoto(alex, second, image("png"))));
+    challenges.deletePhoto(alex, photo);
   }
 }

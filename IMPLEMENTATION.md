@@ -58,3 +58,8 @@ Baseline committed (17bbaa6) before this work. Added V6, ChallengeService/Challe
 Fixes: three frontend files contained Windows-1252 bytes inside UTF-8 source, rendering separators as replacement characters; re-encoded to UTF-8. useLiveQuery no longer clears its data on manual refresh (it caused list children to remount and drop confirmation messages); data still clears when the query path changes.
 
 Verification: 36 backend tests passed (10 new, including a V5-to-V6 migration check); 3 API-client tests; 34 desktop/mobile browser fixture tests (6 new); TypeScript and production build passed. V6 has not been applied to the live database: back it up, then restart the backend. Live Google sign-in and real-backend browser flow remain unverified.
+
+## Challenge entry photos — November 11, 2026
+V7 adds challenge_log_photos (one photo per entry, PNG bytes in PostgreSQL; include in backups). Goal and entry uploads now share PhotoProcessor. Access is group-only via challenge participation; Leadership Officer status does not unlock photos. Oversized multipart requests now return a 413 with a readable message instead of a server error. Frontend: api.postForm helper (CSRF, server error text), photo field on the log form, thumbnails and add/delete in the group feed. Fixed a mobile layout overflow where file inputs widened form grids.
+
+Verification: 39 backend tests (3 new, including metadata stripping with a synthetic EXIF segment and cross-group denial); 4 API-client tests; 38 desktop/mobile browser fixture tests (2 new). Build passed. V6 and V7 not applied to the live database.

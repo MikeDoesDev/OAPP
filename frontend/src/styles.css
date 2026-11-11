@@ -28,3 +28,8 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;al
 .entry-log li.removed{opacity:.7}
 .entry-log li.removed>strong{text-decoration:line-through}
 [data-theme="dark"] .entry-log li{border-color:var(--border)}
+.entry-photo{margin-top:8px;display:grid;gap:4px;justify-items:start}
+.entry-photo img{max-width:100%;max-height:260px;border-radius:6px;border:1px solid var(--border);object-fit:contain}
+/* Let form grid items shrink below their content (file inputs have a wide intrinsic size). */
+.event-form>*{min-width:0}
+.event-form input[type=file]{width:100%}

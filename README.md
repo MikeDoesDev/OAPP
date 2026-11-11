@@ -14,7 +14,7 @@ Java 21 / Spring Boot + React/TypeScript attendance portal. PostgreSQL owns new 
 - QR destination retained across Google sign-in; external redirect destinations rejected.
 - Responsive React UI with Tailwind and a shadcn-style Radix-based Button.
 
-The current OP mark and navy colors are placeholders pending successful retrieval of the original logo. GD completion, official eligibility, web-based roster administration and Sheets sync are not implemented. Category thresholds currently reflect the inspected sheet: Service 6, Brotherhood 3, Leadership 4.
+Branding uses the official One Army OA mark and navy (#030048); see docs/ui-design.md. GD completion, official eligibility, web-based roster administration and Sheets sync are not implemented. Category thresholds currently reflect the inspected sheet: Service 6, Brotherhood 3, Leadership 4.
 
 ## Start locally
 
@@ -55,7 +55,6 @@ Points and categories are snapshotted into attendance; later event changes canno
 
 - Configure organization-owned Google credentials, roster and database backups.
 - Verify live OAuth, CSRF and full frontend-to-database flow.
-- Apply the actual logo and confirmed palette.
 - Implement GD tasks and the confirmed official eligibility policy.
 - Add Sheets export/synchronization with retries and historical import reconciliation.
 - Confirm the unresolved GD-to-Semi eligibility rule with officers.

@@ -13,3 +13,10 @@ One Army — Texas Aggie Men United. The OA mark is the primary image (the org's
 - App name: "One Army Points". The sign-in card shows "One Army · Texas Aggie Men United".
 
 Use 44px touch targets, visible focus, reduced motion support and text alongside completion colors. Browser tests assert no full-page horizontal overflow on desktop and iPhone-sized screens. Test fixtures are synthetic and exist only in e2e tests, not in the application.
+
+## Installable app (PWA) and phone layout
+- frontend/public/manifest.json makes the site installable: name "One Army Points", home-screen label "One Army", standalone display, OA navy theme. Icons icon-192/512 and a maskable 512 (mark inside the 80% safe zone) are generated from docs/brand/oa-mark-original.png. index.html adds the manifest link and iPhone home-screen tags; viewport-fit=cover so the tab bar can respect the iPhone home indicator.
+- Installing requires the site to be served over HTTPS at a real address; localhost on a laptop cannot be installed on members' phones. No service worker yet: the app is online-only, so nothing is cached and there is no stale-data risk.
+- Install suggestion (InstallHint): on the progress page only. Android and desktop Chrome get a one-tap Install button (beforeinstallprompt); iPhone has no install API, so it shows Share > Add to Home Screen. Hidden once installed (standalone display) or dismissed (remembered per device).
+- At 760px and below, sidebar navigation is replaced by a fixed bottom tab bar (TabBar): Progress, Attendance, Group, plus Officer for officers. Visible labels are short; accessible names match the desktop sidebar ("My Group", "Officer Portal"). The page reserves bottom padding so content never sits under the bar.
+

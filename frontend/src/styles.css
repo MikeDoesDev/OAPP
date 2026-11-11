@@ -38,3 +38,27 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;al
 .brand-mark{display:block;object-fit:cover;flex:none}
 [data-theme="dark"] .brand-mark{box-shadow:0 0 0 1px var(--border)}
 [data-theme="dark"] .button-primary:hover{background:#e3e2ff;color:#0d0b33}
+
+/* Install suggestion */
+.install-hint{display:flex;align-items:center;gap:12px;background:white;border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:8px;padding:12px 14px;margin-bottom:20px}
+.install-hint img{border-radius:10px;flex:none}
+.install-hint-text{display:grid;gap:2px;flex:1;min-width:0}
+.install-hint-text svg{display:inline-block;vertical-align:-2px;margin:0 2px}
+[data-theme="dark"] .install-hint{background:#1b2734;border-color:var(--border);border-left-color:var(--primary)}
+
+/* Phone layout: brand-only header, sections in a fixed bottom tab bar (like a native app) */
+.tabbar{display:none}
+@media(max-width:760px){
+ .sidebar{padding:calc(12px + env(safe-area-inset-top)) 20px 12px}
+ .sidebar nav{display:none}
+ .brand{margin:0}
+ .main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:0;background:none;color:var(--muted);font:inherit;font-size:.72rem;font-weight:600;padding:2px;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ .tab-icon{display:flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:999px;transition:background .15s}
+ .tab.active{color:var(--primary)}
+ .tab.active .tab-icon{background:#e7e6f6}
+ .tab:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+ [data-theme="dark"] .tabbar{background:rgba(17,25,35,.94);border-color:var(--border)}
+ [data-theme="dark"] .tab.active .tab-icon{background:#2b3a5c}
+}

@@ -7,7 +7,7 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 public class SecurityConfig {
  @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
   return http.authorizeHttpRequests(a->a
-   .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/error","/sign-in","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
+   .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/manifest.json","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/error","/sign-in","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
    .anyRequest().authenticated())
    .exceptionHandling(e->e.defaultAuthenticationEntryPointFor((req,res,ex)->{
     res.setStatus(401); res.setContentType("application/json"); res.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Sign in to continue.\"}");

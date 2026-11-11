@@ -51,3 +51,10 @@ Remaining scope: configurable semester requirements, semester-specific enrollmen
 
 ## Roster release — November 11, 2026
 Added RosterService/RosterController, V4 migration, Officer Portal roster tab, manual member creation, personal/group invitations, expiry and usage limits, explicit request approval/rejection, invitation revocation and non-officer deactivation. All new accounts receive member role; inactive accounts cannot self-reactivate through an invitation. Invitation bearer values are shown once and stored as hashes. Join paths survive Google sign-in; authenticated nonmembers can submit requests without passing roster authorization. No live migration/deployment performed. See docs/roster-and-launch.md for operational limits and joint launch steps.
+
+## Leadership challenges release — November 11, 2026
+Baseline committed (17bbaa6) before this work. Added V6, ChallengeService/ChallengeController, LeadershipOfficers and Challenges.tsx; Leadership.tsx rewritten in readable form with unchanged goal/photo behavior. Challenge formats, dated entry logs, removal history, Leadership Officer review, appointment list/revoke with audit, and active/upcoming/past grouping. See docs/leadership.md.
+
+Fixes: three frontend files contained Windows-1252 bytes inside UTF-8 source, rendering separators as replacement characters; re-encoded to UTF-8. useLiveQuery no longer clears its data on manual refresh (it caused list children to remount and drop confirmation messages); data still clears when the query path changes.
+
+Verification: 36 backend tests passed (10 new, including a V5-to-V6 migration check); 3 API-client tests; 34 desktop/mobile browser fixture tests (6 new); TypeScript and production build passed. V6 has not been applied to the live database: back it up, then restart the backend. Live Google sign-in and real-backend browser flow remain unverified.

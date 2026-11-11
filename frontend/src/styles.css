@@ -18,3 +18,13 @@
 [data-theme="dark"] .success{background:#203e32;color:#a8e9c7}
 .qr-panel img{background:white;padding:8px}.entry>.theme-toggle{position:absolute;top:20px;right:20px}.topbar{flex-wrap:wrap;gap:12px}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:100}.confetti i{position:absolute;top:-20px;width:9px;height:15px;animation:confetti-fall 2.2s ease-in forwards}@keyframes confetti-fall{to{transform:translateY(105vh) rotate(700deg);opacity:0}}@media(prefers-reduced-motion:reduce){.confetti{display:none}}
+
+/* Leadership challenges */
+.challenge{margin-top:16px}
+.challenge-rules{white-space:pre-line}
+details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;align-items:center}
+.entry-log{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.entry-log li{border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow-wrap:anywhere}
+.entry-log li.removed{opacity:.7}
+.entry-log li.removed>strong{text-decoration:line-through}
+[data-theme="dark"] .entry-log li{border-color:var(--border)}

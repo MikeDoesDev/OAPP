@@ -7,8 +7,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 @RestController @RequestMapping("/api")
 public class RosterController{
- private final RosterService roster;private final MemberAccess access;
- public RosterController(RosterService roster,MemberAccess access){this.roster=roster;this.access=access;}
+ private final RosterService roster;private final RosterImport importer;private final MemberAccess access;
+ public RosterController(RosterService roster,MemberAccess access,RosterImport importer){this.roster=roster;this.access=access;this.importer=importer;}
+ /** Bulk add from pasted text (Google Sheets or "Name, email" lines). dryRun=true previews without writing. */
+ @PostMapping("/officer/roster/import") Object importRoster(@AuthenticationPrincipal OidcUser u,@Valid @RequestBody RosterImport.ImportRequest r){return importer.run(access.officer(u).id(),r);}
  public record Add(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(max=160) String name){}
  public record Invite(@Email @Size(max=254) String email,@Min(1) @Max(30) int days,@Min(1) @Max(500) int limit){}
  public record Review(boolean approve){}

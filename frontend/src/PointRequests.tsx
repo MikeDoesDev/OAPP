@@ -2,7 +2,7 @@ import {useState, type FormEvent} from 'react';
 import {ClipboardPlus} from 'lucide-react';
 import {Button} from './components/ui/button';
 import {api} from './api';
-import {useLiveQuery} from './useLiveQuery';
+import {useLiveQuery,ONCE} from './useLiveQuery';
 import type {MemberEvent} from './Events';
 
 export type PointRequest = {
@@ -51,7 +51,7 @@ export function requestSubject(r: PointRequest): string {
 export function PointRequestPanel({semester}: {semester: string}) {
   const mine = useLiveQuery<PointRequest[]>('/api/me/point-requests?semesterId=' + semester);
   const events = useLiveQuery<{events: MemberEvent[]}>('/api/me/events?semesterId=' + semester);
-  const officers = useLiveQuery<Array<{id: string; display_name: string}>>('/api/me/point-requests/officers');
+  const officers = useLiveQuery<Array<{id: string; display_name: string}>>('/api/me/point-requests/officers', ONCE);
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<'EVENT' | 'OTHER'>('EVENT');
   const [busy, setBusy] = useState(false);

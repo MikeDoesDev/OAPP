@@ -70,7 +70,8 @@ function amountText(format: ChallengeFormat, amount: number, unit: string): stri
 /** Public challenge list: active first, then upcoming, then past. */
 export function ChallengeBoard({semester, memberId, manager}: {semester: string; memberId?: string; manager: boolean}) {
   const challenges = useLiveQuery<Challenge[]>('/api/leadership/' + semester + '/challenges');
-  const all = challenges.data ?? [];
+  const [showPast, setShowPast] = useState(false);
+  const all = Array.isArray(challenges.data) ? challenges.data : [];
   const active = all.filter(c => c.status === 'active');
   const upcoming = all.filter(c => c.status === 'upcoming');
   const past = all.filter(c => c.status === 'past');
@@ -88,9 +89,10 @@ export function ChallengeBoard({semester, memberId, manager}: {semester: string;
       {upcoming.length > 0 && <h3>Coming up</h3>}
       {upcoming.map(c => <ChallengeCard key={c.id} challenge={c} memberId={memberId} manager={manager} onChange={challenges.refresh}/>)}
       {past.length > 0 && (
-        <details>
+        <details onToggle={e => setShowPast((e.target as HTMLDetailsElement).open)}>
           <summary>Past challenges ({past.length})</summary>
-          {past.map(c => <ChallengeCard key={c.id} challenge={c} memberId={memberId} manager={manager} onChange={challenges.refresh}/>)}
+          {/* Mounted only when opened, so collapsed past challenges don't keep fetching standings. */}
+          {showPast && past.map(c => <ChallengeCard key={c.id} challenge={c} memberId={memberId} manager={manager} onChange={challenges.refresh}/>)}
         </details>
       )}
     </section>
@@ -218,7 +220,7 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
 
       <h4>Group standings</h4>
       {standings.error && <p className="notice error" role="alert">{standings.error}</p>}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table">
         <table>
           <thead><tr><th>Group</th><th>Score</th><th>Reached target</th><th>Members</th></tr></thead>
           <tbody>
@@ -310,7 +312,7 @@ function ChallengeReview({challenge: c, onChange}: {challenge: Challenge; onChan
       {(error || review.error) && <p className="notice error" role="alert">{error || review.error}</p>}
       {review.data?.length === 0 && <p className="muted">No entries yet.</p>}
       {review.data && review.data.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table">
           <table>
             <thead><tr><th>Member</th><th>Group</th><th>Date</th><th>Entry</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>

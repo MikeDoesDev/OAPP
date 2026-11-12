@@ -11,8 +11,9 @@ import org.springframework.transaction.annotation.*;
 public class PasswordGate {
  private final JdbcTemplate db;private final Clock clock;
  public PasswordGate(JdbcTemplate db,Clock clock){this.db=db;this.clock=clock;}
- // Failed attempts commit independently even though the check-in is rejected.
- @Transactional(propagation=Propagation.REQUIRES_NEW)
+ // Runs inside the check-in transaction (one connection). Failed attempts still commit because
+ // AttendanceService.checkIn does not roll back on its own ApiException rejections.
+ @Transactional(propagation=Propagation.MANDATORY)
  public String validate(UUID member,UUID event,int version,String hash,String submitted){
   if(hash==null)return "OK";
   var now=clock.instant();

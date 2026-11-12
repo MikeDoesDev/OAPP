@@ -3,10 +3,21 @@ import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 @Configuration
 public class SecurityConfig {
- @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-  return http.authorizeHttpRequests(a->a
+ /** The app's own scripts and styles only; images may be data/blob URLs (QR, previews); no framing. */
+ static final String CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+ @Bean RateLimiter rateLimiter(java.time.Clock clock){return new RateLimiter(clock);}
+ @Bean SecurityFilterChain security(HttpSecurity http,RateLimiter rateLimiter) throws Exception {
+  return http.headers(h->h
+    .contentSecurityPolicy(c->c.policyDirectives(CSP))
+    .referrerPolicy(r->r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+    .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=(), usb=()")))
+   .addFilterAfter(new RateLimitFilter(rateLimiter),AnonymousAuthenticationFilter.class)
+   .authorizeHttpRequests(a->a
    .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/manifest.json","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/error","/sign-in","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
    .anyRequest().authenticated())
    .exceptionHandling(e->e.defaultAuthenticationEntryPointFor((req,res,ex)->{

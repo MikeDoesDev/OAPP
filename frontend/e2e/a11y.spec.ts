@@ -1,0 +1,151 @@
+import {test, expect, type Page} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+// Accessibility scan of every screen against WCAG 2.1 A/AA, in light and dark themes.
+// Synthetic data only. Fails on any violation and prints a readable summary.
+
+const daysAgo = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
+const daysAhead = (d: number) => new Date(Date.now() + d * 86400000).toISOString();
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+const pace = (status: string) => ({status, expectedByToday: 4.2, perWeekToCatchUp: 0.8, daysLeft: 30, dueOn: '2026-12-13'});
+const ev = (id: string, title: string, at: string, status: string, extra: Record<string, unknown> = {}) => ({
+  id, title, category: 'Service', points: 2, opens_at: at, closes_at: at, mandatory: false, location: 'MSC 2400', status,
+  awarded_points: status === 'ATTENDED' ? 2 : null, absence_status: null, absence_note: null, can_request_absence: false, ...extra,
+});
+const profile = {id: 'm', display_name: 'Alex Member', displayName: 'Alex Member', email: 'alex@example.com', role: 'officer', major: 'Kinesiology',
+  cc_year: 26, grad_month: 5, grad_year: 2028, birthday_month: 2, birthday_day: 14, phone: '9795550100', phone_visible: true, has_photo: false,
+  socials: {instagram: 'alex.member'}, self: true};
+
+function data(path: string): unknown {
+  const map: Record<string, unknown> = {
+    '/api/me': {id: 'm', displayName: 'Alex Member', role: 'officer'},
+    '/api/csrf': {headerName: 'X-CSRF-TOKEN', token: 't'},
+    '/api/semesters': [{id: 's', name: 'Fall 2026', starts_on: '2026-08-24', ends_on: '2026-12-13'}],
+    '/api/me/progress': {semester: {startsOn: '2026-08-24', endsOn: '2026-12-13'}, categories: {
+      Service: {earned: 2, required: 6, remaining: 4, pace: pace('AT_RISK')},
+      Brotherhood: {earned: 3, required: 3, remaining: 0, pace: pace('COMPLETE')},
+      Leadership: {earned: 3, required: 4, remaining: 1, pace: pace('BEHIND')}}},
+    '/api/me/attendance': [{id: 'a1', title: 'Fall Kickoff', category: 'Service', awarded_points: 2, recorded_at: daysAgo(20), revoked: false, source: 'member'}],
+    '/api/me/changes': [],
+    '/api/me/events': {summary: {mandatoryHeld: 3, mandatoryAttended: 2, excused: 0, unexcused: 1, streak: 1, ratePercent: 67, lastTen: ['ATTENDED', 'MISSED', 'ATTENDED']},
+      events: [ev('p1', 'Chapter Meeting', daysAgo(5), 'MISSED', {mandatory: true, can_request_absence: true}), ev('n1', 'Ring Dunk', daysAgo(0), 'OPEN'),
+        ev('u1', 'Firesides', daysAhead(4), 'UPCOMING', {mandatory: true, absence_status: 'PENDING'})]},
+    '/api/me/absences': [{id: 'r1', title: 'Firesides', opens_at: daysAhead(4), reason: 'Exam', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, decided_by_name: null}],
+    '/api/me/point-requests': [{id: 'q1', kind: 'OTHER', event_id: null, event_title: null, event_opens_at: null, category: 'Service', points: 2, activity_date: '2026-11-08',
+      description: 'Food bank', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, approved_points: null, witness_name: null, decided_by_name: null, has_photo: false}],
+    '/api/me/point-requests/officers': [{id: 'o', display_name: 'Pres Officer'}],
+    '/api/me/profile': profile,
+    '/api/members': [{id: 'm', display_name: 'Alex Member', role: 'officer', major: 'Kinesiology', cc_year: 26, grad_month: 5, grad_year: 2028, has_photo: false},
+      {id: 'b', display_name: 'Ben Hardy', role: 'member', major: 'ISEN', cc_year: 25, grad_month: null, grad_year: null, has_photo: true}],
+    '/api/members/b': {...profile, id: 'b', display_name: 'Ben Hardy', role: 'member', email: undefined, phone: null, phone_visible: false, has_photo: true, self: false},
+    '/api/leadership/s/access': {manager: true},
+    '/api/leadership/s/my-group': {assigned: true, memberId: 'm', group: {name: 'Group A'}, members: [{display_name: 'Alex Member'}],
+      goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', target: 3, progress: 1, due_on: '2026-12-01'}], updates: []},
+    '/api/leadership/s/challenges': [{id: 'c1', title: 'Nickels and dimes', instructions: '10 pushups and 5 pullups each minute.', format: 'rounds', unit: 'rounds',
+      target: 20, starts_on: '2026-11-09', ends_on: '2026-11-15', status: 'active', participating: true, my_progress: 12}],
+    '/api/leadership/challenges/c1/standings': [{name: 'Group A', participants: 2, completed: 0, score: 30}],
+    '/api/leadership/challenges/c1/logs': [],
+    '/api/leadership/goals/g1/photos': [],
+    '/api/leadership/s/groups': [{id: 'g', name: 'Group A', display_name: 'Alex Member'}],
+    '/api/leadership/s/roster': [{id: 'm', display_name: 'Alex Member'}],
+    '/api/leadership/s/officers': [],
+    '/api/officer/roster': [{id: 'm', display_name: 'Alex Member', email: 'alex@example.com', role: 'officer', active: true}],
+    '/api/officer/events': [{id: 'e1', semester_id: 's', title: 'Firesides', category: 'Service', points: 2, opens_at: daysAhead(4), closes_at: daysAhead(4),
+      closed: false, password_required: false, mandatory: true, location: 'MSC', attendance_count: 0}],
+    '/api/officer/members': [{id: 'm', display_name: 'Alex Member', email: 'alex@example.com', active: true, service: 2, brotherhood: 3, leadership: 3,
+      service_pace: 'AT_RISK', brotherhood_pace: 'COMPLETE', leadership_pace: 'BEHIND', unexcused: 1}],
+    '/api/officer/absences': [{id: 'x1', title: 'Chapter Meeting', opens_at: daysAgo(5), reason: 'Sick', status: 'PENDING', submitted_at: daysAgo(4), decided_at: null,
+      decision_note: null, decided_by_name: null, member_name: 'Ben Hardy', member_email: 'ben@example.com', attended: false}],
+    '/api/officer/point-requests': [{id: 'q2', kind: 'OTHER', event_id: null, event_title: null, event_opens_at: null, category: 'Service', points: 2, activity_date: '2026-11-08',
+      description: 'Food bank', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, approved_points: null, witness_name: null, decided_by_name: null,
+      has_photo: false, member_name: 'Ben Hardy', member_email: 'ben@example.com'}],
+    '/api/officer/invitations': [],
+    '/api/officer/join-requests': [],
+  };
+  return map[path] ?? [];
+}
+
+async function mock(page: Page, signedIn = true) {
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.includes('photo') && route.request().method() === 'GET') return route.fulfill({status: 200, contentType: 'image/png', body: PNG});
+    if (!signedIn && path === '/api/me') return route.fulfill({status: 401, json: {message: 'Sign in to continue.'}});
+    return route.fulfill({json: data(path)});
+  });
+}
+
+type Finding = {screen: string; id: string; impact: string | null | undefined; help: string; targets: string[]};
+
+async function scan(page: Page, screen: string, findings: Finding[]) {
+  await page.waitForTimeout(250); // let polling-driven content settle
+  const result = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  for (const v of result.violations) {
+    findings.push({screen, id: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 4).map(n => n.target.join(' '))});
+  }
+}
+
+async function nav(page: Page, name: string) {
+  await page.getByRole('button', {name, exact: true}).first().click();
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`every screen passes WCAG 2.1 AA (${theme})`, async ({page}) => {
+    test.setTimeout(120000);
+    const mobile = test.info().project.name === 'mobile';
+    const findings: Finding[] = [];
+    await page.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('install-hint-dismissed', '0'); } catch { /* ignore */ } }, theme);
+
+    await mock(page, false);
+    await page.goto('/');
+    await expect(page.getByRole('heading', {name: /Your attendance/})).toBeVisible();
+    await scan(page, 'sign-in', findings);
+
+    await page.unroute('**/api/**');
+    await mock(page, true);
+    await page.goto('/');
+    await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible();
+    await scan(page, 'progress', findings);
+    await page.getByRole('button', {name: 'Request points'}).click();
+    await scan(page, 'progress: request points form', findings);
+
+    await nav(page, 'Events');
+    await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
+    await scan(page, 'events', findings);
+    await page.getByRole('button', {name: 'Request excused absence'}).first().click();
+    await scan(page, 'events: excuse form', findings);
+
+    await page.getByRole('button', {name: 'My attendance'}).last().click();
+    await scan(page, 'my attendance', findings);
+
+    await nav(page, 'My Group');
+    await expect(page.getByRole('heading', {name: 'My Group', level: 1})).toBeVisible();
+    await scan(page, 'my group', findings);
+    await page.getByRole('button', {name: 'Leadership Portal'}).click();
+    await scan(page, 'leadership portal', findings);
+
+    await nav(page, 'Me');
+    await expect(page.getByRole('heading', {name: 'Me', level: 1})).toBeVisible();
+    await scan(page, 'me', findings);
+    await page.getByRole('button', {name: 'Edit profile'}).click();
+    await scan(page, 'me: edit profile', findings);
+    await page.getByRole('button', {name: 'Cancel'}).click();
+    await page.getByRole('button', {name: 'Member directory'}).click();
+    await scan(page, 'members', findings);
+    await page.getByRole('button', {name: /Ben Hardy/}).click();
+    await scan(page, 'member profile', findings);
+
+    await nav(page, 'Officer Portal');
+    await expect(page.getByRole('heading', {name: 'Officer Portal'})).toBeVisible();
+    await scan(page, 'officer: events', findings);
+    for (const tab of ['Member points', 'Roster', /Absences/, /Requests/] as const) {
+      await page.getByRole('button', {name: tab, exact: typeof tab === 'string'}).first().click();
+      await scan(page, `officer: ${String(tab).replace(/[\/^$]/g, '')}`, findings);
+    }
+    if (mobile) await expect(page.getByRole('navigation', {name: 'App sections'})).toBeVisible();
+
+    const summary = findings.map(f => `- [${f.impact}] ${f.screen}: ${f.id} (${f.help}) -> ${f.targets.join(' | ')}`).join('\n');
+    test.info().annotations.push({type: 'a11y', description: summary || 'no violations'});
+    expect(findings, `Accessibility violations:\n${summary}`).toEqual([]);
+  });
+}

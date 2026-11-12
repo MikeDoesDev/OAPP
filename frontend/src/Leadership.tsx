@@ -1,6 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {api} from './api';
-import {useLiveQuery} from './useLiveQuery';
+import {useLiveQuery,ONCE} from './useLiveQuery';
 import {Button} from './components/ui/button';
 import {ChallengeBoard, PublishChallenge} from './Challenges';
 
@@ -30,7 +30,7 @@ function goalStatus(g: Goal): string {
 
 export function Leadership({semester}: {semester: string}) {
   const base = '/api/leadership/' + semester;
-  const permission = useLiveQuery<{manager: boolean}>(base + '/access');
+  const permission = useLiveQuery<{manager: boolean}>(base + '/access', ONCE);
   const mine = useLiveQuery<GroupData>(base + '/my-group');
   const [manage, setManage] = useState(false);
   const [error, setError] = useState('');
@@ -152,7 +152,7 @@ type GroupRow = {id: string; name: string; display_name: string | null};
 function Management({semester}: {semester: string}) {
   const base = '/api/leadership/' + semester;
   const groups = useLiveQuery<GroupRow[]>(base + '/groups');
-  const roster = useLiveQuery<Array<{id: string; display_name: string}>>(base + '/roster');
+  const roster = useLiveQuery<Array<{id: string; display_name: string}>>(base + '/roster', ONCE);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');

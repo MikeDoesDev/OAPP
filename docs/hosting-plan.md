@@ -4,9 +4,9 @@ Target: Render web service + Render Postgres, deployed from the private GitHub r
 
 ## 1. Code prep (Claude, about one session, no accounts needed)
 - Dockerfile: build frontend + backend into one image.
-- Hosting config: bind to Render's PORT on 0.0.0.0, trust proxy headers so Google sign-in redirects use https, COOKIE_SECURE=true, JVM sized for 512 MB.
+- Hosting config: bind to Render's PORT with SERVER_ADDRESS=0.0.0.0, FORWARD_HEADERS_STRATEGY=framework (https redirects + real client IPs for rate limits), COOKIE_SECURE=true, JVM sized for 512 MB.
 - First-officer bootstrap: a setting (e.g. INITIAL_OFFICER_EMAIL) that adds the first officer on first start, since a fresh database has no roster.
-- Launch fixes: rate limits (sign-in, check-in, uploads); stop collapsed past challenges from polling every 5 s.
+- Launch fixes: DONE 2026-11-12 (rate limits, polling, security headers, check-in pool fix, backups, roster import). See docs/launch-readiness.md.
 - render.yaml blueprint and a step-by-step deploy guide.
 
 ## 2. Accounts (you, 30-45 minutes)

@@ -15,11 +15,17 @@ public class AttendanceService {
  private final PasswordGate passwords;
  public AttendanceService(JdbcTemplate db,Clock clock,PasswordGate passwords) { this.db=db; this.clock=clock;this.passwords=passwords; }
  public record Result(String status,UUID attendanceId) {}
- @Transactional
+ @Transactional(noRollbackFor=ApiException.class)
  public Result checkIn(UUID memberId,String token) {
   return checkIn(memberId,token,null);
  }
- @Transactional
+ /**
+  * One database connection per check-in, even during an event-start rush. The password check joins this
+  * transaction (it used to open a second one, which starved the connection pool under load). Rejections are
+  * ApiExceptions that must still commit the failed-password count, hence noRollbackFor; no other writes happen
+  * before any rejection.
+  */
+ @Transactional(noRollbackFor=ApiException.class)
  public Result checkIn(UUID memberId,String token,String password) {
   // Row locks serialize event closure and roster deactivation against credit acceptance.
   var members=db.queryForList("SELECT active FROM members WHERE id=? FOR SHARE",memberId);
@@ -34,7 +40,7 @@ public class AttendanceService {
   }
   if(!AttendancePolicy.canCheckIn(true,(Boolean)event.get("closed"),((Timestamp)event.get("opens_at")).toInstant(),((Timestamp)event.get("closes_at")).toInstant(),clock.instant()))
    throw new ApiException(HttpStatus.GONE,"CHECK_IN_CLOSED","The check-in window is closed.");
-  String passwordResult=passwords.validate(memberId,(UUID)event.get("id"),((Number)event.get("password_version")).intValue(),(String)event.get("password_hash"),password);
+  String passwordResult=event.get("password_hash")==null?"OK":passwords.validate(memberId,(UUID)event.get("id"),((Number)event.get("password_version")).intValue(),(String)event.get("password_hash"),password);
   if(!passwordResult.equals("OK"))throw new ApiException(passwordResult.equals("PASSWORD_RATE_LIMITED")?HttpStatus.TOO_MANY_REQUESTS:HttpStatus.UNPROCESSABLE_ENTITY,passwordResult,passwordResult.equals("PASSWORD_RATE_LIMITED")?"Too many incorrect attempts. Wait five minutes or contact an officer.":"The event password is incorrect.");
   UUID id=UUID.randomUUID();
   int added=db.update("INSERT INTO attendance(id,member_id,event_id,semester_id,category,awarded_points) VALUES (?,?,?,?,?,?) ON CONFLICT(member_id,event_id) DO NOTHING",
@@ -64,6 +70,8 @@ public class AttendanceService {
   var r=rows.getFirst();
   return new SemesterDates(r.get("starts_on")==null?null:((java.sql.Date)r.get("starts_on")).toLocalDate(),r.get("ends_on")==null?null:((java.sql.Date)r.get("ends_on")).toLocalDate());
  }
+ /** The current instant from the app clock (fixed in tests). */
+ public java.time.Instant now(){return clock.instant();}
  /** Today's date in Central Time, the organization's calendar. */
  public LocalDate today(){return LocalDate.now(clock.withZone(ZoneId.of("America/Chicago")));}
  public List<Map<String,Object>> history(UUID memberId,UUID semesterId) {

@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Check, Contact, LogOut, Monitor, Moon, Sun} from 'lucide-react';
 import {Button} from './components/ui/button';
-import {useLiveQuery} from './useLiveQuery';
+import {useLiveQuery,ONCE} from './useLiveQuery';
 import {IosInstallSteps, useInstall} from './InstallHint';
 import {PaceBadge, type Standing} from './Pace';
 import {useTheme, type ThemeChoice} from './theme';
@@ -13,12 +13,12 @@ const THEMES: Array<[ThemeChoice, string, typeof Sun]> = [['light', 'Light', Sun
 
 /** Profile, this semester at a glance, app install status, appearance and sign out. */
 export function MePage({semester, semesterName, onSignOut, onOpenMembers}: {semester: string | null; semesterName?: string; onSignOut: () => void; onOpenMembers?: () => void}) {
-  const profile = useLiveQuery<MemberProfile>('/api/me/profile');
+  const profile = useLiveQuery<MemberProfile>('/api/me/profile', ONCE);
   const [editing, setEditing] = useState(false);
   const [photoVersion, setPhotoVersion] = useState(0);
   const progress = useLiveQuery<Progress>(semester ? '/api/me/progress?semesterId=' + semester : null);
   const attendance = useLiveQuery<Array<{revoked: boolean}>>(semester ? '/api/me/attendance?semesterId=' + semester : null);
-  const leadership = useLiveQuery<{manager: boolean}>(semester ? '/api/leadership/' + semester + '/access' : null);
+  const leadership = useLiveQuery<{manager: boolean}>(semester ? '/api/leadership/' + semester + '/access' : null, ONCE);
   const [theme, setTheme] = useTheme();
   const {installed, canPrompt, ios, install} = useInstall();
   const p = profile.data;

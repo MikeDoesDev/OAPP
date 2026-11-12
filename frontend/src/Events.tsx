@@ -199,7 +199,7 @@ function EventList({events, onChange}: {events: MemberEvent[]; onChange: () => v
               <span>{part(e.opens_at, {weekday: 'short'})}</span>
             </div>
             <div className="event-body">
-              <h4>{e.title}</h4>
+              <h3 className="event-title">{e.title}</h3>
               <p className="muted small">
                 {timeOf(e.opens_at)} · {e.category} · {e.status === 'ATTENDED' && e.awarded_points !== null ? `+${e.awarded_points}` : e.points} {e.points === 1 ? 'point' : 'points'}
               </p>

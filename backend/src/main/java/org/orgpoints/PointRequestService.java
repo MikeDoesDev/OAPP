@@ -80,13 +80,14 @@ public class PointRequestService {
 
     if (r.kind().equals("EVENT")) {
       if (r.eventId() == null) throw bad("Choose the event you attended.");
-      var rows = db.queryForList("SELECT semester_id, opens_at, closes_at, closed FROM events WHERE id = ?", r.eventId());
+      var rows = db.queryForList("SELECT semester_id, opens_at, closes_at, closed, closed_at FROM events WHERE id = ?", r.eventId());
       if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Event not found.");
       var e = rows.getFirst();
       if (!r.semesterId().equals(e.get("semester_id"))) throw bad("That event is in a different semester.");
       Instant now = clock.instant();
       Instant opens = ((java.sql.Timestamp) e.get("opens_at")).toInstant();
       Instant closes = ((java.sql.Timestamp) e.get("closes_at")).toInstant();
+      if (MemberEvents.cancelled(Boolean.TRUE.equals(e.get("closed")), e.get("closed_at"), opens)) throw conflict("This event was cancelled.");
       if (now.isBefore(opens)) throw conflict(Boolean.TRUE.equals(e.get("closed")) ? "This event was cancelled." : "This event hasn't started yet.");
       if (now.isAfter(closes.plus(EVENT_WINDOW))) throw conflict("Requests for an event close 14 days after it ends. Talk to an officer directly.");
       var existing = db.queryForList("SELECT revoked FROM attendance WHERE member_id = ? AND event_id = ?", member, r.eventId());

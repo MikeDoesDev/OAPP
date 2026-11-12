@@ -2,7 +2,7 @@ import {useMemo, useState, type FormEvent, type ReactNode} from 'react';
 import {ArrowLeft, ExternalLink, Phone, Search} from 'lucide-react';
 import {Button} from './components/ui/button';
 import {api} from './api';
-import {useLiveQuery} from './useLiveQuery';
+import {useLiveQuery,ONCE} from './useLiveQuery';
 
 export type Socials = Partial<Record<SocialPlatform, string>>;
 export type SocialPlatform = 'instagram' | 'linkedin' | 'snapchat' | 'x' | 'tiktok';
@@ -60,7 +60,8 @@ export function Avatar({member, size = 48, version = 0}: {member: Pick<MemberPro
 }
 
 /** Read-only profile, used for your own profile in Me and for other members in the directory. */
-export function ProfileView({profile: p, version = 0, extraChips}: {profile: MemberProfile; version?: number; extraChips?: ReactNode}) {
+export function ProfileView({profile: p, version = 0, extraChips, pageHeading = false}: {profile: MemberProfile; version?: number; extraChips?: ReactNode; pageHeading?: boolean}) {
+  const Name = pageHeading ? 'h1' : 'h2';
   const subtitle = [ccLabel(p.cc_year), p.major].filter(Boolean).join(' · ');
   const socials = SOCIALS.filter(s => p.socials?.[s.key]);
   const rows: Array<[string, ReactNode]> = [
@@ -75,7 +76,7 @@ export function ProfileView({profile: p, version = 0, extraChips}: {profile: Mem
       <div className="profile-head">
         <Avatar member={p} size={88} version={version}/>
         <div>
-          <h2>{p.display_name}</h2>
+          <Name className="profile-name">{p.display_name}</Name>
           {subtitle && <p className="muted">{subtitle}</p>}
           <div className="role-chips">
             <span className="status">{p.role === 'officer' ? 'Officer' : 'Member'}</span>
@@ -238,7 +239,7 @@ export function PhotoControls({hasPhoto, onChange}: {hasPhoto: boolean; onChange
 
 /** Member directory: search, filter by CC class, open a profile. */
 export function MembersPage() {
-  const list = useLiveQuery<DirectoryEntry[]>('/api/members');
+  const list = useLiveQuery<DirectoryEntry[]>('/api/members', ONCE);
   const [query, setQuery] = useState('');
   const [cc, setCc] = useState<number | 'all'>('all');
   const [selected, setSelected] = useState<string | null>(null);
@@ -287,12 +288,12 @@ export function MembersPage() {
 }
 
 function MemberDetail({id, back}: {id: string; back: () => void}) {
-  const profile = useLiveQuery<MemberProfile>('/api/members/' + id);
+  const profile = useLiveQuery<MemberProfile>('/api/members/' + id, ONCE);
   return (
     <>
       <Button variant="ghost" onClick={back}><ArrowLeft size={17}/>All members</Button>
       {profile.error && <p className="notice error" role="alert">{profile.error}</p>}
-      {profile.data && <section className="panel" aria-label={profile.data.display_name}><ProfileView profile={profile.data}/></section>}
+      {profile.data && <section className="panel" aria-label={profile.data.display_name}><ProfileView profile={profile.data} pageHeading/></section>}
     </>
   );
 }

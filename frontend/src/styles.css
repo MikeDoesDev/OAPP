@@ -107,11 +107,11 @@ details>summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;al
 .event-day-heading{font-size:.9rem;color:var(--muted);margin:10px 0 6px}
 .event-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
 .event-item{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;padding:12px}
-.event-item.cancelled .event-body h4{text-decoration:line-through;opacity:.7}
+.event-item.cancelled .event-body .event-title{text-decoration:line-through;opacity:.7}
 .date-tile{display:grid;justify-items:center;flex:none;width:54px;padding:6px 0;border-radius:8px;background:#ecebf7;color:var(--primary);line-height:1.15;text-transform:uppercase;font-size:.68rem;font-weight:700}
 .date-tile strong{font-size:1.35rem;line-height:1.1}
 .event-body{min-width:0;flex:1}
-.event-body h4{margin:0 0 2px;font-size:1rem;overflow-wrap:anywhere}
+.event-body .event-title{margin:0 0 2px;font-size:1rem;overflow-wrap:anywhere}
 .event-body p{margin:0}
 .event-body svg{display:inline-block;vertical-align:-2px}
 .event-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -160,7 +160,7 @@ p>svg{display:inline-block;vertical-align:-2px;margin-right:2px}
 
 /* Profiles and member directory */
 .profile-head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
-.profile-head h2{margin:0}
+.profile-head .profile-name{margin:0;font-size:1.5rem}
 .profile-head p{margin:2px 0 0}
 .avatar-photo{display:block;object-fit:cover;border-radius:50%;flex:none;background:var(--border)}
 .profile-rows{margin-top:12px}
@@ -187,3 +187,7 @@ p>svg{display:inline-block;vertical-align:-2px;margin-right:2px}
 [data-theme="dark"] .member-row:hover{background:#22303f}
 .member-text{display:grid;flex:1;min-width:0}
 .member-text strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.table-wrap:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.stacked-label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
+.stacked-label textarea{font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+.import-preview{margin-top:12px}

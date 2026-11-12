@@ -82,8 +82,13 @@ public class OfficerService {
   var list=db.queryForList("SELECT a.id,a.member_id,m.display_name,m.email,a.recorded_at,a.awarded_points,a.category,a.revoked,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN members m ON m.id=a.member_id WHERE a.event_id=? ORDER BY a.recorded_at DESC",id);
   return Map.of("event",rows.getFirst(),"attendance",list,"validCount",list.stream().filter(a->!Boolean.TRUE.equals(a.get("revoked"))).count());
  }
+ /** Ended mandatory events (not cancelled) with no valid attendance and no approved excuse, per member. */
+ static final String UNEXCUSED="(SELECT count(*) FROM events e WHERE e.semester_id=? AND e.mandatory AND e.opens_at<=? AND (e.closed OR e.closes_at<=?)"
+  +" AND NOT (e.closed AND e.closed_at IS NOT NULL AND e.closed_at<e.opens_at)"
+  +" AND NOT EXISTS (SELECT 1 FROM attendance a WHERE a.member_id=m.id AND a.event_id=e.id AND NOT a.revoked)"
+  +" AND NOT EXISTS (SELECT 1 FROM absence_requests r WHERE r.member_id=m.id AND r.event_id=e.id AND r.status='APPROVED')) AS unexcused";
  public List<Map<String,Object>> members(UUID semester){
-  var rows=db.queryForList("WITH credits AS (SELECT member_id,category,awarded_points AS points FROM attendance WHERE semester_id=? AND NOT revoked UNION ALL SELECT member_id,category,delta AS points FROM point_adjustments WHERE semester_id=?) SELECT m.id,m.display_name,m.email,m.active,COALESCE(sum(c.points) FILTER(WHERE c.category='Service'),0) AS service,COALESCE(sum(c.points) FILTER(WHERE c.category='Brotherhood'),0) AS brotherhood,COALESCE(sum(c.points) FILTER(WHERE c.category='Leadership'),0) AS leadership FROM members m LEFT JOIN credits c ON c.member_id=m.id GROUP BY m.id ORDER BY lower(m.display_name),m.id",semester,semester);
+  var rows=db.queryForList("WITH credits AS (SELECT member_id,category,awarded_points AS points FROM attendance WHERE semester_id=? AND NOT revoked UNION ALL SELECT member_id,category,delta AS points FROM point_adjustments WHERE semester_id=?) SELECT m.id,m.display_name,m.email,m.active,COALESCE(sum(c.points) FILTER(WHERE c.category='Service'),0) AS service,COALESCE(sum(c.points) FILTER(WHERE c.category='Brotherhood'),0) AS brotherhood,COALESCE(sum(c.points) FILTER(WHERE c.category='Leadership'),0) AS leadership,"+UNEXCUSED+" FROM members m LEFT JOIN credits c ON c.member_id=m.id GROUP BY m.id ORDER BY lower(m.display_name),m.id",semester,semester,semester,java.sql.Timestamp.from(attendance.now()),java.sql.Timestamp.from(attendance.now()));
   // Pace status per category (e.g. service_pace = AT_RISK), computed once per request for the whole list.
   var dates=attendance.semesterDates(semester);var today=attendance.today();
   for(var row:rows){

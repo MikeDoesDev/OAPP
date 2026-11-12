@@ -37,7 +37,7 @@ public class MemberEvents {
     if (exists == null || exists != 1) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Semester not found.");
     Instant now = clock.instant();
     var rows = db.queryForList("""
-        SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.mandatory, e.location,
+        SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.closed_at, e.mandatory, e.location,
                a.awarded_points, a.revoked, a.recorded_at,
                ab.absence_id, ab.absence_status, ab.absence_note
         FROM events e
@@ -64,6 +64,7 @@ public class MemberEvents {
           && !now.isAfter(closes.plus(AbsenceService.LATE_WINDOW));
       row.put("can_request_absence", requestable);
       row.remove("closed");
+      row.remove("closed_at");
       boolean ended = !status.equals("UPCOMING") && !status.equals("OPEN") && !status.equals("CANCELLED");
       if (mandatory && ended) endedMandatory.add(status);
     }
@@ -87,10 +88,16 @@ public class MemberEvents {
     Instant closes = ((java.sql.Timestamp) row.get("closes_at")).toInstant();
     boolean closed = Boolean.TRUE.equals(row.get("closed"));
     if (row.get("revoked") != null) return Boolean.TRUE.equals(row.get("revoked")) ? "CREDIT_REMOVED" : "ATTENDED";
+    if (cancelled(closed, row.get("closed_at"), opens)) return "CANCELLED";
     if (now.isBefore(opens)) return closed ? "CANCELLED" : "UPCOMING";
     if (!closed && now.isBefore(closes)) return "OPEN";
     if (!Boolean.TRUE.equals(row.get("mandatory"))) return "NOT_ATTENDED";
     return "APPROVED".equals(row.get("absence_status")) ? "EXCUSED" : "MISSED";
+  }
+
+  /** Closed before check-in opened: the event was cancelled and never counts as missed. */
+  static boolean cancelled(boolean closed, Object closedAt, Instant opens) {
+    return closed && closedAt != null && ((java.sql.Timestamp) closedAt).toInstant().isBefore(opens);
   }
 
   /** Officer edit of the member-facing details. Points, category and times are unchanged. */

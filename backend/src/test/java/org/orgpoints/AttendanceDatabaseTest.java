@@ -29,6 +29,7 @@ class AttendanceDatabaseTest {
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}
   @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock){return new MemberEvents(db,clock);}
   @Bean AbsenceService absences(JdbcTemplate db,Clock clock){return new AbsenceService(db,clock);}
+  @Bean RosterImport rosterImport(JdbcTemplate db){return new RosterImport(db);}
   @Bean ProfileService profiles(JdbcTemplate db){return new ProfileService(db,new PhotoProcessor());}
   @Bean PointRequestService pointRequests(JdbcTemplate db,Clock clock,OfficerService officers,AttendanceService attendance){return new PointRequestService(db,clock,officers,attendance,new PhotoProcessor());}
   @Bean OfficerService officers(JdbcTemplate db,AttendanceService attendance){return new OfficerService(db,attendance);}
@@ -483,5 +484,84 @@ class AttendanceDatabaseTest {
   assertEquals(0xFF, profiles.photo(member)[0] & 0xFF, "stored as JPEG");
   profiles.deletePhoto(member);
   assertEquals(404, assertThrows(ApiException.class, () -> profiles.photo(member)).status.value());
+ }
+
+ @Test
+ void cancelledEventsNeverCountAsMissedAndOfficersSeeUnexcusedCounts() {
+  var memberEvents = context.getBean(MemberEvents.class);
+  var absences = context.getBean(AbsenceService.class);
+  var officers = context.getBean(OfficerService.class);
+  java.util.function.Function<String, EventService.Created> mandatory = title -> events.create(officer, new EventService.CreateEvent(title, semester, "Service", 1,
+      Instant.parse("2026-11-03T22:00:00Z"), Instant.parse("2026-11-04T00:00:00Z"), null, true, null));
+  // Clock: 2026-11-10T18:00Z, so all three are in the past.
+  var missed = mandatory.apply("Missed meeting");
+  var excused = mandatory.apply("Excused meeting");
+  var cancelled = mandatory.apply("Cancelled meeting");
+  var optional = events.create(officer, new EventService.CreateEvent("Optional social", semester, "Service", 1,
+      Instant.parse("2026-11-03T22:00:00Z"), Instant.parse("2026-11-04T00:00:00Z"), null, false, null));
+  db.update("UPDATE events SET closed = true, closed_at = ? WHERE id = ?", java.sql.Timestamp.from(Instant.parse("2026-11-01T12:00:00Z")), cancelled.id());
+  // An event closed after it ended (normal close) is not a cancellation.
+  db.update("UPDATE events SET closed = true, closed_at = ? WHERE id = ?", java.sql.Timestamp.from(Instant.parse("2026-11-04T01:00:00Z")), missed.id());
+  UUID request = absences.submit(member, new AbsenceService.NewRequest(excused.id(), "Exam"));
+  absences.decide(officer.id(), request, new AbsenceService.Decision(true, null));
+
+  @SuppressWarnings("unchecked") var rows = (List<Map<String, Object>>) memberEvents.list(member, semester).get("events");
+  var status = new HashMap<String, Object>();
+  rows.forEach(r -> status.put((String) r.get("title"), r.get("status")));
+  assertEquals("CANCELLED", status.get("Cancelled meeting"), "stays cancelled after its date passes");
+  assertEquals("MISSED", status.get("Missed meeting"));
+  assertEquals("EXCUSED", status.get("Excused meeting"));
+  assertEquals("NOT_ATTENDED", status.get("Optional social"));
+  assertTrue(rows.stream().noneMatch(r -> r.containsKey("closed_at")), "internal column not exposed");
+  var summary = (Map<?, ?>) memberEvents.list(member, semester).get("summary");
+  assertEquals(2, summary.get("mandatoryHeld"), "cancelled event not counted");
+  assertEquals(1, summary.get("unexcused"));
+  assertEquals("ABSENCE", assertThrows(ApiException.class, () -> absences.submit(member, new AbsenceService.NewRequest(cancelled.id(), "x"))).code);
+
+  var row = officers.members(semester).stream().filter(r -> member.equals(r.get("id"))).findFirst().orElseThrow();
+  assertEquals(1L, ((Number) row.get("unexcused")).longValue(), "only the real miss counts for officers too");
+  attendance.checkIn(member, events.create(officer, new EventService.CreateEvent("Tonight", semester, "Service", 1,
+      Instant.parse("2026-11-10T17:00:00Z"), Instant.parse("2026-11-10T19:00:00Z"), null, true, null)).token(), null);
+  row = officers.members(semester).stream().filter(r -> member.equals(r.get("id"))).findFirst().orElseThrow();
+  assertEquals(1L, ((Number) row.get("unexcused")).longValue(), "attending (and events still open) never adds");
+
+  events.close(optional.id());
+  assertNotNull(db.queryForObject("SELECT closed_at FROM events WHERE id = ?", java.sql.Timestamp.class, optional.id()), "closing records when");
+ }
+ @Test
+ void rosterImportPreviewsThenAddsMembersFromAPastedSheet() {
+  var importer = context.getBean(RosterImport.class);
+  String sheet = String.join("\n",
+      "Name\tEmail",
+      "Ben Hardy\tBen.Hardy@TAMU.edu",
+      "  \"Cole Acker\" , cole@tamu.edu ",
+      "dana@tamu.edu, Dana Lee",
+      "Eli Stone\teli@tamu",
+      "Frank Moss",
+      "\tnoname@tamu.edu",
+      "Ben Again\tben.hardy@tamu.edu",
+      "Member\tmember@example.com",
+      "");
+  var preview = importer.run(officer.id(), new RosterImport.ImportRequest(sheet, true));
+  @SuppressWarnings("unchecked") var toAdd = (List<Map<String, Object>>) preview.get("toAdd");
+  @SuppressWarnings("unchecked") var existing = (List<Map<String, Object>>) preview.get("alreadyOnRoster");
+  @SuppressWarnings("unchecked") var problems = (List<Map<String, Object>>) preview.get("problems");
+  assertEquals(List.of("ben.hardy@tamu.edu", "cole@tamu.edu", "dana@tamu.edu"), toAdd.stream().map(r -> r.get("email")).toList());
+  assertEquals(List.of("Ben Hardy", "Cole Acker", "Dana Lee"), toAdd.stream().map(r -> r.get("name")).toList());
+  assertEquals(List.of("member@example.com"), existing.stream().map(r -> r.get("email")).toList());
+  assertEquals(List.of("Not a valid email address", "No email address on this line", "Missing name", "Listed twice in this paste"),
+      problems.stream().map(r -> r.get("note")).toList());
+  assertEquals(0, preview.get("added"));
+  assertEquals(0, db.queryForObject("SELECT count(*) FROM members WHERE email = 'cole@tamu.edu'", Integer.class), "preview writes nothing");
+
+  var done = importer.run(officer.id(), new RosterImport.ImportRequest(sheet, false));
+  assertEquals(3, done.get("added"));
+  assertEquals("member", db.queryForObject("SELECT role FROM members WHERE email = 'dana@tamu.edu'", String.class), "imports are never officers");
+  assertEquals(3, db.queryForObject("SELECT count(*) FROM roster_audit WHERE action = 'IMPORT'", Integer.class));
+  assertEquals(0, importer.run(officer.id(), new RosterImport.ImportRequest(sheet, false)).get("added"), "running it again adds nobody");
+
+  var tooMany = new StringBuilder();
+  for (int i = 0; i <= RosterImport.MAX_ROWS; i++) tooMany.append("Person ").append(i).append(", p").append(i).append("@tamu.edu\n");
+  assertEquals(400, assertThrows(ApiException.class, () -> importer.run(officer.id(), new RosterImport.ImportRequest(tooMany.toString(), true))).status.value());
  }
 }

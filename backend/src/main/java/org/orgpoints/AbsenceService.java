@@ -44,14 +44,15 @@ public class AbsenceService {
 
   @Transactional
   public UUID submit(UUID member, NewRequest r) {
-    var rows = db.queryForList("SELECT mandatory, closed, opens_at, closes_at FROM events WHERE id = ?", r.eventId());
+    var rows = db.queryForList("SELECT mandatory, closed, closed_at, opens_at, closes_at FROM events WHERE id = ?", r.eventId());
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Event not found.");
     var e = rows.getFirst();
     Instant now = clock.instant();
     Instant opens = ((java.sql.Timestamp) e.get("opens_at")).toInstant();
     Instant closes = ((java.sql.Timestamp) e.get("closes_at")).toInstant();
     if (!Boolean.TRUE.equals(e.get("mandatory"))) throw conflict("Only mandatory events need an excused absence.");
-    if (Boolean.TRUE.equals(e.get("closed")) && now.isBefore(opens)) throw conflict("This event was cancelled.");
+    boolean closedFlag = Boolean.TRUE.equals(e.get("closed"));
+    if ((closedFlag && now.isBefore(opens)) || MemberEvents.cancelled(closedFlag, e.get("closed_at"), opens)) throw conflict("This event was cancelled.");
     if (now.isAfter(closes.plus(LATE_WINDOW))) {
       throw conflict("Requests close 7 days after the event. Talk to an officer directly.");
     }

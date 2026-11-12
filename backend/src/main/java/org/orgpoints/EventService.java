@@ -50,7 +50,7 @@ public class EventService {
   return Map.of("token",token);
  }
  public void close(UUID id) {
-  if(db.update("UPDATE events SET closed=TRUE WHERE id=?",id)==0) throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  if(db.update("UPDATE events SET closed=TRUE,closed_at=COALESCE(closed_at,now()) WHERE id=?",id)==0) throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
  }
  static String encodePassword(String password){
   if(password==null||password.isEmpty())return null;

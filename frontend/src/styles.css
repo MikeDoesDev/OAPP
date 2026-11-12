@@ -157,3 +157,33 @@ p>svg{display:inline-block;vertical-align:-2px;margin-right:2px}
 .decision-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
 .inline-label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600}
 .inline-label input{width:110px}
+
+/* Profiles and member directory */
+.profile-head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.profile-head h2{margin:0}
+.profile-head p{margin:2px 0 0}
+.avatar-photo{display:block;object-fit:cover;border-radius:50%;flex:none;background:var(--border)}
+.profile-rows{margin-top:12px}
+.profile-rows a{display:inline-flex;align-items:center;gap:4px}
+.socials{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.social-link{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:var(--primary);font-weight:600;font-size:.88rem}
+.social-link svg{display:inline-block}
+.profile-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.photo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.file-button{cursor:pointer;position:relative}
+.profile-form h3{margin:12px 0 0;font-size:1rem}
+.prefixed{display:flex;align-items:stretch;border:1px solid #b6c3cf;border-radius:6px;overflow:hidden;background:white}
+.prefixed .prefix{display:flex;align-items:center;padding:0 8px;font-size:.8rem;font-weight:500;color:var(--muted);background:#f1f4f7;white-space:nowrap}
+.prefixed input{border:0;border-radius:0;flex:1;min-width:0}
+[data-theme="dark"] .prefixed{background:#1b2734;border-color:var(--border)}
+[data-theme="dark"] .prefixed .prefix{background:#2b3c4f;color:#b0bfce}
+.search-label{display:flex;align-items:center;gap:8px;border:1px solid #b6c3cf;border-radius:8px;padding:0 10px;margin-bottom:10px}
+.search-label input{border:0;flex:1;min-width:0}
+.search-label svg{display:inline-block;color:var(--muted)}
+[data-theme="dark"] .search-label{border-color:var(--border)}
+.member-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.member-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.member-row:hover{background:#f6f7fa}
+[data-theme="dark"] .member-row:hover{background:#22303f}
+.member-text{display:grid;flex:1;min-width:0}
+.member-text strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

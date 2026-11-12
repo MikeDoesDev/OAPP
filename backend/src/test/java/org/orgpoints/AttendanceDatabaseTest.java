@@ -29,6 +29,7 @@ class AttendanceDatabaseTest {
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}
   @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock){return new MemberEvents(db,clock);}
   @Bean AbsenceService absences(JdbcTemplate db,Clock clock){return new AbsenceService(db,clock);}
+  @Bean ProfileService profiles(JdbcTemplate db){return new ProfileService(db,new PhotoProcessor());}
   @Bean PointRequestService pointRequests(JdbcTemplate db,Clock clock,OfficerService officers,AttendanceService attendance){return new PointRequestService(db,clock,officers,attendance,new PhotoProcessor());}
   @Bean OfficerService officers(JdbcTemplate db,AttendanceService attendance){return new OfficerService(db,attendance);}
  }
@@ -430,5 +431,57 @@ class AttendanceDatabaseTest {
   for (int i = 0; i < PointRequestService.MAX_PENDING; i++)
    requests.submit(member, new PointRequestService.NewRequest(semester, "OTHER", null, "Service", 1, java.time.LocalDate.of(2026, 11, 9), "Shift " + i, null));
   assertEquals(409, statusOf.apply(new PointRequestService.NewRequest(semester, "OTHER", null, "Service", 1, java.time.LocalDate.of(2026, 11, 9), "One too many", null)));
+ }
+
+ @Test
+ void profilesAreSharedWithMembersButPhoneAndEmailStayPrivate() {
+  var profiles = context.getBean(ProfileService.class);
+  UUID other = UUID.randomUUID();
+  db.update("INSERT INTO members(id,email,display_name) VALUES (?,?,?)", other, "other@example.com", "Other Member");
+  java.util.function.Function<ProfileService.ProfileInput, Integer> status = in -> assertThrows(ApiException.class, () -> profiles.save(member, in)).status.value();
+
+  var socials = new java.util.LinkedHashMap<String, String>();
+  socials.put("instagram", "@alex.member");
+  socials.put("linkedin", "alex-member");
+  socials.put("x", "  ");
+  profiles.save(member, new ProfileService.ProfileInput(" Kinesiology ", 26, 5, 2028, "(979) 555-0100", false, 2, 29, socials));
+
+  var mine = profiles.profile(member, member);
+  assertEquals("Kinesiology", mine.get("major"));
+  assertEquals((short) 26, ((Number) mine.get("cc_year")).shortValue());
+  assertEquals(5, ((Number) mine.get("grad_month")).intValue());
+  assertEquals("9795550100", mine.get("phone"), "own phone is visible to yourself");
+  assertEquals("member@example.com", mine.get("email"));
+  assertEquals(Map.of("instagram", "alex.member", "linkedin", "alex-member"), mine.get("socials"), "@ stripped, blank removed");
+
+  var seen = profiles.profile(other, member);
+  assertNull(seen.get("phone"), "phone hidden until the member opts in");
+  assertFalse(seen.containsKey("email"), "email is never shown to other members");
+  assertEquals("Kinesiology", seen.get("major"));
+
+  profiles.save(member, new ProfileService.ProfileInput("Kinesiology", 26, 5, 2028, "+1 979.555.0100", true, 2, 29, socials));
+  assertEquals("19795550100", profiles.profile(other, member).get("phone"), "visible after opting in");
+  profiles.save(member, new ProfileService.ProfileInput("Kinesiology", 26, 5, 2028, "", true, null, null, Map.of()));
+  assertEquals(false, profiles.profile(member, member).get("phone_visible"), "no phone means nothing to show");
+  assertEquals(Map.of(), profiles.profile(member, member).get("socials"));
+
+  assertEquals(400, status.apply(new ProfileService.ProfileInput(null, null, 5, null, null, null, null, null, null)), "grad month without year");
+  assertEquals(400, status.apply(new ProfileService.ProfileInput(null, null, null, null, null, null, 2, 30, null)), "Feb 30");
+  assertEquals(400, status.apply(new ProfileService.ProfileInput(null, null, null, null, "555-0100", null, null, null, null)), "no area code");
+  assertEquals(400, status.apply(new ProfileService.ProfileInput(null, null, null, null, null, null, null, null, Map.of("instagram", "https://evil.example/x"))), "links rejected");
+  assertEquals(400, status.apply(new ProfileService.ProfileInput(null, null, null, null, null, null, null, null, Map.of("myspace", "tom"))), "unknown platform");
+
+  var directory = profiles.directory();
+  assertTrue(directory.stream().anyMatch(r -> "Other Member".equals(r.get("display_name"))));
+  for (var row : directory) assertFalse(row.containsKey("phone") || row.containsKey("email"), "directory never lists phone or email");
+  db.update("UPDATE members SET active = false WHERE id = ?", other);
+  assertTrue(profiles.directory().stream().noneMatch(r -> "Other Member".equals(r.get("display_name"))), "inactive members are hidden");
+  assertEquals(404, assertThrows(ApiException.class, () -> profiles.profile(member, other)).status.value());
+
+  profiles.setPhoto(member, tinyPng());
+  assertEquals(true, profiles.profile(member, member).get("has_photo"));
+  assertEquals(0xFF, profiles.photo(member)[0] & 0xFF, "stored as JPEG");
+  profiles.deletePhoto(member);
+  assertEquals(404, assertThrows(ApiException.class, () -> profiles.photo(member)).status.value());
  }
 }

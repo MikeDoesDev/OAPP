@@ -53,6 +53,18 @@ public class PhotoProcessor {
     return writeJpeg(upright);
   }
 
+  /** Profile photo: upright, center-cropped to a square, at most {@code size} px, metadata removed. */
+  public byte[] normalizeSquare(byte[] input, int size) {
+    if (input == null || input.length == 0) throw bad("Choose a photo to upload.");
+    if (input.length > MAX_INPUT_BYTES) throw bad("Use a photo up to 20 MB.");
+    int orientation = exifOrientation(input);
+    BufferedImage upright = orient(scale(decode(input)), orientation);
+    int side = Math.min(upright.getWidth(), upright.getHeight());
+    BufferedImage square = upright.getSubimage((upright.getWidth() - side) / 2, (upright.getHeight() - side) / 2, side, side);
+    int target = Math.min(size, side);
+    return writeJpeg(target == side ? draw(square, side, side) : scaleTo(square, target, target));
+  }
+
   private BufferedImage decode(byte[] input) {
     try (var stream = ImageIO.createImageInputStream(new ByteArrayInputStream(input))) {
       var readers = ImageIO.getImageReaders(stream);
@@ -82,6 +94,11 @@ public class PhotoProcessor {
     int w = source.getWidth(), h = source.getHeight();
     double factor = Math.min(1.0, (double) MAX_EDGE / Math.max(w, h));
     int targetW = Math.max(1, (int) Math.round(w * factor)), targetH = Math.max(1, (int) Math.round(h * factor));
+    return scaleTo(source, targetW, targetH);
+  }
+
+  static BufferedImage scaleTo(BufferedImage source, int targetW, int targetH) {
+    int w = source.getWidth(), h = source.getHeight();
     BufferedImage current = source;
     int cw = w, ch = h;
     while (cw / 2 >= targetW && ch / 2 >= targetH) {

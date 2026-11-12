@@ -1,0 +1,75 @@
+package org.orgpoints;
+
+import java.util.Map;
+import java.util.UUID;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+/** Your own profile (Me tab) and the member directory. All endpoints require an active roster member. */
+@RestController
+@RequestMapping("/api")
+public class ProfileController {
+  private final ProfileService profiles;
+  private final MemberAccess access;
+
+  public ProfileController(ProfileService profiles, MemberAccess access) {
+    this.profiles = profiles;
+    this.access = access;
+  }
+
+  /** Own profile, including email and phone. Keeps displayName/email/role for existing callers. */
+  @GetMapping("/me/profile")
+  Object mine(@AuthenticationPrincipal OidcUser user) {
+    UUID me = access.require(user).id();
+    var profile = profiles.profile(me, me);
+    profile.put("displayName", profile.get("display_name"));
+    return profile;
+  }
+
+  @PostMapping("/me/profile")
+  Object save(@AuthenticationPrincipal OidcUser user, @Valid @RequestBody ProfileService.ProfileInput input) {
+    profiles.save(access.require(user).id(), input);
+    return Map.of("status", "SAVED");
+  }
+
+  @PostMapping("/me/profile/photo")
+  Object uploadPhoto(@AuthenticationPrincipal OidcUser user, @RequestParam("photo") MultipartFile photo) throws java.io.IOException {
+    UUID me = access.require(user).id();
+    if (photo.getSize() > PhotoProcessor.MAX_INPUT_BYTES) throw new ApiException(HttpStatus.BAD_REQUEST, "PHOTO", "Use a photo up to 20 MB.");
+    profiles.setPhoto(me, photo.getBytes());
+    return Map.of("status", "SAVED");
+  }
+
+  @PostMapping("/me/profile/photo/delete")
+  Object deletePhoto(@AuthenticationPrincipal OidcUser user) {
+    profiles.deletePhoto(access.require(user).id());
+    return Map.of("status", "DELETED");
+  }
+
+  @GetMapping("/members")
+  Object directory(@AuthenticationPrincipal OidcUser user) {
+    access.require(user);
+    return profiles.directory();
+  }
+
+  @GetMapping("/members/{id}")
+  Object member(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    return profiles.profile(access.require(user).id(), id);
+  }
+
+  @GetMapping("/members/{id}/photo")
+  ResponseEntity<byte[]> photo(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    access.require(user);
+    byte[] stored = profiles.photo(id);
+    return ResponseEntity.ok()
+        .header("Cache-Control", "private, max-age=300")
+        .header("X-Content-Type-Options", "nosniff")
+        .contentType(PhotoProcessor.contentType(stored))
+        .body(stored);
+  }
+}

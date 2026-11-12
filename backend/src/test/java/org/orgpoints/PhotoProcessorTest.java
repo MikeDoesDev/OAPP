@@ -177,4 +177,14 @@ class PhotoProcessorTest {
     assertEquals("image/png", PhotoProcessor.contentType(encode(photo(10, 10), "png")).toString());
     assertEquals("image/jpeg", PhotoProcessor.contentType(processor.normalize(encode(photo(10, 10), "png"))).toString());
   }
+
+  @Test
+  void profilePhotosAreSquareAndSmall() {
+    var wide = decode(processor.normalizeSquare(encode(photo(4032, 3024), "jpg"), 512));
+    assertEquals(512, wide.getWidth());
+    assertEquals(512, wide.getHeight());
+    var small = decode(processor.normalizeSquare(encode(photo(300, 200), "png"), 512));
+    assertEquals(200, small.getWidth(), "no upscaling: crop to the short side");
+    assertEquals(200, small.getHeight());
+  }
 }

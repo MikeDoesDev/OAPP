@@ -1,3 +1,4 @@
+import {expectNoSidewaysScroll} from './support/layout';
 import {test, expect, type Page, type Request} from '@playwright/test';
 
 const ev = (id: string, title: string, opens: string, status: string, extra: Record<string, unknown> = {}) => ({
@@ -83,11 +84,12 @@ test('members see their streak and can request an excused absence', async ({page
   await expect(mine.getByRole('listitem')).toHaveCount(2);
   await expect(mine.getByRole('listitem').filter({hasText: 'Service Saturday'})).toContainText('Pres Officer: This one is required for everyone');
   await mine.getByRole('listitem').filter({hasText: 'General Meeting'}).getByRole('button', {name: 'Withdraw'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Withdraw'}).click();
   await expect.poll(() => posts.some(p => p.url().endsWith('/api/me/absences/r1/withdraw'))).toBe(true);
   await expect(mine.getByRole('listitem').filter({hasText: 'Service Saturday'}).getByRole('button', {name: 'Withdraw'})).toHaveCount(0);
 
   await page.screenshot({path: `test-results/absences-member-${test.info().project.name}.png`, fullPage: true});
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await expectNoSidewaysScroll(page);
 });
 
 test('officers approve or deny with a reason from the Absences tab', async ({page}) => {

@@ -73,6 +73,8 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/officer/point-requests': [{id: 'q2', kind: 'OTHER', event_id: null, event_title: null, event_opens_at: null, category: 'Service', points: 2, activity_date: '2026-11-08',
       description: 'Food bank shift', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, approved_points: null, witness_name: null, decided_by_name: null,
       has_photo: false, member_name: 'Ben Hardy', member_email: 'ben@example.com'}],
+    '/api/check-ins/demo': {id: 'n1', title: 'Ring Dunk Support', category: 'Brotherhood', points: 2, opens_at: daysAgo(0.02), closes_at: daysAhead(0.08),
+      closed: false, password_required: true, mandatory: true, location: 'MSC 2400'},
     '/api/officer/invitations': [],
     '/api/officer/join-requests': [],
   };
@@ -98,7 +100,7 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
     if (request.method() !== 'GET') {
       let body: unknown = null;
       try { body = request.postDataJSON(); } catch { /* multipart */ }
-      return route.fulfill({json: onWrite?.(path, body, request.method()) ?? {status: 'OK'}});
+      return route.fulfill({json: onWrite?.(path, body, request.method()) ?? (path.startsWith('/api/check-ins/') ? {status: 'ACCEPTED'} : {status: 'OK'})});
     }
     if (path in overrides) return route.fulfill({json: overrides[path]});
     if (path.includes('photo')) return route.fulfill({status: 200, contentType: 'image/png', body: PNG});

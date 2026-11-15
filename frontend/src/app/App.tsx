@@ -20,6 +20,7 @@ import {Button} from '@/components/ui/button';
 import {Join} from '@/features/auth/Join';
 import {SignIn} from '@/features/auth/SignIn';
 import {CheckIn} from '@/features/events/CheckIn';
+import {EventDetail} from '@/features/events/EventDetail';
 import {EventsPage} from '@/features/events/EventsPage';
 import {HistoryPage} from '@/features/events/HistoryPage';
 import {Leadership} from '@/features/group/Leadership';
@@ -244,7 +245,9 @@ function Screen({path}: {path: string}) {
     );
 
   if (path === '/' || path === '/progress') return <ProgressPage semester={semester} name={member.displayName} />;
-  if (path === '/events') return <EventsPage semester={semester} />;
+  if (path === '/events' || path === '/events/calendar') return <EventsPage semester={semester} view={path === '/events' ? 'list' : 'calendar'} />;
+  const eventId = matchPath('/events/:id', path)?.id;
+  if (eventId) return <EventDetail semester={semester} id={eventId} />;
   if (path === '/attendance') return <HistoryPage semester={semester} />;
   if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} portal={path === '/group/portal'} />;
   if (isWithin('/officer', path) && isOfficer) return <OfficerPortal key={semester} semester={semester} path={path} />;

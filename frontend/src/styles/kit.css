@@ -87,7 +87,7 @@
 .empty-state{display:grid;justify-items:center;gap:6px;text-align:center;padding:var(--space-8) var(--space-4);border:1px dashed var(--line-strong);border-radius:var(--radius-lg)}
 .empty-state>svg{color:var(--muted);margin-bottom:6px}
 .empty-state p{margin:0;max-width:44ch}
-.empty-title{font-weight:700;font-size:var(--text-lg);font-stretch:88%}
+.empty-title{margin:0;font-weight:700;font-size:var(--text-lg);font-stretch:88%}
 .empty-state .button{margin-top:var(--space-3)}
 
 /* ---------- Form fields ---------- */

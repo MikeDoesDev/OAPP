@@ -114,6 +114,13 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page, 'events', findings);
     await page.getByRole('button', {name: 'Request excused absence'}).first().click();
     await scan(page, 'events: excuse form', findings);
+    await page.keyboard.press('Escape');
+    await page.getByRole('radio', {name: 'Calendar'}).click();
+    await scan(page, 'events: calendar', findings);
+    await page.getByRole('radio', {name: 'List'}).click();
+    await page.getByRole('listitem').getByRole('link').first().click();
+    await scan(page, 'event detail', findings);
+    await page.getByRole('link', {name: 'Events'}).first().click();
 
     await page.getByRole('link',{name:'My attendance'}).last().click();
     await scan(page, 'my attendance', findings);

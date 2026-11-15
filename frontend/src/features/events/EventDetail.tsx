@@ -1,0 +1,174 @@
+import {useState} from 'react';
+import {CalendarPlus, Clock, ExternalLink, MapPin, QrCode, Star} from 'lucide-react';
+import {ErrorMessage} from '@/components/ErrorMessage';
+import {EmptyState, PageHeader, Skeleton} from '@/components/kit';
+import {Button} from '@/components/ui/button';
+import {AbsenceSheet} from '@/features/events/AbsenceSheet';
+import {eventPaths, type EventsResponse, type MemberEvent} from '@/features/events/api';
+import {DateTile} from '@/features/events/EventList';
+import {EVENT_STATUS, EventBadges, pointsText} from '@/features/events/status';
+import {longDay, timeOnly} from '@/lib/format';
+import {Link} from '@/lib/router';
+import {useLiveQuery} from '@/lib/useLiveQuery';
+
+const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
+
+/** One event for a member: when and where, what it's worth, their status, and what they can do about it. */
+export function EventDetail({semester, id}: {semester: string; id: string}) {
+  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const [requesting, setRequesting] = useState(false);
+  const event = live.data?.events.find((e) => e.id === id);
+  const back = {to: '/events', label: 'Events'};
+
+  if (!live.data)
+    return (
+      <>
+        <PageHeader title="Event" back={back} />
+        {live.error ? (
+          <ErrorMessage message={live.error} />
+        ) : (
+          <section className="panel" role="status" aria-label="Loading the event">
+            <Skeleton width="55%" height={26} />
+            <Skeleton width="38%" height={14} />
+          </section>
+        )}
+      </>
+    );
+
+  if (!event)
+    return (
+      <>
+        <PageHeader title="Event" back={back} />
+        <EmptyState
+          title="This event isn't in the selected semester"
+          action={
+            <Button asChild>
+              <Link to="/events">See all events</Link>
+            </Button>
+          }
+        >
+          It may have been removed, or it belongs to another semester. Switch semesters at the top of the page.
+        </EmptyState>
+      </>
+    );
+
+  const status = EVENT_STATUS[event.status];
+  const canRequestPoints =
+    (event.status === 'MISSED' || event.status === 'NOT_ATTENDED' || event.status === 'EXCUSED') &&
+    Date.now() - new Date(event.closes_at).getTime() <= FOURTEEN_DAYS;
+
+  return (
+    <>
+      <PageHeader title={event.title} back={back} />
+      <section className={'panel event-detail' + (event.status === 'CANCELLED' ? ' cancelled' : '')} aria-label="Event details">
+        <div className="event-detail-top">
+          <DateTile iso={event.opens_at} />
+          <ul className="fact-list">
+            <li>
+              <Clock size={17} aria-hidden="true" />
+              <span>
+                <strong>{longDay(event.opens_at)}</strong>
+                <br />
+                Check-in {timeOnly(event.opens_at)} – {timeOnly(event.closes_at)} Central
+              </span>
+            </li>
+            {event.location && (
+              <li>
+                <MapPin size={17} aria-hidden="true" />
+                <span>
+                  <strong>{event.location}</strong>
+                  <br />
+                  <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(event.location + ', College Station, TX')} target="_blank" rel="noreferrer">
+                    Open in Maps <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                </span>
+              </li>
+            )}
+            <li>
+              <Star size={17} aria-hidden="true" />
+              <span>
+                <strong>
+                  {event.category} · {pointsText(event)}
+                </strong>
+                <br />
+                {event.mandatory ? 'Mandatory: missing it without an excuse counts as an absence.' : 'Optional event.'}
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="event-status-box">
+          <h2>Your status</h2>
+          <EventBadges event={event} />
+          <p className="muted">{status.explain}</p>
+          {event.absence_status === 'PENDING' && event.status !== 'ATTENDED' && (
+            <p className="muted small">Your excuse request is waiting for an officer.</p>
+          )}
+          {event.absence_status === 'DENIED' && event.absence_note && event.status !== 'ATTENDED' && (
+            <p className="muted small">Officer's note: {event.absence_note}</p>
+          )}
+        </div>
+
+        <div className="button-row">
+          {event.status === 'OPEN' && (
+            <p className="notice open-notice">
+              <QrCode size={16} aria-hidden="true" /> Check-in is open. Scan the QR code at the event with your phone's camera.
+            </p>
+          )}
+          {event.can_request_absence && <Button onClick={() => setRequesting(true)}>Request excused absence</Button>}
+          {canRequestPoints && (
+            <Button variant={event.can_request_absence ? 'outline' : 'default'} asChild>
+              <Link to="/progress">Were you there? Request points</Link>
+            </Button>
+          )}
+          {(event.status === 'UPCOMING' || event.status === 'OPEN') && (
+            <Button variant="outline" onClick={() => downloadIcs(event)}>
+              <CalendarPlus size={17} aria-hidden="true" />
+              Add to calendar
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {requesting && (
+        <AbsenceSheet
+          event={event}
+          open
+          onClose={() => setRequesting(false)}
+          onSent={() => {
+            setRequesting(false);
+            live.refresh();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const icsTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const icsText = (value: string) => value.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+
+/** Saves a one-event calendar file that Apple, Google and Outlook calendars can open. Built on the device; nothing is sent anywhere. */
+function downloadIcs(event: MemberEvent) {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//One Army//Points//EN',
+    'BEGIN:VEVENT',
+    `UID:${event.id}@onearmy-points`,
+    `DTSTAMP:${icsTime(new Date().toISOString())}`,
+    `DTSTART:${icsTime(event.opens_at)}`,
+    `DTEND:${icsTime(event.closes_at)}`,
+    `SUMMARY:${icsText(event.title)}`,
+    ...(event.location ? [`LOCATION:${icsText(event.location)}`] : []),
+    `DESCRIPTION:${icsText(`${event.category} · ${event.points} ${event.points === 1 ? 'point' : 'points'}${event.mandatory ? ' · Mandatory' : ''}`)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type: 'text/calendar;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = event.title.replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.ics';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

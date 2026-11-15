@@ -37,7 +37,7 @@ public class EventService {
   catch(NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
  }
  public Map<String,Object> preview(String token) {
-  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,closed,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
+  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,closed,mandatory,location,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
   if(rows.isEmpty()) throw new ApiException(HttpStatus.GONE,"CHECK_IN_UNAVAILABLE","This check-in link is unavailable.");
   return rows.getFirst();
  }

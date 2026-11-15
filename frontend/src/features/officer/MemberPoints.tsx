@@ -1,7 +1,8 @@
 import {useState, type FormEvent} from 'react';
 import {ArrowLeft} from 'lucide-react';
 import {Button} from '@/components/ui/button';
-import {ChangeHistory, LiveStatus, useCorrections} from '@/features/officer/shared';
+import {ChangeHistory} from '@/features/events/ChangeHistory';
+import {LiveStatus, useCorrections} from '@/features/officer/shared';
 import type {MemberDetail} from '@/features/officer/types';
 import {formatTime as time} from '@/lib/format';
 import {Link} from '@/lib/router';

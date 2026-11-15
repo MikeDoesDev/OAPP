@@ -1,6 +1,51 @@
-/** Date and time in Central Time, e.g. "Nov 15, 2026, 6:30 PM". Every screen shows Central Time. */
+/* Dates and times. Every screen shows Central Time, wherever the member's phone thinks it is. */
 
-export const formatTime = (value: string) =>
-  new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Chicago'}).format(
-    new Date(value),
-  );
+export const ZONE = 'America/Chicago';
+
+/** Formats a timestamp; a missing or malformed one renders as nothing instead of crashing the screen. */
+function format(iso: string, options: Intl.DateTimeFormatOptions): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-US', {timeZone: ZONE, ...options}).format(date);
+}
+
+/** Date and time, e.g. "Nov 15, 2026, 6:30 PM". */
+export const formatTime = (iso: string) => format(iso, {dateStyle: 'medium', timeStyle: 'short'});
+
+/** Time only, e.g. "6:30 PM". */
+export const timeOnly = (iso: string) => format(iso, {hour: 'numeric', minute: '2-digit'});
+
+/** Short date, e.g. "Nov 15". */
+export const shortDate = (iso: string) => format(iso, {month: 'short', day: 'numeric'});
+
+/** Long day, e.g. "Sunday, November 15". */
+export const longDay = (iso: string) => format(iso, {weekday: 'long', month: 'long', day: 'numeric'});
+
+/** One part of a date, e.g. datePart(iso, {month: 'short'}) → "Nov". */
+export const datePart = (iso: string, options: Intl.DateTimeFormatOptions) => format(iso, options);
+
+/** Calendar day in Central Time as "2026-11-15"; used to group events by day and month. */
+export function dayKey(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-CA', {timeZone: ZONE}).format(date);
+}
+
+/** Month heading, e.g. "November 2026". */
+export const monthLabel = (iso: string) => format(iso, {month: 'long', year: 'numeric'});
+
+/** Today's calendar day in Central Time as "2026-11-15". */
+export const todayCentral = () => new Intl.DateTimeFormat('en-CA', {timeZone: ZONE}).format(new Date());
+
+/** A plain calendar date ("2026-12-13") as "Dec 13", with no timezone shifting. */
+export function calendarDay(day: string, options: Intl.DateTimeFormatOptions = {month: 'short', day: 'numeric'}): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', options);
+}
+
+/** "3 days ago", "in 2 hours": for activity feeds and notifications. */
+export function relativeTime(iso: string, now = Date.now()): string {
+  const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
+  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  const formatter = new Intl.RelativeTimeFormat('en-US', {numeric: 'auto'});
+  for (const [unit, size] of units) if (Math.abs(seconds) >= size) return formatter.format(Math.round(seconds / size), unit);
+  return 'just now';
+}

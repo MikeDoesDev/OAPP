@@ -3,7 +3,7 @@ import {ClipboardPlus} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
-import type {MemberEvent} from '@/features/events/EventsPage';
+import type {MemberEvent} from '@/features/events/api';
 
 export type PointRequest = {
   id: string;

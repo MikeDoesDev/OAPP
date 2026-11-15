@@ -1,8 +1,7 @@
 import {useRef} from 'react';
-import type {Change, MemberRow} from '@/features/officer/types';
+import type {MemberRow} from '@/features/officer/types';
 import {paceLabel, type PaceStatus} from '@/features/progress/Pace';
 import {api} from '@/lib/api';
-import {formatTime as time} from '@/lib/format';
 
 /** Downloads rows as a CSV that opens cleanly in Excel and Google Sheets (formula characters are neutralized). */
 export function exportRows(name: string, rows: Record<string, unknown>[]) {
@@ -50,42 +49,6 @@ export function useCorrections() {
     last.current = null;
     return result;
   };
-}
-
-export function ChangeHistory({changes}: {changes: Change[]}) {
-  return changes.length === 0 ? (
-    <p className="muted">No corrections recorded.</p>
-  ) : (
-    <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table">
-      <table>
-        <thead>
-          <tr>
-            <th>Action</th>
-            <th>Category</th>
-            <th>Change</th>
-            <th>Reason</th>
-            <th>Recorded at</th>
-            <th>Officer</th>
-          </tr>
-        </thead>
-        <tbody>
-          {changes.map((c) => (
-            <tr key={c.id}>
-              <td>{c.action.toLowerCase().replaceAll('_', ' ')}</td>
-              <td>{c.category}</td>
-              <td>
-                {c.delta > 0 ? '+' : ''}
-                {c.delta}
-              </td>
-              <td className="reason-cell">{c.reason}</td>
-              <td>{time(c.created_at)}</td>
-              <td>{c.officer_name ?? 'Officer'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 export const paces = (m: MemberRow) => [m.service_pace, m.brotherhood_pace, m.leadership_pace];

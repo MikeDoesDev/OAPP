@@ -54,7 +54,7 @@ export function EmptyState({icon: Icon, title, children, action}: {icon?: Lucide
   return (
     <div className="empty-state">
       {Icon && <Icon size={28} aria-hidden="true" />}
-      <p className="empty-title">{title}</p>
+      <h2 className="empty-title">{title}</h2>
       {children && <p className="muted small">{children}</p>}
       {action}
     </div>

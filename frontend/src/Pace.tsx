@@ -54,14 +54,33 @@ export function PaceBadge({pace}: {pace?: Pace}) {
   return <span className={'status' + (tone ? ' ' + tone : '')}>{LABELS[pace.status]}</span>;
 }
 
-/** Progress bar with a tick where an even pace would be today. */
+/** Most requirements are a handful of points, so each point gets its own pip; larger targets use a plain bar. */
+const MAX_PIPS = 12;
+
+/** Progress as one pip per required point, with a tick where an even pace would be today. */
 export function PaceBar({standing, label}: {standing: Standing; label: string}) {
   const {earned, required, pace} = standing;
+  const done = Math.min(earned, required);
   const showTick = pace && (pace.status === 'ON_TRACK' || pace.status === 'BEHIND' || pace.status === 'AT_RISK');
-  const tickAt = showTick ? Math.min(100, (pace.expectedByToday / required) * 100) : 0;
+  const tickAt = showTick && required > 0 ? Math.min(100, (pace.expectedByToday / required) * 100) : 0;
+  const complete = required > 0 && earned >= required;
   return (
-    <div className="pace-bar">
-      <progress value={Math.min(earned, required)} max={required} aria-label={label}/>
+    <div
+      className={'pace-bar' + (complete ? ' complete' : '')}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={required}
+      aria-valuenow={done}
+      aria-valuetext={`${earned} of ${required} points`}
+    >
+      {required > 0 && required <= MAX_PIPS ? (
+        <span className="pips" aria-hidden="true">
+          {Array.from({length: required}, (_, i) => <span key={i} className={i < done ? 'pip filled' : 'pip'}/>)}
+        </span>
+      ) : (
+        <span className="bar" aria-hidden="true"><span style={{width: `${required ? (done / required) * 100 : 0}%`}}/></span>
+      )}
       {showTick && <span className="pace-tick" style={{left: `${tickAt}%`}} aria-hidden="true" title="Expected by today"/>}
     </div>
   );

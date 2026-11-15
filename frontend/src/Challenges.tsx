@@ -407,12 +407,12 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
   const set = (key: keyof typeof values) => (e: {target: {value: string}}) => setValues(v => ({...v, [key]: e.target.value}));
 
   return (
-    <section aria-labelledby="publish-heading">
+    <section className="subsection" aria-labelledby="publish-heading">
       <h3 id="publish-heading">Publish a challenge</h3>
       <p className="muted small">Assign groups first. Each member's current group is saved when you publish.</p>
-      <div className="filter-row">
+      <div className="chip-row preset-row" role="group" aria-label="Start from a template">
         <span className="small muted">Start from:</span>
-        {PRESETS.map(p => <Button key={p.label} type="button" variant="outline" onClick={() => applyPreset(p)}>{p.label}</Button>)}
+        {PRESETS.map(p => <button key={p.label} type="button" className="chip" onClick={() => applyPreset(p)}>{p.label}</button>)}
       </div>
       <form className="event-form" onSubmit={publish}>
         <label className="wide">Title<input value={values.title} onChange={set('title')} required maxLength={160}/></label>

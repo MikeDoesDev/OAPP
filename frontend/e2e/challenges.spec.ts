@@ -119,6 +119,7 @@ test('officer lists and revokes Leadership Officers', async ({page}) => {
   await page.goto('/');
   await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
 
+  await page.getByRole('button', {name: 'Semester', exact: true}).click();
   await page.getByText('Leadership Officers for this semester (1)').click();
   await expect(page.getByText('Lee Leader')).toBeVisible();
   await page.getByRole('button', {name: 'Revoke'}).click();

@@ -27,11 +27,29 @@ function useCorrections(){
   const result=await api.post(path,{...payload,requestId:last.current!.id});last.current=null;return result;
  };
 }
+type OfficerTab='events'|'members'|'roster'|'absences'|'requests'|'semester';
 export function OfficerPortal({semester}:{semester:string}){
  const absenceQueue=useLiveQuery<AbsenceRow[]>('/api/officer/absences?semesterId='+semester);const absenceRows=Array.isArray(absenceQueue.data)?absenceQueue.data:null;const pendingAbsences=(absenceRows??[]).filter(r=>r.status==='PENDING').length;
  const requestQueue=useLiveQuery<QueueRequest[]>('/api/officer/point-requests?semesterId='+semester);const requestRows=Array.isArray(requestQueue.data)?requestQueue.data:null;const pendingRequests=(requestRows??[]).filter(r=>r.status==='PENDING').length;
- const [tab,setTab]=useState<'events'|'members'|'roster'|'absences'|'requests'>('events'),[event,setEvent]=useState<string|null>(null),[member,setMember]=useState<string|null>(null);
- return <><div className="page-heading"><div><p className="eyebrow">Officer workspace</p><h1>Officer Portal</h1><p className="muted">Manage events, watch attendance, and review member points.</p></div></div><LeadershipAppointment semester={semester}/><SemesterCreator/><SemesterDates semester={semester}/><div className="portal-tabs" aria-label="Officer sections"><Button variant={tab==='events'?'default':'outline'} onClick={()=>{setTab('events');setEvent(null)}}>Events</Button><Button variant={tab==='members'?'default':'outline'} onClick={()=>{setTab('members');setMember(null)}}>Member points</Button><Button variant={tab==='roster'?'default':'outline'} onClick={()=>setTab('roster')}>Roster</Button><Button variant={tab==='absences'?'default':'outline'} onClick={()=>setTab('absences')}>{pendingAbsences?`Absences (${pendingAbsences})`:'Absences'}</Button><Button variant={tab==='requests'?'default':'outline'} onClick={()=>setTab('requests')}>{pendingRequests?`Requests (${pendingRequests})`:'Requests'}</Button></div>{tab==='requests'?<PointRequestQueue rows={requestRows} error={requestQueue.error} refresh={requestQueue.refresh}/>:tab==='absences'?<AbsenceQueue rows={absenceRows} error={absenceQueue.error} refresh={absenceQueue.refresh}/>:tab==='roster'?<Roster/>:tab==='events'?(event?<EventAttendance key={semester+event} id={event} semester={semester} back={()=>setEvent(null)}/>:<EventManager key={semester} semester={semester} select={setEvent}/>):member?<MemberPoints key={semester+member} id={member} semester={semester} back={()=>setMember(null)}/>:<MemberList key={semester} semester={semester} select={setMember}/>}</>;
+ const [tab,setTab]=useState<OfficerTab>('events'),[event,setEvent]=useState<string|null>(null),[member,setMember]=useState<string|null>(null);
+ const tabs:Array<[OfficerTab,string,number]>=[['events','Events',0],['members','Member points',0],['roster','Roster',0],['absences','Absences',pendingAbsences],['requests','Requests',pendingRequests],['semester','Semester',0]];
+ function open(id:OfficerTab){setTab(id);if(id==='events')setEvent(null);if(id==='members')setMember(null)}
+ return <>
+  <div className="page-heading"><div><h1>Officer Portal</h1><p className="muted">Manage events, watch attendance, and review member points.</p></div></div>
+  {tab!=='semester'&&<SemesterDates semester={semester} onlyWhenMissing/>}
+  <div className="portal-tabs" role="group" aria-label="Officer sections">
+   {tabs.map(([id,label,count])=>(
+    <button key={id} type="button" className={'portal-tab'+(tab===id?' active':'')} aria-pressed={tab===id} onClick={()=>open(id)}>
+     {label}{count>0&&<span className="count">{count}</span>}
+    </button>))}
+  </div>
+  {tab==='semester'?<div className="semester-tab"><SemesterDates semester={semester}/><LeadershipAppointment semester={semester}/><SemesterCreator/></div>
+  :tab==='requests'?<PointRequestQueue rows={requestRows} error={requestQueue.error} refresh={requestQueue.refresh}/>
+  :tab==='absences'?<AbsenceQueue rows={absenceRows} error={absenceQueue.error} refresh={absenceQueue.refresh}/>
+  :tab==='roster'?<Roster/>
+  :tab==='events'?(event?<EventAttendance key={semester+event} id={event} semester={semester} back={()=>setEvent(null)}/>:<EventManager key={semester} semester={semester} select={setEvent}/>)
+  :member?<MemberPoints key={semester+member} id={member} semester={semester} back={()=>setMember(null)}/>:<MemberList key={semester} semester={semester} select={setMember}/>}
+ </>;
 }
 function EventManager({semester,select}:{semester:string;select:(id:string)=>void}){
  const live=useLiveQuery<EventRow[]>('/api/officer/events?semesterId='+semester, LIVE);
@@ -133,7 +151,7 @@ function PaceFlag({status}:{status?:PaceStatus}){
 type SemesterRow={id:string;name:string;starts_on:string|null;ends_on:string|null};
 
 /** Pace needs semester dates. Lets officers set or correct them for the selected semester. */
-function SemesterDates({semester}:{semester:string}){
+function SemesterDates({semester,onlyWhenMissing=false}:{semester:string;onlyWhenMissing?:boolean}){
   const list=useLiveQuery<SemesterRow[]>('/api/semesters', ONCE);
   const current=list.data?.find(s=>s.id===semester);
   const [editing,setEditing]=useState(false);
@@ -141,6 +159,7 @@ function SemesterDates({semester}:{semester:string}){
   const [error,setError]=useState('');
   if(!current)return null;
   const missing=!current.starts_on||!current.ends_on;
+  if(onlyWhenMissing&&!missing)return null;
 
   async function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault();

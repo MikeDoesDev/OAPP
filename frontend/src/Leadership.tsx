@@ -71,10 +71,10 @@ export function Leadership({semester}: {semester: string}) {
           <h1>My Group</h1>
           <p className="muted">Personal goals are private to your group. Challenge scores never change attendance points.</p>
         </div>
+        {manager && (
+          <Button variant="outline" onClick={() => setManage(!manage)}>{manage ? 'Back to my group' : 'Leadership Portal'}</Button>
+        )}
       </div>
-      {manager && (
-        <Button variant="outline" onClick={() => setManage(!manage)}>{manage ? 'Back to my group' : 'Leadership Portal'}</Button>
-      )}
       {(error || mine.error) && <p className="notice error" role="alert">{error || mine.error}</p>}
       {message && <p className="notice success" role="status">{message}</p>}
 
@@ -182,7 +182,9 @@ function Management({semester}: {semester: string}) {
       {(error || groups.error || roster.error) && <p className="notice error" role="alert">{error || groups.error || roster.error}</p>}
       {message && <p className="notice success" role="status">{message}</p>}
 
-      <h3>Groups</h3>
+      <section className="subsection" aria-labelledby="groups-heading">
+      <h3 id="groups-heading">Groups</h3>
+      <div className="group-forms">
       <form className="event-form" onSubmit={async e => {
         e.preventDefault();
         const form = e.currentTarget;
@@ -204,12 +206,18 @@ function Management({semester}: {semester: string}) {
         </label>
         <Button disabled={busy || !unique.length}>Assign member</Button>
       </form>
-      {unique.map(g => (
-        <p key={g.id}>
-          <strong>{g.name}:</strong>{' '}
-          {groups.data?.filter(x => x.id === g.id).map(x => x.display_name).filter(Boolean).join(', ') || 'No members'}
-        </p>
-      ))}
+      </div>
+      {unique.length > 0 && (
+        <ul className="group-roster">
+          {unique.map(g => (
+            <li key={g.id}>
+              <strong>{g.name}</strong>
+              <span className="muted">{groups.data?.filter(x => x.id === g.id).map(x => x.display_name).filter(Boolean).join(', ') || 'No members'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      </section>
 
       <PublishChallenge semester={semester} disabled={!groups.data?.some(g => g.display_name)}/>
     </section>

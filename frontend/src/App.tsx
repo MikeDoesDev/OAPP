@@ -1,7 +1,7 @@
 import {Leadership} from './Leadership';
 import {Join} from './Roster';
 import {useEffect,useState,type FormEvent} from 'react';
-import {CalendarDays,Check,ChevronRight,ClipboardList,LogOut,Plus,ShieldCheck,UserCog,UserRound,Users,Contact,type LucideIcon} from 'lucide-react';
+import {CalendarDays,Check,ChevronRight,ClipboardList,LogOut,Moon,Plus,ShieldCheck,Sun,UserCog,UserRound,Users,Contact,type LucideIcon} from 'lucide-react';
 import {TabBar,type Tab} from './TabBar';
 import {InstallHint} from './InstallHint';
 import {PaceBadge,PaceBar,PaceDetail,shortDay,type Standing} from './Pace';
@@ -24,7 +24,7 @@ const formatTime=(value:string)=>new Intl.DateTimeFormat('en-US',{dateStyle:'med
 function ErrorMessage({message}:{message:string}) {return <p className="notice error" role="alert">{message}</p>}
 function ThemeToggle(){
  const [,setTheme,resolved]=useTheme();const dark=resolved==='dark';
- return <Button variant="outline" className="theme-toggle" aria-pressed={dark} onClick={()=>setTheme(dark?'light':'dark')}>{dark?'Light mode':'Dark mode'}</Button>;
+ return <Button variant="ghost" className="theme-toggle icon-button" aria-label={dark?'Light mode':'Dark mode'} title={dark?'Light mode':'Dark mode'} onClick={()=>setTheme(dark?'light':'dark')}>{dark?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</Button>;
 }
 export function App(){
  const joinToken=location.pathname.startsWith("/join/")?location.pathname.split("/")[2]:null;
@@ -41,11 +41,39 @@ function MemberApp(){
  if(loading)return <main className="entry"><p role="status">Loading your membership…</p></main>;
  if(!member)return <main className="entry"><ThemeToggle/><div className="entry-card"><img className="brand-mark" src="/oa-mark.png" width={46} height={46} alt="One Army"/><p className="eyebrow">One Army · Texas Aggie Men United</p><h1>Your attendance.<br/>Your progress.</h1><p>One place to check in, track your points, and see what’s left this semester.</p>{error&&<ErrorMessage message={error}/>}<Button asChild><a href={'/sign-in'+(token?'?next='+encodeURIComponent('/check-in/'+token):'')}>Continue with Google <ChevronRight size={18}/></a></Button><p className="muted small">Use the Google account on your organization’s roster.</p></div></main>;
  return <div className="app-shell"><aside className="sidebar"><a className="brand" href="/"><img className="brand-mark" src="/oa-mark.png" width={46} height={46} alt=""/><span>One Army<br/><strong>Points</strong></span></a><nav aria-label="Main navigation">{navigation.map(([id,label,Icon])=><button key={id} className={page===id&&!token?'nav-link active':'nav-link'} onClick={()=>{if(token)window.location.assign('/');else setPage(id as Page)}} aria-current={page===id&&!token?'page':undefined}><Icon size={19}/>{label}</button>)}</nav>{member.role==='officer'&&<nav className="officer-navigation" aria-label="Officer navigation"><button className={page==='officer'?'nav-link active':'nav-link'} onClick={()=>{if(token)window.location.assign('/');else setPage('officer')}} aria-current={page==='officer'?'page':undefined}><Users size={19}/>Officer Portal</button></nav>}<div className="sidebar-footer"><p><strong>{member.displayName}</strong><span className="muted">{member.role==='officer'?'Officer account':'Member account'}</span></p><Button variant="ghost" onClick={logout}><LogOut size={17}/>Sign out</Button></div></aside>
- <main className="main"><header className="topbar"><ThemeToggle/><span className="muted">Member portal</span><Button className="mobile-signout" variant="ghost" onClick={logout}><LogOut size={17}/>Sign out</Button><label className="semester-label">Semester<select value={semester} onChange={e=>setSemester(e.target.value)}>{semesters.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></header>{error&&<ErrorMessage message={error}/>}{!token&&page==='progress'&&<InstallHint/>}{token?<CheckIn token={token}/>:page==='me'?<MePage semester={semester||null} semesterName={semesters.find(s=>s.id===semester)?.name} onSignOut={logout} onOpenMembers={()=>{setPage('members');window.scrollTo(0,0)}}/>:page==='members'?<MembersPage/>:!semester?<section className="panel"><h1>No semester configured</h1><p>An officer needs to set up the current semester before attendance can be tracked.</p></section>:page==='events'?<EventsPage semester={semester} openHistory={()=>{setPage('history');window.scrollTo(0,0)}}/>:page==='group'?<Leadership key={semester} semester={semester}/>:page==='progress'?<ProgressPage semester={semester} name={member.displayName}/>:page==='history'?<HistoryPage semester={semester}/>:member.role==='officer'?<OfficerPortal key={semester} semester={semester}/>:<ProgressPage semester={semester} name={member.displayName}/>}<footer className="page-footer">Times shown in Central Time. Attendance credit is confirmed by the server.</footer></main><TabBar tabs={tabs} active={token?null:page==='history'?'events':page==='members'?'me':page} onSelect={id=>{if(token)window.location.assign('/');else{setPage(id);window.scrollTo(0,0)}}}/></div>;
+ <main className="main"><header className="topbar"><label className="semester-label"><span className="semester-word">Semester</span><select value={semester} onChange={e=>setSemester(e.target.value)}>{semesters.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><ThemeToggle/><Button className="mobile-signout" variant="ghost" onClick={logout}><LogOut size={17}/>Sign out</Button></header>{error&&<ErrorMessage message={error}/>}{!token&&page==='progress'&&<InstallHint/>}{token?<CheckIn token={token}/>:page==='me'?<MePage semester={semester||null} semesterName={semesters.find(s=>s.id===semester)?.name} onSignOut={logout} onOpenMembers={()=>{setPage('members');window.scrollTo(0,0)}}/>:page==='members'?<MembersPage/>:!semester?<section className="panel"><h1>No semester configured</h1><p>An officer needs to set up the current semester before attendance can be tracked.</p></section>:page==='events'?<EventsPage semester={semester} openHistory={()=>{setPage('history');window.scrollTo(0,0)}}/>:page==='group'?<Leadership key={semester} semester={semester}/>:page==='progress'?<ProgressPage semester={semester} name={member.displayName}/>:page==='history'?<HistoryPage semester={semester}/>:member.role==='officer'?<OfficerPortal key={semester} semester={semester}/>:<ProgressPage semester={semester} name={member.displayName}/>}<footer className="page-footer">Times shown in Central Time. Attendance credit is confirmed by the server.</footer></main><TabBar tabs={tabs} active={token?null:page==='history'?'events':page==='members'?'me':page} onSelect={id=>{if(token)window.location.assign('/');else{setPage(id);window.scrollTo(0,0)}}}/></div>;
 }
 function ProgressPage({semester,name}:{semester:string;name:string}){
  const {data,error}=useLiveQuery<Progress>('/api/me/progress?semesterId='+semester);
- return <><div className="page-heading"><div><p className="eyebrow">Your semester, at a glance</p><h1>Keep showing up, {name.split(' ')[0]}.</h1><p className="muted">Every event moves you closer. Here’s where you stand.</p>{data?.semester?.endsOn&&<p className="semester-due small"><CalendarDays size={15} aria-hidden="true"/>Semester ends {shortDay(data.semester.endsOn)}{(()=>{const d=Object.values(data.categories)[0]?.pace?.daysLeft;return d===undefined?'':d===0?' · last day':` · ${d} ${d===1?'day':'days'} left`})()}</p>}</div><ShieldCheck size={42} className="heading-icon" aria-hidden="true"/></div>{error&&<ErrorMessage message={error}/>} {!data?<p role="status">Loading your points…</p>:<><section className="progress-grid" aria-label="Category progress">{['Service','Brotherhood','Leadership'].map(category=>{const p=data.categories[category];if(!p)return null;return <article className="progress-card" key={category}><div className="card-top"><h2>{category}</h2>{p.remaining===0?<span className="status success"><Check size={14}/>Complete</span>:<PaceBadge pace={p.pace}/>}</div><div className="point-number">{p.earned}<span>/ {p.required} points</span></div><PaceBar standing={p} label={category+' points'}/><PaceDetail standing={p}/></article>})}</section><section className="panel requirement-panel"><div><h2>Gladiator Dash</h2><p className="muted">Your GD requirements are tracked separately from event points.</p></div><span className="status">Not connected yet</span><ul className="task-list"><li>5 calls</li><li>Sponsorship Blitz</li><li>3 qualifying activities</li></ul><p className="notice">GD completion and overall eligibility are not available in this release. Check with an officer for your official standing.</p></section><PointRequestPanel semester={semester}/></>}</>;
+ const daysLeft=data?Object.values(data.categories)[0]?.pace?.daysLeft:undefined;
+ return <>
+  <section className="scoreboard" aria-labelledby="progress-title">
+   <div className="scoreboard-head">
+    <h1 id="progress-title">Keep showing up, {name.split(' ')[0]}.</h1>
+    {data?.semester?.endsOn
+     ?<p className="semester-due"><CalendarDays size={16} aria-hidden="true"/>Semester ends {shortDay(data.semester.endsOn)}{daysLeft===undefined?'':daysLeft===0?' · last day':` · ${daysLeft} ${daysLeft===1?'day':'days'} left`}</p>
+     :<p className="semester-due">Every event moves you closer.</p>}
+   </div>
+   {!data?<p role="status" className="scoreboard-loading">Loading your points…</p>:
+    <div className="progress-grid" aria-label="Category progress">
+     {['Service','Brotherhood','Leadership'].map(category=>{const p=data.categories[category];if(!p)return null;return(
+      <article className={'progress-card'+(p.remaining===0?' complete':'')} key={category}>
+       <div className="card-top"><h2>{category}</h2>{p.remaining===0?<span className="status success"><Check size={14} aria-hidden="true"/>Complete</span>:<PaceBadge pace={p.pace}/>}</div>
+       <div className="point-number">{p.earned}<span>of {p.required} points</span></div>
+       <PaceBar standing={p} label={category+' points'}/>
+       <PaceDetail standing={p}/>
+      </article>)})}
+    </div>}
+  </section>
+  {error&&<ErrorMessage message={error}/>}
+  {data&&<>
+   <section className="panel gd-panel" aria-labelledby="gd-title">
+    <div className="gd-text"><h2 id="gd-title">Gladiator Dash</h2><p className="muted small">Tracked by officers for now, separately from event points. Ask an officer for your official standing.</p></div>
+    <ul className="gd-list" aria-label="Gladiator Dash requirements"><li>5 calls</li><li>Sponsorship Blitz</li><li>3 qualifying activities</li></ul>
+   </section>
+   <PointRequestPanel semester={semester}/>
+  </>}
+ </>;
 }
 function HistoryPage({semester}:{semester:string}){
  const live=useLiveQuery<History[]>('/api/me/attendance?semesterId='+semester);

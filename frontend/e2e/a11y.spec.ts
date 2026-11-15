@@ -86,7 +86,7 @@ async function scan(page: Page, screen: string, findings: Finding[]) {
 }
 
 async function nav(page: Page, name: string) {
-  await page.getByRole('button', {name, exact: true}).first().click();
+  await page.getByRole('link', {name, exact: true}).first().click();
 }
 
 for (const theme of ['light', 'dark'] as const) {
@@ -115,13 +115,13 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', {name: 'Request excused absence'}).first().click();
     await scan(page, 'events: excuse form', findings);
 
-    await page.getByRole('button', {name: 'My attendance'}).last().click();
+    await page.getByRole('link',{name:'My attendance'}).last().click();
     await scan(page, 'my attendance', findings);
 
     await nav(page, 'My Group');
     await expect(page.getByRole('heading', {name: 'My Group', level: 1})).toBeVisible();
     await scan(page, 'my group', findings);
-    await page.getByRole('button', {name: 'Leadership Portal'}).click();
+    await page.getByRole('link',{name:'Leadership Portal'}).click();
     await scan(page, 'leadership portal', findings);
 
     await nav(page, 'Me');
@@ -130,16 +130,16 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', {name: 'Edit profile'}).click();
     await scan(page, 'me: edit profile', findings);
     await page.getByRole('button', {name: 'Cancel'}).click();
-    await page.getByRole('button', {name: 'Member directory'}).click();
+    await page.getByRole('link',{name:'Member directory'}).click();
     await scan(page, 'members', findings);
-    await page.getByRole('button', {name: /Ben Hardy/}).click();
+    await page.getByRole('link', {name: /Ben Hardy/}).click();
     await scan(page, 'member profile', findings);
 
     await nav(page, 'Officer Portal');
     await expect(page.getByRole('heading', {name: 'Officer Portal'})).toBeVisible();
     await scan(page, 'officer: events', findings);
     for (const tab of ['Member points', 'Roster', /Absences/, /Requests/] as const) {
-      await page.getByRole('button', {name: tab, exact: typeof tab === 'string'}).first().click();
+      await page.getByRole('link', {name: tab, exact: typeof tab === 'string'}).first().click();
       await scan(page, `officer: ${String(tab).replace(/[\/^$]/g, '')}`, findings);
     }
     if (mobile) await expect(page.getByRole('navigation', {name: 'App sections'})).toBeVisible();

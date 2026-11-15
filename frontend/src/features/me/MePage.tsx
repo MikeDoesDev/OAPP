@@ -1,4 +1,6 @@
 import {useState} from 'react';
+import {useSession} from '@/app/session';
+import {Link} from '@/lib/router';
 import {Check, Contact, LogOut, Monitor, Moon, Sun} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
@@ -12,7 +14,9 @@ type Progress = {categories: Record<string, Standing>};
 const THEMES: Array<[ThemeChoice, string, typeof Sun]> = [['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'System', Monitor]];
 
 /** Profile, this semester at a glance, app install status, appearance and sign out. */
-export function MePage({semester, semesterName, onSignOut, onOpenMembers}: {semester: string | null; semesterName?: string; onSignOut: () => void; onOpenMembers?: () => void}) {
+export function MePage() {
+  const {semester: selected, semesterName, signOut} = useSession();
+  const semester = selected || null;
   const profile = useLiveQuery<MemberProfile>('/api/me/profile', ONCE);
   const [editing, setEditing] = useState(false);
   const [photoVersion, setPhotoVersion] = useState(0);
@@ -43,7 +47,7 @@ export function MePage({semester, semesterName, onSignOut, onOpenMembers}: {seme
               extraChips={leadership.data?.manager ? <span className="status">Leadership Officer</span> : null}/>
             <div className="profile-actions">
               <Button onClick={() => setEditing(true)}>Edit profile</Button>
-              {onOpenMembers && <Button variant="outline" onClick={onOpenMembers}><Contact size={17}/>Member directory</Button>}
+              <Button variant="outline" asChild><Link to="/members"><Contact size={17}/>Member directory</Link></Button>
             </div>
           </>
         )}
@@ -102,7 +106,7 @@ export function MePage({semester, semesterName, onSignOut, onOpenMembers}: {seme
         <h2 id="me-account">Account</h2>
         <p className="muted small">Your name and email come from the officer roster. Ask an officer if something is wrong.</p>
         <p className="muted small">Your profile (photo, CC class, major, graduation, birthday, socials) is visible to signed-in members; your phone only if you choose. Personal goals and goal photos are only visible to your group. Officers can see attendance and points.</p>
-        <Button variant="outline" onClick={onSignOut}><LogOut size={17}/>Sign out</Button>
+        <Button variant="outline" onClick={() => void signOut()}><LogOut size={17}/>Sign out</Button>
       </section>
     </>
   );

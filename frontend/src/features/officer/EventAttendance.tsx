@@ -5,10 +5,11 @@ import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared'
 import type {Attendance, EventRow, MemberRow} from '@/features/officer/types';
 import {api} from '@/lib/api';
 import {formatTime as time} from '@/lib/format';
+import {Link} from '@/lib/router';
 import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** One event for officers: live attendance, QR and password, close check-in, corrections, missed attendance. */
-export function EventAttendance({id, semester, back}: {id: string; semester: string; back: () => void}) {
+export function EventAttendance({id, semester}: {id: string; semester: string}) {
   const [share, setShare] = useState('');
   const live = useLiveQuery<{event: EventRow; attendance: Attendance[]; validCount: number}>(
     '/api/officer/events/' + id + '/attendance',
@@ -68,9 +69,11 @@ export function EventAttendance({id, semester, back}: {id: string; semester: str
   const data = live.data;
   return (
     <>
-      <Button variant="ghost" onClick={back}>
-        <ArrowLeft size={17} />
-        Back to events
+      <Button variant="ghost" asChild>
+        <Link to="/officer/events">
+          <ArrowLeft size={17} />
+          Back to events
+        </Link>
       </Button>
       {error && (
         <p className="notice error" role="alert">

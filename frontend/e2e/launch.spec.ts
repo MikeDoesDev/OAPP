@@ -37,8 +37,8 @@ test('officers import a roster from a pasted spreadsheet after previewing it', a
       alreadyOnRoster: [], problems: [{line: 4, name: 'Bad Line', email: 'nope@tamu', note: 'Not a valid email address'}]}};
   }});
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
-  await page.getByRole('button', {name: 'Roster', exact: true}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('link',{name:'Roster', exact: true}).click();
   const panel = page.getByRole('region', {name: 'Import members'});
   await panel.getByRole('button', {name: 'Import from a spreadsheet'}).click();
   await panel.getByLabel(/Paste rows/).fill(pasted);
@@ -56,8 +56,8 @@ test('officers import a roster from a pasted spreadsheet after previewing it', a
 test('officers see unexcused absences and can filter by them', async ({page}) => {
   await mock(page);
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
-  await page.getByRole('button', {name: 'Member points'}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('link',{name:'Member points'}).click();
   await expect(page.getByRole('columnheader', {name: 'Unexcused'})).toBeVisible();
   await expect(page.getByRole('row', {name: /Ben/})).toContainText('2');
   await page.getByLabel('Missing requirement').selectOption('unexcused');

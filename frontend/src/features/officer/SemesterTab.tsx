@@ -1,4 +1,5 @@
 import {useState, type FormEvent} from 'react';
+import {useSession} from '@/app/session';
 import {Button} from '@/components/ui/button';
 import type {Appointee, SemesterRow} from '@/features/officer/types';
 import {shortDay} from '@/features/progress/Pace';
@@ -7,12 +8,14 @@ import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** Starts a new semester. Earlier semesters stay available in the semester picker. */
 export function SemesterCreator() {
+  const {reloadSemesters} = useSession();
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     setBusy(true);
     setError('');
     try {
@@ -22,9 +25,12 @@ export function SemesterCreator() {
         startsOn: f.get('start'),
         endsOn: f.get('end'),
       });
-      location.reload();
+      await reloadSemesters();
+      form.reset();
+      setOpen(false);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
       setBusy(false);
     }
   }

@@ -4,10 +4,11 @@ import {Button} from '@/components/ui/button';
 import {ChangeHistory, LiveStatus, useCorrections} from '@/features/officer/shared';
 import type {MemberDetail} from '@/features/officer/types';
 import {formatTime as time} from '@/lib/format';
+import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 /** One member for officers: totals, an audited point adjustment, attendance and correction history. */
-export function MemberPoints({id, semester, back}: {id: string; semester: string; back: () => void}) {
+export function MemberPoints({id, semester}: {id: string; semester: string}) {
   const live = useLiveQuery<MemberDetail>('/api/officer/members/' + id + '?semesterId=' + semester);
   const [category, setCategory] = useState('Service'),
     [delta, setDelta] = useState(''),
@@ -39,9 +40,11 @@ export function MemberPoints({id, semester, back}: {id: string; semester: string
   }
   return (
     <>
-      <Button variant="ghost" onClick={back}>
-        <ArrowLeft size={17} />
-        Back to member points
+      <Button variant="ghost" asChild>
+        <Link to="/officer/members">
+          <ArrowLeft size={17} />
+          Back to member points
+        </Link>
       </Button>
       <LiveStatus {...live} />
       {error && (

@@ -45,7 +45,7 @@ test('members fill in their profile from the Me tab', async ({page}) => {
   const posts: Request[] = [];
   await mock(page, posts);
   await page.goto('/');
-  await page.getByRole('button', {name: 'Me', exact: true}).click();
+  await page.getByRole('link',{name:'Me', exact: true}).click();
 
   const profile = page.getByRole('region', {name: 'Profile'});
   await expect(profile.getByRole('heading', {name: 'Alex Member'})).toBeVisible();
@@ -84,8 +84,8 @@ test('members fill in their profile from the Me tab', async ({page}) => {
 test('the member directory shows profiles with socials and opt-in phone', async ({page}) => {
   await mock(page, []);
   await page.goto('/');
-  await page.getByRole('button', {name: 'Me', exact: true}).click();
-  await page.getByRole('button', {name: 'Member directory'}).click();
+  await page.getByRole('link',{name:'Me', exact: true}).click();
+  await page.getByRole('link',{name:'Member directory'}).click();
   await expect(page.getByRole('heading', {name: 'Members', level: 1})).toBeVisible();
   await expect(page.getByText('3 active members')).toBeVisible();
 
@@ -101,7 +101,7 @@ test('the member directory shows profiles with socials and opt-in phone', async 
   await page.getByPlaceholder('Search by name or major').fill('');
   await page.screenshot({path: `test-results/directory-${test.info().project.name}.png`, fullPage: true});
 
-  await page.getByRole('button', {name: /Aaron Strittmatter/}).click();
+  await page.getByRole('link', {name: /Aaron Strittmatter/}).click();
   const card = page.getByRole('region', {name: 'Aaron Strittmatter'});
   await expect(card).toContainText('CC 25 · MSF');
   await expect(card.getByRole('listitem').filter({hasText: 'Graduation'})).toContainText('May 2027');
@@ -113,8 +113,8 @@ test('the member directory shows profiles with socials and opt-in phone', async 
   await expect(card.getByRole('listitem').filter({hasText: 'Email'})).toHaveCount(0);
   await page.screenshot({path: `test-results/member-profile-${test.info().project.name}.png`, fullPage: true});
 
-  await page.getByRole('button', {name: 'All members'}).click();
-  await page.getByRole('button', {name: /Ben Hardy/}).click();
+  await page.getByRole('link',{name:'All members'}).click();
+  await page.getByRole('link', {name: /Ben Hardy/}).click();
   const benCard = page.getByRole('region', {name: 'Ben Hardy'});
   await expect(benCard.getByRole('listitem').filter({hasText: 'Phone'})).toContainText('Not added');
   await expect(benCard).toContainText('Officer');

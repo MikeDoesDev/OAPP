@@ -111,8 +111,8 @@ test('officers review requests, adjust points and deny with a reason', async ({p
   const posts: Request[] = [];
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
-  await page.getByRole('button', {name: 'Requests 2'}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('link', {name: 'Requests 2'}).click();
 
   const region = page.getByRole('region', {name: 'Point requests'});
   const items = region.getByRole('listitem');

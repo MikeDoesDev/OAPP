@@ -3,6 +3,7 @@ import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
 import {Button} from '@/components/ui/button';
 import {ChallengeBoard, PublishChallenge} from '@/features/group/Challenges';
+import {Link} from '@/lib/router';
 
 type Goal = {
   id: string;
@@ -28,11 +29,11 @@ function goalStatus(g: Goal): string {
   return g.progress ? 'In progress' : 'Not started';
 }
 
-export function Leadership({semester}: {semester: string}) {
+export function Leadership({semester, portal}: {semester: string; portal: boolean}) {
   const base = '/api/leadership/' + semester;
   const permission = useLiveQuery<{manager: boolean}>(base + '/access', ONCE);
   const mine = useLiveQuery<GroupData>(base + '/my-group');
-  const [manage, setManage] = useState(false);
+  const manage = portal;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -72,7 +73,7 @@ export function Leadership({semester}: {semester: string}) {
           <p className="muted">Personal goals are private to your group. Challenge scores never change attendance points.</p>
         </div>
         {manager && (
-          <Button variant="outline" onClick={() => setManage(!manage)}>{manage ? 'Back to my group' : 'Leadership Portal'}</Button>
+          <Button variant="outline" asChild><Link to={manage ? '/group' : '/group/portal'}>{manage ? 'Back to my group' : 'Leadership Portal'}</Link></Button>
         )}
       </div>
       {(error || mine.error) && <p className="notice error" role="alert">{error || mine.error}</p>}

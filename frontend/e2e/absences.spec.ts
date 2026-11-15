@@ -53,7 +53,7 @@ test('members see their streak and can request an excused absence', async ({page
   await mock(page, {posts});
   page.on('dialog', d => d.accept());
   await page.goto('/');
-  await page.getByRole('button', {name: 'Events', exact: true}).click();
+  await page.getByRole('link',{name:'Events', exact: true}).click();
 
   const card = page.getByRole('region', {name: 'Mandatory attendance'});
   await expect(card).toContainText('2');
@@ -94,8 +94,8 @@ test('officers approve or deny with a reason from the Absences tab', async ({pag
   const posts: Request[] = [];
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
-  await page.getByRole('button', {name: 'Absences 2'}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('link', {name: 'Absences 2'}).click();
 
   const region = page.getByRole('region', {name: 'Excused absence requests'});
   const items = region.getByRole('listitem');

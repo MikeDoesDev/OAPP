@@ -1,0 +1,26 @@
+import {createContext, useContext} from 'react';
+
+export type Member = {id: string; displayName: string; role: 'member' | 'officer'};
+export type Semester = {id: string; name: string; starts_on?: string | null; ends_on?: string | null};
+
+/** Who is signed in and which semester they are looking at. Provided once by the app shell. */
+export type Session = {
+  member: Member;
+  isOfficer: boolean;
+  semesters: Semester[];
+  /** Selected semester id, or '' when no semester exists yet. */
+  semester: string;
+  semesterName: string | undefined;
+  setSemester: (id: string) => void;
+  /** Re-reads the semester list (after an officer creates one or changes dates). */
+  reloadSemesters: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+export const SessionContext = createContext<Session | null>(null);
+
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error('useSession must be used inside the signed-in app shell.');
+  return session;
+}

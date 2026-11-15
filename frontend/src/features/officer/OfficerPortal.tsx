@@ -1,4 +1,3 @@
-import {useState} from 'react';
 import {AbsenceQueue} from '@/features/officer/AbsenceQueue';
 import {EventAttendance} from '@/features/officer/EventAttendance';
 import {EventManager} from '@/features/officer/EventManager';
@@ -8,19 +7,24 @@ import {PointRequestQueue, type QueueRequest} from '@/features/officer/PointRequ
 import {Roster} from '@/features/officer/Roster';
 import {LeadershipAppointment, SemesterCreator, SemesterDates} from '@/features/officer/SemesterTab';
 import type {AbsenceRow} from '@/features/officer/types';
+import {Link, matchPath} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 type OfficerTab = 'events' | 'members' | 'roster' | 'absences' | 'requests' | 'semester';
-export function OfficerPortal({semester}: {semester: string}) {
+const TAB_IDS: OfficerTab[] = ['events', 'members', 'roster', 'absences', 'requests', 'semester'];
+
+/** Officer Portal. The section and the open event or member come from the URL, e.g. /officer/members/:id. */
+export function OfficerPortal({semester, path}: {semester: string; path: string}) {
   const absenceQueue = useLiveQuery<AbsenceRow[]>('/api/officer/absences?semesterId=' + semester);
   const absenceRows = Array.isArray(absenceQueue.data) ? absenceQueue.data : null;
   const pendingAbsences = (absenceRows ?? []).filter((r) => r.status === 'PENDING').length;
   const requestQueue = useLiveQuery<QueueRequest[]>('/api/officer/point-requests?semesterId=' + semester);
   const requestRows = Array.isArray(requestQueue.data) ? requestQueue.data : null;
   const pendingRequests = (requestRows ?? []).filter((r) => r.status === 'PENDING').length;
-  const [tab, setTab] = useState<OfficerTab>('events'),
-    [event, setEvent] = useState<string | null>(null),
-    [member, setMember] = useState<string | null>(null);
+  const section = path.split('/')[2] as OfficerTab | undefined;
+  const tab: OfficerTab = section && TAB_IDS.includes(section) ? section : 'events';
+  const event = matchPath('/officer/events/:id', path)?.id ?? null;
+  const member = matchPath('/officer/members/:id', path)?.id ?? null;
   const tabs: Array<[OfficerTab, string, number]> = [
     ['events', 'Events', 0],
     ['members', 'Member points', 0],
@@ -29,11 +33,6 @@ export function OfficerPortal({semester}: {semester: string}) {
     ['requests', 'Requests', pendingRequests],
     ['semester', 'Semester', 0],
   ];
-  function open(id: OfficerTab) {
-    setTab(id);
-    if (id === 'events') setEvent(null);
-    if (id === 'members') setMember(null);
-  }
   return (
     <>
       <div className="page-heading">
@@ -43,20 +42,19 @@ export function OfficerPortal({semester}: {semester: string}) {
         </div>
       </div>
       {tab !== 'semester' && <SemesterDates semester={semester} onlyWhenMissing />}
-      <div className="portal-tabs" role="group" aria-label="Officer sections">
+      <nav className="portal-tabs" aria-label="Officer sections">
         {tabs.map(([id, label, count]) => (
-          <button
+          <Link
             key={id}
-            type="button"
+            to={'/officer/' + id}
             className={'portal-tab' + (tab === id ? ' active' : '')}
-            aria-pressed={tab === id}
-            onClick={() => open(id)}
+            aria-current={tab === id ? 'page' : undefined}
           >
             {label}
             {count > 0 && <span className="count">{count}</span>}
-          </button>
+          </Link>
         ))}
-      </div>
+      </nav>
       {tab === 'semester' ? (
         <div className="semester-tab">
           <SemesterDates semester={semester} />
@@ -71,14 +69,14 @@ export function OfficerPortal({semester}: {semester: string}) {
         <Roster />
       ) : tab === 'events' ? (
         event ? (
-          <EventAttendance key={semester + event} id={event} semester={semester} back={() => setEvent(null)} />
+          <EventAttendance key={semester + event} id={event} semester={semester} />
         ) : (
-          <EventManager key={semester} semester={semester} select={setEvent} />
+          <EventManager key={semester} semester={semester} />
         )
       ) : member ? (
-        <MemberPoints key={semester + member} id={member} semester={semester} back={() => setMember(null)} />
+        <MemberPoints key={semester + member} id={member} semester={semester} />
       ) : (
-        <MemberList key={semester} semester={semester} select={setMember} />
+        <MemberList key={semester} semester={semester} />
       )}
     </>
   );

@@ -4,10 +4,11 @@ import {Button} from '@/components/ui/button';
 import {LiveStatus} from '@/features/officer/shared';
 import type {EventRow} from '@/features/officer/types';
 import {api} from '@/lib/api';
+import {Link} from '@/lib/router';
 import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** Officer event list: create an event with its QR code, search, and open live attendance. */
-export function EventManager({semester, select}: {semester: string; select: (id: string) => void}) {
+export function EventManager({semester}: {semester: string}) {
   const live = useLiveQuery<EventRow[]>('/api/officer/events?semesterId=' + semester, LIVE);
   const [show, setShow] = useState(false),
     [protect, setProtect] = useState(false),
@@ -139,8 +140,8 @@ export function EventManager({semester, select}: {semester: string; select: (id:
               Download QR code
             </a>
             <p>
-              <Button variant="ghost" onClick={() => select(created.id)}>
-                View live attendance
+              <Button variant="ghost" asChild>
+                <Link to={'/officer/events/' + created.id}>View live attendance</Link>
               </Button>
             </p>
           </div>
@@ -196,8 +197,8 @@ export function EventManager({semester, select}: {semester: string; select: (id:
                             : 'Open'}
                     </td>
                     <td>
-                      <Button variant="outline" onClick={() => select(e.id)}>
-                        View attendance
+                      <Button variant="outline" asChild>
+                        <Link to={'/officer/events/' + e.id}>View attendance</Link>
                       </Button>
                     </td>
                   </tr>

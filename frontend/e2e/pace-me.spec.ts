@@ -82,7 +82,7 @@ test('officers filter by pace and set missing semester dates', async ({page}) =>
   await mock(page, {role: 'officer', posts});
   page.on('dialog', d => d.accept());
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
 
   const dates = page.getByRole('region', {name: 'Semester dates'});
   await expect(dates).toContainText('Fall 2026 has no start and end dates');
@@ -92,7 +92,7 @@ test('officers filter by pace and set missing semester dates', async ({page}) =>
   await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/semesters/s/dates'))?.postDataJSON())
     .toEqual({startsOn: '2026-08-24', endsOn: '2026-12-13'});
 
-  await page.getByRole('button', {name: 'Member points'}).click();
+  await page.getByRole('link',{name:'Member points'}).click();
   await expect(page.getByRole('row')).toHaveCount(4);
   await page.getByLabel('Missing requirement').selectOption('at-risk');
   await expect(page.getByRole('row')).toHaveCount(2);
@@ -111,7 +111,7 @@ test('Me tab shows profile, semester, install status and appearance', async ({pa
     await expect(page.getByRole('button', {name: 'Dark mode', exact: true})).toBeHidden();
     await expect(page.getByRole('button', {name: 'Sign out'})).toBeHidden();
   }
-  await page.getByRole('button', {name: 'Me', exact: true}).click();
+  await page.getByRole('link',{name:'Me', exact: true}).click();
 
   await expect(page.getByRole('heading', {name: 'Alex Member'})).toBeVisible();
   await expect(page.getByText('alex@example.com')).toBeVisible();

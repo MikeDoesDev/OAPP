@@ -4,6 +4,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {formatTime} from '@/lib/format';
+import {Link} from '@/lib/router';
 
 type EventRecord = {
   id: string;
@@ -108,7 +109,7 @@ export function CheckIn({token}: {token: string}) {
         </Button>
       )}
       <p className="muted small">Only confirm if you are attending this event.</p>
-      <a href="/">Back to my progress</a>
+      <Link to="/progress">Back to my progress</Link>
     </section>
   );
 }

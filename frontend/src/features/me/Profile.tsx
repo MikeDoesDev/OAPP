@@ -3,6 +3,7 @@ import {ArrowLeft, ExternalLink, Phone, Search} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
+import {Link} from '@/lib/router';
 
 export type Socials = Partial<Record<SocialPlatform, string>>;
 export type SocialPlatform = 'instagram' | 'linkedin' | 'snapchat' | 'x' | 'tiktok';
@@ -238,18 +239,17 @@ export function PhotoControls({hasPhoto, onChange}: {hasPhoto: boolean; onChange
 }
 
 /** Member directory: search, filter by CC class, open a profile. */
-export function MembersPage() {
+export function MembersPage({selected}: {selected: string | null}) {
   const list = useLiveQuery<DirectoryEntry[]>('/api/members', ONCE);
   const [query, setQuery] = useState('');
   const [cc, setCc] = useState<number | 'all'>('all');
-  const [selected, setSelected] = useState<string | null>(null);
   const members = Array.isArray(list.data) ? list.data : [];
   const classes = useMemo(() => [...new Set(members.map(m => m.cc_year).filter((y): y is number => y !== null))].sort((a, b) => a - b), [members]);
   const shown = members.filter(m =>
     (cc === 'all' || m.cc_year === cc)
     && (m.display_name + ' ' + (m.major ?? '')).toLowerCase().includes(query.trim().toLowerCase()));
 
-  if (selected) return <MemberDetail id={selected} back={() => setSelected(null)}/>;
+  if (selected) return <MemberDetail id={selected}/>;
 
   return (
     <>
@@ -271,14 +271,14 @@ export function MembersPage() {
         <ul className="member-list">
           {shown.map(m => (
             <li key={m.id}>
-              <button type="button" className="member-row" onClick={() => { setSelected(m.id); window.scrollTo(0, 0); }}>
+              <Link className="member-row" to={'/members/' + m.id}>
                 <Avatar member={m} size={44}/>
                 <span className="member-text">
                   <strong>{m.display_name}</strong>
                   <span className="muted small">{[ccLabel(m.cc_year), m.major].filter(Boolean).join(' · ') || (m.role === 'officer' ? 'Officer' : 'Member')}</span>
                 </span>
                 {m.role === 'officer' && <span className="status">Officer</span>}
-              </button>
+              </Link>
             </li>
           ))}
         </ul>
@@ -287,11 +287,11 @@ export function MembersPage() {
   );
 }
 
-function MemberDetail({id, back}: {id: string; back: () => void}) {
+function MemberDetail({id}: {id: string}) {
   const profile = useLiveQuery<MemberProfile>('/api/members/' + id, ONCE);
   return (
     <>
-      <Button variant="ghost" onClick={back}><ArrowLeft size={17}/>All members</Button>
+      <Button variant="ghost" asChild><Link to="/members"><ArrowLeft size={17}/>All members</Link></Button>
       {profile.error && <p className="notice error" role="alert">{profile.error}</p>}
       {profile.data && <section className="panel" aria-label={profile.data.display_name}><ProfileView profile={profile.data} pageHeading/></section>}
     </>

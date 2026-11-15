@@ -63,7 +63,7 @@ test('member logs rounds and sees group history with removals', async ({page}) =
   const posts: Request[] = [];
   await mockApi(page, {posts});
   await page.goto('/');
-  await page.getByRole('button', {name: 'My Group', exact: true}).click();
+  await page.getByRole('link',{name:'My Group', exact: true}).click();
 
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
   await expect(card.getByText('12 / 20 rounds')).toBeVisible();
@@ -94,8 +94,8 @@ test('leadership officer publishes from the nickels and dimes preset', async ({p
   const posts: Request[] = [];
   await mockApi(page, {manager: true, posts});
   await page.goto('/');
-  await page.getByRole('button', {name: 'My Group', exact: true}).click();
-  await page.getByRole('button', {name: 'Leadership Portal', exact: true}).click();
+  await page.getByRole('link',{name:'My Group', exact: true}).click();
+  await page.getByRole('link',{name:'Leadership Portal', exact: true}).click();
 
   await page.getByRole('button', {name: 'Nickels and dimes', exact: true}).click();
   await expect(page.getByLabel('Format')).toHaveValue('rounds');
@@ -117,9 +117,9 @@ test('officer lists and revokes Leadership Officers', async ({page}) => {
   await mockApi(page, {role: 'officer', posts});
   page.on('dialog', d => d.accept());
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
 
-  await page.getByRole('button', {name: 'Semester', exact: true}).click();
+  await page.getByRole('link',{name:'Semester', exact: true}).click();
   await page.getByText('Leadership Officers for this semester (1)').click();
   await expect(page.getByText('Lee Leader')).toBeVisible();
   await page.getByRole('button', {name: 'Revoke'}).click();
@@ -131,7 +131,7 @@ test('member attaches a photo when logging and sees group photos', async ({page}
   const posts: Request[] = [];
   await mockApi(page, {posts});
   await page.goto('/');
-  await page.getByRole('button', {name: 'My Group', exact: true}).click();
+  await page.getByRole('link',{name:'My Group', exact: true}).click();
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
 
   await card.getByLabel('Rounds completed').fill('5');
@@ -155,7 +155,7 @@ test('member attaches a photo when logging and sees group photos', async ({page}
 test('a failed photo upload keeps the entry and explains why', async ({page}) => {
   await mockApi(page, {photoFails: true});
   await page.goto('/');
-  await page.getByRole('button', {name: 'My Group', exact: true}).click();
+  await page.getByRole('link',{name:'My Group', exact: true}).click();
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
   await card.getByLabel('Rounds completed').fill('5');
   await card.getByLabel('Photo (optional)').setInputFiles({name: 'set.gif', mimeType: 'image/png', buffer: PNG});

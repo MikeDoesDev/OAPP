@@ -3,10 +3,11 @@ import {Users} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {exportRows, LiveStatus, PaceFlag, paces} from '@/features/officer/shared';
 import type {MemberRow} from '@/features/officer/types';
+import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 /** Every member with category totals, pace flags and unexcused absences; filterable and exportable. */
-export function MemberList({semester, select}: {semester: string; select: (id: string) => void}) {
+export function MemberList({semester}: {semester: string}) {
   const live = useLiveQuery<MemberRow[]>('/api/officer/members?semesterId=' + semester);
   const [search, setSearch] = useState(''),
     [filter, setFilter] = useState('all');
@@ -82,8 +83,8 @@ export function MemberList({semester, select}: {semester: string; select: (id: s
                 </td>
                 <td>{m.unexcused ?? 0}</td>
                 <td>
-                  <Button variant="outline" onClick={() => select(m.id)}>
-                    View / adjust
+                  <Button variant="outline" asChild>
+                    <Link to={'/officer/members/' + m.id}>View / adjust</Link>
                   </Button>
                 </td>
               </tr>

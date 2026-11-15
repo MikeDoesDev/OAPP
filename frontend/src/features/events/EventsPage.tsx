@@ -3,6 +3,7 @@ import {CalendarDays, ClipboardList, Flame, MapPin, QrCode} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery} from '@/lib/useLiveQuery';
+import {Link} from '@/lib/router';
 
 export type EventStatus = 'ATTENDED' | 'CREDIT_REMOVED' | 'OPEN' | 'UPCOMING' | 'MISSED' | 'EXCUSED' | 'NOT_ATTENDED' | 'CANCELLED';
 type AbsenceStatus = 'PENDING' | 'APPROVED' | 'DENIED';
@@ -67,7 +68,7 @@ const STATUS: Record<EventStatus, {label: string; tone: string}> = {
 type PastFilter = 'all' | 'attended' | 'missed' | 'mandatory';
 
 /** Member Events page: attendance record, happening now, upcoming and past events, and absence requests. */
-export function EventsPage({semester, openHistory}: {semester: string; openHistory: () => void}) {
+export function EventsPage({semester}: {semester: string}) {
   const live = useLiveQuery<EventsResponse>('/api/me/events?semesterId=' + semester);
   const requests = useLiveQuery<AbsenceRequest[]>('/api/me/absences?semesterId=' + semester);
   const [filter, setFilter] = useState<PastFilter>('all');
@@ -90,7 +91,7 @@ export function EventsPage({semester, openHistory}: {semester: string; openHisto
           <h1>Events</h1>
           <p className="muted">What's coming up, and how you did at past events.</p>
         </div>
-        <Button variant="outline" onClick={openHistory}><ClipboardList size={17}/>My attendance</Button>
+        <Button variant="outline" asChild><Link to="/attendance"><ClipboardList size={17}/>My attendance</Link></Button>
       </div>
       {live.error && <p className="notice error" role="alert">{live.error}</p>}
       {!live.data && !live.error && <p role="status">Loading events…</p>}

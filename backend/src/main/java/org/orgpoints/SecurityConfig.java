@@ -19,6 +19,8 @@ public class SecurityConfig {
    .addFilterAfter(new RateLimitFilter(rateLimiter),AnonymousAuthenticationFilter.class)
    .authorizeHttpRequests(a->a
    .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/manifest.json","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/error","/sign-in","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
+   // Screen addresses return only the public app shell; every /api call behind them still requires sign-in and role.
+   .requestMatchers(AppRoutes.patterns()).permitAll()
    .anyRequest().authenticated())
    .exceptionHandling(e->e.defaultAuthenticationEntryPointFor((req,res,ex)->{
     res.setStatus(401); res.setContentType("application/json"); res.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Sign in to continue.\"}");

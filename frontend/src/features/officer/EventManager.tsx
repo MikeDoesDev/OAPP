@@ -203,6 +203,7 @@ function CreateEventSheet({semester, onClose, onCreated}: {semester: string; onC
           password: protect ? String(f.get('password')) : null,
           mandatory: f.get('mandatory') === 'on',
           location: String(f.get('location') ?? '').trim() || null,
+          lateAfter: f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null,
         }),
       );
     } catch (err) {
@@ -233,6 +234,9 @@ function CreateEventSheet({semester, onClose, onCreated}: {semester: string; onC
         </Field>
         <Field label="Check-in closes" error={timeError}>
           <input name="closesAt" type="datetime-local" required />
+        </Field>
+        <Field label="Late after" optional hint="Members who check in after this time are labeled Late. Leave blank for no late cutoff.">
+          <input name="lateAfter" type="datetime-local" />
         </Field>
         <p className="muted small wide">Enter times in your device’s local timezone. Saved times display in Central Time.</p>
         <Field label="Location" optional className="wide">

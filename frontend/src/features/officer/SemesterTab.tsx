@@ -6,19 +6,33 @@ import {Sheet} from '@/components/Dialog';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Field, Section} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {createSemester, officerPaths, setSemesterDates, type RosterMember} from '@/features/officer/api';
+import {officerPaths, rolloverSemester, setSemesterClosed, setSemesterDates, type RosterMember} from '@/features/officer/api';
 import type {Appointee} from '@/features/officer/types';
 import {api} from '@/lib/api';
 import {calendarDay, shortDate} from '@/lib/format';
+import {Link} from '@/lib/router';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
-/** Starts a new semester. Earlier semesters stay available in the semester picker. */
+/** "Fall 2026" → "Spring 2027", "Spring 2027" → "Fall 2027". Empty when the name isn't in that form. */
+function nextSemesterName(current: string | undefined): {name: string; year: string} {
+  const match = /^(Fall|Spring)\s+(\d{4})$/i.exec(current?.trim() ?? '');
+  if (!match) return {name: '', year: ''};
+  const year = Number(match[2]);
+  return match[1].toLowerCase() === 'fall' ? {name: `Spring ${year + 1}`, year: `${year}–${year + 1}`} : {name: `Fall ${year}`, year: `${year}–${year + 1}`};
+}
+
+/**
+ * Semester rollover: start the next semester in one guided step. The roster carries over by itself; everyone
+ * starts at zero. Earlier semesters stay in the semester picker and can be closed so they become read-only.
+ */
 export function SemesterCreator() {
-  const {reloadSemesters, setSemester} = useSession();
+  const {semester, semesterName, reloadSemesters, setSemester} = useSession();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [created, setCreated] = useState<{name: string; copied: number} | null>(null);
+  const suggestion = nextSemesterName(semesterName);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -27,9 +41,18 @@ export function SemesterCreator() {
     setError('');
     try {
       const name = String(f.get('name')).trim();
-      const created = await createSemester({name, academicYear: String(f.get('year')).trim(), startsOn: String(f.get('start')), endsOn: String(f.get('end'))});
+      const copy = f.get('copyGd') === 'on';
+      const result = await rolloverSemester({
+        name,
+        academicYear: String(f.get('year')).trim(),
+        startsOn: String(f.get('start')),
+        endsOn: String(f.get('end')),
+        copyGdActivitiesFrom: copy && semester ? semester : null,
+        closePrevious: copy && f.get('closePrevious') === 'on',
+      });
       await reloadSemesters();
-      setSemester(created.id);
+      setSemester(result.id);
+      setCreated({name, copied: result.copiedActivities});
       toast.success(`${name} created`);
       setOpen(false);
     } catch (err) {
@@ -41,25 +64,42 @@ export function SemesterCreator() {
 
   return (
     <Section
-      title="Start a new semester"
+      title="Start the next semester"
       action={
         <Button variant="outline" onClick={() => setOpen(true)}>
           <CalendarPlus size={17} aria-hidden="true" />
-          Create semester
+          Start a semester
         </Button>
       }
     >
       <p className="muted small">
-        A new semester starts everyone at zero points. Earlier semesters stay in the semester picker, and everyone on the roster stays on it.
+        A new semester starts everyone at zero points. Everyone on the roster stays on it, and earlier semesters stay viewable in the semester picker.
       </p>
+      {created && (
+        <div className="notice success next-steps" role="status">
+          <p>
+            <strong>{created.name} is ready and selected.</strong>
+            {created.copied > 0 ? ` ${created.copied} Gladiator Dash ${created.copied === 1 ? 'activity was' : 'activities were'} copied.` : ''} Next:
+          </p>
+          <ul>
+            <li>
+              <Link to="/officer/events">Create the first events</Link>
+            </li>
+            <li>Assign Leadership Officers below, then set up groups in the Leadership Portal</li>
+            <li>
+              <Link to="/officer/settings">Review settings and the Gladiator Dash activity list</Link>
+            </li>
+          </ul>
+        </div>
+      )}
       {open && (
-        <Sheet open onClose={() => setOpen(false)} title="Create semester" description="You can correct the dates later. Points and attendance from earlier semesters are not changed.">
+        <Sheet open onClose={() => setOpen(false)} title="Start a semester" description="You can correct the dates later. Points and attendance from earlier semesters are not changed.">
           <form className="form-grid" onSubmit={submit}>
             <Field label="Semester name">
-              <input name="name" required maxLength={80} placeholder="Spring 2027" />
+              <input name="name" required maxLength={80} placeholder="Spring 2027" defaultValue={suggestion.name} />
             </Field>
             <Field label="Academic year">
-              <input name="year" required maxLength={30} placeholder="2026–2027" />
+              <input name="year" required maxLength={30} placeholder="2026–2027" defaultValue={suggestion.year} />
             </Field>
             <Field label="Starts">
               <input name="start" type="date" required />
@@ -67,6 +107,24 @@ export function SemesterCreator() {
             <Field label="Ends">
               <input name="end" type="date" required />
             </Field>
+            {semester && (
+              <>
+                <label className="checkbox-label wide">
+                  <input type="checkbox" name="copyGd" defaultChecked />
+                  <span>
+                    Carry over from {semesterName}
+                    <span className="small muted check-hint">Copies its Gladiator Dash activity list. Points, events and groups always start fresh.</span>
+                  </span>
+                </label>
+                <label className="checkbox-label wide">
+                  <input type="checkbox" name="closePrevious" />
+                  <span>
+                    Also close {semesterName}
+                    <span className="small muted check-hint">Makes it read-only. An officer can reopen it later to make corrections.</span>
+                  </span>
+                </label>
+              </>
+            )}
             {error && (
               <div className="wide">
                 <ErrorMessage message={error} />
@@ -82,6 +140,55 @@ export function SemesterCreator() {
         </Sheet>
       )}
     </Section>
+  );
+}
+
+/** Whether the selected semester is open or closed (read-only), with the button to change it. */
+export function SemesterStatus({semester}: {semester: string}) {
+  const {semesters, reloadSemesters} = useSession();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const current = semesters.find((s) => s.id === semester);
+  if (!current) return null;
+  const closed = !!current.closed;
+
+  async function toggle() {
+    const yes = await confirm(
+      closed
+        ? {title: `Reopen ${current!.name}?`, body: 'Officers will be able to change its points, events and Gladiator Dash again. Reopening is recorded in the audit log.', confirmLabel: 'Reopen semester'}
+        : {
+            title: `Close ${current!.name}?`,
+            body: 'It becomes read-only: no check-ins, new events, corrections, point requests or Gladiator Dash changes. Everything stays viewable, and an officer can reopen it.',
+            confirmLabel: 'Close semester',
+            tone: 'danger',
+          },
+    );
+    if (!yes) return;
+    setBusy(true);
+    try {
+      await setSemesterClosed(semester, !closed);
+      await reloadSemesters();
+      toast.success(closed ? 'Semester reopened' : 'Semester closed');
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel" aria-label="Semester status">
+      <div className="row-with-action">
+        <p>
+          <strong>{current.name} is {closed ? 'closed' : 'open'}.</strong>{' '}
+          {closed ? 'Its records are read-only until an officer reopens it.' : 'Close it after final corrections so its records can no longer change.'}
+        </p>
+        <Button variant="outline" disabled={busy} onClick={() => void toggle()}>
+          {closed ? 'Reopen semester' : 'Close semester'}
+        </Button>
+      </div>
+    </section>
   );
 }
 

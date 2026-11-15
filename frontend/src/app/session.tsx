@@ -1,7 +1,7 @@
 import {createContext, useContext} from 'react';
 
 export type Member = {id: string; displayName: string; role: 'member' | 'officer'};
-export type Semester = {id: string; name: string; starts_on?: string | null; ends_on?: string | null};
+export type Semester = {id: string; name: string; starts_on?: string | null; ends_on?: string | null; academic_year?: string | null; closed?: boolean};
 
 /** Who is signed in and which semester they are looking at. Provided once by the app shell. */
 export type Session = {
@@ -11,6 +11,8 @@ export type Session = {
   /** Selected semester id, or '' when no semester exists yet. */
   semester: string;
   semesterName: string | undefined;
+  /** A closed semester is read-only: its points, events and Gladiator Dash can be viewed but not changed. */
+  semesterClosed: boolean;
   setSemester: (id: string) => void;
   /** Re-reads the semester list (after an officer creates one or changes dates). */
   reloadSemesters: () => Promise<void>;

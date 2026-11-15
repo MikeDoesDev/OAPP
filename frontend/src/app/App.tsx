@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   CalendarDays,
   ClipboardList,
+  Lock,
   Contact,
   LogOut,
   ShieldCheck,
@@ -108,6 +109,7 @@ function MemberApp({path}: {path: string}) {
         semesters,
         semester,
         semesterName: semesters.find((s) => s.id === semester)?.name,
+        semesterClosed: !!semesters.find((s) => s.id === semester)?.closed,
         setSemester,
         reloadSemesters,
         signOut,
@@ -142,7 +144,7 @@ const MEMBER_NAV: NavItem[] = [
 
 /** Sidebar (desktop), header, the current screen, and the phone tab bar. */
 function Shell({path, error}: {path: string; error: string}) {
-  const {member, isOfficer, semesters, semester, setSemester, signOut} = useSession();
+  const {member, isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
 
   // "/" is the Progress page; give it its real address without adding a history entry.
   useEffect(() => {
@@ -210,6 +212,7 @@ function Shell({path, error}: {path: string; error: string}) {
               {semesters.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
+                  {s.closed ? ' (closed)' : ''}
                 </option>
               ))}
             </select>
@@ -217,6 +220,12 @@ function Shell({path, error}: {path: string; error: string}) {
           <ThemeToggle />
         </header>
         <OfflineBanner />
+        {semesterClosed && (
+          <p className="notice closed-banner" role="status">
+            <Lock size={16} aria-hidden="true" /> {semesterName} is closed. Its records are read-only.
+            {isOfficer ? ' Reopen it from Officer Portal → Semester to make corrections.' : ''}
+          </p>
+        )}
         {error && <ErrorMessage message={error} />}
         {(path === '/' || path === '/progress') && <InstallHint />}
         <Screen path={path} />

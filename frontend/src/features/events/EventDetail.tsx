@@ -70,6 +70,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
                 <strong>{longDay(event.opens_at)}</strong>
                 <br />
                 Check-in {timeOnly(event.opens_at)} – {timeOnly(event.closes_at)} Central
+                {event.late_after ? ` · late after ${timeOnly(event.late_after)}` : ''}
               </span>
             </li>
             {event.location && (

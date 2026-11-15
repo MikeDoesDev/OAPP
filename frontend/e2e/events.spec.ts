@@ -101,7 +101,7 @@ test('officers create mandatory events with a location and edit them later', asy
 
   await page.getByRole('link',{name:'View attendance'}).first().click();
   await expect(page.getByText('Optional', {exact: true})).toBeVisible();
-  await page.getByRole('button', {name: 'Edit mandatory / location'}).click();
+  await page.getByRole('button', {name: 'Edit details'}).click();
   await page.getByLabel('Mandatory event').check();
   await page.getByLabel('Location (optional)').fill('Rudder Plaza');
   await page.getByRole('button', {name: 'Save event details'}).click();

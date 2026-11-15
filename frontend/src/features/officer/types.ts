@@ -13,6 +13,7 @@ export type EventRow = {
   attendee_count: number;
   mandatory?: boolean;
   location?: string | null;
+  late_after?: string | null;
 };
 export type MemberRow = {
   id: string;
@@ -27,6 +28,14 @@ export type MemberRow = {
   brotherhood_pace?: PaceStatus;
   leadership_pace?: PaceStatus;
 };
+
+/** datetime-local value (the officer's own timezone) for an ISO timestamp, or '' when there is none. */
+export function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 export type Attendance = {
   id: string;
   member_id?: string;
@@ -38,6 +47,7 @@ export type Attendance = {
   category: string;
   source: string;
   revoked: boolean;
+  late?: boolean;
   reason?: string;
 };
 export type Change = {

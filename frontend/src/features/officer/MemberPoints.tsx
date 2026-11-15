@@ -5,6 +5,9 @@ import {Badge, DataTable, Field, PageHeader, Section, SkeletonRows} from '@/comp
 import {Button} from '@/components/ui/button';
 import {ChangeHistory} from '@/features/events/ChangeHistory';
 import {officerPaths, type MemberDetail} from '@/features/officer/api';
+import {GdSheet} from '@/features/officer/GdSheet';
+import {progressPaths, type Progress} from '@/features/progress/api';
+import {EligibilityLine, GladiatorDashCard} from '@/features/progress/Standing';
 import {LiveStatus, useCorrections} from '@/features/officer/shared';
 import {formatTime} from '@/lib/format';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -20,6 +23,8 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const standing = useLiveQuery<Progress>(progressPaths.ofMember(id, semester));
+  const [editingGd, setEditingGd] = useState(false);
   const back = {to: '/officer/members', label: 'Member points'};
   const data = live.data;
 
@@ -77,6 +82,32 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
           </div>
         ))}
       </section>
+
+      {standing.data?.gd && (
+        <GladiatorDashCard
+          gd={standing.data.gd}
+          own={false}
+          action={
+            <Button variant="outline" onClick={() => setEditingGd(true)}>
+              Update
+            </Button>
+          }
+        />
+      )}
+      {standing.data?.categories && <EligibilityLine progress={standing.data} />}
+      {editingGd && standing.data?.gd && (
+        <GdSheet
+          memberId={id}
+          memberName={name}
+          semester={semester}
+          gd={standing.data.gd}
+          onClose={() => setEditingGd(false)}
+          onSaved={() => {
+            setEditingGd(false);
+            standing.refresh();
+          }}
+        />
+      )}
 
       <Section title="Adjust category points">
         <p className="muted small">For a specific missed or incorrect event, use that event's attendance page instead.</p>

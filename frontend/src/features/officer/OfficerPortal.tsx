@@ -7,11 +7,12 @@ import {MemberList} from '@/features/officer/MemberList';
 import {MemberPoints} from '@/features/officer/MemberPoints';
 import {PointRequestQueue, type QueueRequest} from '@/features/officer/PointRequestQueue';
 import {Roster} from '@/features/officer/Roster';
-import {LeadershipAppointment, SemesterCreator, SemesterDates} from '@/features/officer/SemesterTab';
+import {LeadershipAppointment, SemesterCreator, SemesterDates, SemesterStatus} from '@/features/officer/SemesterTab';
+import {SettingsTab} from '@/features/officer/SettingsTab';
 import {matchPath} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
-type OfficerTab = 'events' | 'members' | 'roster' | 'absences' | 'requests' | 'semester';
+type OfficerTab = 'events' | 'members' | 'roster' | 'absences' | 'requests' | 'semester' | 'settings';
 const TABS: Array<[OfficerTab, string]> = [
   ['events', 'Events'],
   ['members', 'Member points'],
@@ -19,6 +20,7 @@ const TABS: Array<[OfficerTab, string]> = [
   ['absences', 'Absences'],
   ['requests', 'Requests'],
   ['semester', 'Semester'],
+  ['settings', 'Settings'],
 ];
 
 /** Officer Portal. The section and the open event or member come from the URL, e.g. /officer/members/:id. */
@@ -55,10 +57,12 @@ export function OfficerPortal({semester, path}: {semester: string; path: string}
       {tab === 'semester' && (
         <div className="semester-tab">
           <SemesterDates semester={semester} />
+          <SemesterStatus semester={semester} />
           <LeadershipAppointment semester={semester} />
           <SemesterCreator />
         </div>
       )}
+      {tab === 'settings' && <SettingsTab key={semester} semester={semester} />}
     </>
   );
 }

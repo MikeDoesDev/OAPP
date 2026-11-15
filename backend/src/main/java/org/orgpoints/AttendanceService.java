@@ -14,7 +14,10 @@ public class AttendanceService {
  private final Clock clock;
  private final PasswordGate passwords;
  public AttendanceService(JdbcTemplate db,Clock clock,PasswordGate passwords) { this.db=db; this.clock=clock;this.passwords=passwords; }
- public record Result(String status,UUID attendanceId) {}
+ /** awardedPoints is set when credit was just recorded (it can be 0 for a late check-in when late credit is off). */
+ public record Result(String status,UUID attendanceId,Integer awardedPoints) {
+  public Result(String status,UUID attendanceId){this(status,attendanceId,null);}
+ }
  @Transactional(noRollbackFor=ApiException.class)
  public Result checkIn(UUID memberId,String token) {
   return checkIn(memberId,token,null);
@@ -49,7 +52,7 @@ public class AttendanceService {
   int points=late&&Settings.read(db,Settings.LATE_CREDIT).equals("NONE")?0:((Number)event.get("points")).intValue();
   int added=db.update("INSERT INTO attendance(id,member_id,event_id,semester_id,category,awarded_points,late) VALUES (?,?,?,?,?,?,?) ON CONFLICT(member_id,event_id) DO NOTHING",
    id,memberId,event.get("id"),event.get("semester_id"),event.get("category"),points,late);
-  if(added==1) return new Result(late?"ACCEPTED_LATE":"ACCEPTED",id);
+  if(added==1) return new Result(late?"ACCEPTED_LATE":"ACCEPTED",id,points);
   UUID existing=db.queryForObject("SELECT id FROM attendance WHERE member_id=? AND event_id=?",UUID.class,memberId,event.get("id"));
   return new Result("ALREADY_RECORDED",existing);
  }

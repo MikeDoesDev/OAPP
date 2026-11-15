@@ -3,7 +3,9 @@ import type {PointChange} from '@/features/events/api';
 import {formatTime} from '@/lib/format';
 
 const ACTION_LABEL: Record<string, string> = {
-  ADJUSTMENT: 'Points adjusted',
+  POINT_ADJUSTMENT: 'Points adjusted',
+  ATTENDANCE_MARKED_LATE: 'Marked late',
+  ATTENDANCE_MARKED_ON_TIME: 'Marked on time',
   ATTENDANCE_ADDED: 'Attendance added',
   ATTENDANCE_REVOKED: 'Credit removed',
   ATTENDANCE_RESTORED: 'Credit restored',

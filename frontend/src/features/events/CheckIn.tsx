@@ -27,6 +27,7 @@ export function CheckIn({token}: {token: string}) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CheckInResult['status'] | null>(null);
+  const [awarded, setAwarded] = useState<number | null>(null);
   const [password, setPassword] = useState('');
   const [celebrate, setCelebrate] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -56,7 +57,8 @@ export function CheckIn({token}: {token: string}) {
     try {
       const response = await checkIn(token, password);
       setResult(response.status);
-      if (response.status === 'ACCEPTED' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setAwarded(response.awardedPoints ?? null);
+      if (response.status !== 'ALREADY_RECORDED' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setCelebrate(true);
         window.setTimeout(() => setCelebrate(false), 2500);
       }
@@ -142,15 +144,16 @@ export function CheckIn({token}: {token: string}) {
       </div>
 
       <div role="status" className="board-status">
-        {result === 'ACCEPTED' && (
+        {(result === 'ACCEPTED' || result === 'ACCEPTED_LATE') && (
           <p className="board-success">
             <span className="board-check">
               <Check size={22} aria-hidden="true" />
             </span>
             <span>
-              <strong>You’re checked in. Your points have been recorded.</strong>
+              <strong>{(awarded ?? event.points) > 0 ? 'You’re checked in. Your points have been recorded.' : 'You’re checked in.'}</strong>
               <br />
-              {points(event.points)} added to {event.category}.
+              {result === 'ACCEPTED_LATE' && 'Marked late. '}
+              {(awarded ?? event.points) > 0 ? `${points(awarded ?? event.points)} added to ${event.category}.` : 'Late check-ins to this event earn no points.'}
             </span>
           </p>
         )}
@@ -188,6 +191,7 @@ export function CheckIn({token}: {token: string}) {
           </Button>
           <p className="board-note">
             Only confirm if you are attending this event. Check-in closes {timeOnly(event.closes_at)}.
+            {event.late_after && (now > new Date(event.late_after).getTime() ? ' You will be marked late.' : ` After ${timeOnly(event.late_after)} you are marked late.`)}
           </p>
         </form>
       )}

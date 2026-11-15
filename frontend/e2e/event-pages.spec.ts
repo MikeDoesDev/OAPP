@@ -96,7 +96,7 @@ test('my attendance is a timeline grouped by month with a recap', async ({page})
         {id: 'a2', title: 'Brotherhood Night', category: 'Brotherhood', awarded_points: 3, recorded_at: '2026-10-20T23:00:00Z', revoked: false, source: 'member'},
         {id: 'a3', title: 'Leadership Workshop', category: 'Leadership', awarded_points: 3, recorded_at: '2026-10-28T23:00:00Z', revoked: true, source: 'officer', reason: 'Duplicate entry'},
       ],
-      '/api/me/changes': [{id: 'c1', action: 'ADJUSTMENT', category: 'Service', delta: 1, reason: 'Helped set up', created_at: '2026-10-29T15:00:00Z', officer_name: 'Pres Officer'}],
+      '/api/me/changes': [{id: 'c1', action: 'POINT_ADJUSTMENT', category: 'Service', delta: 1, reason: 'Helped set up', created_at: '2026-10-29T15:00:00Z', officer_name: 'Pres Officer'}],
     },
   });
   await page.goto('/attendance');

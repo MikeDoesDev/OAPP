@@ -19,6 +19,7 @@ export type MemberEvent = {
   absence_status: AbsenceStatus | null;
   absence_note: string | null;
   can_request_absence: boolean;
+  late_after?: string | null;
 };
 
 export type AttendanceSummary = {
@@ -53,6 +54,8 @@ export type AttendanceRecord = {
   revoked: boolean;
   source: string;
   reason?: string;
+  late?: boolean;
+  event_id?: string;
 };
 
 export type PointChange = {id: string; action: string; category: string; delta: number; reason: string; created_at: string; officer_name?: string};
@@ -69,9 +72,12 @@ export type CheckInEvent = {
   password_required?: boolean;
   mandatory?: boolean;
   location?: string | null;
+  /** Check-ins after this time are labeled Late. Null or missing: no late cutoff. */
+  late_after?: string | null;
 };
 
-export type CheckInResult = {status: 'ACCEPTED' | 'ALREADY_RECORDED'};
+/** awardedPoints is present when credit was just recorded; it can be 0 for a late check-in. */
+export type CheckInResult = {status: 'ACCEPTED' | 'ACCEPTED_LATE' | 'ALREADY_RECORDED'; awardedPoints?: number | null};
 
 export const eventPaths = {
   list: (semesterId: string) => withQuery('/api/me/events', {semesterId}),

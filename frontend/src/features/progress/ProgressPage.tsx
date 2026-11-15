@@ -2,20 +2,16 @@ import {CalendarDays, Check, ChevronRight} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Skeleton} from '@/components/kit';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
-import {PaceBadge, PaceBar, PaceDetail, shortDay, type Standing} from '@/features/progress/Pace';
+import {progressPaths, type Progress} from '@/features/progress/api';
+import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
+import {EligibilityLine, GladiatorDashCard} from '@/features/progress/Standing';
 import {PointRequestPanel} from '@/features/progress/PointRequests';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
-type Progress = {
-  categories: Record<string, Standing>;
-  semester?: {startsOn: string | null; endsOn: string | null};
-  eligibility: string;
-};
-
 export function ProgressPage({semester, name}: {semester: string; name: string}) {
-  const {data, error} = useLiveQuery<Progress>('/api/me/progress?semesterId=' + semester);
+  const {data, error} = useLiveQuery<Progress>(progressPaths.mine(semester));
   const daysLeft = data ? Object.values(data.categories)[0]?.pace?.daysLeft : undefined;
   return (
     <>
@@ -75,19 +71,8 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
       {error && <ErrorMessage message={error} />}
       {data && (
         <>
-          <section className="panel gd-panel" aria-labelledby="gd-title">
-            <div className="gd-text">
-              <h2 id="gd-title">Gladiator Dash</h2>
-              <p className="muted small">
-                Tracked by officers for now, separately from event points. Ask an officer for your official standing.
-              </p>
-            </div>
-            <ul className="gd-list" aria-label="Gladiator Dash requirements">
-              <li>5 calls</li>
-              <li>Sponsorship Blitz</li>
-              <li>3 qualifying activities</li>
-            </ul>
-          </section>
+          {data.gd && <GladiatorDashCard gd={data.gd} />}
+          <EligibilityLine progress={data} />
           <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
           <PointRequestPanel semester={semester} />
         </>

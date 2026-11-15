@@ -9,6 +9,7 @@ import {
   closeEvent,
   officerPaths,
   setEventDetails,
+  setEventLateAfter,
   setEventPassword,
   shareEvent,
   type Attendance,
@@ -18,6 +19,7 @@ import {
 } from '@/features/officer/api';
 import {eventPhase} from '@/features/officer/EventManager';
 import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
+import {toLocalInput} from '@/features/officer/types';
 import {formatTime, timeOnly} from '@/lib/format';
 import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -35,6 +37,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [correction, setCorrection] = useState<Attendance | null>(null);
+  const [relabel, setRelabel] = useState<Attendance | null>(null);
   const back = {to: '/officer/events', label: 'Events'};
   const data = live.data;
 
@@ -114,6 +117,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
               <Badge tone={phase.tone}>{phase.label}</Badge>
               <Badge tone={event.mandatory ? 'brand' : 'neutral'}>{event.mandatory ? 'Mandatory' : 'Optional'}</Badge>
               {event.password_required && <Badge>Password protected</Badge>}
+              {event.late_after && <Badge>Late after {timeOnly(event.late_after)}</Badge>}
               {event.location && (
                 <span className="muted small">
                   <MapPin size={13} aria-hidden="true" /> {event.location}
@@ -129,7 +133,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
           </Button>
           <Button variant="outline" onClick={() => setPanel('details')}>
             <Pencil size={16} aria-hidden="true" />
-            Edit mandatory / location
+            Edit details
           </Button>
           <Button variant="outline" onClick={() => setPanel('password')}>
             <KeyRound size={16} aria-hidden="true" />
@@ -205,14 +209,29 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
             {header: 'Recorded', cell: (a) => formatTime(a.recorded_at)},
             {header: 'Points', numeric: true, cell: (a) => (a.revoked ? `0 of ${a.awarded_points}` : a.awarded_points)},
             {header: 'Entry', cell: (a) => (a.source === 'officer' ? 'Officer-added' : 'Member check-in')},
-            {header: 'Status', cell: (a) => <Badge tone={a.revoked ? 'warning' : 'success'}>{a.revoked ? 'Revoked' : 'Valid'}</Badge>},
+            {
+              header: 'Status',
+              cell: (a) => (
+                <span className="badge-pair">
+                  <Badge tone={a.revoked ? 'warning' : 'success'}>{a.revoked ? 'Revoked' : 'Valid'}</Badge>
+                  {a.late && <Badge tone="warning">Late</Badge>}
+                </span>
+              ),
+            },
             {
               header: 'Actions',
               actions: true,
               cell: (a) => (
-                <Button variant="outline" disabled={busy} onClick={() => setCorrection(a)}>
-                  {a.revoked ? 'Restore credit' : 'Revoke credit'}
-                </Button>
+                <>
+                  <Button variant="outline" disabled={busy} onClick={() => setCorrection(a)}>
+                    {a.revoked ? 'Restore credit' : 'Revoke credit'}
+                  </Button>
+                  {!a.revoked && (
+                    <Button variant="ghost" disabled={busy} onClick={() => setRelabel(a)}>
+                      {a.late ? 'Mark on time' : 'Mark late'}
+                    </Button>
+                  )}
+                </>
               ),
             },
           ]}
@@ -227,6 +246,15 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
           members={Array.isArray(members.data) ? members.data : null}
           onClose={() => setPanel(null)}
           submit={(memberId, reason) => run(() => correct(`/api/officer/events/${id}/attendance`, {memberId, semesterId: semester, reason}), 'Attendance added')}
+        />
+      )}
+      {relabel && (
+        <LateSheet
+          record={relabel}
+          onClose={() => setRelabel(null)}
+          submit={(reason) =>
+            run(() => correct(`/api/officer/attendance/${relabel.id}/late`, {late: !relabel.late, reason}), relabel.late ? 'Marked on time' : 'Marked late')
+          }
         />
       )}
       {correction && (
@@ -255,7 +283,11 @@ function DetailsSheet({event, onClose, run}: {event: EventRow; onClose: () => vo
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
-    const failed = await run(() => setEventDetails(event.id, {mandatory: f.get('mandatory') === 'on', location: String(f.get('location') ?? '').trim() || null}), 'Event details saved');
+    const late = f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null;
+    const failed = await run(async () => {
+      await setEventDetails(event.id, {mandatory: f.get('mandatory') === 'on', location: String(f.get('location') ?? '').trim() || null});
+      if (late !== (event.late_after ? new Date(event.late_after).toISOString() : null)) await setEventLateAfter(event.id, late);
+    }, 'Event details saved');
     setBusy(false);
     if (failed) setError(failed);
     else onClose();
@@ -270,6 +302,9 @@ function DetailsSheet({event, onClose, run}: {event: EventRow; onClose: () => vo
           <input type="checkbox" name="mandatory" defaultChecked={!!event.mandatory} />
           Mandatory event
         </label>
+        <Field label="Late after" optional hint="Check-ins after this time are labeled Late. Must be inside the check-in window. Clear it for no late cutoff. Attendance already recorded keeps its label.">
+          <input name="lateAfter" type="datetime-local" defaultValue={toLocalInput(event.late_after)} />
+        </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
           <Button type="button" variant="outline" onClick={onClose}>
@@ -414,6 +449,44 @@ function CorrectionSheet({record, onClose, submit}: {record: Attendance; onClose
           <Button disabled={busy} className={restoring ? undefined : 'button-danger'}>
             {restoring ? 'Restore credit' : 'Revoke credit'}
           </Button>
+        </footer>
+      </form>
+    </Sheet>
+  );
+}
+
+/** Corrects the Late label on one attendance record. Points are not changed. */
+function LateSheet({record, onClose, submit}: {record: Attendance; onClose: () => void; submit: (reason: string) => Promise<string>}) {
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const failed = await submit(reason);
+    setBusy(false);
+    if (failed) setError(failed);
+    else onClose();
+  }
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={`${record.late ? 'Mark on time' : 'Mark late'}: ${record.display_name}`}
+      description="Only the label changes. Points stay as recorded; use Revoke credit or a point adjustment to change credit."
+    >
+      <form className="form-stack" onSubmit={save}>
+        <Field label="Reason" hint="Kept in the audit history.">
+          <textarea required maxLength={500} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+        {error && <ErrorMessage message={error} />}
+        <footer className="modal-foot">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={busy}>{record.late ? 'Mark on time' : 'Mark late'}</Button>
         </footer>
       </form>
     </Sheet>

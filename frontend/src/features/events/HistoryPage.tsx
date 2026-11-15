@@ -29,7 +29,7 @@ export function HistoryPage({semester}: {semester: string}) {
   const rows = Array.isArray(live.data) ? live.data : null;
   const valid = rows?.filter((r) => !r.revoked) ?? [];
   const eventPoints = valid.reduce((n, r) => n + r.awarded_points, 0);
-  const adjustments = (Array.isArray(changes.data) ? changes.data : []).filter((c) => c.action === 'ADJUSTMENT').reduce((n, c) => n + c.delta, 0);
+  const adjustments = (Array.isArray(changes.data) ? changes.data : []).filter((c) => c.action === 'POINT_ADJUSTMENT').reduce((n, c) => n + c.delta, 0);
 
   return (
     <>
@@ -93,6 +93,7 @@ export function HistoryPage({semester}: {semester: string}) {
                       {r.reason && <p className="muted small">{r.reason}</p>}
                     </div>
                     <div className="timeline-points">
+                      {r.late && !r.revoked && <Badge tone="warning">Late</Badge>}
                       {r.revoked ? (
                         <Badge tone="warning">Credit removed</Badge>
                       ) : (

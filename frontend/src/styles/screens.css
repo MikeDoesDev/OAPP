@@ -131,6 +131,56 @@
 .quick-links a>svg:first-child{flex:none;color:var(--primary)}
 .profile-loading{display:flex;align-items:center;gap:16px}
 
+/* ---------- Gladiator Dash checklist and eligibility ---------- */
+.check-list{list-style:none;margin:0 0 var(--space-3);padding:0;display:grid}
+.check-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.check-row:first-child{border-top:0;padding-top:4px}
+.check-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line-strong);color:var(--line-strong)}
+.check-row.done .check-mark{background:var(--brass);border-color:var(--brass);color:#1c1503}
+.check-text{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.gd-card p:last-child,.eligibility p:last-child{margin-bottom:0}
+.eligibility .section-heading{margin-bottom:6px}
+.check-group{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0;display:grid;gap:10px;min-width:0}
+.check-group legend{padding:0 6px;font-size:.9rem;font-weight:600}
+.check-group p{margin:0}
+.closed-banner{display:flex;align-items:center;gap:8px;margin:0 0 var(--space-4);background:var(--warning-bg);color:var(--warning);font-weight:600}
+.closed-banner svg{flex:none}
+
+/* ---------- Officer Settings ---------- */
+.setting-list{list-style:none;margin:0;padding:0}
+.setting{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4) var(--space-6);padding:var(--space-4) 0;border-top:1px solid var(--line)}
+.setting:first-child{border-top:0;padding-top:0}
+.setting:last-child{padding-bottom:0}
+.setting-text{flex:1 1 320px;min-width:0}
+.setting-text label{display:block;font-weight:650;margin-bottom:4px}
+.setting-text p{margin:0;max-width:60ch}
+.setting-meta{margin-top:6px!important;font-size:var(--text-xs)}
+.setting-control{flex:0 1 300px;display:flex;justify-content:flex-end}
+.setting-control select{width:100%}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:650;cursor:pointer}
+.switch input{appearance:none;position:relative;width:52px;min-height:30px;height:30px;padding:0;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.switch input:checked{background:var(--primary);border-color:var(--primary)}
+.switch input:checked::after{transform:translateX(22px);background:var(--on-primary)}
+.number-setting{display:flex;gap:8px}
+.number-setting input{width:110px}
+.inline-add{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:var(--space-4)}
+.inline-add .field{flex:1 1 240px}
+.storage-line{margin:0 0 8px;font-size:var(--text-lg)}
+.meter{height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:10px}
+.meter>span{display:block;height:100%;border-radius:999px;background:var(--primary)}
+.meter-warning>span{background:var(--brass)}
+.meter-danger>span{background:var(--danger)}
+.next-steps{margin:0 0 var(--space-2)}
+.next-steps p{margin:0 0 6px}
+.next-steps ul{margin:0;padding-left:20px}
+.next-steps a{color:inherit}
+@media(max-width:760px){
+  .setting{flex-direction:column;gap:var(--space-3)}
+  .setting-control{flex:none;width:100%;justify-content:flex-start}
+  .inline-add .button{width:100%}
+}
+
 /* ---------- My Group and Leadership Portal ---------- */
 .list-heading{margin:var(--space-6) 0 var(--space-3);font-size:var(--text-lg)}
 .group-members{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}

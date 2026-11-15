@@ -2,18 +2,21 @@ import {useState} from 'react';
 import {Download} from 'lucide-react';
 import {DataTable, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {officerPaths, type MemberRow} from '@/features/officer/api';
+import {Badge} from '@/components/kit';
+import {gdPaths, officerPaths, type MemberRow} from '@/features/officer/api';
 import {exportRows, LiveStatus, PaceFlag, paces} from '@/features/officer/shared';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
-type Filter = 'all' | 'Service' | 'Brotherhood' | 'Leadership' | 'behind' | 'at-risk' | 'unexcused';
+type Filter = 'all' | 'Service' | 'Brotherhood' | 'Leadership' | 'behind' | 'at-risk' | 'unexcused' | 'gd';
 
 /** Semester requirements. Points stay points: Service 6, Brotherhood 3, Leadership 4. */
 const REQUIRED = {Service: 6, Brotherhood: 3, Leadership: 4};
 
-function matches(m: MemberRow, filter: Filter): boolean {
+function matches(m: MemberRow, filter: Filter, gdDone: boolean): boolean {
   switch (filter) {
+    case 'gd':
+      return !gdDone;
     case 'all':
       return true;
     case 'Service':
@@ -36,8 +39,10 @@ export function MemberList({semester}: {semester: string}) {
   const live = useLiveQuery<MemberRow[]>(officerPaths.members(semester));
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const gd = useLiveQuery<Record<string, boolean>>(gdPaths.complete(semester));
+  const gdDone = (m: MemberRow) => !!gd.data?.[m.id];
   const all = Array.isArray(live.data) ? live.data : [];
-  const rows = all.filter((m) => (m.display_name + ' ' + m.email).toLowerCase().includes(search.trim().toLowerCase()) && matches(m, filter));
+  const rows = all.filter((m) => (m.display_name + ' ' + m.email).toLowerCase().includes(search.trim().toLowerCase()) && matches(m, filter, gdDone(m)));
 
   return (
     <section className="panel" aria-labelledby="member-points">
@@ -63,6 +68,7 @@ export function MemberList({semester}: {semester: string}) {
             <option value="behind">Behind or at risk (pace)</option>
             <option value="at-risk">At risk (pace)</option>
             <option value="unexcused">Has unexcused absences</option>
+            <option value="gd">Gladiator Dash not complete</option>
           </select>
         </label>
       </div>
@@ -95,6 +101,7 @@ export function MemberList({semester}: {semester: string}) {
               {header: 'Service', cell: (m) => <Total value={m.service} required={REQUIRED.Service} pace={m.service_pace} />},
               {header: 'Brotherhood', cell: (m) => <Total value={m.brotherhood} required={REQUIRED.Brotherhood} pace={m.brotherhood_pace} />},
               {header: 'Leadership', cell: (m) => <Total value={m.leadership} required={REQUIRED.Leadership} pace={m.leadership_pace} />},
+              {header: 'Gladiator Dash', cell: (m) => (gd.data ? <Badge tone={gdDone(m) ? 'success' : 'neutral'}>{gdDone(m) ? 'Complete' : 'In progress'}</Badge> : '–')},
               {header: 'Unexcused', numeric: true, cell: (m) => m.unexcused ?? 0},
               {
                 header: 'Actions',

@@ -1,9 +1,9 @@
 import {useState, type FormEvent} from 'react';
 import {ClipboardPlus} from 'lucide-react';
-import {Button} from './components/ui/button';
-import {api} from './api';
-import {useLiveQuery,ONCE} from './useLiveQuery';
-import type {MemberEvent} from './Events';
+import {Button} from '@/components/ui/button';
+import {api} from '@/lib/api';
+import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
+import type {MemberEvent} from '@/features/events/EventsPage';
 
 export type PointRequest = {
   id: string;

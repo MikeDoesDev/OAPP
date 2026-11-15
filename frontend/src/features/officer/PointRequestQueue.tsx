@@ -1,7 +1,7 @@
 import {useState} from 'react';
-import {Button} from './components/ui/button';
-import {api} from './api';
-import {REQUEST_STATUS, requestSubject, type PointRequest} from './PointRequests';
+import {Button} from '@/components/ui/button';
+import {api} from '@/lib/api';
+import {REQUEST_STATUS, requestSubject, type PointRequest} from '@/features/progress/PointRequests';
 
 export type QueueRequest = PointRequest & {member_name: string; member_email: string};
 

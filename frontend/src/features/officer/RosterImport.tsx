@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Upload} from 'lucide-react';
-import {Button} from './components/ui/button';
-import {api} from './api';
+import {Button} from '@/components/ui/button';
+import {api} from '@/lib/api';
 
 type Line = {line: number; name: string | null; email: string | null; note?: string};
 type Result = {dryRun: boolean; toAdd: Line[]; alreadyOnRoster: Line[]; problems: Line[]; added: number};

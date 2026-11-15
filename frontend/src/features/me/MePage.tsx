@@ -1,11 +1,11 @@
 import {useState} from 'react';
 import {Check, Contact, LogOut, Monitor, Moon, Sun} from 'lucide-react';
-import {Button} from './components/ui/button';
-import {useLiveQuery,ONCE} from './useLiveQuery';
-import {IosInstallSteps, useInstall} from './InstallHint';
-import {PaceBadge, type Standing} from './Pace';
-import {useTheme, type ThemeChoice} from './theme';
-import {PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from './Profile';
+import {Button} from '@/components/ui/button';
+import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
+import {IosInstallSteps, useInstall} from '@/app/InstallHint';
+import {PaceBadge, type Standing} from '@/features/progress/Pace';
+import {useTheme, type ThemeChoice} from '@/lib/theme';
+import {PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
 
 type Progress = {categories: Record<string, Standing>};
 

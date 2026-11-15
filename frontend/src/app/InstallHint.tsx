@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {Share, X} from 'lucide-react';
-import {Button} from './components/ui/button';
+import {Button} from '@/components/ui/button';
 
 /** Chrome/Edge/Android event that lets a page show its own install button. */
 type InstallPromptEvent = Event & {

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {api, ApiError} from './api';
+import {api, ApiError} from '@/lib/api';
 
 /** Refresh schedules. Polling only runs while the page is visible; returning to the app always refreshes. */
 export const LIVE = 5_000; // officer live views (check-ins arriving during an event)

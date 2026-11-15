@@ -1,7 +1,7 @@
 import {useState, type FormEvent} from 'react';
-import {api} from './api';
-import {useLiveQuery} from './useLiveQuery';
-import {Button} from './components/ui/button';
+import {api} from '@/lib/api';
+import {useLiveQuery} from '@/lib/useLiveQuery';
+import {Button} from '@/components/ui/button';
 
 export type ChallengeFormat = 'completion' | 'daily' | 'count' | 'rounds' | 'distance';
 

@@ -1,8 +1,8 @@
 import {useMemo, useState, type FormEvent, type ReactNode} from 'react';
 import {ArrowLeft, ExternalLink, Phone, Search} from 'lucide-react';
-import {Button} from './components/ui/button';
-import {api} from './api';
-import {useLiveQuery,ONCE} from './useLiveQuery';
+import {Button} from '@/components/ui/button';
+import {api} from '@/lib/api';
+import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
 
 export type Socials = Partial<Record<SocialPlatform, string>>;
 export type SocialPlatform = 'instagram' | 'linkedin' | 'snapchat' | 'x' | 'tiktok';

@@ -1,8 +1,8 @@
 import {useState, type FormEvent} from 'react';
 import {CalendarDays, ClipboardList, Flame, MapPin, QrCode} from 'lucide-react';
-import {Button} from './components/ui/button';
-import {api} from './api';
-import {useLiveQuery} from './useLiveQuery';
+import {Button} from '@/components/ui/button';
+import {api} from '@/lib/api';
+import {useLiveQuery} from '@/lib/useLiveQuery';
 
 export type EventStatus = 'ATTENDED' | 'CREDIT_REMOVED' | 'OPEN' | 'UPCOMING' | 'MISSED' | 'EXCUSED' | 'NOT_ATTENDED' | 'CANCELLED';
 type AbsenceStatus = 'PENDING' | 'APPROVED' | 'DENIED';

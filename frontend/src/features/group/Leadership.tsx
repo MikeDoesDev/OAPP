@@ -1,8 +1,8 @@
 import {useState, type FormEvent} from 'react';
-import {api} from './api';
-import {useLiveQuery,ONCE} from './useLiveQuery';
-import {Button} from './components/ui/button';
-import {ChallengeBoard, PublishChallenge} from './Challenges';
+import {api} from '@/lib/api';
+import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
+import {Button} from '@/components/ui/button';
+import {ChallengeBoard, PublishChallenge} from '@/features/group/Challenges';
 
 type Goal = {
   id: string;

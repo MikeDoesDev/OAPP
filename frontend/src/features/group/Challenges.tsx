@@ -1,6 +1,10 @@
 import {useState, type FormEvent} from 'react';
 import {api} from '@/lib/api';
 import {useLiveQuery} from '@/lib/useLiveQuery';
+import {Megaphone, Plus} from 'lucide-react';
+import {Sheet} from '@/components/Dialog';
+import {useConfirm, useToast} from '@/components/feedback';
+import {Badge, DataTable, EmptyState} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 
 export type ChallengeFormat = 'completion' | 'daily' | 'count' | 'rounds' | 'distance';
@@ -84,7 +88,11 @@ export function ChallengeBoard({semester, memberId, manager}: {semester: string;
         person. Groups are fixed when a challenge is published. Challenge scores never change attendance points.
       </p>
       {challenges.error && <p className="notice error" role="alert">{challenges.error}</p>}
-      {challenges.data && all.length === 0 && <p>No challenges published yet.</p>}
+      {challenges.data && all.length === 0 && (
+        <EmptyState icon={Megaphone} title="No challenges published yet">
+          Leadership Officers publish a new challenge for every group, usually each week. It will show up here.
+        </EmptyState>
+      )}
       {active.map(c => <ChallengeCard key={c.id} challenge={c} memberId={memberId} manager={manager} onChange={challenges.refresh}/>)}
       {upcoming.length > 0 && <h3>Coming up</h3>}
       {upcoming.map(c => <ChallengeCard key={c.id} challenge={c} memberId={memberId} manager={manager} onChange={challenges.refresh}/>)}
@@ -105,8 +113,10 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
   const standings = useLiveQuery<Standing[]>('/api/leadership/challenges/' + c.id + '/standings');
   const logs = useLiveQuery<LogEntry[]>(c.participating ? '/api/leadership/challenges/' + c.id + '/logs' : null);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [logging, setLogging] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
   const target = Number(c.target);
   const progress = Number(c.my_progress);
   const canLog = c.participating && c.status === 'active';
@@ -114,10 +124,9 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       await action();
-      setMessage(success);
+      toast.success(success);
       onChange();
       standings.refresh();
       logs.refresh();
@@ -151,12 +160,12 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
           photoError = (err as Error).message;
         }
       }
-    }, file ? 'Entry and photo saved.' : 'Entry saved.');
-    if (ok) form.reset();
-    if (photoError) {
-      setMessage('Entry saved.');
-      setError(`The photo wasn't added: ${photoError} You can add it from your group's entries.`);
+    }, 'Entry saved.');
+    if (ok) {
+      form.reset();
+      setLogging(false);
     }
+    if (photoError) setError(`The photo wasn't added: ${photoError} You can add it from your group's entries.`);
   }
 
   async function addPhoto(logId: string, file: File | undefined) {
@@ -190,6 +199,15 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
       )}
 
       {canLog && (
+        <div className="button-row">
+          <Button disabled={c.format === 'completion' && progress >= 1} onClick={() => { setError(''); setLogging(true); }}>
+            <Plus size={18} aria-hidden="true"/>
+            {c.format === 'completion' ? (progress >= 1 ? 'Completed' : 'Mark complete') : 'Log an entry'}
+          </Button>
+        </div>
+      )}
+      {logging && (
+        <Sheet open onClose={() => setLogging(false)} title={c.title} description="Self-reported. Your group sees every entry.">
         <form className="event-form" onSubmit={submit}>
           <label>
             {c.format === 'daily' ? 'Day completed' : 'Date'}
@@ -211,25 +229,27 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
             <span className="small muted">JPEG or PNG up to 20 MB. Only your group can see it; location data is removed and large photos are resized.</span>
           </label>
           <Button disabled={busy || (c.format === 'completion' && progress >= 1)}>
-            {c.format === 'completion' ? 'Mark complete' : c.format === 'daily' ? 'Log this day' : 'Add entry'}
+            {busy ? 'Saving…' : c.format === 'completion' ? 'Mark complete' : c.format === 'daily' ? 'Log this day' : 'Add entry'}
           </Button>
         </form>
+        </Sheet>
       )}
-      {message && <p className="notice success" role="status">{message}</p>}
       {error && <p className="notice error" role="alert">{error}</p>}
 
       <h4>Group standings</h4>
       {standings.error && <p className="notice error" role="alert">{standings.error}</p>}
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table">
-        <table>
-          <thead><tr><th>Group</th><th>Score</th><th>Reached target</th><th>Members</th></tr></thead>
-          <tbody>
-            {standings.data?.map(s => (
-              <tr key={s.name}><td>{s.name}</td><td>{Number(s.score)}%</td><td>{s.completed}</td><td>{s.participants}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        label={'Group standings for ' + c.title}
+        rows={Array.isArray(standings.data) ? standings.data : []}
+        rowKey={s => s.name}
+        empty={standings.data ? <p className="muted small">No groups were in this challenge.</p> : null}
+        columns={[
+          {header: 'Group', primary: true, cell: s => s.name},
+          {header: 'Score', numeric: true, cell: s => `${Number(s.score)}%`},
+          {header: 'Reached target', numeric: true, cell: s => s.completed},
+          {header: 'Members', numeric: true, cell: s => s.participants},
+        ]}
+      />
 
       {c.participating && (
         <details>
@@ -247,8 +267,8 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
                     <img src={'/api/leadership/challenge-photos/' + l.photo_id} loading="lazy"
                       alt={`${l.display_name}'s photo for ${shortDate(l.entry_date)}`}/>
                     {l.member_id === memberId && (
-                      <Button variant="ghost" disabled={busy} onClick={() => {
-                        if (confirm('Delete this photo? Your entry stays.')) {
+                      <Button variant="ghost" disabled={busy} onClick={async () => {
+                        if (await confirm({title: 'Delete this photo?', body: 'Your entry stays and still counts.', confirmLabel: 'Delete photo', tone: 'danger'})) {
                           void run(() => api.post('/api/leadership/challenge-photos/' + l.photo_id + '/delete', {}), 'Photo deleted.');
                         }
                       }}>Delete photo</Button>
@@ -262,8 +282,8 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
                   </label>
                 )}
                 {!l.voided_at && l.member_id === memberId && c.status === 'active' && (
-                  <Button variant="ghost" disabled={busy} onClick={() => {
-                    if (confirm('Remove this entry? It will still show as removed in your group history.')) {
+                  <Button variant="ghost" disabled={busy} onClick={async () => {
+                    if (await confirm({title: 'Remove this entry?', body: 'It stops counting, and it still shows as removed in your group history.', confirmLabel: 'Remove', tone: 'danger'})) {
                       void run(() => api.post('/api/leadership/challenge-logs/' + l.id + '/remove', {reason: null}), 'Entry removed.');
                     }
                   }}>Remove</Button>
@@ -284,6 +304,7 @@ function ChallengeReview({challenge: c, onChange}: {challenge: Challenge; onChan
   const [open, setOpen] = useState(false);
   const review = useLiveQuery<LogEntry[]>(open ? '/api/leadership/challenges/' + c.id + '/review' : null);
   const [removing, setRemoving] = useState<LogEntry | null>(null);
+  const toast = useToast();
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -297,6 +318,7 @@ function ChallengeReview({challenge: c, onChange}: {challenge: Challenge; onChan
       await api.post('/api/leadership/challenge-logs/' + removing.id + '/remove', {reason});
       setRemoving(null);
       setReason('');
+      toast.success('Entry removed.');
       review.refresh();
       onChange();
     } catch (err) {
@@ -312,36 +334,37 @@ function ChallengeReview({challenge: c, onChange}: {challenge: Challenge; onChan
       {(error || review.error) && <p className="notice error" role="alert">{error || review.error}</p>}
       {review.data?.length === 0 && <p className="muted">No entries yet.</p>}
       {review.data && review.data.length > 0 && (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table">
-          <table>
-            <thead><tr><th>Member</th><th>Group</th><th>Date</th><th>Entry</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>
-              {review.data.map(l => (
-                <tr key={l.id}>
-                  <td>{l.display_name}{l.note && <div className="small muted">{l.note}</div>}</td>
-                  <td>{l.group_name}</td>
-                  <td>{shortDate(l.entry_date)}</td>
-                  <td>{amountText(c.format, l.amount, c.unit)}</td>
-                  <td>{l.voided_at ? `Removed: ${l.void_reason}` : 'Counted'}</td>
-                  <td>{!l.voided_at && (
-                    <Button variant="outline" disabled={busy} onClick={() => { setRemoving(l); setReason(''); }}>Remove</Button>
-                  )}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          label={'Entries for ' + c.title}
+          rows={review.data}
+          rowKey={l => l.id}
+          columns={[
+            {header: 'Member', primary: true, cell: l => <>{l.display_name}{l.note && <div className="small muted">{l.note}</div>}</>},
+            {header: 'Group', cell: l => l.group_name},
+            {header: 'Date', cell: l => shortDate(l.entry_date)},
+            {header: 'Entry', cell: l => amountText(c.format, l.amount, c.unit)},
+            {header: 'Status', cell: l => l.voided_at ? <span><Badge tone="warning">Removed</Badge> <span className="small muted">{l.void_reason}</span></span> : <Badge tone="success">Counted</Badge>},
+            {header: 'Actions', actions: true, cell: l => !l.voided_at ? (
+              <Button variant="outline" disabled={busy} onClick={() => { setRemoving(l); setReason(''); setError(''); }}>Remove</Button>
+            ) : null},
+          ]}
+        />
       )}
       {removing && (
-        <form className="correction-form" onSubmit={confirmRemoval}>
-          <h4>Remove {removing.display_name}'s entry from {shortDate(removing.entry_date)}</h4>
-          <p className="muted small">The entry stops counting but stays visible to their group with your reason.</p>
-          <label>Reason<textarea required maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/></label>
-          <div>
-            <Button disabled={busy}>Confirm removal</Button>{' '}
-            <Button type="button" variant="ghost" onClick={() => setRemoving(null)}>Cancel</Button>
-          </div>
-        </form>
+        <Sheet open onClose={() => setRemoving(null)} title={`Remove ${removing.display_name}'s entry from ${shortDate(removing.entry_date)}`}
+          description="The entry stops counting but stays visible to their group with your reason.">
+          <form className="form-stack" onSubmit={confirmRemoval}>
+            <div className="field">
+              <label htmlFor={'remove-reason-' + c.id}>Reason</label>
+              <textarea id={'remove-reason-' + c.id} required maxLength={500} rows={3} value={reason} onChange={e => setReason(e.target.value)}/>
+            </div>
+            {error && <p className="notice error" role="alert">{error}</p>}
+            <footer className="modal-foot">
+              <Button type="button" variant="outline" onClick={() => setRemoving(null)}>Cancel</Button>
+              <Button disabled={busy} className="button-danger">Confirm removal</Button>
+            </footer>
+          </form>
+        </Sheet>
       )}
     </details>
   );
@@ -370,8 +393,9 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
   const [format, setFormat] = useState<ChallengeFormat>('rounds');
   const [values, setValues] = useState({title: '', instructions: '', unit: 'rounds', target: '20'});
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
   const today = centralToday();
 
   function applyPreset(p: Preset) {
@@ -384,7 +408,6 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       await api.post('/api/leadership/' + semester + '/challenges', {
         title: values.title,
@@ -395,8 +418,9 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
         startsOn: f.get('start'),
         endsOn: f.get('end'),
       });
-      setMessage('Challenge published to every group.');
+      toast.success('Challenge published to every group.');
       setValues({title: '', instructions: '', unit: format === 'rounds' ? 'rounds' : '', target: ''});
+      setOpen(false);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -407,11 +431,20 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
   const set = (key: keyof typeof values) => (e: {target: {value: string}}) => setValues(v => ({...v, [key]: e.target.value}));
 
   return (
-    <section className="subsection" aria-labelledby="publish-heading">
-      <h3 id="publish-heading">Publish a challenge</h3>
-      <p className="muted small">Assign groups first. Each member's current group is saved when you publish.</p>
+    <section className="panel" aria-labelledby="publish-heading">
+      <div className="section-heading">
+        <h2 id="publish-heading">Publish a challenge</h2>
+        <Button disabled={disabled} onClick={() => { setError(''); setOpen(true); }}>
+          <Megaphone size={17} aria-hidden="true"/>
+          Publish a challenge
+        </Button>
+      </div>
+      <p className="muted small">
+        {disabled ? 'Create a group and assign members before publishing.' : "Every group gets the challenge. Each member's current group is saved when you publish."}
+      </p>
+      {open && (
+      <Sheet open onClose={() => setOpen(false)} title="Publish a challenge" description="Start from a template or write your own.">
       <div className="chip-row preset-row" role="group" aria-label="Start from a template">
-        <span className="small muted">Start from:</span>
         {PRESETS.map(p => <button key={p.label} type="button" className="chip" onClick={() => applyPreset(p)}>{p.label}</button>)}
       </div>
       <form className="event-form" onSubmit={publish}>
@@ -438,11 +471,14 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
         </label>
         <label>Starts<input name="start" type="date" required defaultValue={today}/></label>
         <label>Ends<input name="end" type="date" required min={today}/></label>
-        <Button disabled={busy || disabled}>Publish challenge</Button>
+        {error && <p className="notice error wide" role="alert">{error}</p>}
+        <footer className="modal-foot wide">
+          <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button disabled={busy || disabled}>{busy ? 'Publishing…' : 'Publish challenge'}</Button>
+        </footer>
       </form>
-      {disabled && <p className="muted small">Create a group and assign members before publishing.</p>}
-      {message && <p className="notice success" role="status">{message}</p>}
-      {error && <p className="notice error" role="alert">{error}</p>}
+      </Sheet>
+      )}
     </section>
   );
 }

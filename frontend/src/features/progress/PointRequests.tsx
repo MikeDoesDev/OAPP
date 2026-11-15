@@ -1,5 +1,7 @@
 import {useState, type FormEvent} from 'react';
 import {ClipboardPlus} from 'lucide-react';
+import {Sheet} from '@/components/Dialog';
+import {useConfirm, useToast} from '@/components/feedback';
 import type {Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
@@ -57,7 +59,9 @@ export function PointRequestPanel({semester}: {semester: string}) {
   const [kind, setKind] = useState<'EVENT' | 'OTHER'>('EVENT');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [listError, setListError] = useState('');
+  const confirm = useConfirm();
+  const toast = useToast();
   const requests = Array.isArray(mine.data) ? mine.data : [];
   const pendingFor = new Set(requests.filter(r => r.status === 'PENDING' && r.event_id).map(r => r.event_id));
   const now = Date.now();
@@ -75,7 +79,6 @@ export function PointRequestPanel({semester}: {semester: string}) {
     const file = photo instanceof File && photo.size > 0 ? photo : null;
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       const body = kind === 'EVENT'
         ? {semesterId: semester, kind, eventId: f.get('eventId'), description: f.get('description'), witnessId: f.get('witnessId') || null}
@@ -93,7 +96,9 @@ export function PointRequestPanel({semester}: {semester: string}) {
         }
       }
       form.reset();
-      setMessage('Request sent. An officer will review it.' + photoNote);
+      if (photoNote) toast.error('Request sent.' + photoNote);
+      else toast.success('Request sent. An officer will review it.');
+      setOpen(false);
       mine.refresh();
       events.refresh();
     } catch (err) {
@@ -104,12 +109,14 @@ export function PointRequestPanel({semester}: {semester: string}) {
   }
 
   async function withdraw(id: string) {
-    if (!confirm('Withdraw this request?')) return;
+    const yes = await confirm({title: 'Withdraw this request?', body: 'Officers will no longer review it. You can send a new request later.', confirmLabel: 'Withdraw'});
+    if (!yes) return;
     try {
       await api.post('/api/me/point-requests/' + id + '/withdraw', {});
+      toast.success('Withdrawn');
       mine.refresh();
     } catch (err) {
-      setError((err as Error).message);
+      setListError((err as Error).message);
     }
   }
 
@@ -120,10 +127,11 @@ export function PointRequestPanel({semester}: {semester: string}) {
           <h2 id="point-requests">Missing points?</h2>
           <p className="muted small">Forgot to check in, or did something QR check-in can't capture? Ask an officer to review it.</p>
         </div>
-        {!open && <Button variant="outline" onClick={() => setOpen(true)}><ClipboardPlus size={17}/>Request points</Button>}
+        <Button variant="outline" onClick={() => { setError(''); setOpen(true); }}><ClipboardPlus size={17} aria-hidden="true"/>Request points</Button>
       </div>
 
       {open && (
+        <Sheet open onClose={() => setOpen(false)} title="Request points" description="For a check-in you missed, or something QR check-in can't capture. An officer reviews every request.">
         <form className="event-form" onSubmit={submit} aria-label="Request points">
           <div className="segmented wide" role="radiogroup" aria-label="What happened?">
             <button type="button" role="radio" aria-checked={kind === 'EVENT'} className={kind === 'EVENT' ? 'segment active' : 'segment'} onClick={() => setKind('EVENT')}>I didn't check in</button>
@@ -169,10 +177,11 @@ export function PointRequestPanel({semester}: {semester: string}) {
             <Button disabled={busy || (kind === 'EVENT' && missable.length === 0)}>Send for review</Button>{' '}
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
           </div>
+          {error && <p className="notice error wide" role="alert">{error}</p>}
         </form>
+        </Sheet>
       )}
-      {message && <p className="notice success" role="status">{message}</p>}
-      {(error || mine.error) && <p className="notice error" role="alert">{error || mine.error}</p>}
+      {(listError || mine.error) && <p className="notice error" role="alert">{listError || mine.error}</p>}
 
       {requests.length > 0 && (
         <>

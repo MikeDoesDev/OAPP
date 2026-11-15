@@ -108,6 +108,7 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page, 'progress', findings);
     await page.getByRole('button', {name: 'Request points'}).click();
     await scan(page, 'progress: request points form', findings);
+    await page.keyboard.press('Escape');
 
     await nav(page, 'Events');
     await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();

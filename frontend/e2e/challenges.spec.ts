@@ -69,9 +69,10 @@ test('member logs rounds and sees group history with removals', async ({page}) =
   await expect(card.getByText('12 / 20 rounds')).toBeVisible();
   await expect(card.getByRole('cell', {name: 'Group A'})).toBeVisible();
 
+  await card.getByRole('button', {name: 'Log an entry'}).click();
   await card.getByLabel('Rounds completed').fill('8');
   await card.getByRole('button', {name: 'Add entry'}).click();
-  await expect(card.getByRole('status')).toHaveText('Entry saved.');
+  await expect(page.getByText('Entry saved.')).toBeVisible();
   const body = posts.find(p => p.url().endsWith('/challenges/c-rounds/logs'))?.postDataJSON();
   expect(body).toMatchObject({amount: 8, entryDate: day(0)});
 
@@ -97,6 +98,7 @@ test('leadership officer publishes from the nickels and dimes preset', async ({p
   await page.getByRole('link',{name:'My Group', exact: true}).click();
   await page.getByRole('link',{name:'Leadership Portal', exact: true}).click();
 
+  await page.getByRole('button', {name: 'Publish a challenge'}).click();
   await page.getByRole('button', {name: 'Nickels and dimes', exact: true}).click();
   await expect(page.getByLabel('Format')).toHaveValue('rounds');
   await expect(page.getByLabel('Target per member')).toHaveValue('20');
@@ -107,6 +109,7 @@ test('leadership officer publishes from the nickels and dimes preset', async ({p
   expect(body).toMatchObject({format: 'rounds', unit: 'rounds', target: 20, title: 'Nickels and dimes'});
 
   await page.screenshot({path: `test-results/publish-challenge-${test.info().project.name}.png`, fullPage: true});
+  await page.getByRole('button', {name: 'Publish a challenge'}).click();
   await page.getByLabel('Format').selectOption('daily');
   await expect(page.getByLabel('Days required')).toBeVisible();
   await expect(page.getByLabel('What is counted')).toHaveCount(0);
@@ -135,10 +138,11 @@ test('member attaches a photo when logging and sees group photos', async ({page}
   await page.getByRole('link',{name:'My Group', exact: true}).click();
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
 
+  await card.getByRole('button', {name: 'Log an entry'}).click();
   await card.getByLabel('Rounds completed').fill('5');
   await card.getByLabel('Photo (optional)').setInputFiles({name: 'set.png', mimeType: 'image/png', buffer: PNG});
   await card.getByRole('button', {name: 'Add entry'}).click();
-  await expect(card.getByRole('status')).toHaveText('Entry and photo saved.');
+  await expect(page.getByText('Entry saved.')).toBeVisible();
   const upload = posts.find(p => p.url().endsWith('/challenge-logs/new/photo'));
   expect(upload).toBeTruthy();
   expect(upload!.headers()['content-type']).toContain('multipart/form-data');
@@ -158,9 +162,10 @@ test('a failed photo upload keeps the entry and explains why', async ({page}) =>
   await page.goto('/');
   await page.getByRole('link',{name:'My Group', exact: true}).click();
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
+  await card.getByRole('button', {name: 'Log an entry'}).click();
   await card.getByLabel('Rounds completed').fill('5');
   await card.getByLabel('Photo (optional)').setInputFiles({name: 'set.gif', mimeType: 'image/png', buffer: PNG});
   await card.getByRole('button', {name: 'Add entry'}).click();
-  await expect(card.getByRole('status')).toHaveText('Entry saved.');
+  await expect(page.getByText('Entry saved.')).toBeVisible();
   await expect(card.getByRole('alert')).toContainText("The photo wasn't added: Use a JPEG or PNG image.");
 });

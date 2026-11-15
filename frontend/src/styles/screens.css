@@ -117,6 +117,50 @@
   .event-detail .button-row .button{width:100%}
 }
 
+/* ---------- Progress: next chances; Me: quick links ---------- */
+.scoreboard-loading{display:grid;gap:14px;margin-top:24px;padding-top:22px;border-top:1px solid var(--board-line)}
+.chance-list,.quick-links{list-style:none;margin:0;padding:0;display:grid}
+.chance-list a,.quick-links a{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 4px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.chance-list li:first-child a,.quick-links a:first-child{border-top:0}
+.chance-list a:hover,.quick-links a:hover{background:var(--surface-2)}
+.chance-list a>svg:last-child,.quick-links a>svg:last-child{flex:none;color:var(--line-strong)}
+.chance-points{flex:none;min-width:48px;font-size:1.9rem;font-stretch:70%;font-weight:800;line-height:1;color:var(--primary);font-variant-numeric:tabular-nums}
+.chance-text,.quick-links a>span{display:grid;flex:1;min-width:0}
+.chance-text strong{overflow-wrap:anywhere}
+.quick-links{padding-block:8px}
+.quick-links a>svg:first-child{flex:none;color:var(--primary)}
+.profile-loading{display:flex;align-items:center;gap:16px}
+
+/* ---------- My Group and Leadership Portal ---------- */
+.list-heading{margin:var(--space-6) 0 var(--space-3);font-size:var(--text-lg)}
+.group-members{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.group-members li{padding:5px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:var(--text-sm);font-weight:600}
+.goal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.goal-head h3{margin:0 0 2px;font-size:var(--text-lg);font-stretch:88%;overflow-wrap:anywhere}
+.goal-head p{margin:0}
+.goal-progress{margin:14px 0 6px;font-size:1.6rem;font-stretch:72%;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.goal>.button{margin-bottom:var(--space-3)}
+.comment-form{display:flex;align-items:flex-end;gap:10px;margin-top:var(--space-4);padding-top:var(--space-4);border-top:1px solid var(--line)}
+.comment-form .field{flex:1}
+.goal-photos{margin-top:var(--space-2)}
+.goal-photos p{margin:4px 0 0}
+.photo-grid{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.photo-grid li{display:grid;gap:2px;justify-items:start}
+.photo-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius);border:1px solid var(--line)}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{padding:12px 0;border-top:1px solid var(--line)}
+.feed li:first-child{border-top:0;padding-top:0}
+.feed p{margin:0;overflow-wrap:anywhere}
+.group-roster li{align-items:center}
+.group-roster li .muted{flex:1 1 200px}
+.challenge h4{margin:18px 0 6px;font-size:.95rem;color:var(--muted)}
+.challenge>.button-row{margin:4px 0 8px}
+.modal .preset-row{margin:0 0 4px}
+@media(max-width:760px){
+  .comment-form{flex-direction:column;align-items:stretch}
+  .group-card .section-heading .button,.challenge>.button-row .button{width:100%}
+}
+
 /* ---------- Officer Portal ---------- */
 .badge-pair{display:inline-flex;flex-wrap:wrap;gap:6px}
 .check-hint{display:block;font-weight:400}

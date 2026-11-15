@@ -1,5 +1,7 @@
 import {useMemo, useState, type FormEvent, type ReactNode} from 'react';
-import {ArrowLeft, ExternalLink, Phone, Search} from 'lucide-react';
+import {ExternalLink, Phone, Search, Users} from 'lucide-react';
+import {useConfirm, useToast} from '@/components/feedback';
+import {EmptyState, PageHeader, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
@@ -113,6 +115,7 @@ export function ProfileEditor({profile: p, onSaved, onCancel}: {profile: MemberP
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [phoneVisible, setPhoneVisible] = useState(p.phone_visible);
+  const toast = useToast();
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -134,6 +137,7 @@ export function ProfileEditor({profile: p, onSaved, onCancel}: {profile: MemberP
         birthdayDay: num('birthdayDay'),
         socials,
       });
+      toast.success('Profile saved');
       onSaved();
     } catch (err) {
       setError((err as Error).message);
@@ -207,11 +211,14 @@ export function ProfileEditor({profile: p, onSaved, onCancel}: {profile: MemberP
 export function PhotoControls({hasPhoto, onChange}: {hasPhoto: boolean; onChange: () => void}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function run(action: () => Promise<unknown>) {
+  const confirm = useConfirm();
+  const toast = useToast();
+  async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
     setError('');
     try {
       await action();
+      toast.success(success);
       onChange();
     } catch (err) {
       setError((err as Error).message);
@@ -229,10 +236,10 @@ export function PhotoControls({hasPhoto, onChange}: {hasPhoto: boolean; onChange
           if (!file) return;
           const form = new FormData();
           form.append('photo', file);
-          void run(() => api.postForm('/api/me/profile/photo', form));
+          void run(() => api.postForm('/api/me/profile/photo', form), 'Photo saved');
         }}/>
       </label>
-      {hasPhoto && <Button variant="ghost" disabled={busy} onClick={() => { if (confirm('Remove your profile photo?')) void run(() => api.post('/api/me/profile/photo/delete', {})); }}>Remove photo</Button>}
+      {hasPhoto && <Button variant="ghost" disabled={busy} onClick={async () => { if (await confirm({title: 'Remove your profile photo?', body: 'Members will see your initials instead.', confirmLabel: 'Remove photo', tone: 'danger'})) void run(() => api.post('/api/me/profile/photo/delete', {}), 'Photo removed'); }}>Remove photo</Button>}
       {error && <p className="notice error" role="alert">{error}</p>}
     </div>
   );
@@ -253,7 +260,7 @@ export function MembersPage({selected}: {selected: string | null}) {
 
   return (
     <>
-      <div className="page-heading"><div><h1>Members</h1><p className="muted">{members.length ? `${members.length} active members` : 'Everyone on the roster.'}</p></div></div>
+      <PageHeader title="Members" description={members.length ? `${members.length} active members` : 'Everyone on the roster.'} back={{to: '/me', label: 'Me'}}/>
       {list.error && <p className="notice error" role="alert">{list.error}</p>}
       <section className="panel">
         <label className="search-label"><Search size={16} aria-hidden="true"/><span className="sr-only">Search members</span>
@@ -267,7 +274,12 @@ export function MembersPage({selected}: {selected: string | null}) {
             ))}
           </div>
         )}
-        {list.data && shown.length === 0 && <p className="muted">No members match.</p>}
+        {!list.data && !list.error && <SkeletonRows count={5} label="Loading members"/>}
+        {list.data && shown.length === 0 && (
+          <EmptyState icon={Users} title={members.length === 0 ? 'No members yet' : 'No members match'}>
+            {members.length === 0 ? 'Members appear here once officers add them to the roster.' : 'Try a different name, major or CC class.'}
+          </EmptyState>
+        )}
         <ul className="member-list">
           {shown.map(m => (
             <li key={m.id}>
@@ -291,9 +303,10 @@ function MemberDetail({id}: {id: string}) {
   const profile = useLiveQuery<MemberProfile>('/api/members/' + id, ONCE);
   return (
     <>
-      <Button variant="ghost" asChild><Link to="/members"><ArrowLeft size={17}/>All members</Link></Button>
+      <PageHeader title="Member profile" back={{to: '/members', label: 'All members'}}/>
       {profile.error && <p className="notice error" role="alert">{profile.error}</p>}
-      {profile.data && <section className="panel" aria-label={profile.data.display_name}><ProfileView profile={profile.data} pageHeading/></section>}
+      {!profile.data && !profile.error && <SkeletonRows count={2} label="Loading profile"/>}
+      {profile.data && <section className="panel" aria-label={profile.data.display_name}><ProfileView profile={profile.data}/></section>}
     </>
   );
 }

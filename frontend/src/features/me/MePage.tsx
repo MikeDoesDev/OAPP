@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {useSession} from '@/app/session';
 import {Link} from '@/lib/router';
-import {Check, Contact, LogOut, Monitor, Moon, Sun} from 'lucide-react';
+import {CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
+import {PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
 import {IosInstallSteps, useInstall} from '@/app/InstallHint';
@@ -30,11 +31,13 @@ export function MePage() {
 
   return (
     <>
-      <div className="page-heading"><div><h1>Me</h1><p className="muted">Your profile, this semester, and app settings.</p></div></div>
+      <PageHeader title="Me" description="Your profile, this semester, and app settings."/>
       {profile.error && <p className="notice error" role="alert">{profile.error}</p>}
 
       <section className="panel" aria-label="Profile">
-        {!p ? <p role="status">Loading your profile…</p> : editing ? (
+        {!p ? (
+          <div role="status" aria-label="Loading your profile" className="profile-loading"><Skeleton width={88} height={88} radius="50%"/><Skeleton width="45%" height={22}/></div>
+        ) : editing ? (
           <>
             <h2>Edit profile</h2>
             <p className="muted small">Your name and email come from the officer roster. Everything here is visible to signed-in members, except your phone unless you choose to show it.</p>
@@ -47,7 +50,6 @@ export function MePage() {
               extraChips={leadership.data?.manager ? <span className="status">Leadership Officer</span> : null}/>
             <div className="profile-actions">
               <Button onClick={() => setEditing(true)}>Edit profile</Button>
-              <Button variant="outline" asChild><Link to="/members"><Contact size={17}/>Member directory</Link></Button>
             </div>
           </>
         )}
@@ -72,6 +74,13 @@ export function MePage() {
           </ul>
         </section>
       )}
+
+      <nav className="panel quick-links" aria-label="My records">
+        <Link to="/attendance"><ClipboardList size={19} aria-hidden="true"/><span><strong>My attendance</strong><span className="muted small">Every check-in and correction</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
+        <Link to="/progress"><ShieldCheck size={19} aria-hidden="true"/><span><strong>My progress and point requests</strong><span className="muted small">Requirements, pace and requests you've sent</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
+        <Link to="/events"><CalendarDays size={19} aria-hidden="true"/><span><strong>Events and absence requests</strong><span className="muted small">What's coming up and excuses you've asked for</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
+        <Link to="/members"><Contact size={19} aria-hidden="true"/><span><strong>Member directory</strong><span className="muted small">Everyone in One Army</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
+      </nav>
 
       <section className="panel" aria-labelledby="me-app">
         <h2 id="me-app">App</h2>

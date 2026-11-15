@@ -85,12 +85,14 @@ test('members request credit for a missed check-in or other activity', async ({p
   await form.getByLabel('Officer who can confirm (optional)').selectOption('o1');
   await form.getByLabel('Proof photo (optional)').setInputFiles({name: 'proof.png', mimeType: 'image/png', buffer: PNG});
   await form.getByRole('button', {name: 'Send for review'}).click();
-  await expect(panel.getByRole('status')).toHaveText('Request sent. An officer will review it.');
+  await expect(page.getByText('Request sent. An officer will review it.')).toBeVisible();
+  await expect(form).toHaveCount(0); // the sheet closes after sending
   expect(posts.find(p => p.url().endsWith('/api/me/point-requests'))?.postDataJSON())
     .toEqual({semesterId: 's', kind: 'EVENT', eventId: 'w1', description: 'Phone died, so I could not scan', witnessId: 'o1'});
   const upload = posts.find(p => p.url().endsWith('/api/me/point-requests/new/photo'));
   expect(upload?.headers()['content-type']).toContain('multipart/form-data');
 
+  await panel.getByRole('button', {name: 'Request points'}).click();
   await form.getByRole('radio', {name: 'Other activity'}).click();
   await form.getByLabel('Category').selectOption('Leadership');
   await form.getByLabel('Points requested').fill('2');
@@ -103,6 +105,7 @@ test('members request credit for a missed check-in or other activity', async ({p
     .toEqual({semesterId: 's', kind: 'OTHER', category: 'Leadership', points: 2, activityDate: '2026-11-08', description: 'Led a study group for new members', witnessId: null});
 
   await list.filter({hasText: 'Pending review'}).getByRole('button', {name: 'Withdraw'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Withdraw'}).click();
   await expect.poll(() => posts.some(p => p.url().endsWith('/api/me/point-requests/r1/withdraw'))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });

@@ -1,7 +1,11 @@
-import {CalendarDays, Check} from 'lucide-react';
+import {CalendarDays, Check, ChevronRight} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
+import {Skeleton} from '@/components/kit';
+import {eventPaths, type EventsResponse} from '@/features/events/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay, type Standing} from '@/features/progress/Pace';
 import {PointRequestPanel} from '@/features/progress/PointRequests';
+import {shortDate, timeOnly} from '@/lib/format';
+import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 type Progress = {
@@ -33,9 +37,11 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
           )}
         </div>
         {!data ? (
-          <p role="status" className="scoreboard-loading">
-            Loading your points…
-          </p>
+          <div className="scoreboard-loading" role="status" aria-label="Loading your points">
+            <Skeleton width="100%" height={12} />
+            <Skeleton width="72%" height={12} />
+            <Skeleton width="86%" height={12} />
+          </div>
         ) : (
           <div className="progress-grid" aria-label="Category progress">
             {['Service', 'Brotherhood', 'Leadership'].map((category) => {
@@ -82,9 +88,49 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
               <li>3 qualifying activities</li>
             </ul>
           </section>
+          <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
           <PointRequestPanel semester={semester} />
         </>
       )}
     </>
+  );
+}
+
+/**
+ * Connects a missing requirement to what a member can do about it: the next few events in the
+ * categories they still need. Hidden once every requirement is met.
+ */
+function NextChances({semester, needed}: {semester: string; needed: string[]}) {
+  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const events = Array.isArray(live.data?.events) ? live.data!.events : null;
+  if (needed.length === 0 || !events) return null;
+  const chances = events.filter((e) => (e.status === 'UPCOMING' || e.status === 'OPEN') && needed.includes(e.category)).slice(0, 3);
+  return (
+    <section className="panel" aria-labelledby="next-chances">
+      <h2 id="next-chances">Next chances to earn points</h2>
+      {chances.length === 0 ? (
+        <p className="muted">
+          No upcoming {needed.join(' or ')} events are posted yet. Check <Link to="/events">Events</Link> again soon.
+        </p>
+      ) : (
+        <ul className="chance-list">
+          {chances.map((e) => (
+            <li key={e.id}>
+              <Link to={'/events/' + e.id}>
+                <span className="chance-points">+{e.points}</span>
+                <span className="chance-text">
+                  <strong>{e.title}</strong>
+                  <span className="muted small">
+                    {e.category} · {shortDate(e.opens_at)}, {timeOnly(e.opens_at)}
+                    {e.status === 'OPEN' ? ' · check-in open now' : ''}
+                  </span>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

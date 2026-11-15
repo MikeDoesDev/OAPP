@@ -120,9 +120,10 @@ test('officer lists and revokes Leadership Officers', async ({page}) => {
   await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
 
   await page.getByRole('link',{name:'Semester', exact: true}).click();
-  await page.getByText('Leadership Officers for this semester (1)').click();
+  await expect(page.getByRole('heading', {name: 'Leadership Officers (1)'})).toBeVisible();
   await expect(page.getByText('Lee Leader')).toBeVisible();
   await page.getByRole('button', {name: 'Revoke'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Revoke'}).click();
   await expect(page.getByText('Leadership access removed.')).toBeVisible();
   expect(posts.some(p => p.url().endsWith('/s/officers/L/revoke'))).toBe(true);
 });

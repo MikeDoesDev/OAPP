@@ -128,7 +128,7 @@ test('officers review requests, adjust points and deny with a reason', async ({p
   await cole.getByRole('button', {name: 'Approve'}).click();
   await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/point-requests/q2/decide'))?.postDataJSON())
     .toEqual({approve: true, points: 2, note: null});
-  await expect(region.getByRole('status')).toHaveText('Approved: +2 Service for Cole Acker.');
+  await expect(page.getByText('Approved: +2 Service for Cole Acker.')).toBeVisible();
 
   await ben.getByRole('button', {name: 'Deny'}).click();
   await ben.getByLabel('Reason for denying (shown to the member)').fill('No one saw you there');

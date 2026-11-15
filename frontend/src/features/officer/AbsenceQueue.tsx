@@ -1,15 +1,18 @@
 import {useState} from 'react';
+import {Inbox} from 'lucide-react';
+import {ErrorMessage} from '@/components/ErrorMessage';
+import {useToast} from '@/components/feedback';
+import {Badge, EmptyState, Field, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import type {AbsenceRow} from '@/features/officer/types';
-import {api} from '@/lib/api';
-import {formatTime as time} from '@/lib/format';
+import {decideAbsence, type AbsenceRow} from '@/features/officer/api';
+import {formatTime, relativeTime} from '@/lib/format';
 
 /** Officer review of excused-absence requests: pending first, then decisions from the last 30 days. */
 export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null; error: string; refresh: () => void}) {
+  const toast = useToast();
   const [denying, setDenying] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const pending = (rows ?? []).filter((r) => r.status === 'PENDING');
   const decided = (rows ?? []).filter((r) => r.status !== 'PENDING');
@@ -17,10 +20,9 @@ export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null;
   async function decide(r: AbsenceRow, approve: boolean) {
     setBusy(true);
     setActionError('');
-    setMessage('');
     try {
-      await api.post('/api/officer/absences/' + r.id + '/decide', {approve, note: approve ? null : note});
-      setMessage(`${approve ? 'Approved' : 'Denied'}: ${r.member_name}, ${r.title}.`);
+      await decideAbsence(r.id, approve, approve ? null : note);
+      toast.success(`${approve ? 'Approved' : 'Denied'}: ${r.member_name}, ${r.title}.`);
       setDenying(null);
       setNote('');
       refresh();
@@ -35,62 +37,54 @@ export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null;
     <section className="panel" aria-labelledby="absence-queue">
       <div className="section-heading">
         <h2 id="absence-queue">Excused absence requests</h2>
+        {pending.length > 0 && <Badge tone="warning">{pending.length} waiting</Badge>}
       </div>
-      <p className="muted small">
-        Approving keeps a missed mandatory event from counting against the member. It never adds points.
-      </p>
-      {(error || actionError) && (
-        <p className="notice error" role="alert">
-          {error || actionError}
-        </p>
+      <p className="muted small">Approving keeps a missed mandatory event from counting against the member. It never adds points.</p>
+      {(error || actionError) && <ErrorMessage message={error || actionError} />}
+      {!rows && !error && <SkeletonRows count={2} label="Loading requests" />}
+      {rows && pending.length === 0 && (
+        <EmptyState icon={Inbox} title="No requests waiting">
+          New excuse requests from members show up here, oldest first.
+        </EmptyState>
       )}
-      {message && (
-        <p className="notice success" role="status">
-          {message}
-        </p>
-      )}
-      {rows && pending.length === 0 && <p className="muted">No pending requests.</p>}
-      <ul className="entry-log">
+      <ul className="entry-log queue">
         {pending.map((r) => (
           <li key={r.id}>
             <div className="request-head">
               <strong>{r.member_name}</strong>
               <span className="muted small">{r.member_email}</span>
             </div>
-            <div>
-              <strong>{r.title}</strong>{' '}
-              <span className="muted small">
-                · {time(r.opens_at)} · requested {time(r.submitted_at)}
-              </span>
-            </div>
-            <p className="small">{r.reason}</p>
-            {r.attended && (
-              <p className="notice small">This member has attendance for the event, so it already counts as attended.</p>
-            )}
+            <p className="queue-subject">
+              <strong>{r.title}</strong> <span className="muted small">· {formatTime(r.opens_at)}</span>
+            </p>
+            <blockquote className="queue-reason">{r.reason}</blockquote>
+            <p className="muted small">Requested {relativeTime(r.submitted_at)}</p>
+            {r.attended && <p className="notice small">This member has attendance for the event, so it already counts as attended.</p>}
             {denying === r.id ? (
               <form
-                className="correction-form"
+                className="form-stack deny-form"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void decide(r, false);
                 }}
               >
-                <label>
-                  Reason for denying (shown to the member)
-                  <textarea required maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-                </label>
-                <div>
-                  <Button disabled={busy}>Deny request</Button>{' '}
+                <Field label="Reason for denying (shown to the member)">
+                  <textarea required maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
+                </Field>
+                <div className="button-row">
+                  <Button disabled={busy} className="button-danger">
+                    Deny request
+                  </Button>
                   <Button type="button" variant="ghost" onClick={() => setDenying(null)}>
                     Cancel
                   </Button>
                 </div>
               </form>
             ) : (
-              <div>
+              <div className="button-row decision-row">
                 <Button disabled={busy} onClick={() => void decide(r, true)}>
                   Approve
-                </Button>{' '}
+                </Button>
                 <Button
                   variant="outline"
                   disabled={busy}
@@ -115,15 +109,14 @@ export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null;
                 <div className="request-head">
                   <strong>{r.member_name}</strong>
                   <span className="muted small">
-                    {r.title} · {time(r.opens_at)}
+                    {r.title} · {formatTime(r.opens_at)}
                   </span>
-                  <span className={'status ' + (r.status === 'APPROVED' ? 'success' : 'danger')}>
-                    {r.status === 'APPROVED' ? 'Approved' : 'Denied'}
-                  </span>
+                  <Badge tone={r.status === 'APPROVED' ? 'success' : 'danger'}>{r.status === 'APPROVED' ? 'Approved' : 'Denied'}</Badge>
                 </div>
                 <div className="small">{r.reason}</div>
                 <div className="small muted">
-                  {r.decided_by_name}
+                  {r.decided_by_name ?? 'Officer'}
+                  {r.decided_at ? ' · ' + formatTime(r.decided_at) : ''}
                   {r.decision_note ? `: ${r.decision_note}` : ''}
                 </div>
               </li>

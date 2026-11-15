@@ -107,7 +107,7 @@ test('officers approve or deny with a reason from the Absences tab', async ({pag
   await items.filter({hasText: 'Ben Hardy'}).getByRole('button', {name: 'Approve'}).click();
   await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/absences/q1/decide'))?.postDataJSON())
     .toEqual({approve: true, note: null});
-  await expect(region.getByRole('status')).toHaveText('Approved: Ben Hardy, Chapter Meeting.');
+  await expect(page.getByText('Approved: Ben Hardy, Chapter Meeting.')).toBeVisible();
 
   const cole = items.filter({hasText: 'Cole Acker'});
   await cole.getByRole('button', {name: 'Deny'}).click();

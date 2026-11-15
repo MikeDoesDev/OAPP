@@ -1,371 +1,421 @@
 import {useState, type FormEvent} from 'react';
-import {ArrowLeft} from 'lucide-react';
+import {Download, KeyRound, Lock, MapPin, Pencil, QrCode, UserPlus} from 'lucide-react';
+import {ErrorMessage} from '@/components/ErrorMessage';
+import {Sheet} from '@/components/Dialog';
+import {useConfirm, useToast} from '@/components/feedback';
+import {Badge, DataTable, Field, PageHeader, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
+import {
+  closeEvent,
+  officerPaths,
+  setEventDetails,
+  setEventPassword,
+  shareEvent,
+  type Attendance,
+  type EventAttendanceResponse,
+  type EventRow,
+  type MemberRow,
+} from '@/features/officer/api';
+import {eventPhase} from '@/features/officer/EventManager';
 import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
-import type {Attendance, EventRow, MemberRow} from '@/features/officer/types';
-import {api} from '@/lib/api';
-import {formatTime as time} from '@/lib/format';
-import {Link} from '@/lib/router';
+import {formatTime, timeOnly} from '@/lib/format';
 import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
+
+type Panel = 'details' | 'password' | 'add' | null;
+const categoryKey = (category: string) => category.toLowerCase() as 'service' | 'brotherhood' | 'leadership';
 
 /** One event for officers: live attendance, QR and password, close check-in, corrections, missed attendance. */
 export function EventAttendance({id, semester}: {id: string; semester: string}) {
-  const [share, setShare] = useState('');
-  const live = useLiveQuery<{event: EventRow; attendance: Attendance[]; validCount: number}>(
-    '/api/officer/events/' + id + '/attendance',
-    LIVE,
-  );
-  const members = useLiveQuery<MemberRow[]>('/api/officer/members?semesterId=' + semester);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
-    [message, setMessage] = useState(''),
-    [password, setPassword] = useState(''),
-    [showPassword, setShowPassword] = useState(false);
-  const [correction, setCorrection] = useState<Attendance | null>(null),
-    [reason, setReason] = useState('');
+  const live = useLiveQuery<EventAttendanceResponse>(officerPaths.eventAttendance(id), LIVE);
+  const members = useLiveQuery<MemberRow[]>(officerPaths.members(semester));
+  const confirm = useConfirm();
+  const toast = useToast();
   const correct = useCorrections();
-  function balance(memberId: string | undefined, category: string) {
-    const m = members.data?.find((m) => m.id === memberId);
-    return m ? Number(m[category.toLowerCase() as 'service' | 'brotherhood' | 'leadership']) : null;
-  }
-  async function mutation(action: () => Promise<unknown>, success: string) {
+  const [share, setShare] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [correction, setCorrection] = useState<Attendance | null>(null);
+  const back = {to: '/officer/events', label: 'Events'};
+  const data = live.data;
+
+  /** Runs a change, shows the result as a toast, and refreshes the lists. Returns the error message, or '' on success. */
+  async function run(action: () => Promise<unknown>, success: string): Promise<string> {
     setBusy(true);
-    setError('');
-    setMessage('');
     try {
       await action();
-      setMessage(success);
+      toast.success(success);
       live.refresh();
       members.refresh();
-      return true;
+      return '';
     } catch (e) {
-      setError((e as Error).message);
-      return false;
+      return (e as Error).message;
     } finally {
       setBusy(false);
     }
   }
-  async function add(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget,
-      f = new FormData(form);
-    const memberId = String(f.get('memberId'));
-    const name = members.data?.find((m) => m.id === memberId)?.display_name ?? 'this member';
-    const category = live.data!.event.category,
-      points = live.data!.event.points,
-      before = balance(memberId, category);
-    if (
-      !window.confirm(
-        `Add ${name} to this event? ${category} points: ${before ?? '?'} → ${before === null ? '?' : before + points} (+${points}).`,
-      )
-    )
-      return;
-    const success = await mutation(
-      () => correct('/api/officer/events/' + id + '/attendance', {memberId, semesterId: semester, reason: f.get('reason')}),
-      'Missed attendance added.',
-    );
-    if (success) form.reset();
+
+  async function close() {
+    const yes = await confirm({
+      title: 'Close check-in for this event?',
+      body: 'Members will no longer be able to check in with the QR code. You can still add missed attendance by hand.',
+      confirmLabel: 'Close check-in',
+    });
+    if (!yes) return;
+    const error = await run(() => closeEvent(id), 'Check-in closed');
+    if (error) toast.error(error);
   }
-  const data = live.data;
+
+  async function showShare() {
+    const error = await run(async () => setShare((await shareEvent(id)).token), 'Check-in link ready');
+    if (error) toast.error(error);
+  }
+
+  if (!data)
+    return (
+      <>
+        <PageHeader title="Event" back={back} />
+        <LiveStatus {...live} />
+        {!live.error && <SkeletonRows count={3} label="Loading attendance" />}
+      </>
+    );
+
+  const event = data.event;
+  const phase = eventPhase(event);
+  const link = share ? location.origin + '/check-in/' + share : '';
+
   return (
     <>
-      <Button variant="ghost" asChild>
-        <Link to="/officer/events">
-          <ArrowLeft size={17} />
-          Back to events
-        </Link>
-      </Button>
-      {error && (
-        <p className="notice error" role="alert">
-          {error}
-        </p>
-      )}
-      {message && (
-        <p className="notice success" role="status">
-          {message}
-        </p>
-      )}
+      <PageHeader
+        title={event.title}
+        back={back}
+        description={`${event.category} · ${event.points} ${event.points === 1 ? 'point' : 'points'} each`}
+        actions={
+          !event.closed && (
+            <Button variant="outline" disabled={busy} onClick={() => void close()}>
+              <Lock size={17} aria-hidden="true" />
+              Close check-in
+            </Button>
+          )
+        }
+      />
       <LiveStatus {...live} />
-      {data && (
-        <>
-          <section className="panel">
-            <div className="section-heading">
-              <div>
-                <h2>{data.event.title}</h2>
-                <p>
-                  {data.validCount} valid attendees · {data.event.category} · {data.event.points} points each
-                </p>
-                <p className="muted small">
-                  {time(data.event.opens_at)} — {time(data.event.closes_at)} ·{' '}
-                  {data.event.closed ? 'Closed' : 'Check-in window applies'}
-                </p>
-                <EventMemberDetails event={data.event} onSaved={live.refresh} />
-              </div>
-              {!data.event.closed && (
+
+      <section className="panel" aria-label="Event summary">
+        <div className="event-summary">
+          <p className="stat-number">{data.validCount}</p>
+          <div>
+            <p className="summary-line">
+              <strong>{data.validCount} valid attendees</strong>
+            </p>
+            <p className="muted small">
+              {formatTime(event.opens_at)} – {timeOnly(event.closes_at)} · {event.closed ? 'Closed by an officer' : 'Check-in window applies'}
+            </p>
+            <p className="event-tags">
+              <Badge tone={phase.tone}>{phase.label}</Badge>
+              <Badge tone={event.mandatory ? 'brand' : 'neutral'}>{event.mandatory ? 'Mandatory' : 'Optional'}</Badge>
+              {event.password_required && <Badge>Password protected</Badge>}
+              {event.location && (
+                <span className="muted small">
+                  <MapPin size={13} aria-hidden="true" /> {event.location}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="button-row">
+          <Button disabled={busy} onClick={() => void showShare()}>
+            <QrCode size={17} aria-hidden="true" />
+            Show link and QR
+          </Button>
+          <Button variant="outline" onClick={() => setPanel('details')}>
+            <Pencil size={16} aria-hidden="true" />
+            Edit mandatory / location
+          </Button>
+          <Button variant="outline" onClick={() => setPanel('password')}>
+            <KeyRound size={16} aria-hidden="true" />
+            Change event password
+          </Button>
+        </div>
+        {share && (
+          <div className="qr-panel share-panel">
+            <div className="form-stack">
+              <Field label="Check-in link" hint="This link stays the same. Check-in windows and passwords still apply.">
+                <input readOnly value={link} onFocus={(e) => e.target.select()} />
+              </Field>
+              <div className="button-row">
                 <Button
                   variant="outline"
-                  disabled={busy}
-                  onClick={() => {
-                    if (window.confirm('Close check-in for this event?'))
-                      void mutation(() => api.post('/api/officer/events/' + id + '/close', {}), 'Check-in closed.');
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(link);
+                      toast.success('Link copied');
+                    } catch {
+                      toast.error('Could not copy. Select the link and copy it by hand.');
+                    }
                   }}
                 >
-                  Close check-in
+                  Copy link
                 </Button>
-              )}
-            </div>
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                void mutation(async () => {
-                  const r = await api.post<{token: string}>('/api/officer/events/' + id + '/share', {});
-                  setShare(r.token);
-                }, 'Check-in link ready.')
-              }
-            >
-              Show link and QR
-            </Button>
-            {share && (
-              <section className="qr-panel">
-                <div>
-                  <label>
-                    Check-in link
-                    <input readOnly value={location.origin + '/check-in/' + share} onFocus={(e) => e.target.select()} />
-                  </label>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      void mutation(() => navigator.clipboard.writeText(location.origin + '/check-in/' + share), 'Link copied.')
-                    }
-                  >
-                    Copy link
-                  </Button>{' '}
-                  <a href={'/api/officer/qr/' + share} download="event-qr.png">
+                <Button variant="outline" asChild>
+                  <a href={officerPaths.qr(share)} download="event-qr.png">
+                    <Download size={16} aria-hidden="true" />
                     Download QR
                   </a>
-                  <p className="muted small">This link stays the same. Check-in windows and passwords still apply.</p>
-                </div>
-                <img width={200} height={200} src={'/api/officer/qr/' + share} alt="Event check-in QR" />
-              </section>
-            )}
-            <Button variant="outline" onClick={() => setShowPassword(!showPassword)}>
-              Change event password
-            </Button>
-            {showPassword && (
-              <form
-                className="correction-form"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (
-                    !window.confirm(password ? 'Replace this event’s password?' : 'Remove password protection from this event?')
-                  )
-                    return;
-                  const success = await mutation(
-                    () => api.post('/api/officer/events/' + id + '/password', {password: password || null}),
-                    'Password settings updated.',
-                  );
-                  if (success) {
-                    setPassword('');
-                    setShowPassword(false);
-                  }
-                }}
-              >
-                <label>
-                  New password
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    minLength={4}
-                    maxLength={72}
-                  />
-                  <span className="small muted">
-                    Leave blank to remove password protection. Existing passwords are never displayed.
-                  </span>
-                </label>
-                <Button disabled={busy}>Save password settings</Button>
-              </form>
-            )}
-          </section>
-          <section className="panel">
-            <h2>Attendance</h2>
-            <Button variant="outline" onClick={() => exportRows('attendance', data.attendance)}>
-              Export attendance CSV
-            </Button>
-            {data.attendance.length === 0 ? (
-              <p className="muted">No check-ins yet. New accepted check-ins appear here automatically.</p>
-            ) : (
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Member</th>
-                      <th>Recorded at</th>
-                      <th>Points</th>
-                      <th>Entry type</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.attendance.map((a) => (
-                      <tr key={a.id}>
-                        <td>
-                          <strong>{a.display_name}</strong>
-                          <div className="small muted">{a.email}</div>
-                          {a.reason && <div className="small muted">{a.reason}</div>}
-                        </td>
-                        <td>{time(a.recorded_at)}</td>
-                        <td>
-                          {a.revoked ? 0 : a.awarded_points}
-                          <span className="small muted"> / {a.awarded_points} awarded</span>
-                        </td>
-                        <td>{a.source === 'officer' ? 'Officer-added' : 'Member check-in'}</td>
-                        <td>{a.revoked ? 'Revoked' : 'Valid'}</td>
-                        <td>
-                          <Button
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => {
-                              setCorrection(a);
-                              setReason('');
-                            }}
-                          >
-                            {a.revoked ? 'Restore credit' : 'Revoke credit'}
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                </Button>
               </div>
-            )}
-            {correction && (
-              <form
-                className="correction-form"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (
-                    !window.confirm(
-                      `${correction.revoked ? 'Restore' : 'Remove'} ${correction.awarded_points} ${correction.category} points for ${correction.display_name}?`,
-                    )
-                  )
-                    return;
-                  const success = await mutation(
-                    () => correct('/api/officer/attendance/' + correction.id + '/status', {revoked: !correction.revoked, reason}),
-                    'Attendance corrected.',
-                  );
-                  if (success) setCorrection(null);
-                }}
-              >
-                <h3>
-                  {correction.revoked ? 'Restore' : 'Revoke'} attendance: {correction.display_name}
-                </h3>
-                <p className="muted">
-                  Change: {correction.revoked ? '+' : '−'}
-                  {correction.awarded_points} {correction.category} points. The original record will be preserved.
-                </p>
-                <label>
-                  Reason
-                  <textarea required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-                </label>
-                <div>
-                  <Button disabled={busy}>Confirm correction</Button>{' '}
-                  <Button type="button" variant="ghost" onClick={() => setCorrection(null)}>
-                    Cancel
-                  </Button>
-                </div>
-              </form>
-            )}
-          </section>
-          <section className="panel">
-            <h2>Add missed attendance</h2>
-            <p className="muted small">
-              Use when someone attended but could not check in. The timestamp will show when you added the record.
-            </p>
-            <form className="correction-form" onSubmit={add}>
-              <label>
-                Member
-                <select name="memberId" required defaultValue="">
-                  <option value="" disabled>
-                    Select a member
-                  </option>
-                  {(members.data ?? [])
-                    .filter((m) => m.active)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.display_name} ({m.email})
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                Reason
-                <textarea name="reason" required maxLength={500} />
-              </label>
-              <Button disabled={busy || !members.data}>
-                Add attendance (+{data.event.points} {data.event.category})
+            </div>
+            <img width={200} height={200} src={officerPaths.qr(share)} alt="Event check-in QR" />
+          </div>
+        )}
+      </section>
+
+      <section className="panel" aria-labelledby="attendance-heading">
+        <div className="section-heading">
+          <h2 id="attendance-heading">Attendance</h2>
+          <div className="button-row">
+            <Button variant="outline" onClick={() => setPanel('add')}>
+              <UserPlus size={17} aria-hidden="true" />
+              Add missed attendance
+            </Button>
+            {data.attendance.length > 0 && (
+              <Button variant="ghost" onClick={() => exportRows('attendance', data.attendance)}>
+                <Download size={16} aria-hidden="true" />
+                Export CSV
               </Button>
-            </form>
-          </section>
-        </>
+            )}
+          </div>
+        </div>
+        <DataTable
+          label="Attendance"
+          rows={data.attendance}
+          rowKey={(a) => a.id}
+          empty={<p className="muted">No check-ins yet. New accepted check-ins appear here automatically.</p>}
+          columns={[
+            {
+              header: 'Member',
+              primary: true,
+              cell: (a) => (
+                <>
+                  <strong>{a.display_name}</strong>
+                  <div className="small muted">{a.email}</div>
+                  {a.reason && <div className="small muted">{a.reason}</div>}
+                </>
+              ),
+            },
+            {header: 'Recorded', cell: (a) => formatTime(a.recorded_at)},
+            {header: 'Points', numeric: true, cell: (a) => (a.revoked ? `0 of ${a.awarded_points}` : a.awarded_points)},
+            {header: 'Entry', cell: (a) => (a.source === 'officer' ? 'Officer-added' : 'Member check-in')},
+            {header: 'Status', cell: (a) => <Badge tone={a.revoked ? 'warning' : 'success'}>{a.revoked ? 'Revoked' : 'Valid'}</Badge>},
+            {
+              header: 'Actions',
+              actions: true,
+              cell: (a) => (
+                <Button variant="outline" disabled={busy} onClick={() => setCorrection(a)}>
+                  {a.revoked ? 'Restore credit' : 'Revoke credit'}
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </section>
+
+      {panel === 'details' && <DetailsSheet event={event} onClose={() => setPanel(null)} run={run} />}
+      {panel === 'password' && <PasswordSheet event={event} onClose={() => setPanel(null)} run={run} />}
+      {panel === 'add' && (
+        <AddAttendanceSheet
+          event={event}
+          members={Array.isArray(members.data) ? members.data : null}
+          onClose={() => setPanel(null)}
+          submit={(memberId, reason) => run(() => correct(`/api/officer/events/${id}/attendance`, {memberId, semesterId: semester, reason}), 'Attendance added')}
+        />
+      )}
+      {correction && (
+        <CorrectionSheet
+          record={correction}
+          onClose={() => setCorrection(null)}
+          submit={(reason) =>
+            run(
+              () => correct(`/api/officer/attendance/${correction.id}/status`, {revoked: !correction.revoked, reason}),
+              correction.revoked ? 'Credit restored' : 'Credit revoked',
+            )
+          }
+        />
       )}
     </>
   );
 }
 
+type Run = (action: () => Promise<unknown>, success: string) => Promise<string>;
+
 /** Member-facing details for an event: mandatory flag and location. Points, category and times stay as created. */
-function EventMemberDetails({event, onSaved}: {event: EventRow; onSaved: () => void}) {
-  const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState(false);
+function DetailsSheet({event, onClose, run}: {event: EventRow; onClose: () => void; run: Run}) {
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
-    setError('');
-    try {
-      await api.post('/api/officer/events/' + event.id + '/details', {
-        mandatory: f.get('mandatory') === 'on',
-        location: String(f.get('location') ?? '').trim() || null,
-      });
-      setEditing(false);
-      onSaved();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    const failed = await run(() => setEventDetails(event.id, {mandatory: f.get('mandatory') === 'on', location: String(f.get('location') ?? '').trim() || null}), 'Event details saved');
+    setBusy(false);
+    if (failed) setError(failed);
+    else onClose();
   }
   return (
-    <div className="event-member-details">
-      <p className="small">
-        <span className={'status' + (event.mandatory ? ' mandatory' : '')}>{event.mandatory ? 'Mandatory' : 'Optional'}</span>
-        {event.location && <span className="muted"> · {event.location}</span>}{' '}
-        <Button variant="ghost" onClick={() => setEditing(!editing)}>
-          {editing ? 'Cancel' : 'Edit mandatory / location'}
-        </Button>
-      </p>
-      {editing && (
-        <form className="event-form" onSubmit={save}>
-          <label>
-            Location (optional)
-            <input name="location" maxLength={120} defaultValue={event.location ?? ''} />
-          </label>
-          <label className="checkbox-label">
-            <input type="checkbox" name="mandatory" defaultChecked={!!event.mandatory} />
-            Mandatory event
-          </label>
+    <Sheet open onClose={onClose} title="Edit event details" description="Points, category and times stay as created.">
+      <form className="form-stack" onSubmit={save}>
+        <Field label="Location" optional>
+          <input name="location" maxLength={120} defaultValue={event.location ?? ''} />
+        </Field>
+        <label className="checkbox-label">
+          <input type="checkbox" name="mandatory" defaultChecked={!!event.mandatory} />
+          Mandatory event
+        </label>
+        {error && <ErrorMessage message={error} />}
+        <footer className="modal-foot">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
           <Button disabled={busy}>Save event details</Button>
-          {error && (
-            <p className="notice error" role="alert">
-              {error}
-            </p>
-          )}
-        </form>
-      )}
-    </div>
+        </footer>
+      </form>
+    </Sheet>
+  );
+}
+
+function PasswordSheet({event, onClose, run}: {event: EventRow; onClose: () => void; run: Run}) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const failed = await run(() => setEventPassword(event.id, password || null), password ? 'Password saved' : 'Password removed');
+    setBusy(false);
+    if (failed) setError(failed);
+    else onClose();
+  }
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Event password"
+      description={event.password_required ? 'This event has a password. Existing passwords are never displayed.' : 'This event has no password right now.'}
+    >
+      <form className="form-stack" onSubmit={save}>
+        <Field label="New password" error={error} hint="Leave blank to remove password protection. Announce the password at the event.">
+          <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={4} maxLength={72} />
+        </Field>
+        <footer className="modal-foot">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={busy} className={!password && event.password_required ? 'button-danger' : undefined}>
+            {password ? 'Save password' : 'Remove password'}
+          </Button>
+        </footer>
+      </form>
+    </Sheet>
+  );
+}
+
+/** For someone who attended but couldn't scan. Shows the point change before it is saved. */
+function AddAttendanceSheet({event, members, onClose, submit}: {
+  event: EventRow;
+  members: MemberRow[] | null;
+  onClose: () => void;
+  submit: (memberId: string, reason: string) => Promise<string>;
+}) {
+  const [memberId, setMemberId] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const member = members?.find((m) => m.id === memberId);
+  const before = member ? Number(member[categoryKey(event.category)]) : null;
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    const failed = await submit(memberId, String(new FormData(e.currentTarget).get('reason') ?? ''));
+    setBusy(false);
+    if (failed) setError(failed);
+    else onClose();
+  }
+
+  return (
+    <Sheet open onClose={onClose} title="Add missed attendance" description="Use when someone attended but could not check in. The record shows that an officer added it, and when.">
+      <form className="form-stack" onSubmit={save}>
+        <Field label="Member">
+          <select name="memberId" required value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+            <option value="" disabled>
+              {members ? 'Select a member' : 'Loading members…'}
+            </option>
+            {(members ?? [])
+              .filter((m) => m.active)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.display_name} ({m.email})
+                </option>
+              ))}
+          </select>
+        </Field>
+        {member && before !== null && (
+          <p className="change-preview">
+            {member.display_name}'s {event.category} points: <strong>{before}</strong> → <strong>{before + event.points}</strong> (+{event.points})
+          </p>
+        )}
+        <Field label="Reason" hint="Kept in the audit history.">
+          <textarea name="reason" required maxLength={500} rows={3} />
+        </Field>
+        {error && <ErrorMessage message={error} />}
+        <footer className="modal-foot">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={busy || !members}>
+            Add attendance (+{event.points} {event.category})
+          </Button>
+        </footer>
+      </form>
+    </Sheet>
+  );
+}
+
+/** Revoke or restore one member's credit for this event, with a required reason. The original record is kept. */
+function CorrectionSheet({record, onClose, submit}: {record: Attendance; onClose: () => void; submit: (reason: string) => Promise<string>}) {
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const restoring = record.revoked;
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const failed = await submit(reason);
+    setBusy(false);
+    if (failed) setError(failed);
+    else onClose();
+  }
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={`${restoring ? 'Restore' : 'Revoke'} attendance: ${record.display_name}`}
+      description={`Change: ${restoring ? '+' : '−'}${record.awarded_points} ${record.category} points. The original record is preserved.`}
+    >
+      <form className="form-stack" onSubmit={save}>
+        <Field label="Reason" hint="Shown to the member with the correction.">
+          <textarea required maxLength={500} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+        {error && <ErrorMessage message={error} />}
+        <footer className="modal-foot">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={busy} className={restoring ? undefined : 'button-danger'}>
+            {restoring ? 'Restore credit' : 'Revoke credit'}
+          </Button>
+        </footer>
+      </form>
+    </Sheet>
   );
 }

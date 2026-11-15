@@ -1,5 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {ClipboardPlus} from 'lucide-react';
+import type {Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
@@ -33,11 +34,11 @@ const calendarDay = (day: string) => {
 const todayCentral = () => new Intl.DateTimeFormat('en-CA', {timeZone: ZONE}).format(new Date());
 const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
 
-export const REQUEST_STATUS: Record<PointRequest['status'], {label: string; tone: string}> = {
+export const REQUEST_STATUS: Record<PointRequest['status'], {label: string; tone: Tone}> = {
   PENDING: {label: 'Pending review', tone: 'warning'},
   APPROVED: {label: 'Approved', tone: 'success'},
   DENIED: {label: 'Denied', tone: 'danger'},
-  WITHDRAWN: {label: 'Withdrawn', tone: ''},
+  WITHDRAWN: {label: 'Withdrawn', tone: 'neutral'},
 };
 
 /** What a request is for, in one line. */
@@ -181,7 +182,7 @@ export function PointRequestPanel({semester}: {semester: string}) {
               <li key={r.id}>
                 <div className="request-head">
                   <strong>{requestSubject(r)}</strong>
-                  <span className={'status ' + REQUEST_STATUS[r.status].tone}>{REQUEST_STATUS[r.status].label}</span>
+                  <span className={'status badge-' + REQUEST_STATUS[r.status].tone}>{REQUEST_STATUS[r.status].label}</span>
                 </div>
                 <div className="small">
                   {r.status === 'APPROVED' ? `+${r.approved_points} ${r.category}` : `${r.points} ${r.category} requested`}

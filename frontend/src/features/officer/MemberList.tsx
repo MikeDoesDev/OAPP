@@ -1,44 +1,61 @@
 import {useState} from 'react';
-import {Users} from 'lucide-react';
+import {Download} from 'lucide-react';
+import {DataTable, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
+import {officerPaths, type MemberRow} from '@/features/officer/api';
 import {exportRows, LiveStatus, PaceFlag, paces} from '@/features/officer/shared';
-import type {MemberRow} from '@/features/officer/types';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
+type Filter = 'all' | 'Service' | 'Brotherhood' | 'Leadership' | 'behind' | 'at-risk' | 'unexcused';
+
+/** Semester requirements. Points stay points: Service 6, Brotherhood 3, Leadership 4. */
+const REQUIRED = {Service: 6, Brotherhood: 3, Leadership: 4};
+
+function matches(m: MemberRow, filter: Filter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'Service':
+      return m.service < REQUIRED.Service;
+    case 'Brotherhood':
+      return m.brotherhood < REQUIRED.Brotherhood;
+    case 'Leadership':
+      return m.leadership < REQUIRED.Leadership;
+    case 'at-risk':
+      return paces(m).includes('AT_RISK');
+    case 'behind':
+      return paces(m).some((s) => s === 'AT_RISK' || s === 'BEHIND');
+    case 'unexcused':
+      return (m.unexcused ?? 0) > 0;
+  }
+}
+
 /** Every member with category totals, pace flags and unexcused absences; filterable and exportable. */
 export function MemberList({semester}: {semester: string}) {
-  const live = useLiveQuery<MemberRow[]>('/api/officer/members?semesterId=' + semester);
-  const [search, setSearch] = useState(''),
-    [filter, setFilter] = useState('all');
-  const rows = (live.data ?? []).filter(
-    (m) =>
-      (m.display_name + ' ' + m.email).toLowerCase().includes(search.toLowerCase()) &&
-      (filter === 'all' ||
-        (filter === 'Service' && m.service < 6) ||
-        (filter === 'Brotherhood' && m.brotherhood < 3) ||
-        (filter === 'Leadership' && m.leadership < 4) ||
-        (filter === 'at-risk' && paces(m).includes('AT_RISK')) ||
-        (filter === 'behind' && paces(m).some((s) => s === 'AT_RISK' || s === 'BEHIND')) ||
-        (filter === 'unexcused' && (m.unexcused ?? 0) > 0)),
-  );
+  const live = useLiveQuery<MemberRow[]>(officerPaths.members(semester));
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const all = Array.isArray(live.data) ? live.data : [];
+  const rows = all.filter((m) => (m.display_name + ' ' + m.email).toLowerCase().includes(search.trim().toLowerCase()) && matches(m, filter));
+
   return (
-    <section className="panel">
+    <section className="panel" aria-labelledby="member-points">
       <div className="section-heading">
-        <h2>Member points</h2>
-        <Button variant="outline" onClick={() => exportRows('member-points', rows)}>
+        <h2 id="member-points">Member points</h2>
+        <Button variant="outline" disabled={rows.length === 0} onClick={() => exportRows('member-points', rows)}>
+          <Download size={16} aria-hidden="true" />
           Export displayed totals
         </Button>
-        <Users size={20} />
       </div>
       <div className="filter-row">
         <label>
           Search members
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or email" />
         </label>
         <label>
           Missing requirement
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
             <option value="all">All members</option>
             <option>Service</option>
             <option>Brotherhood</option>
@@ -50,49 +67,59 @@ export function MemberList({semester}: {semester: string}) {
         </label>
       </div>
       <LiveStatus {...live} />
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable table">
-        <table>
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th>Service</th>
-              <th>Brotherhood</th>
-              <th>Leadership</th>
-              <th>Unexcused</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => (
-              <tr key={m.id}>
-                <td>
-                  <strong>{m.display_name}</strong>
-                  <div className="small muted">
-                    {m.email}
-                    {!m.active ? ' · Inactive' : ''}
-                  </div>
-                </td>
-                <td>
-                  {m.service} / 6<PaceFlag status={m.service_pace} />
-                </td>
-                <td>
-                  {m.brotherhood} / 3<PaceFlag status={m.brotherhood_pace} />
-                </td>
-                <td>
-                  {m.leadership} / 4<PaceFlag status={m.leadership_pace} />
-                </td>
-                <td>{m.unexcused ?? 0}</td>
-                <td>
+      {!live.data && !live.error && <SkeletonRows count={5} label="Loading members" />}
+      {live.data && (
+        <>
+          <p className="muted small result-count" aria-live="polite">
+            {rows.length === all.length ? `${all.length} members` : `${rows.length} of ${all.length} members`}
+          </p>
+          <DataTable
+            label="Member points"
+            rows={rows}
+            rowKey={(m) => m.id}
+            empty={<p className="muted">No members match these filters.</p>}
+            columns={[
+              {
+                header: 'Member',
+                primary: true,
+                cell: (m) => (
+                  <>
+                    <strong>{m.display_name}</strong>
+                    <div className="small muted">
+                      {m.email}
+                      {!m.active ? ' · Inactive' : ''}
+                    </div>
+                  </>
+                ),
+              },
+              {header: 'Service', cell: (m) => <Total value={m.service} required={REQUIRED.Service} pace={m.service_pace} />},
+              {header: 'Brotherhood', cell: (m) => <Total value={m.brotherhood} required={REQUIRED.Brotherhood} pace={m.brotherhood_pace} />},
+              {header: 'Leadership', cell: (m) => <Total value={m.leadership} required={REQUIRED.Leadership} pace={m.leadership_pace} />},
+              {header: 'Unexcused', numeric: true, cell: (m) => m.unexcused ?? 0},
+              {
+                header: 'Actions',
+                actions: true,
+                cell: (m) => (
                   <Button variant="outline" asChild>
                     <Link to={'/officer/members/' + m.id}>View / adjust</Link>
                   </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {live.data && rows.length === 0 && <p className="muted">No members match these filters.</p>}
+                ),
+              },
+            ]}
+          />
+        </>
+      )}
     </section>
+  );
+}
+
+function Total({value, required, pace}: {value: number; required: number; pace: MemberRow['service_pace']}) {
+  return (
+    <span className="total-cell">
+      <span className={value >= required ? 'total met' : 'total'}>
+        {value} / {required}
+      </span>
+      <PaceFlag status={pace} />
+    </span>
   );
 }

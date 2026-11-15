@@ -48,7 +48,7 @@ test('officer can preview and submit an audited point adjustment',async({page})=
  await page.goto('/');await page.getByRole('link',{name:'Officer Portal',exact:true}).click();await page.getByRole('link',{name:'Member points',exact:true}).click();await page.getByRole('link',{name:'View / adjust'}).click();
  await page.getByLabel('Point change').fill('-1');await page.getByLabel('Reason',{exact:true}).fill('Duplicate credit correction');
  await expect(page.getByText('Before:',{exact:false})).toContainText('After: 1');
- await page.getByRole('button',{name:'Confirm point adjustment'}).click();await expect(page.getByText('Point adjustment saved.')).toBeVisible();
+ await page.getByRole('button',{name:'Confirm point adjustment'}).click();await page.getByRole('dialog').getByRole('button',{name:'Confirm point adjustment'}).click();await expect(page.getByText('Point adjustment saved.')).toBeVisible();
  expect(request).toMatchObject({memberId:'m',semesterId:'s',category:'Service',delta:-1,reason:'Duplicate credit correction'});expect(request?.requestId).toMatch(/^[a-f0-9-]{36}$/);
 });
 test('ordinary member does not see or request officer data',async({page})=>{

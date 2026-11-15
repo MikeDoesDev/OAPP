@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
  * The semester's events as one member sees them, with that member's status for each.
  * Never exposes check-in tokens, share links or passwords: seeing an event does not let anyone check in.
  *
- * <p>Statuses: EXCUSED (mandatory, ended, approved absence), ATTENDED, CREDIT_REMOVED (attendance revoked by an officer), OPEN (check-in window is open now),
+ * <p>Statuses: EXCUSED (mandatory, ended, approved absence), ATTENDED, LATE (checked in after the event's late cutoff), CREDIT_REMOVED (attendance revoked by an officer), OPEN (check-in window is open now),
  * UPCOMING, MISSED (a mandatory event that ended without attendance), NOT_ATTENDED (an optional event that ended),
  * CANCELLED (closed by an officer before check-in opened; never counts as missed).
  */
@@ -38,7 +38,7 @@ public class MemberEvents {
     Instant now = clock.instant();
     var rows = db.queryForList("""
         SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.closed_at, e.mandatory, e.location,
-               a.awarded_points, a.revoked, a.recorded_at,
+               e.late_after, a.awarded_points, a.revoked, a.late, a.recorded_at,
                ab.absence_id, ab.absence_status, ab.absence_note
         FROM events e
         LEFT JOIN attendance a ON a.event_id = e.id AND a.member_id = ?
@@ -66,7 +66,8 @@ public class MemberEvents {
       row.remove("closed");
       row.remove("closed_at");
       boolean ended = !status.equals("UPCOMING") && !status.equals("OPEN") && !status.equals("CANCELLED");
-      if (mandatory && ended) endedMandatory.add(status);
+      // For the attendance record, arriving late still counts as attending.
+      if (mandatory && ended) endedMandatory.add(status.equals("LATE") ? "ATTENDED" : status);
     }
     var stats = AttendanceStats.of(endedMandatory);
     var summary = new LinkedHashMap<String, Object>();
@@ -87,7 +88,10 @@ public class MemberEvents {
     Instant opens = ((java.sql.Timestamp) row.get("opens_at")).toInstant();
     Instant closes = ((java.sql.Timestamp) row.get("closes_at")).toInstant();
     boolean closed = Boolean.TRUE.equals(row.get("closed"));
-    if (row.get("revoked") != null) return Boolean.TRUE.equals(row.get("revoked")) ? "CREDIT_REMOVED" : "ATTENDED";
+    if (row.get("revoked") != null) {
+      if (Boolean.TRUE.equals(row.get("revoked"))) return "CREDIT_REMOVED";
+      return Boolean.TRUE.equals(row.get("late")) ? "LATE" : "ATTENDED";
+    }
     if (cancelled(closed, row.get("closed_at"), opens)) return "CANCELLED";
     if (now.isBefore(opens)) return closed ? "CANCELLED" : "UPCOMING";
     if (!closed && now.isBefore(closes)) return "OPEN";

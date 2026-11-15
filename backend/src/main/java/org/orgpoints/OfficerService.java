@@ -38,6 +38,7 @@ public class OfficerService {
   String fp=fingerprint("adjust",request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason());
   if(repeat(actor,request.requestId(),fp))return done(true);
   lockMember(request.memberId());
+  Semesters.requireOpen(db,request.semesterId());
   if(db.queryForObject("SELECT count(*) FROM semesters WHERE id=?",Integer.class,request.semesterId())==0)throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
   nonnegative(request.memberId(),request.semesterId(),request.category(),request.delta());
   db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by) VALUES (?,?,?,?,?,?,?)",UUID.randomUUID(),request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason().trim(),actor.id());
@@ -54,6 +55,7 @@ public class OfficerService {
   if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
   var event=rows.getFirst();
   if(!event.get("semester_id").equals(request.semesterId()))throw error("SEMESTER_MISMATCH","Choose the event's semester.");
+  Semesters.requireOpen(db,request.semesterId());
   if(!db.queryForList("SELECT id FROM attendance WHERE member_id=? AND event_id=?",request.memberId(),eventId).isEmpty())throw error("ATTENDANCE_EXISTS","Attendance already exists. Restore it if it was revoked.");
   UUID id=UUID.randomUUID();int points=((Number)event.get("points")).intValue();String category=(String)event.get("category");
   db.update("INSERT INTO attendance(id,member_id,event_id,semester_id,category,awarded_points,source,recorded_by) VALUES (?,?,?,?,?,?,'officer',?)",id,request.memberId(),eventId,request.semesterId(),category,points,actor.id());
@@ -70,16 +72,37 @@ public class OfficerService {
   var row=db.queryForMap("SELECT * FROM attendance WHERE id=? FOR UPDATE",attendanceId);
   if(Boolean.valueOf(request.revoked()).equals(row.get("revoked")))throw error("STATE_UNCHANGED","Attendance already has this status. Refresh the view.");
   int delta=((Number)row.get("awarded_points")).intValue()*(request.revoked()?-1:1);String category=(String)row.get("category");UUID semester=(UUID)row.get("semester_id");
+  Semesters.requireOpen(db,semester);
   nonnegative(member,semester,category,delta);
   db.update("UPDATE attendance SET revoked=? WHERE id=?",request.revoked(),attendanceId);
   audit(actor,request.requestId(),fp,member,semester,attendanceId,category,delta,request.revoked()?"ATTENDANCE_REVOKED":"ATTENDANCE_RESTORED",request.reason());
   return done(false);
  }
- public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.closed,e.mandatory,e.location,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
+ public record LateChange(@NotNull UUID requestId,boolean late,@NotBlank @Size(max=500) String reason){}
+ /**
+  * Corrects the Late label on one attendance record (for example, a member marked late who was helping set up).
+  * Only the label changes; points stay as recorded. Use revoke or an adjustment to change credit.
+  */
+ @Transactional
+ public Map<String,String> setLate(MemberAccess.Member actor,UUID attendanceId,LateChange request){
+  String fp=fingerprint("late",attendanceId,request.late(),request.reason());
+  if(repeat(actor,request.requestId(),fp))return done(true);
+  var owners=db.queryForList("SELECT member_id FROM attendance WHERE id=?",attendanceId);
+  if(owners.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Attendance not found.");
+  UUID member=(UUID)owners.getFirst().get("member_id");lockMember(member);
+  var row=db.queryForMap("SELECT * FROM attendance WHERE id=? FOR UPDATE",attendanceId);
+  if(Boolean.valueOf(request.late()).equals(row.get("late")))throw error("STATE_UNCHANGED","Attendance already has this label. Refresh the view.");
+  UUID semester=(UUID)row.get("semester_id");
+  Semesters.requireOpen(db,semester);
+  db.update("UPDATE attendance SET late=? WHERE id=?",request.late(),attendanceId);
+  audit(actor,request.requestId(),fp,member,semester,attendanceId,(String)row.get("category"),0,request.late()?"ATTENDANCE_MARKED_LATE":"ATTENDANCE_MARKED_ON_TIME",request.reason());
+  return done(false);
+ }
+ public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.closed,e.mandatory,e.location,e.late_after,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
  public Map<String,Object> event(UUID id){
-  var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,closed,mandatory,location,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
+  var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,closed,mandatory,location,late_after,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
   if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
-  var list=db.queryForList("SELECT a.id,a.member_id,m.display_name,m.email,a.recorded_at,a.awarded_points,a.category,a.revoked,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN members m ON m.id=a.member_id WHERE a.event_id=? ORDER BY a.recorded_at DESC",id);
+  var list=db.queryForList("SELECT a.id,a.member_id,m.display_name,m.email,a.recorded_at,a.awarded_points,a.category,a.revoked,a.late,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN members m ON m.id=a.member_id WHERE a.event_id=? ORDER BY a.recorded_at DESC",id);
   return Map.of("event",rows.getFirst(),"attendance",list,"validCount",list.stream().filter(a->!Boolean.TRUE.equals(a.get("revoked"))).count());
  }
  /** Ended mandatory events (not cancelled) with no valid attendance and no approved excuse, per member. */

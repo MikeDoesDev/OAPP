@@ -15,14 +15,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
- private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl; private final MemberEvents memberEvents;
- public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl,MemberEvents memberEvents) {
-  this.memberEvents=memberEvents;
+ private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl; private final MemberEvents memberEvents; private final MemberProgress memberProgress; private final Semesters semesterList;
+ public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl,MemberEvents memberEvents,MemberProgress memberProgress,Semesters semesterList) {
+  this.memberEvents=memberEvents;this.memberProgress=memberProgress;this.semesterList=semesterList;
   this.access=access; this.events=events; this.attendance=attendance; this.db=db; this.publicUrl=publicUrl.replaceAll("/$","");
  }
  @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"headerName",token.getHeaderName()); }
  @GetMapping("/me") MemberAccess.Member me(@AuthenticationPrincipal OidcUser user) { return access.require(user); }
- @GetMapping("/semesters") Object semesters(@AuthenticationPrincipal OidcUser user) { access.require(user); return db.queryForList("SELECT id,name,starts_on,ends_on,academic_year FROM semesters ORDER BY starts_on DESC NULLS LAST,name DESC"); }
+ @GetMapping("/semesters") Object semesters(@AuthenticationPrincipal OidcUser user) { access.require(user); return semesterList.list(); }
  public record SemesterInput(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=80) String name,@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=30) String academicYear,@jakarta.validation.constraints.NotNull java.time.LocalDate startsOn,@jakarta.validation.constraints.NotNull java.time.LocalDate endsOn){}
  public record SemesterDatesInput(@jakarta.validation.constraints.NotNull java.time.LocalDate startsOn,@jakarta.validation.constraints.NotNull java.time.LocalDate endsOn){}
  /** Set or correct the dates of an existing semester (used for pace). Points are unaffected. */
@@ -40,7 +40,7 @@ public class ApiController {
   if(db.queryForObject("SELECT count(*) FROM semesters WHERE lower(name)=lower(?)",Integer.class,input.name().trim())>0)throw new ApiException(HttpStatus.CONFLICT,"DUPLICATE_SEMESTER","A semester with this name already exists.");
   UUID id=UUID.randomUUID();db.update("INSERT INTO semesters(id,name,academic_year,starts_on,ends_on) VALUES (?,?,?,?,?)",id,input.name().trim(),input.academicYear().trim(),input.startsOn(),input.endsOn());return Map.of("id",id);
  }
- @GetMapping("/me/progress") Object progress(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.progress(access.require(user).id(),semesterId); }
+ @GetMapping("/me/progress") Object progress(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return memberProgress.of(access.require(user).id(),semesterId); }
  @GetMapping("/me/attendance") Object history(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.history(access.require(user).id(),semesterId); }
  @GetMapping("/me/changes") Object changes(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.changes(access.require(user).id(),semesterId); }
  @GetMapping("/check-ins/{token}") Object preview(@AuthenticationPrincipal OidcUser user,@PathVariable String token) { access.require(user); return events.preview(token); }

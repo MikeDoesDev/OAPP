@@ -33,6 +33,7 @@ public class AttendanceService {
   var events=db.queryForList("SELECT * FROM events WHERE token_hash=? OR share_token=? FOR SHARE",EventService.hash(token),token);
   if(events.isEmpty()) throw new ApiException(HttpStatus.GONE,"CHECK_IN_UNAVAILABLE","This check-in link is unavailable.");
   var event=events.getFirst();
+  Semesters.requireOpen(db,(UUID)event.get("semester_id"));
   var prior=db.queryForList("SELECT id,revoked FROM attendance WHERE member_id=? AND event_id=?",memberId,event.get("id"));
   if(!prior.isEmpty()) {
    if(Boolean.TRUE.equals(prior.getFirst().get("revoked")))throw new ApiException(HttpStatus.CONFLICT,"ATTENDANCE_REVOKED","An officer revoked this credit. Contact an officer to review it.");
@@ -43,9 +44,12 @@ public class AttendanceService {
   String passwordResult=event.get("password_hash")==null?"OK":passwords.validate(memberId,(UUID)event.get("id"),((Number)event.get("password_version")).intValue(),(String)event.get("password_hash"),password);
   if(!passwordResult.equals("OK"))throw new ApiException(passwordResult.equals("PASSWORD_RATE_LIMITED")?HttpStatus.TOO_MANY_REQUESTS:HttpStatus.UNPROCESSABLE_ENTITY,passwordResult,passwordResult.equals("PASSWORD_RATE_LIMITED")?"Too many incorrect attempts. Wait five minutes or contact an officer.":"The event password is incorrect.");
   UUID id=UUID.randomUUID();
-  int added=db.update("INSERT INTO attendance(id,member_id,event_id,semester_id,category,awarded_points) VALUES (?,?,?,?,?,?) ON CONFLICT(member_id,event_id) DO NOTHING",
-   id,memberId,event.get("id"),event.get("semester_id"),event.get("category"),event.get("points"));
-  if(added==1) return new Result("ACCEPTED",id);
+  // Late: the event has a cutoff and it has passed. Credit for late arrivals is an officer setting (default: full points).
+  boolean late=event.get("late_after")!=null&&clock.instant().isAfter(((Timestamp)event.get("late_after")).toInstant());
+  int points=late&&Settings.read(db,Settings.LATE_CREDIT).equals("NONE")?0:((Number)event.get("points")).intValue();
+  int added=db.update("INSERT INTO attendance(id,member_id,event_id,semester_id,category,awarded_points,late) VALUES (?,?,?,?,?,?,?) ON CONFLICT(member_id,event_id) DO NOTHING",
+   id,memberId,event.get("id"),event.get("semester_id"),event.get("category"),points,late);
+  if(added==1) return new Result(late?"ACCEPTED_LATE":"ACCEPTED",id);
   UUID existing=db.queryForObject("SELECT id FROM attendance WHERE member_id=? AND event_id=?",UUID.class,memberId,event.get("id"));
   return new Result("ALREADY_RECORDED",existing);
  }
@@ -75,7 +79,7 @@ public class AttendanceService {
  /** Today's date in Central Time, the organization's calendar. */
  public LocalDate today(){return LocalDate.now(clock.withZone(ZoneId.of("America/Chicago")));}
  public List<Map<String,Object>> history(UUID memberId,UUID semesterId) {
-  return db.queryForList("SELECT a.id,e.title,a.category,a.awarded_points,a.recorded_at,a.revoked,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN events e ON e.id=a.event_id WHERE a.member_id=? AND a.semester_id=? ORDER BY a.recorded_at DESC",memberId,semesterId);
+  return db.queryForList("SELECT a.id,a.event_id,e.title,a.category,a.awarded_points,a.recorded_at,a.revoked,a.late,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN events e ON e.id=a.event_id WHERE a.member_id=? AND a.semester_id=? ORDER BY a.recorded_at DESC",memberId,semesterId);
  }
  public List<Map<String,Object>> changes(UUID memberId,UUID semesterId){return db.queryForList("SELECT id,action,category,delta,reason,created_at FROM point_audit WHERE member_id=? AND semester_id=? ORDER BY created_at DESC",memberId,semesterId);}
 }

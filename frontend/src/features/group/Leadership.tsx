@@ -6,6 +6,7 @@ import {useConfirm, useToast} from '@/components/feedback';
 import {Badge, EmptyState, Field, PageHeader, Section, SkeletonRows, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {ChallengeBoard, PublishChallenge} from '@/features/group/Challenges';
+import {ChallengeHistory, GroupProgress, LeadershipAudit} from '@/features/group/History';
 import {api} from '@/lib/api';
 import {calendarDay, relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -75,6 +76,8 @@ export function Leadership({semester, portal}: {semester: string; portal: boolea
         />
         <Management semester={semester} />
         <ChallengeBoard semester={semester} memberId={data?.memberId} manager={manager} />
+        <ChallengeHistory semester={semester} />
+        <LeadershipAudit semester={semester} />
       </>
     );
 
@@ -92,6 +95,8 @@ export function Leadership({semester, portal}: {semester: string; portal: boolea
         }
       />
       {mine.error && <ErrorMessage message={mine.error} />}
+      <GroupProgress semester={semester} />
+      <ChallengeHistory semester={semester} />
       {!data && !mine.error && <SkeletonRows count={3} label="Loading your group" />}
 
       {data && !data.assigned && (

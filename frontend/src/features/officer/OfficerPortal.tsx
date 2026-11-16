@@ -1,4 +1,7 @@
 import {PageHeader, TabLinks} from '@/components/kit';
+import {DashboardTab} from './DashboardTab';
+import {AuditTab} from './AuditTab';
+import {RolesTab} from './RolesTab';
 import {AbsenceQueue} from '@/features/officer/AbsenceQueue';
 import {officerPaths, type AbsenceRow} from '@/features/officer/api';
 import {EventAttendance} from '@/features/officer/EventAttendance';
@@ -12,8 +15,9 @@ import {SettingsTab} from '@/features/officer/SettingsTab';
 import {matchPath} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
-type OfficerTab = 'events' | 'members' | 'roster' | 'absences' | 'requests' | 'semester' | 'settings';
+type OfficerTab = 'dashboard' | 'roles' | 'audit' | 'events' | 'members' | 'roster' | 'absences' | 'requests' | 'semester' | 'settings';
 const TABS: Array<[OfficerTab, string]> = [
+  ['dashboard', 'Dashboard'],
   ['events', 'Events'],
   ['members', 'Member points'],
   ['roster', 'Roster'],
@@ -21,6 +25,8 @@ const TABS: Array<[OfficerTab, string]> = [
   ['requests', 'Requests'],
   ['semester', 'Semester'],
   ['settings', 'Settings'],
+  ['roles', 'Roles'],
+  ['audit', 'Audit history'],
 ];
 
 /** Officer Portal. The section and the open event or member come from the URL, e.g. /officer/members/:id. */
@@ -50,6 +56,9 @@ export function OfficerPortal({semester, path}: {semester: string; path: string}
       {tab !== 'semester' && <SemesterDates semester={semester} onlyWhenMissing />}
       <TabLinks label="Officer sections" tabs={TABS.map(([id, label]) => ({to: '/officer/' + id, label, active: tab === id, count: waiting[id]}))} />
       {tab === 'events' && <EventManager key={semester} semester={semester} />}
+      {tab === 'dashboard' && <DashboardTab key={semester} semester={semester} />}
+      {tab === 'roles' && <RolesTab key={semester} semester={semester} />}
+      {tab === 'audit' && <AuditTab key={semester} semester={semester} />}
       {tab === 'members' && <MemberList key={semester} semester={semester} />}
       {tab === 'roster' && <Roster />}
       {tab === 'absences' && <AbsenceQueue rows={absenceRows} error={absenceQueue.error} refresh={absenceQueue.refresh} />}

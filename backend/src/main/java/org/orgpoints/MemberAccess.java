@@ -25,6 +25,9 @@ public class MemberAccess {
  }
  @Transactional
  public Member officer(OidcUser user) {
+  // Lock before require() takes a member row lock, including when an outer transaction wraps both
+  // authentication and a role write. Never invert this ordering in appointment/roster writers.
+  OfficerRoleGuard.lock(db);
   var member=require(user);
   if(!member.role().equals("officer")) throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Officer access is required.");
   return member;

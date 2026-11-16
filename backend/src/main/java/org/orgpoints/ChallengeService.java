@@ -155,6 +155,8 @@ public class ChallengeService {
     db.update("""
         INSERT INTO challenge_participants (challenge_id, group_id, member_id)
         SELECT ?, group_id, member_id FROM group_members WHERE semester_id = ?""", id, semester);
+    db.update("INSERT INTO leadership_audit(id,actor_id,semester_id,action,subject_id,detail) VALUES (?,?,?,'publish',?,?)",
+        UUID.randomUUID(), actor, semester, id, "Published challenge: " + r.title().trim());
     return id;
   }
 
@@ -336,6 +338,8 @@ public class ChallengeService {
         actor, text, logId);
     // A removed entry no longer counts, and its optional photo goes with it.
     db.update("DELETE FROM challenge_log_photos WHERE log_id = ?", logId);
+    db.update("INSERT INTO leadership_audit(id,actor_id,semester_id,action,subject_id,detail) VALUES (?,?,?,'remove_entry',?,?)",
+        UUID.randomUUID(), actor, row.get("semester_id"), logId, text);
   }
 
   // --- Photos on challenge entries ---

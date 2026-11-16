@@ -9,6 +9,7 @@ import {IosInstallSteps, useInstall} from '@/app/InstallHint';
 import {PaceBadge, type Standing} from '@/features/progress/Pace';
 import {useTheme, type ThemeChoice} from '@/lib/theme';
 import {PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
+import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
 
 type Progress = {categories: Record<string, Standing>};
 
@@ -76,12 +77,15 @@ export function MePage() {
       )}
 
       <nav className="panel quick-links" aria-label="My records">
+        <Link to="/more"><Contact size={19} aria-hidden="true"/><span><strong>More from One Army</strong><span className="muted small">Bulletin, polls, documents, and notifications</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
         <Link to="/attendance"><ClipboardList size={19} aria-hidden="true"/><span><strong>My attendance</strong><span className="muted small">Every check-in and correction</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
         <Link to="/progress"><ShieldCheck size={19} aria-hidden="true"/><span><strong>My progress and point requests</strong><span className="muted small">Requirements, pace and requests you've sent</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
         <Link to="/events"><CalendarDays size={19} aria-hidden="true"/><span><strong>Events and absence requests</strong><span className="muted small">What's coming up and excuses you've asked for</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
         <Link to="/members"><Contact size={19} aria-hidden="true"/><span><strong>Member directory</strong><span className="muted small">Everyone in One Army</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
       </nav>
 
+      <section className="panel"><NotificationPreferences /></section>
+      {semester && <section className="panel"><CalendarFeedSettings key={semester} semester={semester} /></section>}
       <section className="panel" aria-labelledby="me-app">
         <h2 id="me-app">App</h2>
         <ul className="me-list">

@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   CalendarDays,
+  MoreHorizontal,
   ClipboardList,
   Lock,
   Contact,
@@ -25,6 +26,10 @@ import {EventDetail} from '@/features/events/EventDetail';
 import {EventsPage} from '@/features/events/EventsPage';
 import {HistoryPage} from '@/features/events/HistoryPage';
 import {Leadership} from '@/features/group/Leadership';
+import {MorePage} from '@/features/me/MorePage';
+import {CommunityPage} from '@/features/community/CommunityPage';
+import {NotificationBell, NotificationCenter} from '@/features/notifications';
+import {PageHeader} from '@/components/kit';
 import {MePage} from '@/features/me/MePage';
 import {MembersPage} from '@/features/me/Profile';
 import {OfficerPortal} from '@/features/officer/OfficerPortal';
@@ -139,6 +144,7 @@ const MEMBER_NAV: NavItem[] = [
   {to: '/attendance', label: 'My attendance', Icon: ClipboardList},
   {to: '/group', label: 'My Group', Icon: Users},
   {to: '/members', label: 'Members', Icon: Contact},
+  {to: '/more', label: 'More', Icon: MoreHorizontal},
   {to: '/me', label: 'Me', Icon: UserRound},
 ];
 
@@ -158,7 +164,7 @@ function Shell({path, error}: {path: string; error: string}) {
     ...(isOfficer
       ? [{to: '/officer', label: 'Officer', name: 'Officer Portal', Icon: UserCog, active: isWithin('/officer', path)}]
       : []),
-    {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path) || isWithin('/members', path)},
+    {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path) || isWithin('/members', path) || isWithin('/more', path) || isWithin('/notifications', path)},
   ];
   const current = (to: string) => (to === '/progress' && path === '/') || isWithin(to, path);
 
@@ -218,6 +224,7 @@ function Shell({path, error}: {path: string; error: string}) {
             </select>
           </label>
           <ThemeToggle />
+          {semester && <NotificationBell key={semester} semester={semester} />}
         </header>
         <OfflineBanner />
         {semesterClosed && (
@@ -242,6 +249,9 @@ function Screen({path}: {path: string}) {
   const checkIn = matchPath('/check-in/:token', path);
   if (checkIn) return <CheckIn token={checkIn.token} />;
   if (isWithin('/me', path)) return <MePage />;
+  if (path === '/more') return <MorePage />;
+  if (['/more/bulletin', '/more/polls', '/more/docs'].includes(path)) return <CommunityPage path={path}/>;
+  if (path === '/notifications') return <><PageHeader title="Your updates" back={{to: '/more', label: 'More'}} />{semester ? <NotificationCenter key={semester} semester={semester}/> : <p>Select a semester to view updates.</p>}</>;
   if (isWithin('/members', path)) return <MembersPage selected={matchPath('/members/:id', path)?.id ?? null} />;
 
   const needsSemester = ['/', '/progress', '/events', '/attendance', '/group', '/officer'].some((base) => base === path || isWithin(base, path));

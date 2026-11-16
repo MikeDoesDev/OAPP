@@ -189,14 +189,15 @@ function GdActivities({semester}: {semester: string}) {
 const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
 
 /** Database size against the plan limit, with photos broken out, so officers see growth early. */
-function StorageMeter() {
+export function StorageMeter() {
   const live = useLiveQuery<Storage>('/api/officer/storage', ONCE);
-  const s = live.data;
+  const s = live.data && typeof live.data.databaseBytes === 'number' && live.data.photos ? live.data : null;
   const tone = !s ? 'ok' : s.percentUsed >= 90 ? 'danger' : s.percentUsed >= 70 ? 'warning' : 'ok';
   return (
     <Section title="Storage">
       {live.error && <ErrorMessage message={live.error} />}
-      {!s && !live.error && <SkeletonRows count={1} label="Loading storage" />}
+      {live.data && !s && <ErrorMessage message="Storage information is unavailable. Refresh to try again." />}
+      {!live.data && !live.error && <SkeletonRows count={1} label="Loading storage" />}
       {s && (
         <>
           <p className="storage-line">

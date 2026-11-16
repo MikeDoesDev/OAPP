@@ -19,6 +19,7 @@ public class SecurityConfig {
    .addFilterAfter(new RateLimitFilter(rateLimiter),AnonymousAuthenticationFilter.class)
    .addFilterAfter(new SessionIdleFilter(settings),AnonymousAuthenticationFilter.class)
    .authorizeHttpRequests(a->a
+   .requestMatchers(request -> "GET".equals(request.getMethod()) && request.getServletPath().matches("/api/calendar/feeds/[A-Za-z0-9_-]{43}\\.ics")).permitAll()
    .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/manifest.json","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/error","/sign-in","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
    // Screen addresses return only the public app shell; every /api call behind them still requires sign-in and role.
    .requestMatchers(AppRoutes.patterns()).permitAll()

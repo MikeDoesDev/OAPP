@@ -31,8 +31,15 @@ export function Dialog({open, onClose, title, description, children, footer, var
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+    return () => {
+      // React can remove the dialog before the next effect observes open=false.
+      // Explicit cleanup preserves keyboard focus on both close and unmount.
+      if (dialog.open) dialog.close();
+      if (open && opener?.isConnected) opener.focus();
+    };
   }, [open]);
 
   if (!open) return null;

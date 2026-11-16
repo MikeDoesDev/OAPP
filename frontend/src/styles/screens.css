@@ -278,3 +278,5 @@
 @media(max-width:760px){
   .recap{padding:16px 18px;border-radius:16px;margin-bottom:16px}
 }
+.officer-dashboard a { text-decoration: underline; text-underline-offset: .18em; }
+.portal-tabs { flex-wrap: wrap; }

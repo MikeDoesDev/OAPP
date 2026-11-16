@@ -16,7 +16,7 @@ test('member progress is readable and has no officer controls',async({page})=>{
  await page.screenshot({path:`test-results/progress-${test.info().project.name}.png`,fullPage:true});
  // Phones reach attendance history from the Events tab; desktop keeps it in the sidebar.
  if(test.info().project.name==='mobile')await page.getByRole('link',{name:'Events',exact:true}).click();
- await page.getByRole('link',{name:'My attendance'}).click();
+ await page.getByRole('link',{name:'My attendance'}).first().click();
  await expect(page.getByRole('heading',{name:'Your first event starts here'})).toBeVisible();
 });
 test('QR landing confirms server acceptance exactly once',async({page})=>{

@@ -64,7 +64,7 @@ test('members request credit for a missed check-in or other activity', async ({p
   const posts: Request[] = [];
   await mock(page, {posts});
   page.on('dialog', d => d.accept());
-  await page.goto('/');
+  await page.goto('/attendance');
 
   const panel = page.getByRole('region', {name: 'Missing points?'});
   const list = panel.getByRole('listitem');

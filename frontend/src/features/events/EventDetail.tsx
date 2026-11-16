@@ -119,7 +119,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
           {event.can_request_absence && <Button onClick={() => setRequesting(true)}>Request excused absence</Button>}
           {canRequestPoints && (
             <Button variant={event.can_request_absence ? 'outline' : 'default'} asChild>
-              <Link to="/progress">Were you there? Request points</Link>
+              <Link to="/attendance">Were you there? Request points</Link>
             </Button>
           )}
           {(event.status === 'UPCOMING' || event.status === 'OPEN') && (

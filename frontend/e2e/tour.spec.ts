@@ -56,7 +56,14 @@ test('visual tour', async ({page}) => {
   await shot('members');
   await page.getByRole('link', {name: /Ben Hardy/}).click();
   await shot('member-profile');
-  await nav('Officer Portal');
+  for (const [path, name] of [['/more', 'more'], ['/more/bulletin', 'bulletin'], ['/more/polls', 'polls'], ['/more/docs', 'documents'], ['/notifications', 'notifications']]) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    await shot(name);
+  }
+  await page.goto('/officer');
+  await page.getByRole('heading', {name: 'Officer Portal', level: 1}).waitFor();
+  await page.waitForLoadState('networkidle');
   await shot('officer-overview');
   for (const screen of ['events', 'members', 'requests', 'absences', 'roster', 'roles', 'semester', 'settings', 'audit']) {
     await page.goto('/officer/' + screen);

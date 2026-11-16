@@ -209,7 +209,7 @@ export function CheckIn({token}: {token: string}) {
             Check-in closed
           </Button>
           <p className="board-note">
-            Were you there? Ask for the points from <Link to="/progress">My progress → Request points</Link> within 14 days.
+            Were you there? Ask for the points from <Link to="/attendance">My attendance → Request points</Link> within 14 days.
           </p>
         </>
       )}

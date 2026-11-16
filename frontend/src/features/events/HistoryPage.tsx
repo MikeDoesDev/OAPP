@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import {eventPaths, type AttendanceRecord, type PointChange} from '@/features/events/api';
 import {ChangeHistory} from '@/features/events/ChangeHistory';
 import {DateTile} from '@/features/events/EventList';
+import {PointRequestPanel} from '@/features/events/PointRequests';
 import {monthLabel, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -35,11 +36,33 @@ export function HistoryPage({semester}: {semester: string}) {
     <>
       <PageHeader
         title="My attendance"
-        description="Every check-in on your record, and any corrections officers made to your points."
+        description="Request points, follow your requests, and see every check-in and correction on your record."
         back={{to: '/events', label: 'Events'}}
       />
       {live.error && <ErrorMessage message={live.error} />}
       {rows === null && !live.error && <SkeletonRows count={4} label="Loading attendance" />}
+
+      {rows && rows.length > 0 && (
+          <section className="recap" aria-label="Semester recap">
+            <div>
+              <p className="stat-number">{valid.length}</p>
+              <p className="muted small">{valid.length === 1 ? 'event attended' : 'events attended'}</p>
+            </div>
+            <div>
+              <p className="stat-number">{eventPoints}</p>
+              <p className="muted small">event {eventPoints === 1 ? 'point' : 'points'}</p>
+            </div>
+            <div>
+              <p className="stat-number">
+                {adjustments > 0 ? '+' : ''}
+                {adjustments}
+              </p>
+              <p className="muted small">from officer adjustments</p>
+            </div>
+          </section>
+      )}
+
+      <PointRequestPanel semester={semester} />
 
       {rows && rows.length === 0 && (
         <EmptyState
@@ -60,24 +83,6 @@ export function HistoryPage({semester}: {semester: string}) {
 
       {rows && rows.length > 0 && (
         <>
-          <section className="recap" aria-label="Semester recap">
-            <div>
-              <p className="stat-number">{valid.length}</p>
-              <p className="muted small">{valid.length === 1 ? 'event attended' : 'events attended'}</p>
-            </div>
-            <div>
-              <p className="stat-number">{eventPoints}</p>
-              <p className="muted small">event {eventPoints === 1 ? 'point' : 'points'}</p>
-            </div>
-            <div>
-              <p className="stat-number">
-                {adjustments > 0 ? '+' : ''}
-                {adjustments}
-              </p>
-              <p className="muted small">from officer adjustments</p>
-            </div>
-          </section>
-
           {groupByMonth(rows).map(([month, list]) => (
             <section className="panel timeline-month" key={month} aria-labelledby={'month-' + month.replace(' ', '-')}>
               <h2 id={'month-' + month.replace(' ', '-')}>{month}</h2>

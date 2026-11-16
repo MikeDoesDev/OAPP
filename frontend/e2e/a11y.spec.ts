@@ -106,9 +106,6 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/');
     await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible();
     await scan(page, 'progress', findings);
-    await page.getByRole('button', {name: 'Request points'}).click();
-    await scan(page, 'progress: request points form', findings);
-    await page.keyboard.press('Escape');
 
     await nav(page, 'Events');
     await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
@@ -125,6 +122,9 @@ for (const theme of ['light', 'dark'] as const) {
 
     await page.getByRole('link',{name:'My attendance'}).last().click();
     await scan(page, 'my attendance', findings);
+    await page.getByRole('button', {name: 'Request points'}).click();
+    await scan(page, 'my attendance: request points form', findings);
+    await page.keyboard.press('Escape');
 
     await nav(page, 'My Group');
     await expect(page.getByRole('heading', {name: 'My Group', level: 1})).toBeVisible();

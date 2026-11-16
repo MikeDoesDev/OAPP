@@ -5,7 +5,7 @@ import {useToast} from '@/components/feedback';
 import {Badge, EmptyState, Field, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {decidePointRequest} from '@/features/officer/api';
-import {REQUEST_STATUS, requestSubject, type PointRequest} from '@/features/progress/PointRequests';
+import {REQUEST_STATUS, requestSubject, type PointRequest} from '@/features/events/PointRequests';
 import {formatTime, relativeTime} from '@/lib/format';
 
 export type QueueRequest = PointRequest & {member_name: string; member_email: string; decided_at?: string | null};

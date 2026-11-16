@@ -17,6 +17,12 @@ const names = ['Ben Hardy', 'Carlos Reyes', 'Daniel Okafor', 'Ethan Brooks', 'Fr
 const members = names.map((n, i) => ({id: `x${i}`, display_name: n, role: i === 1 ? 'officer' : 'member', major: ['ISEN', 'Finance', 'Biology', 'CSCE'][i % 4],
   cc_year: 24 + (i % 4), grad_month: 5, grad_year: 2027 + (i % 3), has_photo: false}));
 const paces = ['ON_TRACK', 'BEHIND', 'AT_RISK', 'COMPLETE'];
+const gd = {calls: 3, callsRequired: 5, blitz: true, activitiesDone: 1, activitiesRequired: 3, complete: false, activities: [
+  {id: 'ga1', name: 'Blood drive', active: true, done: true}, {id: 'ga2', name: 'Tailgate setup', active: true, done: false},
+  {id: 'ga3', name: 'Mentor a new member', active: true, done: false}]};
+const setting = (key: string, group: string, label: string, kind: string, value: string, extra: Record<string, unknown> = {}) => ({
+  key, group, label, help: 'What changes for members when this setting changes.', kind, value, defaultValue: value, options: [], min: 0, max: 100,
+  updatedAt: null, updatedByName: null, ...extra});
 
 export function demoData(path: string, role: 'member' | 'officer' = 'officer'): unknown {
   const map: Record<string, unknown> = {
@@ -26,7 +32,8 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/me/progress': {semester: {startsOn: '2026-08-24', endsOn: '2026-12-13'}, categories: {
       Service: {earned: 2, required: 6, remaining: 4, pace: pace('AT_RISK')},
       Brotherhood: {earned: 3, required: 3, remaining: 0, pace: pace('COMPLETE')},
-      Leadership: {earned: 3, required: 4, remaining: 1, pace: pace('ON_TRACK', 2.8)}}},
+      Leadership: {earned: 3, required: 4, remaining: 1, pace: pace('ON_TRACK', 2.8)}},
+      gd, eligibility: 'POLICY_NOT_CONFIGURED', eligibilityRequiresGd: false},
     '/api/me/attendance': [
       {id: 'a1', title: 'Fall Kickoff', category: 'Service', awarded_points: 2, recorded_at: daysAgo(40), revoked: false, source: 'member'},
       {id: 'a2', title: 'Brotherhood Night', category: 'Brotherhood', awarded_points: 3, recorded_at: daysAgo(25), revoked: false, source: 'member'},
@@ -83,6 +90,63 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       progress: {categories: {Service: {earned: 2, required: 6, remaining: 4}, Brotherhood: {earned: 1, required: 3, remaining: 2}, Leadership: {earned: 0, required: 4, remaining: 4}}},
       attendance: [{id: 'h1', title: 'Fall Kickoff', category: 'Service', awarded_points: 2, recorded_at: daysAgo(40), revoked: false, source: 'member'}],
       changes: [{id: 'c1', action: 'ADJUSTMENT', category: 'Brotherhood', delta: 1, reason: 'Helped set up the tailgate', created_at: daysAgo(20), officer_name: 'Alex Member'}]},
+    '/api/officer/members/x0/standing': {semester: {startsOn: '2026-08-24', endsOn: '2026-12-13'}, categories: {
+      Service: {earned: 2, required: 6, remaining: 4}, Brotherhood: {earned: 1, required: 3, remaining: 2}, Leadership: {earned: 0, required: 4, remaining: 4}},
+      gd, eligibility: 'POLICY_NOT_CONFIGURED', eligibilityRequiresGd: false},
+    '/api/officer/settings': [
+      setting('eligibility.gd_required', 'Points rules', 'Is Gladiator Dash required for Semi eligibility?', 'CHOICE', 'NOT_CONFIGURED',
+        {options: [{value: 'NOT_CONFIGURED', label: 'Not decided yet (members see "Policy not configured")'}, {value: 'REQUIRED', label: 'Yes'}, {value: 'NOT_REQUIRED', label: 'No'}]}),
+      setting('gd.calls_required', 'Points rules', 'Gladiator Dash: calls required', 'NUMBER', '5'),
+      setting('checkin.late_credit', 'Points rules', 'Credit for late check-ins', 'CHOICE', 'FULL',
+        {options: [{value: 'FULL', label: 'Full points, labeled Late'}, {value: 'NONE', label: 'No points, labeled Late'}]}),
+      setting('groups.attendance_visible', 'Privacy', "Group members can see each other's category progress", 'TOGGLE', 'false'),
+      setting('session.idle_minutes', 'Sign-in', 'Sign out after this long without activity', 'CHOICE', '30',
+        {options: [{value: '30', label: '30 minutes'}, {value: '1440', label: '1 day'}], updatedAt: daysAgo(2), updatedByName: 'Alex Member'})],
+    '/api/officer/gd/activities': [{id: 'ga1', name: 'Blood drive', active: true, completions: 14}, {id: 'ga2', name: 'Tailgate setup', active: true, completions: 6},
+      {id: 'ga0', name: 'Spring cleanup', active: false, completions: 3}],
+    '/api/officer/gd/complete': {m: false, x0: true, x1: false, x2: true},
+    '/api/officer/storage': {databaseBytes: 104857600, limitBytes: 1073741824, percentUsed: 9.8, photoBytes: 52428800, retentionDays: 0,
+      photos: {'Profile photos': {count: 61, bytes: 9437184}, 'Goal photos': {count: 20, bytes: 5242880}, 'Challenge photos': {count: 88, bytes: 26214400}, 'Proof photos': {count: 41, bytes: 11534336}}},
+    '/api/officer/dashboard': {atRisk: [{id: 'x2', display_name: 'Daniel Okafor', unexcused: 2}, {id: 'x5', display_name: 'Grant Walker', unexcused: 2}],
+      pendingAbsences: 1, pendingRequests: 1, pendingJoins: 1,
+      upcoming: [{id: 'e1', title: 'Firesides', opens_at: daysAhead(4), location: 'MSC'}], lastEvent: {id: 'e2', title: 'Chapter Meeting', attended: 84}},
+    '/api/officer/roles': [{id: 'm', display_name: 'Alex Member', role: 'officer', active: true, leadership: true},
+      ...members.map(m => ({id: m.id, display_name: m.display_name, role: m.role, active: true, leadership: m.id === 'x3'}))],
+    '/api/officer/audit': {page: 0, size: 25, total: 4, actions: ['POINT_ADJUSTMENT', 'ABSENCE_APPROVED', 'OFFICER_GRANTED', 'SETTING_CHANGED'], rows: [
+      {id: 'au1', source: 'points', action: 'POINT_ADJUSTMENT', detail: 'Brotherhood +1: Helped set up the tailgate', created_at: daysAgo(1), officer_name: 'Alex Member', member_name: 'Ben Hardy'},
+      {id: 'au2', source: 'absence', action: 'ABSENCE_APPROVED', detail: 'Chapter Meeting: Sick with the flu', created_at: daysAgo(3), officer_name: 'Carlos Reyes', member_name: 'Ethan Brooks'},
+      {id: 'au3', source: 'general', action: 'OFFICER_GRANTED', detail: 'Officer access granted.', created_at: daysAgo(6), officer_name: 'Alex Member', member_name: 'Carlos Reyes'},
+      {id: 'au4', source: 'general', action: 'SETTING_CHANGED', detail: 'Sign out after this long without activity: 30 minutes → 1 day', created_at: daysAgo(8), officer_name: 'Alex Member', member_name: null}]},
+    '/api/community/summary': {memberId: 'm', officer: role === 'officer', unread: 1, defaultAnonymous: false, defaultThreshold: 67},
+    '/api/community/posts': [
+      {id: 'bp1', title: 'Semi Formal tickets', body: 'Tickets go on sale Monday at chapter. Bring your student ID.\nDates must be registered by Dec 1.', author: 'Carlos Reyes',
+        created_at: daysAgo(0.2), updated_at: daysAgo(0.2), pinned: true, unread: true, replyCount: 1,
+        reactions: [{reaction: 'like', count: 12, mine: false}, {reaction: 'celebrate', count: 4, mine: true}],
+        replies: [{id: 'br1', body: 'Can we pay with Venmo?', author: 'Ben Hardy', author_id: 'x0', created_at: daysAgo(0.1)}]},
+      {id: 'bp2', title: 'Service Saturday recap', body: 'Thank you to the 31 men who showed up at the food bank.', author: 'Alex Member',
+        created_at: daysAgo(3), updated_at: daysAgo(3), pinned: false, unread: false, replyCount: 0, reactions: [{reaction: 'thanks', count: 9, mine: false}], replies: []}],
+    '/api/community/polls': [
+      {id: 'po1', question: 'Which Saturday works for the retreat?', opens_at: daysAgo(1), closes_at: daysAhead(3), anonymous: false, hide_until_close: false,
+        threshold: null, status: 'open', voted: false, resultsVisible: true, total: 23,
+        options: [{id: 'o1', label: 'January 23', count: 14, voters: [{id: 'x0', name: 'Ben Hardy'}, {id: 'x1', name: 'Carlos Reyes'}]}, {id: 'o2', label: 'January 30', count: 9, voters: [{id: 'x2', name: 'Daniel Okafor'}]}]},
+      {id: 'po2', question: 'Amend the bylaws to add a Social chair?', opens_at: daysAgo(9), closes_at: daysAgo(2), anonymous: true, hide_until_close: true,
+        threshold: 67, status: 'closed', voted: true, resultsVisible: true, total: 60, outcome: 'passed',
+        options: [{id: 'y', label: 'Yes', count: 47}, {id: 'n', label: 'No', count: 13}]}],
+    '/api/community/documents': [{id: 'd1', title: 'Constitution', category: 'Organization', url: 'https://example.org/constitution'},
+      {id: 'd2', title: 'Fall point tracker (archive)', category: 'Points', url: 'https://example.org/sheet'},
+      {id: 'd3', title: 'New member slides', category: 'Onboarding', url: 'https://example.org/slides'}],
+    '/api/me/notifications': {unreadCount: 2, items: [
+      {key: 'n1', type: 'REQUEST_DECISION', title: 'Your point request was approved: +2 Service', href: '/attendance', occurredAt: daysAgo(0.1), read: false},
+      {key: 'n2', type: 'MANDATORY_EVENT', title: 'Firesides is in 4 days (mandatory)', href: '/events/u1', occurredAt: daysAgo(0.3), read: false},
+      {key: 'n3', type: 'POST', title: 'New post: Service Saturday recap', href: '/more/bulletin', occurredAt: daysAgo(3), read: true}]},
+    '/api/me/notifications/preferences': {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true},
+    '/api/me/calendar-feed': {enabled: false, semesterId: null},
+    '/api/leadership/s/audit': [
+      {id: 'la1', action: 'publish', actor_name: 'Alex Member', subject_name: 'Nickels and dimes', detail: null, created_at: daysAgo(6)},
+      {id: 'la2', action: 'appoint', actor_name: 'Carlos Reyes', subject_name: 'Ethan Brooks', detail: null, created_at: daysAgo(20)}],
+    '/api/leadership/s/results': [{id: 'c0', title: 'No phone mornings', ends_on: '2026-11-08',
+      standings: [{name: 'Group B', completed: 3, participants: 3, score: 100}, {name: 'Group A', completed: 2, participants: 3, score: 87}]}],
+    '/api/leadership/s/group-progress': {visible: false, members: []},
     '/api/officer/invitations': [{id: 'i1', email: null, expires_at: daysAhead(5), uses: 3, max_uses: 50, revoked: false}],
     '/api/officer/join-requests': [{id: 'j1', email: 'newguy@example.com', display_name: 'Noah Newguy'}],
   };

@@ -129,16 +129,16 @@ export function MePage() {
         <Link to="/attendance">
           <ClipboardList size={19} aria-hidden="true" />
           <span>
-            <strong>My attendance</strong>
-            <span className="muted small">Every check-in and correction</span>
+            <strong>My attendance and point requests</strong>
+            <span className="muted small">Request points and see every check-in</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
         <Link to="/progress">
           <ShieldCheck size={19} aria-hidden="true" />
           <span>
-            <strong>My progress and point requests</strong>
-            <span className="muted small">Requirements, pace and requests you've sent</span>
+            <strong>My progress</strong>
+            <span className="muted small">Requirements, pace and Gladiator Dash</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>

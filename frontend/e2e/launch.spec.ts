@@ -69,7 +69,7 @@ test('officers see unexcused absences and can filter by them', async ({page}) =>
 test('a rate-limited action shows a friendly wait message', async ({page}) => {
   await mock(page, {role: 'member', override: (path, method) => (path === '/api/me/point-requests' && method === 'POST'
     ? {status: 429, json: {code: 'RATE_LIMITED', message: 'Too many requests. Wait a minute and try again.'}} : undefined)});
-  await page.goto('/');
+  await page.goto('/attendance');
   const panel = page.getByRole('region', {name: 'Missing points?'});
   await panel.getByRole('button', {name: 'Request points'}).click();
   await panel.getByRole('radio', {name: 'Other activity'}).click();

@@ -1,11 +1,11 @@
-import {CalendarDays, Check, ChevronRight} from 'lucide-react';
+import {CalendarDays, Check, ChevronRight, ClipboardList} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Skeleton} from '@/components/kit';
+import {Button} from '@/components/ui/button';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
 import {progressPaths, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {EligibilityLine, GladiatorDashCard} from '@/features/progress/Standing';
-import {PointRequestPanel} from '@/features/progress/PointRequests';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -74,7 +74,19 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
           {data.gd && <GladiatorDashCard gd={data.gd} />}
           <EligibilityLine progress={data} />
           <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
-          <PointRequestPanel semester={semester} />
+          <section className="panel missing-points" aria-labelledby="missing-points">
+            <div className="row-with-action">
+              <p>
+                <strong id="missing-points">Missing points?</strong> Requests and your full record are in My attendance.
+              </p>
+              <Button variant="outline" asChild>
+                <Link to="/attendance">
+                  <ClipboardList size={17} aria-hidden="true" />
+                  My attendance
+                </Link>
+              </Button>
+            </div>
+          </section>
         </>
       )}
     </>

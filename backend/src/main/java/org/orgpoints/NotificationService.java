@@ -42,7 +42,7 @@ public class NotificationService {
     var items = db.query("""
         WITH source AS (
           SELECT 'point:'||id||':'||decided_at AS key, 'REQUEST_DECISION' AS type,
-            'Point request '||lower(status) AS title, '/progress' AS href, decided_at AS occurred_at
+            'Point request '||lower(status) AS title, '/attendance' AS href, decided_at AS occurred_at
           FROM point_requests WHERE member_id=? AND semester_id=? AND status IN ('APPROVED','DENIED') AND decided_at IS NOT NULL
           UNION ALL
           SELECT 'absence:'||a.id||':'||a.decided_at, 'REQUEST_DECISION',

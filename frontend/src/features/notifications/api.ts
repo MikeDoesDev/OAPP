@@ -1,7 +1,7 @@
 import {api, withQuery} from '@/lib/api';
 
 export const notificationTypes = ['REQUEST_DECISION', 'POST', 'POLL', 'MANDATORY_EVENT'] as const;
-export type NotificationType = typeof notificationTypes[number];
+export type NotificationType = (typeof notificationTypes)[number];
 export type Preferences = Record<NotificationType, boolean>;
 export type NotificationItem = {key: string; type: NotificationType; title: string; href: string; occurredAt: string; read: boolean};
 export type NotificationFeed = {items: NotificationItem[]; unreadCount: number};
@@ -19,5 +19,8 @@ export const rotateCalendarFeed = (semesterId: string) => api.post<CalendarIssue
 export const revokeCalendarFeed = () => api.post('/api/me/calendar-feed/revoke', {});
 
 export const notificationLabels: Record<NotificationType, string> = {
-  REQUEST_DECISION: 'Request decisions', POST: 'New bulletin posts', POLL: 'New polls', MANDATORY_EVENT: 'Upcoming mandatory events',
+  REQUEST_DECISION: 'Request decisions',
+  POST: 'New bulletin posts',
+  POLL: 'New polls',
+  MANDATORY_EVENT: 'Upcoming mandatory events',
 };

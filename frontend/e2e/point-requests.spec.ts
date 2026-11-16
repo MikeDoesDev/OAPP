@@ -115,7 +115,8 @@ test('officers review requests, adjust points and deny with a reason', async ({p
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
   await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
-  await page.getByRole('link', {name: 'Requests 2'}).click();
+  await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:/^Requests/}).click();
+  await expect(page.getByRole('link', {name: 'Point requests 2'})).toHaveAttribute('aria-current', 'page');
 
   const region = page.getByRole('region', {name: 'Point requests'});
   const items = region.getByRole('listitem');

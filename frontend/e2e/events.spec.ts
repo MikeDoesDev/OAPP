@@ -89,6 +89,7 @@ test('officers create mandatory events with a location and edit them later', asy
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
   await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();
   await page.getByRole('button', {name: 'Create event', exact: true}).click();
   await page.getByLabel('Event name').fill('Firesides');
   await page.getByLabel('Check-in opens').fill('2026-11-15T19:30');

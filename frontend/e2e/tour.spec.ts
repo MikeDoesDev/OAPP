@@ -57,10 +57,11 @@ test('visual tour', async ({page}) => {
   await page.getByRole('link', {name: /Ben Hardy/}).click();
   await shot('member-profile');
   await nav('Officer Portal');
-  await shot('officer-events');
-  for (const tab of ['Member points', 'Roster', 'Absences', 'Requests', 'Semester']) {
-    await page.getByRole('link',{name:new RegExp(`^${tab}`)}).first().click();
-    await shot(`officer-${tab.toLowerCase().replace(' ', '-')}`);
+  await shot('officer-overview');
+  for (const screen of ['events', 'members', 'requests', 'absences', 'roster', 'roles', 'semester', 'settings', 'audit']) {
+    await page.goto('/officer/' + screen);
+    await page.waitForLoadState('networkidle');
+    await shot('officer-' + screen);
   }
   await page.goto('/officer/events/e2');
   await page.getByRole('heading', {name: 'Chapter Meeting', level: 1}).waitFor();

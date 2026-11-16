@@ -145,10 +145,12 @@ for (const theme of ['light', 'dark'] as const) {
 
     await nav(page, 'Officer Portal');
     await expect(page.getByRole('heading', {name: 'Officer Portal'})).toBeVisible();
-    await scan(page, 'officer: events', findings);
-    for (const tab of ['Member points', 'Roster', /Absences/, /Requests/] as const) {
-      await page.getByRole('link', {name: tab, exact: typeof tab === 'string'}).first().click();
-      await scan(page, `officer: ${String(tab).replace(/[\/^$]/g, '')}`, findings);
+    await scan(page, 'officer: overview', findings);
+    for (const screen of ['events', 'members', 'requests', 'absences', 'roster', 'roles', 'semester', 'settings', 'audit']) {
+      await page.goto('/officer/' + screen);
+      await expect(page.getByRole('navigation', {name: 'Officer sections'}).locator('[aria-current="page"]')).toHaveCount(1);
+      await page.waitForLoadState('networkidle');
+      await scan(page, `officer: ${screen}`, findings);
     }
     if (mobile) await expect(page.getByRole('navigation', {name: 'App sections'})).toBeVisible();
 

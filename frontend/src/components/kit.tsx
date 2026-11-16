@@ -136,10 +136,13 @@ export function Field({label, hint, error, optional, className, children}: Field
 
 export type TabLink = {to: string; label: string; active: boolean; count?: number};
 
-/** Section tabs where each tab is a real address (e.g. the Officer Portal sections). */
-export function TabLinks({tabs, label}: {tabs: TabLink[]; label: string}) {
+/**
+ * Section tabs where each tab is a real address (e.g. the Officer Portal sections).
+ * variant "sub" is the lighter second row for the screens inside one section.
+ */
+export function TabLinks({tabs, label, variant = 'main'}: {tabs: TabLink[]; label: string; variant?: 'main' | 'sub'}) {
   return (
-    <nav className="portal-tabs" aria-label={label}>
+    <nav className={variant === 'sub' ? 'portal-tabs sub-tabs' : 'portal-tabs'} aria-label={label}>
       {tabs.map((tab) => (
         <Link key={tab.to} to={tab.to} className={'portal-tab' + (tab.active ? ' active' : '')} aria-current={tab.active ? 'page' : undefined}>
           {tab.label}

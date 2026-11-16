@@ -29,6 +29,7 @@ test('QR landing confirms server acceptance exactly once',async({page})=>{
 test('officer can create an event and receive a QR',async({page})=>{
  await fixture(page,'officer');await page.goto('/');
  await page.getByRole('link',{name:'Officer Portal'}).click();
+ await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();
  await page.getByRole('button',{name:'Create event',exact:true}).click();
  await page.getByLabel('Event name').fill('Service workday');
  await page.getByLabel('Check-in opens').fill('2026-12-01T12:00');

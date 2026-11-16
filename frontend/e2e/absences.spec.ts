@@ -97,6 +97,7 @@ test('officers approve or deny with a reason from the Absences tab', async ({pag
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
   await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:/^Requests/}).click();
   await page.getByRole('link', {name: 'Absences 2'}).click();
 
   const region = page.getByRole('region', {name: 'Excused absence requests'});

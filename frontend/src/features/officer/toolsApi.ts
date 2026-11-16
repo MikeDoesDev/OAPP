@@ -1,11 +1,21 @@
 import {api} from '@/lib/api';
 
 export type RoleMember = {id: string; display_name: string; role: string; active: boolean; leadership: boolean};
-export type AuditRow = {id: string; source: string; action: string; detail: string; created_at: string; officer_name: string; member_name: string | null};
+export type AuditRow = {
+  id: string;
+  source: string;
+  action: string;
+  detail: string;
+  created_at: string;
+  officer_name: string;
+  member_name: string | null;
+};
 export type AuditPage = {rows: AuditRow[]; total: number; page: number; size: number; actions: string[]};
 export type Dashboard = {
   atRisk: {id: string; display_name: string; unexcused: number}[];
-  pendingAbsences: number; pendingRequests: number; pendingJoins: number;
+  pendingAbsences: number;
+  pendingRequests: number;
+  pendingJoins: number;
   upcoming: {id: string; title: string; opens_at: string; location: string | null}[];
   lastEvent: {id: string; title: string; attended: number} | null;
 };

@@ -122,6 +122,7 @@ test('officer lists and revokes Leadership Officers', async ({page}) => {
   await page.goto('/');
   await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
 
+  await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Admin'}).click();
   await page.getByRole('link',{name:'Semester', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Leadership Officers (1)'})).toBeVisible();
   await expect(page.getByText('Lee Leader')).toBeVisible();

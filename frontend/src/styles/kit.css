@@ -18,6 +18,15 @@
 .tab-badge{position:absolute;top:-4px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:.66rem;font-weight:750;line-height:18px;text-align:center}
 [data-theme="dark"] .tab-badge{color:#2a0a10}
 
+/* ---------- Second row of section tabs ---------- */
+.sub-tabs{background:none;border:0;padding:0;gap:6px;margin-top:-8px;flex-wrap:wrap;overflow:visible}
+.sub-tabs .portal-tab{flex:0 0 auto;min-height:40px;padding:6px 14px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);font-size:var(--text-sm)}
+.sub-tabs .portal-tab.active{border-color:var(--primary);background:var(--primary);color:var(--on-primary)}
+@media(max-width:760px){
+  .sub-tabs{display:flex}
+  .sub-tabs .portal-tab{min-height:44px;white-space:nowrap}
+}
+
 /* ---------- Page header ---------- */
 .page-header{margin:0 0 var(--space-6)}
 .page-header-row{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4) var(--space-6);flex-wrap:wrap}

@@ -6,6 +6,7 @@ import {useToast} from '@/components/feedback';
 import {Badge, DataTable, EmptyState, Field, SkeletonRows, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {createEvent, officerPaths, type EventRow} from '@/features/officer/api';
+import {readRequirement, RequirementFields, saveRequirement, type RequirementInput} from '@/features/officer/RequirementPanel';
 import {LiveStatus} from '@/features/officer/shared';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -161,11 +162,12 @@ export function EventManager({semester}: {semester: string}) {
         <CreateEventSheet
           semester={semester}
           onClose={() => setCreating(false)}
-          onCreated={(result) => {
+          onCreated={(result, restricted, requirementError) => {
             setCreated(result);
             setCopied(false);
             setCreating(false);
-            toast.success('Event created');
+            if (requirementError) toast.error(`Event created, but its point requirement wasn't saved: ${requirementError} Set it from the event's page.`);
+            else toast.success(restricted ? 'Event created with a point requirement' : 'Event created');
             live.refresh();
           }}
         />
@@ -174,8 +176,15 @@ export function EventManager({semester}: {semester: string}) {
   );
 }
 
-function CreateEventSheet({semester, onClose, onCreated}: {semester: string; onClose: () => void; onCreated: (result: {id: string; token: string}) => void}) {
+function CreateEventSheet({semester, onClose, onCreated}: {
+  semester: string;
+  onClose: () => void;
+  /** requirementError is set when the event was created but its point requirement could not be saved. */
+  onCreated: (result: {id: string; token: string}, restricted: boolean, requirementError: string | null) => void;
+}) {
   const [protect, setProtect] = useState(false);
+  const [restrict, setRestrict] = useState(false);
+  const [opensAt, setOpensAt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [timeError, setTimeError] = useState('');
@@ -190,11 +199,20 @@ function CreateEventSheet({semester, onClose, onCreated}: {semester: string; onC
       return;
     }
     setTimeError('');
+    // Check the requirement before creating anything, so a mistake never leaves an event half set up.
+    let requirement: RequirementInput | null = null;
+    if (restrict) {
+      const read = readRequirement(f, opensAt ? opensAt.slice(0, 10) : null);
+      if (typeof read === 'string') {
+        setError(read);
+        return;
+      }
+      requirement = read;
+    }
     setBusy(true);
     setError('');
     try {
-      onCreated(
-        await createEvent({
+      const created = await createEvent({
           title: String(f.get('title')),
           semesterId: semester,
           category: String(f.get('category')),
@@ -205,8 +223,16 @@ function CreateEventSheet({semester, onClose, onCreated}: {semester: string; onC
           mandatory: f.get('mandatory') === 'on',
           location: String(f.get('location') ?? '').trim() || null,
           lateAfter: f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null,
-        }),
-      );
+        });
+      let requirementError: string | null = null;
+      if (requirement) {
+        try {
+          await saveRequirement(created.id, requirement);
+        } catch (err) {
+          requirementError = (err as Error).message;
+        }
+      }
+      onCreated(created, !!requirement, requirementError);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -231,7 +257,7 @@ function CreateEventSheet({semester, onClose, onCreated}: {semester: string; onC
           <input name="points" type="number" min={0} max={1000} step={1} defaultValue={1} required />
         </Field>
         <Field label="Check-in opens">
-          <input name="opensAt" type="datetime-local" required />
+          <input name="opensAt" type="datetime-local" required value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
         </Field>
         <Field label="Check-in closes" error={timeError}>
           <input name="closesAt" type="datetime-local" required />
@@ -258,6 +284,21 @@ function CreateEventSheet({semester, onClose, onCreated}: {semester: string; onC
           <Field label="Event password" className="wide" hint="Announce this at the event. It is not included in the QR code.">
             <input name="password" type="password" minLength={4} maxLength={72} autoComplete="new-password" required />
           </Field>
+        )}
+        <label className="checkbox-label wide">
+          <input type="checkbox" checked={restrict} onChange={(e) => setRestrict(e.target.checked)} />
+          <span>
+            Limit to members who reach a point bar
+            <span className="small muted check-hint">For events like Semi: members need a number of points by a date.</span>
+          </span>
+        </label>
+        {restrict && (
+          <fieldset className="wide requirement-fields">
+            <legend>Point requirement</legend>
+            <div className="form-grid">
+              <RequirementFields eventDay={opensAt ? opensAt.slice(0, 10) : null} />
+            </div>
+          </fieldset>
         )}
         {error && (
           <div className="wide">

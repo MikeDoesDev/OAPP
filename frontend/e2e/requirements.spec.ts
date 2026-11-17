@@ -89,3 +89,31 @@ test('check-in refused by a requirement shows the reason, not success', async ({
   await expect(page.getByRole('alert')).toContainText('You needed 4 more Service.');
   await expect(page.getByText('Your points have been recorded.')).toHaveCount(0);
 });
+
+test('a point requirement can be set while creating the event', async ({page}) => {
+  const writes: Array<{path: string; body: unknown}> = [];
+  await mockApi(page, {onWrite: (path, body) => {
+    writes.push({path, body});
+    return path === '/api/officer/events' ? {id: 'new', token: 'tok'} : {status: 'SAVED'};
+  }});
+  await page.goto('/officer/events');
+  await page.getByRole('button', {name: 'Create event', exact: true}).click();
+  const sheet = page.getByRole('dialog', {name: 'Create an event'});
+  await sheet.getByLabel('Event name').fill('Semi Formal');
+  await sheet.getByLabel('Check-in opens').fill('2026-12-05T20:00');
+  await sheet.getByLabel('Check-in closes').fill('2026-12-05T23:00');
+  await sheet.getByLabel(/Limit to members who reach a point bar/).check();
+  await sheet.getByRole('button', {name: /Use the semester requirement/}).click();
+  await sheet.getByLabel('Earned by').fill('2026-12-07');
+  await sheet.getByRole('button', {name: 'Create event and QR'}).click();
+  // A deadline after the event is refused by the form before anything is created.
+  expect(await sheet.getByLabel('Earned by').evaluate(el => (el as HTMLInputElement).validity.rangeOverflow)).toBe(true);
+  await expect(sheet).toBeVisible();
+  expect(writes).toEqual([]);
+
+  await sheet.getByLabel('Earned by').fill('2026-12-01');
+  await sheet.getByRole('button', {name: 'Create event and QR'}).click();
+  await expect(page.getByText('Event created with a point requirement')).toBeVisible();
+  expect(writes.map(w => w.path)).toEqual(['/api/officer/events', '/api/officer/events/new/requirement']);
+  expect(writes[1].body).toEqual({serviceMin: 6, brotherhoodMin: 3, leadershipMin: 4, gdRequired: false, deadline: '2026-12-01', blockCheckIn: false, note: null});
+});

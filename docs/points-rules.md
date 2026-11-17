@@ -44,7 +44,8 @@ Added November 17, 2026. Migration V18. Service: `EventRequirements.java`. Repla
 line and its "Is Gladiator Dash required?" setting: Semi is now one restricted event with its own bar, and any
 other event can have one.
 
-- **Officers set it** on the event's page (Officer Portal → Events → the event → Point requirement): minimum
+- **Officers set it** when creating the event ("Limit to members who reach a point bar" in the Create event form),
+  or later on the event's page (Officer Portal → Events → View attendance → Point requirement): minimum
   Service, Brotherhood and Leadership points (0 = doesn't count), whether Gladiator Dash must be complete, the
   **deadline** the points must be earned by, an optional note members see, and whether to **refuse check-in** to
   members who don't qualify (off by default). One tap fills in the semester requirement (6 / 3 / 4). Setting,

@@ -36,7 +36,7 @@ type QualifyingMember = {
 
 type Qualifying = {deadline: string; deadlinePassed: boolean; qualifyingCount: number; memberCount: number; members: QualifyingMember[]};
 
-type RequirementInput = {
+export type RequirementInput = {
   serviceMin: number;
   brotherhoodMin: number;
   leadershipMin: number;
@@ -250,6 +250,73 @@ function QualifyingList({event}: {event: EventRow}) {
   );
 }
 
+/** Reads the requirement fields from a form. Returns the input, or an error message to show. */
+export function readRequirement(f: FormData, eventDay: string | null): RequirementInput | string {
+  const input: RequirementInput = {
+    serviceMin: Number(f.get('service') || 0),
+    brotherhoodMin: Number(f.get('brotherhood') || 0),
+    leadershipMin: Number(f.get('leadership') || 0),
+    gdRequired: f.get('gd') === 'on',
+    deadline: String(f.get('deadline') ?? ''),
+    blockCheckIn: f.get('block') === 'on',
+    note: String(f.get('note') ?? '').trim() || null,
+  };
+  if (input.serviceMin + input.brotherhoodMin + input.leadershipMin === 0 && !input.gdRequired) return 'Set at least one minimum, or require Gladiator Dash.';
+  if (!input.deadline) return 'Choose the date the points must be earned by.';
+  if (eventDay && input.deadline > eventDay) return 'The "earned by" date must be on or before the day of the event.';
+  return input;
+}
+
+export const saveRequirement = (eventId: string, input: RequirementInput) => api.post<unknown>(paths.requirement(eventId), input);
+
+/** The requirement inputs, shared by the event page and the Create event form. */
+export function RequirementFields({current, eventDay}: {current?: Requirement; eventDay: string | null}) {
+  return (
+    <>
+      <p className="wide preset-line">
+        <button
+          type="button"
+          className="chip"
+          onClick={(e) => {
+            const form = e.currentTarget.form!;
+            (form.elements.namedItem('service') as HTMLInputElement).value = '6';
+            (form.elements.namedItem('brotherhood') as HTMLInputElement).value = '3';
+            (form.elements.namedItem('leadership') as HTMLInputElement).value = '4';
+          }}
+        >
+          Use the semester requirement (6 / 3 / 4)
+        </button>
+      </p>
+      <Field label="Service points">
+        <input name="service" type="number" min={0} max={1000} step={1} required defaultValue={current?.service_min ?? 0} />
+      </Field>
+      <Field label="Brotherhood points">
+        <input name="brotherhood" type="number" min={0} max={1000} step={1} required defaultValue={current?.brotherhood_min ?? 0} />
+      </Field>
+      <Field label="Leadership points">
+        <input name="leadership" type="number" min={0} max={1000} step={1} required defaultValue={current?.leadership_min ?? 0} />
+      </Field>
+      <Field label="Earned by" hint="Points count when their event happened by the end of this day.">
+        <input name="deadline" type="date" required max={eventDay ?? undefined} defaultValue={current?.deadline ?? eventDay ?? ''} />
+      </Field>
+      <label className="checkbox-label wide">
+        <input type="checkbox" name="gd" defaultChecked={current?.gd_required ?? false} />
+        Gladiator Dash must be complete
+      </label>
+      <label className="checkbox-label wide">
+        <input type="checkbox" name="block" defaultChecked={current?.block_check_in ?? false} />
+        <span>
+          Refuse check-in to members who don't qualify
+          <span className="small muted check-hint">Off: everyone can check in, and members who don't qualify are only flagged in the list.</span>
+        </span>
+      </label>
+      <Field label="Note for members" optional className="wide" hint='e.g. "Required to buy a Semi ticket"'>
+        <input name="note" maxLength={300} defaultValue={current?.note ?? ''} />
+      </Field>
+    </>
+  );
+}
+
 function RequirementSheet({event, current, onClose, onSaved}: {event: EventRow; current?: Requirement; onClose: () => void; onSaved: () => void}) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -258,24 +325,15 @@ function RequirementSheet({event, current, onClose, onSaved}: {event: EventRow; 
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const input: RequirementInput = {
-      serviceMin: Number(f.get('service') || 0),
-      brotherhoodMin: Number(f.get('brotherhood') || 0),
-      leadershipMin: Number(f.get('leadership') || 0),
-      gdRequired: f.get('gd') === 'on',
-      deadline: String(f.get('deadline')),
-      blockCheckIn: f.get('block') === 'on',
-      note: String(f.get('note') ?? '').trim() || null,
-    };
-    if (input.serviceMin + input.brotherhoodMin + input.leadershipMin === 0 && !input.gdRequired) {
-      setError('Set at least one minimum, or require Gladiator Dash.');
+    const input = readRequirement(new FormData(e.currentTarget), eventDay);
+    if (typeof input === 'string') {
+      setError(input);
       return;
     }
     setBusy(true);
     setError('');
     try {
-      await api.post(paths.requirement(event.id), input);
+      await saveRequirement(event.id, input);
       toast.success('Requirement saved');
       onSaved();
     } catch (err) {
@@ -288,46 +346,7 @@ function RequirementSheet({event, current, onClose, onSaved}: {event: EventRow; 
   return (
     <Sheet open onClose={onClose} title={current ? 'Edit point requirement' : 'Set a point requirement'} description={`Who can attend ${event.title}. Leave a category at 0 if it doesn't count.`}>
       <form className="form-grid" onSubmit={submit}>
-        <p className="wide preset-line">
-          <button
-            type="button"
-            className="chip"
-            onClick={(e) => {
-              const form = e.currentTarget.form!;
-              (form.elements.namedItem('service') as HTMLInputElement).value = '6';
-              (form.elements.namedItem('brotherhood') as HTMLInputElement).value = '3';
-              (form.elements.namedItem('leadership') as HTMLInputElement).value = '4';
-            }}
-          >
-            Use the semester requirement (6 / 3 / 4)
-          </button>
-        </p>
-        <Field label="Service points">
-          <input name="service" type="number" min={0} max={1000} step={1} required defaultValue={current?.service_min ?? 0} />
-        </Field>
-        <Field label="Brotherhood points">
-          <input name="brotherhood" type="number" min={0} max={1000} step={1} required defaultValue={current?.brotherhood_min ?? 0} />
-        </Field>
-        <Field label="Leadership points">
-          <input name="leadership" type="number" min={0} max={1000} step={1} required defaultValue={current?.leadership_min ?? 0} />
-        </Field>
-        <Field label="Earned by" hint="Points count when their event happened by the end of this day.">
-          <input name="deadline" type="date" required max={eventDay} defaultValue={current?.deadline ?? eventDay} />
-        </Field>
-        <label className="checkbox-label wide">
-          <input type="checkbox" name="gd" defaultChecked={current?.gd_required ?? false} />
-          Gladiator Dash must be complete
-        </label>
-        <label className="checkbox-label wide">
-          <input type="checkbox" name="block" defaultChecked={current?.block_check_in ?? false} />
-          <span>
-            Refuse check-in to members who don't qualify
-            <span className="small muted check-hint">Off: everyone can check in, and members who don't qualify are only flagged in the list.</span>
-          </span>
-        </label>
-        <Field label="Note for members" optional className="wide" hint='e.g. "Required to buy a Semi ticket"'>
-          <input name="note" maxLength={300} defaultValue={current?.note ?? ''} />
-        </Field>
+        <RequirementFields current={current} eventDay={eventDay} />
         {error && (
           <div className="wide">
             <ErrorMessage message={error} />

@@ -61,6 +61,12 @@ Writes go through `api.post` (it fetches the CSRF token first) and then `refresh
 - **A table:** `DataTable` with a `primary` column and an `actions` column; it becomes cards on phones by itself.
 - **Anything destructive:** `useConfirm()`, the danger button, and an audit entry on the server.
 
+## Running the app locally
+
+`powershell -ExecutionPolicy Bypass -File scriptsestart.ps1` starts the database if it stopped, stops the old app
+on port 8080, builds the screens, packages the server with the portable Java and Maven, and starts it at
+http://localhost:8080. The running app is a packaged copy: changes appear only after this is run.
+
 ## Tests
 
 - `npx vitest run`: the request layer.

@@ -130,3 +130,7 @@ Andrew asked for every event on the One Army 2026–2027 Google Calendar to be i
 ## Full event editing — November 17, 2026
 
 Andrew asked to assign points, get a check-in link and edit the whole event from Officer Portal > Events > open. One Edit event form (name, time or all day, place, earns points with category, points, mandatory and late time) now serves both calendar-only and points events; calendar-only events also get Assign points, which opens it with points on. POST /api/officer/events/{id}/edit replaces the old details-only sheet for officers. Recorded check-ins keep their points; an event with check-ins or pending point requests can't go back to calendar-only. V20 marks edited events so the calendar import never overwrites them. Officer-only for now: the app has member and officer roles, and an Admin position comes with plan item 4. See docs/events.md.
+
+## Leadership positions and Admin — November 17, 2026
+
+Plan item 4, step one. Eight positions (Admin, President, Vice President, Treasurer, Brotherhood, Service, Social, Fundraising), several per member, held until changed, shown on profiles and in the directory; any position brings officer access. Once an Admin exists, only Admins assign positions, change officer access and settings, close semesters and read the audit history; until then officers can, and the Roles screen offers Make me Admin. Admins can't be removed by others and the last Admin can't step down. V21 is additive. Scoped per-position permissions are step two and wait on Andrew. See docs/positions.md.

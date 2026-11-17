@@ -14,18 +14,23 @@ public class OfficerRoles {
   private final JdbcTemplate db;
   private final AuditLog audit;
   private final LeadershipOfficers leadership;
+  private final Positions positions;
 
-  public OfficerRoles(JdbcTemplate db, AuditLog audit, LeadershipOfficers leadership) {
+  public OfficerRoles(JdbcTemplate db, AuditLog audit, LeadershipOfficers leadership, Positions positions) {
     this.db = db;
     this.audit = audit;
     this.leadership = leadership;
+    this.positions = positions;
   }
 
   public List<Map<String, Object>> list(UUID semester) {
-    return db.queryForList("""
+    var held = positions.keysByMember();
+    var rows = db.queryForList("""
         SELECT m.id, m.display_name, m.role, m.active,
           EXISTS(SELECT 1 FROM leadership_officers l WHERE l.member_id=m.id AND l.semester_id=?) AS leadership
         FROM members m ORDER BY lower(m.display_name), m.id""", semester);
+    rows.forEach(r -> r.put("positions", held.getOrDefault((UUID) r.get("id"), List.of())));
+    return rows;
   }
 
   @Transactional
@@ -47,6 +52,11 @@ public class OfficerRoles {
       return true;
     }
     if (!"officer".equals(role)) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_ROLE", "Choose an officer role.");
+    var actorRow = db.queryForMap("SELECT id, display_name, role FROM members WHERE id = ?", actor);
+    Positions.requireAdmin(db, new MemberAccess.Member(actor, (String) actorRow.get("display_name"), (String) actorRow.get("role")));
+    if (!grant && Positions.holds(db, member, Positions.ADMIN)) {
+      throw new ApiException(HttpStatus.CONFLICT, "ADMIN_PROTECTED", "Admins keep officer access. Only they can step down from Admin, and then their access can be revoked.");
+    }
     boolean isOfficer = "officer".equals(target.get("role"));
     if (isOfficer == grant) return false;
     if (!grant && Boolean.TRUE.equals(target.get("active")) && db.queryForObject(
@@ -54,6 +64,7 @@ public class OfficerRoles {
       throw new ApiException(HttpStatus.CONFLICT, "LAST_OFFICER", "Keep at least one active officer. Grant another member access first.");
     }
     db.update("UPDATE members SET role=? WHERE id=?", grant ? "officer" : "member", member);
+    if (!grant) positions.removeAllWithAccess(actor, member, (String) target.get("display_name"));
     audit.record(actor, grant ? "OFFICER_GRANTED" : "OFFICER_REVOKED", member, null,
         target.get("display_name") + (grant ? " granted officer access." : " had officer access revoked."));
     return true;

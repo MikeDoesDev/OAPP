@@ -145,7 +145,7 @@ export function SemesterCreator() {
 
 /** Whether the selected semester is open or closed (read-only), with the button to change it. */
 export function SemesterStatus({semester}: {semester: string}) {
-  const {semesters, reloadSemesters} = useSession();
+  const {semesters, reloadSemesters, canAdmin} = useSession();
   const confirm = useConfirm();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -182,11 +182,15 @@ export function SemesterStatus({semester}: {semester: string}) {
       <div className="row-with-action">
         <p>
           <strong>{current.name} is {closed ? 'closed' : 'open'}.</strong>{' '}
-          {closed ? 'Its records are read-only until an officer reopens it.' : 'Close it after final corrections so its records can no longer change.'}
+          {closed ? 'Its records are read-only until an Admin reopens it.' : 'Close it after final corrections so its records can no longer change.'}
         </p>
-        <Button variant="outline" disabled={busy} onClick={() => void toggle()}>
-          {closed ? 'Reopen semester' : 'Close semester'}
-        </Button>
+        {canAdmin ? (
+          <Button variant="outline" disabled={busy} onClick={() => void toggle()}>
+            {closed ? 'Reopen semester' : 'Close semester'}
+          </Button>
+        ) : (
+          <span className="muted small">Only an Admin can close or reopen a semester.</span>
+        )}
       </div>
     </section>
   );

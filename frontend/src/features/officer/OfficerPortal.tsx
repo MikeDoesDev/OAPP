@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {PageHeader, TabLinks} from '@/components/kit';
 import {AbsenceQueue} from '@/features/officer/AbsenceQueue';
 import {officerPaths, type AbsenceRow} from '@/features/officer/api';
@@ -30,9 +31,11 @@ const SECTIONS: Array<{label: string; screens: Array<[OfficerTab, string]>}> = [
 ];
 
 const ALL_TABS = SECTIONS.flatMap((section) => section.screens.map(([id]) => id));
+const ADMIN_ONLY: OfficerTab[] = ['settings', 'audit'];
 
 /** Officer Portal. The screen and the open event or member come from the URL, e.g. /officer/members/:id. */
 export function OfficerPortal({semester, path}: {semester: string; path: string}) {
+  const {canAdmin} = useSession();
   // Both queues load here so the tabs can show how many decisions are waiting.
   const absenceQueue = useLiveQuery<AbsenceRow[]>(officerPaths.absences(semester));
   const requestQueue = useLiveQuery<QueueRequest[]>(officerPaths.pointRequests(semester));
@@ -43,9 +46,10 @@ export function OfficerPortal({semester, path}: {semester: string; path: string}
     requests: (requestRows ?? []).filter((r) => r.status === 'PENDING').length,
   };
 
+  const sections = canAdmin ? SECTIONS : SECTIONS.map((s) => ({...s, screens: s.screens.filter(([id]) => !ADMIN_ONLY.includes(id))}));
   const requested = path.split('/')[2] as OfficerTab | undefined;
-  const tab: OfficerTab = requested && ALL_TABS.includes(requested) ? requested : 'dashboard';
-  const section = SECTIONS.find((s) => s.screens.some(([id]) => id === tab))!;
+  const tab: OfficerTab = requested && ALL_TABS.includes(requested) && (canAdmin || !ADMIN_ONLY.includes(requested)) ? requested : 'dashboard';
+  const section = sections.find((s) => s.screens.some(([id]) => id === tab))!;
   const eventId = matchPath('/officer/events/:id', path)?.id;
   const memberId = matchPath('/officer/members/:id', path)?.id;
 
@@ -61,7 +65,7 @@ export function OfficerPortal({semester, path}: {semester: string; path: string}
       {tab !== 'semester' && <SemesterDates semester={semester} onlyWhenMissing />}
       <TabLinks
         label="Officer sections"
-        tabs={SECTIONS.map((s) => ({to: '/officer/' + s.screens[0][0], label: s.label, active: s === section, count: countFor(s.screens)}))}
+        tabs={sections.map((s) => ({to: '/officer/' + s.screens[0][0], label: s.label, active: s === section, count: countFor(s.screens)}))}
       />
       {section.screens.length > 1 && (
         <TabLinks

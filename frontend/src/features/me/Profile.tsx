@@ -14,6 +14,8 @@ export type MemberProfile = {
   id: string;
   display_name: string;
   role: 'member' | 'officer';
+  /** Leadership positions held, e.g. "President, Treasurer"; null for none. */
+  positions?: string | null;
   email?: string;
   major: string | null;
   cc_year: number | null;
@@ -28,7 +30,7 @@ export type MemberProfile = {
   self?: boolean;
 };
 
-export type DirectoryEntry = Pick<MemberProfile, 'id' | 'display_name' | 'role' | 'major' | 'cc_year' | 'grad_month' | 'grad_year' | 'has_photo'>;
+export type DirectoryEntry = Pick<MemberProfile, 'id' | 'display_name' | 'role' | 'positions' | 'major' | 'cc_year' | 'grad_month' | 'grad_year' | 'has_photo'>;
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -82,7 +84,13 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
           <Name className="profile-name">{p.display_name}</Name>
           {subtitle && <p className="muted">{subtitle}</p>}
           <div className="role-chips">
-            <span className="status">{p.role === 'officer' ? 'Officer' : 'Member'}</span>
+            {p.positions
+              ? p.positions.split(', ').map((title) => (
+                  <span key={title} className="status">
+                    {title}
+                  </span>
+                ))
+              : <span className="status">{p.role === 'officer' ? 'Officer' : 'Member'}</span>}
             {extraChips}
           </div>
         </div>
@@ -289,7 +297,7 @@ export function MembersPage({selected}: {selected: string | null}) {
                   <strong>{m.display_name}</strong>
                   <span className="muted small">{[ccLabel(m.cc_year), m.major].filter(Boolean).join(' · ') || (m.role === 'officer' ? 'Officer' : 'Member')}</span>
                 </span>
-                {m.role === 'officer' && <span className="status">Officer</span>}
+                {(m.positions || m.role === 'officer') && <span className="status">{m.positions ?? 'Officer'}</span>}
               </Link>
             </li>
           ))}

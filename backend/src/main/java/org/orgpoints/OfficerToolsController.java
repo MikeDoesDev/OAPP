@@ -17,8 +17,22 @@ public class OfficerToolsController {
   private final OfficerRoles roles;
   private final AuditService audit;
   private final OfficerDashboard dashboard;
-  public OfficerToolsController(MemberAccess access, OfficerRoles roles, AuditService audit, OfficerDashboard dashboard) {
-    this.access = access; this.roles = roles; this.audit = audit; this.dashboard = dashboard;
+  private final Positions positions;
+  public OfficerToolsController(MemberAccess access, OfficerRoles roles, AuditService audit, OfficerDashboard dashboard, Positions positions) {
+    this.access = access; this.roles = roles; this.audit = audit; this.dashboard = dashboard; this.positions = positions;
+  }
+  public record PositionChange(@NotNull @Pattern(regexp="[a-z_]{2,40}") String position, boolean hold) {}
+
+  /** The positions officers can be given, in display order. */
+  @GetMapping("/positions")
+  Object positions(@AuthenticationPrincipal OidcUser user) {
+    access.officer(user); return positions.catalog();
+  }
+  /** Admin only (any officer until the first Admin exists). */
+  @PostMapping("/positions/{memberId}")
+  Object setPosition(@AuthenticationPrincipal OidcUser user, @PathVariable UUID memberId, @Valid @RequestBody PositionChange change) {
+    var actor = access.officer(user);
+    return Map.of("changed", positions.set(actor, memberId, change.position(), change.hold()));
   }
   public record RoleChange(@NotNull @Pattern(regexp="officer|leadership") String role, UUID semesterId, boolean grant) {}
 
@@ -37,7 +51,7 @@ public class OfficerToolsController {
       @RequestParam(required=false) String action, @RequestParam(required=false) LocalDate from,
       @RequestParam(required=false) LocalDate to, @RequestParam(defaultValue="0") int page,
       @RequestParam(defaultValue="25") int size) {
-    access.officer(user); return audit.search(semesterId, memberId, officerId, action, from, to, page, size);
+    access.admin(user); return audit.search(semesterId, memberId, officerId, action, from, to, page, size);
   }
   @GetMapping("/dashboard")
   Object dashboard(@AuthenticationPrincipal OidcUser user, @RequestParam UUID semesterId) {

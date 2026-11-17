@@ -26,7 +26,9 @@ const setting = (key: string, group: string, label: string, kind: string, value:
 
 export function demoData(path: string, role: 'member' | 'officer' = 'officer'): unknown {
   const map: Record<string, unknown> = {
-    '/api/me': {id: 'm', displayName: 'Alex Member', role},
+    '/api/me': {id: 'm', displayName: 'Alex Member', role, positions: role === 'officer' ? ['admin'] : [], canAdmin: role === 'officer', adminExists: true},
+    '/api/officer/positions': [['admin', 'Admin'], ['president', 'President'], ['vice_president', 'Vice President'], ['treasurer', 'Treasurer'],
+      ['brotherhood', 'Brotherhood'], ['service', 'Service'], ['social', 'Social'], ['fundraising', 'Fundraising']].map(([key, title]) => ({key, title})),
     '/api/csrf': {headerName: 'X-CSRF-TOKEN', token: 't'},
     '/api/semesters': [{id: 's', name: 'Fall 2026', starts_on: '2026-08-24', ends_on: '2026-12-13'}],
     '/api/me/progress': {semester: {startsOn: '2026-08-24', endsOn: '2026-12-13'}, categories: {
@@ -51,7 +53,8 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       description: 'Food bank shift', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, approved_points: null, witness_name: null, decided_by_name: null, has_photo: false}],
     '/api/me/point-requests/officers': [{id: 'o', display_name: 'Pres Officer'}],
     '/api/me/profile': profile,
-    '/api/members': [{id: 'm', display_name: 'Alex Member', role: 'officer', major: 'Kinesiology', cc_year: 26, grad_month: 5, grad_year: 2028, has_photo: false}, ...members],
+    '/api/members': [{id: 'm', display_name: 'Alex Member', role: 'officer', positions: 'Admin', major: 'Kinesiology', cc_year: 26, grad_month: 5, grad_year: 2028, has_photo: false},
+      ...members.map(m => (m.id === 'x1' ? {...m, positions: 'President'} : m))],
     '/api/members/x0': {...profile, id: 'x0', display_name: 'Ben Hardy', role: 'member', email: undefined, phone: null, phone_visible: false, self: false},
     '/api/me/requirements': [{eventId: 'u3', title: 'Semi Formal', opensAt: daysAhead(19), location: 'Hilton', deadline: '2026-12-01', deadlinePassed: false,
       blockCheckIn: false, note: 'Required to buy a Semi ticket', standing: {qualifies: false, gdRequired: false, gdComplete: false, categories: [
@@ -143,8 +146,8 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/officer/dashboard': {atRisk: [{id: 'x2', display_name: 'Daniel Okafor', unexcused: 2}, {id: 'x5', display_name: 'Grant Walker', unexcused: 2}],
       pendingAbsences: 1, pendingRequests: 1, pendingJoins: 1,
       upcoming: [{id: 'e1', title: 'Firesides', opens_at: daysAhead(4), location: 'MSC'}], lastEvent: {id: 'e2', title: 'Chapter Meeting', attended: 84}},
-    '/api/officer/roles': [{id: 'm', display_name: 'Alex Member', role: 'officer', active: true, leadership: true},
-      ...members.map(m => ({id: m.id, display_name: m.display_name, role: m.role, active: true, leadership: m.id === 'x3'}))],
+    '/api/officer/roles': [{id: 'm', display_name: 'Alex Member', role: 'officer', active: true, leadership: true, positions: ['admin']},
+      ...members.map(m => ({id: m.id, display_name: m.display_name, role: m.role, active: true, leadership: m.id === 'x3', positions: m.id === 'x1' ? ['president'] : []}))],
     '/api/officer/audit': {page: 0, size: 25, total: 4, actions: ['POINT_ADJUSTMENT', 'ABSENCE_APPROVED', 'OFFICER_GRANTED', 'SETTING_CHANGED'], rows: [
       {id: 'au1', source: 'points', action: 'POINT_ADJUSTMENT', detail: 'Brotherhood +1: Helped set up the tailgate', created_at: daysAgo(1), officer_name: 'Alex Member', member_name: 'Ben Hardy'},
       {id: 'au2', source: 'absence', action: 'ABSENCE_APPROVED', detail: 'Chapter Meeting: Sick with the flu', created_at: daysAgo(3), officer_name: 'Carlos Reyes', member_name: 'Ethan Brooks'},

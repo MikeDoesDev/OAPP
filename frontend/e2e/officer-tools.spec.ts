@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark']) {
   test(`officer tools fit the screen and pass accessibility (${theme})`, async ({page}, info) => {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
     await fixture(page);
-    for (const [path, heading] of [['dashboard', 'Decisions waiting'], ['roles', 'Officer roles'], ['audit', 'Audit history']]) {
+    for (const [path, heading] of [['dashboard', 'Decisions waiting'], ['roles', 'Positions and access'], ['audit', 'Audit history']]) {
       await page.goto(`/officer/${path}`);
       await expect(page.getByRole('heading', {name: heading, exact: true})).toBeVisible();
       if (path === 'dashboard') await expect(page.getByText('83 valid attendees', {exact: false})).toBeVisible();
@@ -101,7 +101,7 @@ test('member deep links never fetch officer tools', async ({page}) => {
   const requests: string[] = [];
   page.on('request', r => { if (r.url().includes('/api/officer/')) requests.push(r.url()); });
   await page.goto('/officer/roles');
-  await expect(page.getByRole('heading', {name: 'Officer roles', exact: true})).toHaveCount(0);
+  await expect(page.getByRole('heading', {name: 'Positions and access', exact: true})).toHaveCount(0);
   expect(requests).toEqual([]);
 });
 

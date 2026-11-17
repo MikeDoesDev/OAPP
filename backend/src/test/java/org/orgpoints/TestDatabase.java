@@ -107,7 +107,8 @@ final class TestDatabase implements AutoCloseable {
   /** Empties every table (except Flyway's own) and puts the clock back. */
   void reset() {
     var tables = db().queryForList(
-        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'", String.class);
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', 'positions')", String.class);
+    // positions is fixed reference data from V21; everything else starts empty.
     db().execute("TRUNCATE " + String.join(", ", tables) + " CASCADE");
     clock().set("2026-11-10T18:00:00Z");
   }

@@ -32,4 +32,20 @@ public class MemberAccess {
   if(!member.role().equals("officer")) throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Officer access is required.");
   return member;
  }
+ /** An officer who may do Admin-only things: an Admin, or any officer while nobody is Admin yet (see Positions). */
+ @Transactional
+ public Member admin(OidcUser user) {
+  var member=officer(user);
+  Positions.requireAdmin(db,member);
+  return member;
+ }
+ /** Who is signed in, with their positions and whether they can use Admin-only tools. */
+ public Map<String,Object> me(OidcUser user) {
+  var member=require(user);
+  var titles=db.queryForList("SELECT p.key FROM member_positions mp JOIN positions p ON p.key=mp.position_key WHERE mp.member_id=? ORDER BY p.sort",String.class,member.id());
+  var out=new LinkedHashMap<String,Object>();
+  out.put("id",member.id());out.put("displayName",member.displayName());out.put("role",member.role());
+  out.put("positions",titles);out.put("canAdmin",Positions.canAdmin(db,member));out.put("adminExists",Positions.adminExists(db));
+  return out;
+ }
 }

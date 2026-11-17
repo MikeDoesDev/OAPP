@@ -66,7 +66,7 @@ public class PolicyController {
 
   @PostMapping("/settings/{key}")
   Object setSetting(@AuthenticationPrincipal OidcUser user, @PathVariable String key, @Valid @RequestBody SettingValue input) {
-    settings.set(access.officer(user), key, input.value());
+    settings.set(access.admin(user), key, input.value());
     return SAVED;
   }
 
@@ -184,7 +184,7 @@ public class PolicyController {
 
   @PostMapping("/semesters/{id}/closed")
   Object setSemesterClosed(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody ClosedFlag input) {
-    semesters.setClosed(access.officer(user), id, input.closed());
+    semesters.setClosed(access.admin(user), id, input.closed());
     return SAVED;
   }
 
@@ -194,7 +194,8 @@ public class PolicyController {
   @PostMapping("/semesters/rollover")
   @ResponseStatus(HttpStatus.CREATED)
   Object rollover(@AuthenticationPrincipal OidcUser user, @Valid @RequestBody RolloverInput input) {
-    return semesters.rollover(access.officer(user), new Semesters.Rollover(input.name(), input.academicYear(),
+    // Closing the previous semester is Admin-only; starting a new one is not.
+    return semesters.rollover(input.closePrevious() ? access.admin(user) : access.officer(user), new Semesters.Rollover(input.name(), input.academicYear(),
         input.startsOn(), input.endsOn(), input.copyGdActivitiesFrom(), input.closePrevious()));
   }
 }

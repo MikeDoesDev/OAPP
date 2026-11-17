@@ -21,7 +21,7 @@ public class ApiController {
   this.access=access; this.events=events; this.attendance=attendance; this.db=db; this.publicUrl=publicUrl.replaceAll("/$","");
  }
  @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"headerName",token.getHeaderName()); }
- @GetMapping("/me") MemberAccess.Member me(@AuthenticationPrincipal OidcUser user) { return access.require(user); }
+ @GetMapping("/me") Object me(@AuthenticationPrincipal OidcUser user) { return access.me(user); }
  @GetMapping("/semesters") Object semesters(@AuthenticationPrincipal OidcUser user) { access.require(user); return semesterList.list(); }
  public record SemesterInput(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=80) String name,@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=30) String academicYear,@jakarta.validation.constraints.NotNull java.time.LocalDate startsOn,@jakarta.validation.constraints.NotNull java.time.LocalDate endsOn){}
  public record SemesterDatesInput(@jakarta.validation.constraints.NotNull java.time.LocalDate startsOn,@jakarta.validation.constraints.NotNull java.time.LocalDate endsOn){}

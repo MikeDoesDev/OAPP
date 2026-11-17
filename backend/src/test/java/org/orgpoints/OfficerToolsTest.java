@@ -105,7 +105,7 @@ class OfficerToolsTest {
 
   @Test void everyControllerEndpointRejectsOrdinaryMembersAndAnonymousUsers() {
     var access = database.bean(MemberAccess.class);
-    var controller = new OfficerToolsController(access, roles, audit, database.bean(OfficerDashboard.class));
+    var controller = new OfficerToolsController(access, roles, audit, database.bean(OfficerDashboard.class), database.bean(Positions.class));
     var user = mock(OidcUser.class);
     when(user.getEmailVerified()).thenReturn(true); when(user.getEmail()).thenReturn("ben.member@example.com"); when(user.getSubject()).thenReturn("ben-subject");
     for (OidcUser caller : new OidcUser[] {user, null}) {
@@ -113,6 +113,8 @@ class OfficerToolsTest {
       assertThrows(ApiException.class, () -> controller.dashboard(caller, semester));
       assertThrows(ApiException.class, () -> controller.audit(caller, semester, null, null, null, null, null, 0, 25));
       assertThrows(ApiException.class, () -> controller.change(caller, member.id(), new OfficerToolsController.RoleChange("officer", null, true)));
+      assertThrows(ApiException.class, () -> controller.positions(caller));
+      assertThrows(ApiException.class, () -> controller.setPosition(caller, member.id(), new OfficerToolsController.PositionChange("admin", true)));
     }
   }
 }

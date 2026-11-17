@@ -384,3 +384,9 @@
 .officer-dashboard a{text-decoration:underline;text-underline-offset:.18em}
 .officer-dashboard a.stat-tile{text-decoration:none}
 .portal-tabs { flex-wrap: wrap; }
+/* Positions */
+.badge-row{display:inline-flex;flex-wrap:wrap;gap:4px}
+fieldset.check-list{border:0;gap:var(--space-2)}
+.notice-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);border-left:4px solid var(--primary)}
+.notice-panel p{margin:0;flex:1 1 280px}
+.notice-panel svg{vertical-align:-3px;color:var(--primary)}

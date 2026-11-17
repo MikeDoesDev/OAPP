@@ -111,6 +111,7 @@ function MemberApp({path}: {path: string}) {
       member && {
         member,
         isOfficer: member.role === 'officer',
+        canAdmin: member.role === 'officer' && member.canAdmin !== false,
         semesters,
         semester,
         semesterName: semesters.find((s) => s.id === semester)?.name,

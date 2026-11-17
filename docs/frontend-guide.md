@@ -63,7 +63,8 @@ Writes go through `api.post` (it fetches the CSRF token first) and then `refresh
 
 ## Running the app locally
 
-`powershell -ExecutionPolicy Bypass -File scriptsestart.ps1` starts the database if it stopped, stops the old app
+`powershell -ExecutionPolicy Bypass -File scripts
+estart.ps1` (run from the project folder) starts the database if it stopped, stops the old app
 on port 8080, builds the screens, packages the server with the portable Java and Maven, and starts it at
 http://localhost:8080. The running app is a packaged copy: changes appear only after this is run.
 

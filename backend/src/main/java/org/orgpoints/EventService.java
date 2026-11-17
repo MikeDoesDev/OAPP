@@ -36,6 +36,56 @@ public class EventService {
   db.update("UPDATE events SET kind='POINTS',category=?,points=?,mandatory=? WHERE id=?",input.category(),input.points(),input.mandatory(),id);
   audit.record(actor.id(),"EVENT_MADE_POINTS",null,(UUID)e.get("semester_id"),e.get("title")+" is now a "+input.category()+" event worth "+input.points()+(input.points()==1?" point":" points")+(input.mandatory()?", mandatory.":"."));
  }
+ /**
+  * Everything an officer can change about an event in one form. earnsPoints=false makes (or keeps) it calendar-only.
+  * lateAfter is only used for points events; null clears it.
+  */
+ public record EditEvent(@NotBlank @Size(max=160) String title,@NotNull Instant opensAt,@NotNull Instant closesAt,Boolean allDay,
+  @Size(max=120) String location,@NotNull Boolean earnsPoints,@Pattern(regexp="Service|Brotherhood|Leadership") String category,
+  @Min(0) @Max(1000) Integer points,Boolean mandatory,Instant lateAfter){}
+ /**
+  * Saves an officer's edit. Check-ins already recorded keep the points and category they were given (change those with
+  * attendance corrections), so editing points never silently rewrites anyone's totals. An event with check-ins or
+  * pending point requests can't go back to calendar-only. The edit marks the event as the officer's, so a later
+  * calendar import won't overwrite it. Audited with what changed.
+  */
+ @org.springframework.transaction.annotation.Transactional
+ public Map<String,Object> edit(MemberAccess.Member actor,UUID id,EditEvent in,AuditLog audit){
+  var rows=db.queryForList("SELECT title,semester_id,kind,category,points,mandatory,opens_at,closes_at,all_day,location,late_after FROM events WHERE id=? FOR UPDATE",id);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  var e=rows.getFirst();
+  UUID semester=(UUID)e.get("semester_id");
+  Semesters.requireOpen(db,semester);
+  if(!in.closesAt().isAfter(in.opensAt()))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_WINDOW","The end time must be after the start time.");
+  int checkIns=db.queryForObject("SELECT count(*) FROM attendance WHERE event_id=?",Integer.class,id);
+  boolean points=Boolean.TRUE.equals(in.earnsPoints());
+  if(points){
+   if(in.category()==null||in.points()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose a category and how many points it's worth.");
+   checkLateAfter(in.lateAfter(),in.opensAt(),in.closesAt());
+  }else if("POINTS".equals(e.get("kind"))){
+   if(checkIns>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_ATTENDANCE",checkIns+(checkIns==1?" member has":" members have")+" already checked in, so this event has to keep its points. Close check-in instead.");
+   int pending=db.queryForObject("SELECT count(*) FROM point_requests WHERE event_id=? AND status='PENDING'",Integer.class,id);
+   if(pending>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_POINT_REQUESTS","Decide the "+pending+" pending point "+(pending==1?"request":"requests")+" for this event first.");
+  }
+  String title=in.title().trim(),location=cleanLocation(in.location()),category=points?in.category():null,kind=points?"POINTS":"CALENDAR";
+  int value=points?in.points():0;
+  boolean mandatory=points&&Boolean.TRUE.equals(in.mandatory()),allDay=Boolean.TRUE.equals(in.allDay());
+  Instant late=points?in.lateAfter():null;
+  db.update("UPDATE events SET title=?,opens_at=?,closes_at=?,all_day=?,location=?,kind=?,category=?,points=?,mandatory=?,late_after=?,edited_at=now(),edited_by=? WHERE id=?",
+   title,Timestamp.from(in.opensAt()),Timestamp.from(in.closesAt()),allDay,location,kind,category,value,mandatory,late==null?null:Timestamp.from(late),actor.id(),id);
+
+  var changes=new ArrayList<String>();
+  if(!title.equals(e.get("title")))changes.add("name was \""+e.get("title")+"\"");
+  if(!in.opensAt().equals(((Timestamp)e.get("opens_at")).toInstant())||!in.closesAt().equals(((Timestamp)e.get("closes_at")).toInstant())||allDay!=Boolean.TRUE.equals(e.get("all_day")))changes.add("time");
+  if(!Objects.equals(location,e.get("location")))changes.add("place");
+  if(!kind.equals(e.get("kind")))changes.add(points?"now earns points":"now calendar-only");
+  if(points&&(!Objects.equals(category,e.get("category"))||value!=((Number)e.get("points")).intValue()))changes.add(category+", "+value+(value==1?" point":" points"));
+  if(mandatory!=Boolean.TRUE.equals(e.get("mandatory")))changes.add(mandatory?"mandatory":"optional");
+  Object oldLate=e.get("late_after");
+  if(!Objects.equals(late,oldLate==null?null:((Timestamp)oldLate).toInstant()))changes.add(late==null?"no late time":"late time");
+  audit.record(actor.id(),"EVENT_EDITED",null,semester,title+" edited"+(changes.isEmpty()?" (no changes).":": "+String.join("; ",changes)+"."));
+  return Map.of("status","SAVED","checkIns",checkIns);
+ }
  /** A late cutoff must fall inside the check-in window. Null means the event has no late cutoff. */
  static void checkLateAfter(Instant lateAfter,Instant opensAt,Instant closesAt){
   if(lateAfter!=null&&(!lateAfter.isAfter(opensAt)||!lateAfter.isBefore(closesAt)))

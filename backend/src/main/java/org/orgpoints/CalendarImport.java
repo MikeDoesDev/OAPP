@@ -43,7 +43,7 @@ public class CalendarImport {
   /** One calendar entry. For an all-day entry, start and end are midnight Central (end is the day after). */
   public record Item(String uid, String title, Instant start, Instant end, boolean allDay, String location) {}
 
-  public record Result(int added, int updated, int unchanged, int keptAsPointsEvents, int skippedClosedSemester,
+  public record Result(int added, int updated, int unchanged, int keptByOfficers, int skippedClosedSemester,
       List<String> semestersCreated) {}
 
   static String semesterNameFor(Instant start) {
@@ -93,10 +93,10 @@ public class CalendarImport {
       }
       UUID semesterId = (UUID) semester.get("id");
 
-      var existing = db.queryForList("SELECT id, kind, title, opens_at, closes_at, location, all_day, semester_id FROM events WHERE external_uid = ? FOR UPDATE", item.uid());
+      var existing = db.queryForList("SELECT id, kind, title, opens_at, closes_at, location, all_day, semester_id, edited_at FROM events WHERE external_uid = ? FOR UPDATE", item.uid());
       if (!existing.isEmpty()) {
         var e = existing.getFirst();
-        if (!"CALENDAR".equals(e.get("kind"))) {
+        if (!"CALENDAR".equals(e.get("kind")) || e.get("edited_at") != null) {
           kept++;
           continue;
         }
@@ -127,7 +127,7 @@ public class CalendarImport {
 
     var result = new Result(added, updated, unchanged, kept, skipped, created);
     audit.record(actor.id(), "CALENDAR_IMPORTED", null, null, "Imported " + (sourceName == null ? "a calendar" : sourceName) + ": " + added + " added, "
-        + updated + " updated, " + unchanged + " unchanged, " + kept + " left alone because they are points events, " + skipped + " skipped in closed semesters.");
+        + updated + " updated, " + unchanged + " unchanged, " + kept + " left alone because officers changed them, " + skipped + " skipped in closed semesters.");
     return result;
   }
 
@@ -159,7 +159,7 @@ public class CalendarImport {
     m.put("added", r.added());
     m.put("updated", r.updated());
     m.put("unchanged", r.unchanged());
-    m.put("keptAsPointsEvents", r.keptAsPointsEvents());
+    m.put("keptByOfficers", r.keptByOfficers());
     m.put("skippedClosedSemester", r.skippedClosedSemester());
     m.put("semestersCreated", r.semestersCreated());
     return m;

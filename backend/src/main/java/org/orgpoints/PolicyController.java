@@ -155,6 +155,12 @@ public class PolicyController {
     return SAVED;
   }
 
+  /** Full edit of one event: name, time, place, and whether and how much it earns. */
+  @PostMapping("/events/{id}/edit")
+  Object editEvent(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody EventService.EditEvent input) {
+    return events.edit(access.officer(user), id, input, audit);
+  }
+
   // ---- Late check-ins ----
 
   /** lateAfter null clears the cutoff. */

@@ -38,6 +38,20 @@ export const createEvent = (event: NewEvent) => api.post<{id: string; token: str
 export const closeEvent = (id: string) => api.post<unknown>(`/api/officer/events/${id}/close`, {});
 export const shareEvent = (id: string) => api.post<{token: string}>(`/api/officer/events/${id}/share`, {});
 export const setEventPassword = (id: string, password: string | null) => api.post<unknown>(`/api/officer/events/${id}/password`, {password});
+export type EventEdit = {
+  title: string;
+  opensAt: string;
+  closesAt: string;
+  allDay: boolean;
+  location: string | null;
+  earnsPoints: boolean;
+  category: string | null;
+  points: number | null;
+  mandatory: boolean;
+  lateAfter: string | null;
+};
+/** Full edit of one event (officers). */
+export const editEvent = (id: string, edit: EventEdit) => api.post<{status: string; checkIns: number}>(`/api/officer/events/${id}/edit`, edit);
 export const setEventDetails = (id: string, details: {mandatory: boolean; location: string | null}) =>
   api.post<unknown>(`/api/officer/events/${id}/details`, details);
 

@@ -96,12 +96,42 @@ test('officers filter calendar-only events and make one a points event', async (
   await expect(page.getByRole('button', {name: /Show link and QR/})).toHaveCount(0);
   await expect(page.getByRole('region', {name: 'Point requirement'})).toBeVisible();
 
-  await page.getByRole('button', {name: 'Make it a points event'}).click();
-  const sheet = page.getByRole('dialog', {name: 'Make it a points event'});
+  await page.getByRole('button', {name: 'Assign points'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Assign points'});
+  await expect(sheet.getByLabel(/Earns points/)).toBeChecked();
+  await sheet.getByLabel('Event name').fill('Songfest Rehearsal');
   await sheet.getByLabel('Category').selectOption('Brotherhood');
-  await sheet.getByLabel('Points').fill('3');
+  await sheet.getByLabel('Points', {exact: true}).fill('3');
   await sheet.getByLabel(/Mandatory event/).check();
-  await sheet.getByRole('button', {name: 'Make it a points event'}).click();
-  await expect.poll(() => writes.find((w) => w.path === '/api/officer/events/c2/make-points')?.body).toEqual({category: 'Brotherhood', points: 3, mandatory: true});
+  await sheet.getByRole('button', {name: 'Save event'}).click();
+  await expect.poll(() => writes.find((w) => w.path === '/api/officer/events/c2/edit')?.body).toMatchObject({
+    title: 'Songfest Rehearsal', earnsPoints: true, category: 'Brotherhood', points: 3, mandatory: true, location: 'Rudder Auditorium', allDay: false});
   await expect(sheet).toBeHidden();
+});
+
+test('officers edit a calendar-only event in full, including all-day dates', async ({page}) => {
+  const allDay = {id: 'c3', semester_id: 's', title: 'Blackout T-Shirt Sales', category: null, points: 0, opens_at: '2026-11-09T06:00:00.000Z',
+    closes_at: '2026-11-14T06:00:00.000Z', closed: false, password_required: false, mandatory: false, location: null, attendee_count: 0, kind: 'CALENDAR', all_day: true};
+  const writes: Array<{path: string; body: unknown}> = [];
+  await mockApi(page, {
+    overrides: {'/api/officer/events/c3/attendance': {validCount: 0, attendance: [], event: allDay}, '/api/officer/events/c3/requirement': {set: false}},
+    onWrite: (path, body) => {
+      writes.push({path, body});
+      return {status: 'SAVED', checkIns: 0};
+    },
+  });
+  await page.goto('/officer/events/c3');
+  await page.getByRole('button', {name: 'Edit event'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Edit event'});
+  await expect(sheet.getByLabel('All day')).toBeChecked();
+  await expect(sheet.getByLabel('Day', {exact: true})).toHaveValue('2026-11-09');
+  await expect(sheet.getByLabel('Last day (optional)')).toHaveValue('2026-11-13');
+  await expect(sheet.getByLabel(/Earns points/)).not.toBeChecked();
+  await sheet.getByLabel('Last day (optional)').fill('2026-11-15');
+  await sheet.getByLabel('Place (optional)').fill('MSC Flagroom');
+  await sheet.getByRole('button', {name: 'Save event'}).click();
+  // Nov 9 through Nov 15, midnight to midnight Central (CST is UTC-6).
+  await expect.poll(() => writes.find((w) => w.path === '/api/officer/events/c3/edit')?.body).toEqual({
+    title: 'Blackout T-Shirt Sales', opensAt: '2026-11-09T06:00:00.000Z', closesAt: '2026-11-16T06:00:00.000Z', allDay: true, location: 'MSC Flagroom',
+    earnsPoints: false, category: null, points: null, mandatory: false, lateAfter: null});
 });

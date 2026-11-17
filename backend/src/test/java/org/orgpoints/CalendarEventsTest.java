@@ -106,7 +106,7 @@ class CalendarEventsTest {
         item("gm-2", "General Meeting", "2026-11-18T02:00:00Z", "2026-11-18T04:00:00Z")));
     assertEquals(1, again.added());
     assertEquals(1, again.updated());
-    assertEquals(1, again.keptAsPointsEvents());
+    assertEquals(1, again.keptByOfficers());
     assertEquals(3, database.db().queryForObject("SELECT count(*) FROM events", Integer.class));
     assertEquals("General Meeting (moved to Rudder 301)", database.db().queryForObject("SELECT title FROM events WHERE external_uid = 'gm-1'", String.class));
     assertEquals("Semi", database.db().queryForObject("SELECT title FROM events WHERE external_uid = 'semi'", String.class));
@@ -187,5 +187,69 @@ class CalendarEventsTest {
     String ics = feeds.calendar(path.substring("/api/calendar/feeds/".length()).replace(".ics", ""));
     assertTrue(ics.contains("DTSTART;VALUE=DATE:20261125\r\nDTEND;VALUE=DATE:20261130\r\nSUMMARY:Thanksgiving Break"), ics);
     assertTrue(ics.contains("DTSTART:20261111T020000Z\r\nDTEND:20261111T040000Z\r\nSUMMARY:General Meeting"), ics);
+  }
+
+  private static EventService.EditEvent edit(String title, String opens, String closes, boolean earns, String category, Integer points, boolean mandatory, String late) {
+    return new EventService.EditEvent(title, Instant.parse(opens), Instant.parse(closes), false, "Rudder 301", earns, category, points, mandatory,
+        late == null ? null : Instant.parse(late));
+  }
+
+  @Test
+  void officersEditAnEventInFullAndTheImportLeavesItAlone() {
+    var auditLog = database.bean(AuditLog.class);
+    importer.run(officer, null, List.of(item("gm-1", "General Meeting", "2026-11-11T02:00:00Z", "2026-11-11T04:00:00Z")));
+    UUID gm = eventId("gm-1");
+
+    var saved = events.edit(officer, gm, edit("Chapter Meeting", "2026-11-11T02:30:00Z", "2026-11-11T04:30:00Z", true, "Leadership", 2, true,
+        "2026-11-11T02:45:00Z"), auditLog);
+    assertEquals(0, saved.get("checkIns"));
+    var row = database.db().queryForMap("SELECT title, kind, category, points, mandatory, location, edited_by FROM events WHERE id = ?", gm);
+    assertEquals("Chapter Meeting", row.get("title"));
+    assertEquals("POINTS", row.get("kind"));
+    assertEquals("Leadership", row.get("category"));
+    assertEquals(2, row.get("points"));
+    assertEquals(true, row.get("mandatory"));
+    assertEquals("Rudder 301", row.get("location"));
+    assertEquals(officer.id(), row.get("edited_by"));
+    String detail = database.db().queryForObject("SELECT detail FROM audit_log WHERE action = 'EVENT_EDITED'", String.class);
+    assertTrue(detail.startsWith("Chapter Meeting edited: name was \"General Meeting\"; time; place; now earns points; Leadership, 2 points; mandatory; late time"), detail);
+
+    // A calendar-only event an officer edited (place only) is also theirs: re-importing changes neither.
+    importer.run(officer, null, List.of(item("social", "Social", "2026-11-12T23:00:00Z", "2026-11-13T01:00:00Z")));
+    events.edit(officer, eventId("social"), edit("Social", "2026-11-12T23:00:00Z", "2026-11-13T01:00:00Z", false, null, null, false, null), auditLog);
+    var again = importer.run(officer, null, List.of(
+        item("gm-1", "General Meeting", "2026-11-11T02:00:00Z", "2026-11-11T04:00:00Z"),
+        item("social", "Social (Google)", "2026-11-12T22:00:00Z", "2026-11-13T01:00:00Z")));
+    assertEquals(2, again.keptByOfficers());
+    assertEquals("Social", database.db().queryForObject("SELECT title FROM events WHERE external_uid = 'social'", String.class));
+    assertEquals("Rudder 301", database.db().queryForObject("SELECT location FROM events WHERE external_uid = 'social'", String.class));
+  }
+
+  @Test
+  void editingKeepsRecordedCreditAndRefusesUnsafeChanges() {
+    var auditLog = database.bean(AuditLog.class);
+    importer.run(officer, null, List.of(item("cleanup", "Clean-Up", "2026-11-10T17:30:00Z", "2026-11-10T22:00:00Z")));
+    UUID cleanup = eventId("cleanup");
+    events.edit(officer, cleanup, edit("Clean-Up", "2026-11-10T17:30:00Z", "2026-11-10T22:00:00Z", true, "Service", 2, false, null), auditLog);
+    String token = events.share(cleanup).get("token").toString();
+    assertEquals("ACCEPTED", attendance.checkIn(member.id(), token).status());
+
+    // Points change: the member who already checked in keeps the 2 points they got.
+    var saved = events.edit(officer, cleanup, edit("Clean-Up", "2026-11-10T17:30:00Z", "2026-11-10T22:00:00Z", true, "Service", 5, false, null), auditLog);
+    assertEquals(1, saved.get("checkIns"));
+    assertEquals(2, database.db().queryForObject("SELECT awarded_points FROM attendance WHERE event_id = ?", Integer.class, cleanup));
+
+    assertEquals("HAS_ATTENDANCE", code(() -> events.edit(officer, cleanup,
+        edit("Clean-Up", "2026-11-10T17:30:00Z", "2026-11-10T22:00:00Z", false, null, null, false, null), auditLog)));
+    assertEquals("INVALID_WINDOW", code(() -> events.edit(officer, cleanup,
+        edit("Clean-Up", "2026-11-10T22:00:00Z", "2026-11-10T17:30:00Z", true, "Service", 5, false, null), auditLog)));
+    assertEquals("POINTS_REQUIRED", code(() -> events.edit(officer, cleanup,
+        edit("Clean-Up", "2026-11-10T17:30:00Z", "2026-11-10T22:00:00Z", true, null, null, false, null), auditLog)));
+    assertEquals("INVALID_LATE_TIME", code(() -> events.edit(officer, cleanup,
+        edit("Clean-Up", "2026-11-10T17:30:00Z", "2026-11-10T22:00:00Z", true, "Service", 5, false, "2026-11-11T01:00:00Z"), auditLog)));
+
+    semesters.setClosed(officer, fall, true);
+    assertEquals("SEMESTER_CLOSED", code(() -> events.edit(officer, cleanup,
+        edit("Clean-Up", "2026-11-10T17:30:00Z", "2026-11-10T22:00:00Z", true, "Service", 5, false, null), auditLog)));
   }
 }

@@ -49,3 +49,19 @@ export function relativeTime(iso: string, now = Date.now()): string {
   for (const [unit, size] of units) if (Math.abs(seconds) >= size) return formatter.format(Math.round(seconds / size), unit);
   return 'just now';
 }
+
+/** Midnight Central Time at the start of a calendar day ("2026-11-15") as an ISO instant. */
+export function centralMidnight(day: string): string {
+  for (const offset of [5, 6]) {
+    const at = new Date(`${day}T0${offset}:00:00Z`);
+    if (dayKey(at.toISOString()) === day && format(at.toISOString(), {hour: '2-digit', hourCycle: 'h23'}) === '00') return at.toISOString();
+  }
+  return new Date(`${day}T06:00:00Z`).toISOString();
+}
+
+/** A calendar day moved by whole days: addDays("2026-11-30", 1) → "2026-12-01". */
+export function addDays(day: string, days: number): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}

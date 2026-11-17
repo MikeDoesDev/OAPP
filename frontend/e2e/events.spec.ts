@@ -102,10 +102,13 @@ test('officers create mandatory events with a location and edit them later', asy
 
   await page.getByRole('link',{name:'View attendance'}).first().click();
   await expect(page.getByText('Optional', {exact: true})).toBeVisible();
-  await page.getByRole('button', {name: 'Edit details'}).click();
-  await page.getByLabel('Mandatory event').check();
-  await page.getByLabel('Location (optional)').fill('Rudder Plaza');
-  await page.getByRole('button', {name: 'Save event details'}).click();
-  await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/events/e1/details'))?.postDataJSON())
-    .toEqual({mandatory: true, location: 'Rudder Plaza'});
+  await page.getByRole('button', {name: 'Edit event'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Edit event'});
+  await expect(sheet.getByLabel('Event name')).toHaveValue('Firesides');
+  await sheet.getByLabel('Mandatory event').check();
+  await sheet.getByLabel('Place (optional)').fill('Rudder Plaza');
+  await sheet.getByLabel('Points', {exact: true}).fill('3');
+  await sheet.getByRole('button', {name: 'Save event'}).click();
+  await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/events/e1/edit'))?.postDataJSON())
+    .toMatchObject({title: 'Firesides', earnsPoints: true, category: 'Service', points: 3, mandatory: true, location: 'Rudder Plaza', allDay: false});
 });

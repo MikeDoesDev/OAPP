@@ -8,8 +8,6 @@ import {Button} from '@/components/ui/button';
 import {
   closeEvent,
   officerPaths,
-  setEventDetails,
-  setEventLateAfter,
   setEventPassword,
   shareEvent,
   type Attendance,
@@ -20,8 +18,8 @@ import {
 import {eventPhase} from '@/features/officer/EventManager';
 import {RequirementPanel} from '@/features/officer/RequirementPanel';
 import {CalendarEventPage} from '@/features/officer/CalendarEventPage';
+import {EditEventSheet} from '@/features/officer/EditEventSheet';
 import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
-import {toLocalInput} from '@/features/officer/types';
 import {formatTime, timeOnly} from '@/lib/format';
 import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -136,7 +134,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
           </Button>
           <Button variant="outline" onClick={() => setPanel('details')}>
             <Pencil size={16} aria-hidden="true" />
-            Edit details
+            Edit event
           </Button>
           <Button variant="outline" onClick={() => setPanel('password')}>
             <KeyRound size={16} aria-hidden="true" />
@@ -243,7 +241,17 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
         />
       </section>
 
-      {panel === 'details' && <DetailsSheet event={event} onClose={() => setPanel(null)} run={run} />}
+      {panel === 'details' && (
+        <EditEventSheet
+          event={event}
+          checkIns={data.attendance.length}
+          onClose={() => setPanel(null)}
+          onSaved={() => {
+            setPanel(null);
+            live.refresh();
+          }}
+        />
+      )}
       {panel === 'password' && <PasswordSheet event={event} onClose={() => setPanel(null)} run={run} />}
       {panel === 'add' && (
         <AddAttendanceSheet
@@ -279,48 +287,6 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
 }
 
 type Run = (action: () => Promise<unknown>, success: string) => Promise<string>;
-
-/** Member-facing details for an event: mandatory flag and location. Points, category and times stay as created. */
-function DetailsSheet({event, onClose, run}: {event: EventRow; onClose: () => void; run: Run}) {
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setBusy(true);
-    const late = f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null;
-    const failed = await run(async () => {
-      await setEventDetails(event.id, {mandatory: f.get('mandatory') === 'on', location: String(f.get('location') ?? '').trim() || null});
-      if (late !== (event.late_after ? new Date(event.late_after).toISOString() : null)) await setEventLateAfter(event.id, late);
-    }, 'Event details saved');
-    setBusy(false);
-    if (failed) setError(failed);
-    else onClose();
-  }
-  return (
-    <Sheet open onClose={onClose} title="Edit event details" description="Points, category and times stay as created.">
-      <form className="form-stack" onSubmit={save}>
-        <Field label="Location" optional>
-          <input name="location" maxLength={120} defaultValue={event.location ?? ''} />
-        </Field>
-        <label className="checkbox-label">
-          <input type="checkbox" name="mandatory" defaultChecked={!!event.mandatory} />
-          Mandatory event
-        </label>
-        <Field label="Late after" optional hint="Check-ins after this time are labeled Late. Must be inside the check-in window. Clear it for no late cutoff. Attendance already recorded keeps its label.">
-          <input name="lateAfter" type="datetime-local" defaultValue={toLocalInput(event.late_after)} />
-        </Field>
-        {error && <ErrorMessage message={error} />}
-        <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button disabled={busy}>Save event details</Button>
-        </footer>
-      </form>
-    </Sheet>
-  );
-}
 
 function PasswordSheet({event, onClose, run}: {event: EventRow; onClose: () => void; run: Run}) {
   const [password, setPassword] = useState('');

@@ -134,3 +134,7 @@ Andrew asked to assign points, get a check-in link and edit the whole event from
 ## Leadership positions and Admin — November 17, 2026
 
 Plan item 4, step one. Eight positions (Admin, President, Vice President, Treasurer, Brotherhood, Service, Social, Fundraising), several per member, held until changed, shown on profiles and in the directory; any position brings officer access. Once an Admin exists, only Admins assign positions, change officer access and settings, close semesters and read the audit history; until then officers can, and the Roles screen offers Make me Admin. Admins can't be removed by others and the last Admin can't step down. V21 is additive. Scoped per-position permissions are step two and wait on Andrew. See docs/positions.md.
+
+## What each position can do — November 17, 2026
+
+Plan item 4, step two, with the table Andrew approved. Twelve switches per position (events in every category or only Brotherhood/Service, deciding requests likewise, correcting points, Gladiator Dash, posts, roster, semesters, assigning positions), stored in V22 and changed by an Admin in Settings. The server checks every officer action against them (category-aware for events and point requests); screens hide or disable what a position can't use. Treasurer is view-only, officers with no position keep everything but assigning positions, and nothing is enforced before the first Admin. See docs/positions.md.

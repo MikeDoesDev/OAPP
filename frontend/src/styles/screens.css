@@ -390,3 +390,10 @@ fieldset.check-list{border:0;gap:var(--space-2)}
 .notice-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);border-left:4px solid var(--primary)}
 .notice-panel p{margin:0;flex:1 1 280px}
 .notice-panel svg{vertical-align:-3px;color:var(--primary)}
+.position-cards{display:grid;gap:var(--space-2)}
+.position-card{border:1px solid var(--line);border-radius:var(--radius-md,12px);padding:0 var(--space-3);background:var(--surface)}
+.position-card summary{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);min-height:48px;cursor:pointer;list-style:none}
+.position-card summary::-webkit-details-marker{display:none}
+.position-card summary::after{content:"▾";color:var(--muted);margin-left:var(--space-2)}
+.position-card[open] summary::after{content:"▴"}
+.position-card[open]{padding-bottom:var(--space-3)}

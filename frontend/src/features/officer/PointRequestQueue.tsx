@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState} from 'react';
 import {Inbox} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -14,6 +15,7 @@ export type QueueRequest = PointRequest & {member_name: string; member_email: st
 export function PointRequestQueue({rows, error, refresh}: {rows: QueueRequest[] | null; error: string; refresh: () => void}) {
   const toast = useToast();
   const [denying, setDenying] = useState<string | null>(null);
+  const {perms} = useSession();
   const [note, setNote] = useState('');
   const [points, setPoints] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
@@ -72,7 +74,9 @@ export function PointRequestQueue({rows, error, refresh}: {rows: QueueRequest[] 
                 <img src={'/api/point-requests/' + r.id + '/photo'} alt={'Proof from ' + r.member_name} loading="lazy" />
               </a>
             )}
-            {denying === r.id ? (
+            {!(perms.canDecide(r.category)) ? (
+              <p className="muted small">Your position doesn't include deciding {r.category} point requests.</p>
+            ) : denying === r.id ? (
               <form
                 className="form-stack deny-form"
                 onSubmit={(e) => {

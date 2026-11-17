@@ -70,7 +70,9 @@ public class PointRequestController {
 
   @PostMapping("/officer/point-requests/{id}/decide")
   Object decide(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody PointRequestService.Decision d) {
-    requests.decide(access.officer(user), id, d);
+    var officer = access.officer(user);
+    access.checkPointRequest(officer, id);
+    requests.decide(officer, id, d);
     return Map.of("status", d.approve() ? "APPROVED" : "DENIED");
   }
 }

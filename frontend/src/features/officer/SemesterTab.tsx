@@ -25,7 +25,11 @@ function nextSemesterName(current: string | undefined): {name: string; year: str
  * Semester rollover: start the next semester in one guided step. The roster carries over by itself; everyone
  * starts at zero. Earlier semesters stay in the semester picker and can be closed so they become read-only.
  */
+const NO_SEMESTERS = "Your position doesn't include setting up semesters.";
+const NO_ROSTER = "Your position doesn't include appointing Leadership Officers.";
+
 export function SemesterCreator() {
+  const {perms} = useSession();
   const {semester, semesterName, reloadSemesters, setSemester} = useSession();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -66,7 +70,7 @@ export function SemesterCreator() {
     <Section
       title="Start the next semester"
       action={
-        <Button variant="outline" onClick={() => setOpen(true)}>
+        <Button variant="outline" disabled={!perms.can('semesters')} title={perms.can('semesters') ? undefined : NO_SEMESTERS} onClick={() => setOpen(true)}>
           <CalendarPlus size={17} aria-hidden="true" />
           Start a semester
         </Button>
@@ -198,6 +202,7 @@ export function SemesterStatus({semester}: {semester: string}) {
 
 /** Existing officers appoint and revoke the semester's Leadership Officer(s). Appointment never unlocks group goals. */
 export function LeadershipAppointment({semester}: {semester: string}) {
+  const {perms} = useSession();
   const roster = useLiveQuery<RosterMember[]>(officerPaths.roster, ONCE);
   const appointees = useLiveQuery<Appointee[]>('/api/leadership/' + semester + '/officers', ONCE);
   const confirm = useConfirm();
@@ -242,7 +247,7 @@ export function LeadershipAppointment({semester}: {semester: string}) {
     <Section
       title={`Leadership Officers (${list.length})`}
       action={
-        <Button variant="outline" onClick={() => setAdding(true)}>
+        <Button variant="outline" disabled={!perms.can('roster')} title={perms.can('roster') ? undefined : NO_ROSTER} onClick={() => setAdding(true)}>
           <ShieldPlus size={17} aria-hidden="true" />
           Assign leadership access
         </Button>
@@ -263,7 +268,7 @@ export function LeadershipAppointment({semester}: {semester: string}) {
                 {a.appointed_by_name ? ' by ' + a.appointed_by_name : ''}
               </div>
             </div>
-            <Button variant="outline" disabled={busy} onClick={() => void revoke(a)}>
+            <Button variant="outline" disabled={busy || !perms.can('roster')} onClick={() => void revoke(a)}>
               Revoke
             </Button>
           </li>
@@ -299,6 +304,7 @@ export function LeadershipAppointment({semester}: {semester: string}) {
 
 /** Pace needs semester dates. Lets officers set or correct them for the selected semester. */
 export function SemesterDates({semester, onlyWhenMissing = false}: {semester: string; onlyWhenMissing?: boolean}) {
+  const {perms} = useSession();
   const {semesters, reloadSemesters} = useSession();
   const toast = useToast();
   const current = semesters.find((s) => s.id === semester);
@@ -338,7 +344,7 @@ export function SemesterDates({semester, onlyWhenMissing = false}: {semester: st
             <strong>{current.name}:</strong> {calendarDay(current.starts_on!)} – {calendarDay(current.ends_on!)}. Pace on every member's progress uses these dates.
           </p>
           {!editing && (
-            <Button variant="outline" onClick={() => setEditing(true)}>
+            <Button variant="outline" disabled={!perms.can('semesters')} title={perms.can('semesters') ? undefined : NO_SEMESTERS} onClick={() => setEditing(true)}>
               Change dates
             </Button>
           )}

@@ -4,7 +4,7 @@ This plan covers Andrew's six new requests plus what is still open from the over
 and officers get, how it would be built, what is already in place, and what Andrew has to decide. Nothing here needs
 a paid service.
 
-**Status, November 17:** items 0–3 are done (see `docs/group.md`, `docs/points-rules.md`). The first part of item 5 is done early: the whole One Army Google Calendar can be loaded as calendar-only events, and every event can be edited in full (see `docs/events.md`). Item 4 step one (positions and Admin) is done (see `docs/positions.md`); step two, scoped permissions per position, waits on Andrew's answers below.
+**Status, November 17:** items 0–3 are done (see `docs/group.md`, `docs/points-rules.md`). The first part of item 5 is done early: the whole One Army Google Calendar can be loaded as calendar-only events, and every event can be edited in full (see `docs/events.md`). Item 4 is done: positions, Admin, and per-position switches using the approved table (see `docs/positions.md`). Next are the rest of item 5 (automatic Google sync) and item 6 (Slack).
 
 Order of work: 0 → 1 → 2 → 3 → 4 → 5 → 6. Items 1 and 2 are screen work only. Items 3 and 4 change the database
 (back up first). Items 5 and 6 talk to Google and Slack and need Andrew to do a small setup step in each.
@@ -83,7 +83,7 @@ new total plus a required note, and a goal can't be edited, finished or removed.
 **Andrew decides:** should a member who doesn't qualify be *blocked* from checking in to a restricted event, or
 only shown as not qualifying on the officers' list? Built as a per-event "refuse check-in" switch, off by default.
 
-## 4. Leadership positions — step one done
+## 4. Leadership positions — done (steps one and two)
 
 **Request:** add Admin (Andrew), President, Vice President, Treasurer, Brotherhood, Service, Social, Fundraising.
 

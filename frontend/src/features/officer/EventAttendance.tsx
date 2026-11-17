@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
 import {Download, KeyRound, Lock, MapPin, Pencil, QrCode, UserPlus} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -33,6 +34,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
   const confirm = useConfirm();
   const toast = useToast();
   const correct = useCorrections();
+  const {perms} = useSession();
   const [share, setShare] = useState('');
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
@@ -83,6 +85,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
     );
 
   const event = data.event;
+  const manage = perms.canEvent(event);
   if (event.kind === 'CALENDAR') return <CalendarEventPage event={event} onChanged={live.refresh} />;
   const phase = eventPhase(event);
   const link = share ? location.origin + '/check-in/' + share : '';
@@ -94,7 +97,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
         back={back}
         description={`${event.category} · ${event.points} ${event.points === 1 ? 'point' : 'points'} each`}
         actions={
-          !event.closed && (
+          !event.closed && manage && (
             <Button variant="outline" disabled={busy} onClick={() => void close()}>
               <Lock size={17} aria-hidden="true" />
               Close check-in
@@ -127,6 +130,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
             </p>
           </div>
         </div>
+        {manage ? (
         <div className="button-row">
           <Button disabled={busy} onClick={() => void showShare()}>
             <QrCode size={17} aria-hidden="true" />
@@ -141,6 +145,9 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
             Change event password
           </Button>
         </div>
+        ) : (
+          <p className="muted small">Your position doesn't include running {event.category} events, so you can see this event but not change it.</p>
+        )}
         {share && (
           <div className="qr-panel share-panel">
             <div className="form-stack">
@@ -180,10 +187,10 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
         <div className="section-heading">
           <h2 id="attendance-heading">Attendance</h2>
           <div className="button-row">
-            <Button variant="outline" onClick={() => setPanel('add')}>
+            {manage && <Button variant="outline" onClick={() => setPanel('add')}>
               <UserPlus size={17} aria-hidden="true" />
               Add missed attendance
-            </Button>
+            </Button>}
             {data.attendance.length > 0 && (
               <Button variant="ghost" onClick={() => exportRows('attendance', data.attendance)}>
                 <Download size={16} aria-hidden="true" />
@@ -226,11 +233,11 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
               actions: true,
               cell: (a) => (
                 <>
-                  <Button variant="outline" disabled={busy} onClick={() => setCorrection(a)}>
+                  <Button variant="outline" disabled={busy || !perms.can('points_correct')} title={perms.can('points_correct') ? undefined : 'Your position doesn\'t include correcting points.'} onClick={() => setCorrection(a)}>
                     {a.revoked ? 'Restore credit' : 'Revoke credit'}
                   </Button>
                   {!a.revoked && (
-                    <Button variant="ghost" disabled={busy} onClick={() => setRelabel(a)}>
+                    <Button variant="ghost" disabled={busy || !manage} onClick={() => setRelabel(a)}>
                       {a.late ? 'Mark on time' : 'Mark late'}
                     </Button>
                   )}

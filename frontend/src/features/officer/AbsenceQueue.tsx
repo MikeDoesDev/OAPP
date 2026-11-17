@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState} from 'react';
 import {Inbox} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -11,6 +12,7 @@ import {formatTime, relativeTime} from '@/lib/format';
 export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null; error: string; refresh: () => void}) {
   const toast = useToast();
   const [denying, setDenying] = useState<string | null>(null);
+  const {perms} = useSession();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -60,7 +62,9 @@ export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null;
             <blockquote className="queue-reason">{r.reason}</blockquote>
             <p className="muted small">Requested {relativeTime(r.submitted_at)}</p>
             {r.attended && <p className="notice small">This member has attendance for the event, so it already counts as attended.</p>}
-            {denying === r.id ? (
+            {!(perms.can('requests_all')) ? (
+              <p className="muted small">Your position doesn't include deciding excused absences.</p>
+            ) : denying === r.id ? (
               <form
                 className="form-stack deny-form"
                 onSubmit={(e) => {

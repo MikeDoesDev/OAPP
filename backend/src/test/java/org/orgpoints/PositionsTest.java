@@ -55,7 +55,8 @@ class PositionsTest {
     assertTrue(positions.set(andrew, andrew.id(), "admin", true));
     assertTrue(positions.adminExists());
     assertFalse(positions.canAdmin(olivia));
-    assertEquals("ADMIN_REQUIRED", code(() -> positions.set(olivia, max.id(), "president", true)));
+    assertEquals("POSITION_LIMIT", code(() -> positions.set(olivia, max.id(), "president", true))); // no position: can't assign them
+    assertEquals("ADMIN_REQUIRED", code(() -> positions.set(olivia, olivia.id(), "admin", true)));
 
     // Giving a member a position gives them officer access with it.
     assertTrue(positions.set(andrew, max.id(), "president", true));

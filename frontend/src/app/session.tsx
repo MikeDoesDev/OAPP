@@ -9,7 +9,30 @@ export type Member = {
   /** May use Admin-only tools: an Admin, or any officer while nobody is Admin yet. */
   canAdmin?: boolean;
   adminExists?: boolean;
+  /** What their positions let them do (see Permission). Missing from older servers: treat an officer as allowed everything. */
+  permissions?: Permission[];
 };
+
+export const PERMISSIONS = ['events_all', 'events_brotherhood', 'events_service', 'requests_all', 'requests_brotherhood', 'requests_service',
+  'points_correct', 'gd', 'posts', 'roster', 'semesters', 'positions'] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+/** Permission checks for one signed-in member. The server enforces the same rules; these only hide what won't work. */
+export function permissionChecks(member: Member) {
+  const perms: readonly string[] = member.role === 'officer' ? (member.permissions ?? PERMISSIONS) : [];
+  const can = (p: Permission) => perms.includes(p);
+  const canEventCategory = (category: string | null | undefined) => can('events_all') || (!!category && perms.includes('events_' + category.toLowerCase()));
+  return {
+    can,
+    canEventCategory,
+    /** Any events switch: may create some events. */
+    canRunEvents: perms.some((p) => p.startsWith('events_')),
+    canEvent: (e: {kind?: string; category: string | null}) =>
+      can('events_all') || (e.kind === 'CALENDAR' ? perms.some((p) => p.startsWith('events_')) : canEventCategory(e.category)),
+    canDecide: (category: string | null | undefined) => can('requests_all') || (!!category && perms.includes('requests_' + category.toLowerCase())),
+  };
+}
+export type PermissionChecks = ReturnType<typeof permissionChecks>;
 export type Semester = {id: string; name: string; starts_on?: string | null; ends_on?: string | null; academic_year?: string | null; closed?: boolean};
 
 /** Who is signed in and which semester they are looking at. Provided once by the app shell. */
@@ -18,6 +41,8 @@ export type Session = {
   isOfficer: boolean;
   /** Admin-only tools: positions, officer access, settings, closing semesters, audit history. */
   canAdmin: boolean;
+  /** What this member's positions allow; see permissionChecks. */
+  perms: PermissionChecks;
   semesters: Semester[];
   /** Selected semester id, or '' when no semester exists yet. */
   semester: string;

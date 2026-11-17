@@ -28,7 +28,18 @@ public class OfficerToolsController {
   Object positions(@AuthenticationPrincipal OidcUser user) {
     access.officer(user); return positions.catalog();
   }
-  /** Admin only (any officer until the first Admin exists). */
+  public record PermissionChange(@NotNull @Pattern(regexp="[a-z_]{2,40}") String permission, boolean on) {}
+
+  /** Each position with its switches (what it can do). Every officer can read it; only an Admin changes it. */
+  @GetMapping("/positions/permissions")
+  Object permissions(@AuthenticationPrincipal OidcUser user) {
+    access.officer(user); return positions.matrix();
+  }
+  @PostMapping("/positions/{position}/permissions")
+  Object setPermission(@AuthenticationPrincipal OidcUser user, @PathVariable String position, @Valid @RequestBody PermissionChange change) {
+    return Map.of("changed", positions.setPermission(access.admin(user), position, change.permission(), change.on()));
+  }
+  /** The Admin position needs an Admin; other positions need the "positions" switch (President by default). */
   @PostMapping("/positions/{memberId}")
   Object setPosition(@AuthenticationPrincipal OidcUser user, @PathVariable UUID memberId, @Valid @RequestBody PositionChange change) {
     var actor = access.officer(user);

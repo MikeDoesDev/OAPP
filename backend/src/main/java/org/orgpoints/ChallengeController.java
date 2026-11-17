@@ -34,7 +34,7 @@ public class ChallengeController {
 
   @PostMapping("/{semester}/appoint")
   Object appoint(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester, @Valid @RequestBody Appointment r) {
-    boolean created = officers.appoint(access.officer(user).id(), semester, r.memberId());
+    boolean created = officers.appoint(access.can(user, "roster", "appointing Leadership Officers").id(), semester, r.memberId());
     return Map.of("status", created ? "APPOINTED" : "ALREADY_APPOINTED");
   }
 
@@ -46,7 +46,7 @@ public class ChallengeController {
 
   @PostMapping("/{semester}/officers/{memberId}/revoke")
   Object revoke(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester, @PathVariable UUID memberId) {
-    officers.revoke(access.officer(user).id(), semester, memberId);
+    officers.revoke(access.can(user, "roster", "appointing Leadership Officers").id(), semester, memberId);
     return Map.of("status", "REVOKED");
   }
 

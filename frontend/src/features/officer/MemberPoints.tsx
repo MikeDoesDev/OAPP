@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useConfirm, useToast} from '@/components/feedback';
@@ -18,6 +19,7 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
   const confirm = useConfirm();
   const toast = useToast();
   const correct = useCorrections();
+  const {perms} = useSession();
   const [category, setCategory] = useState('Service');
   const [delta, setDelta] = useState('');
   const [reason, setReason] = useState('');
@@ -88,9 +90,11 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
           gd={standing.data.gd}
           own={false}
           action={
-            <Button variant="outline" onClick={() => setEditingGd(true)}>
-              Update
-            </Button>
+            perms.can('gd') ? (
+              <Button variant="outline" onClick={() => setEditingGd(true)}>
+                Update
+              </Button>
+            ) : undefined
           }
         />
       )}
@@ -108,6 +112,7 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
         />
       )}
 
+      {perms.can('points_correct') && (
       <Section title="Adjust category points">
         <p className="muted small">For a specific missed or incorrect event, use that event's attendance page instead.</p>
         <form className="form-grid adjust-form" onSubmit={submit}>
@@ -137,6 +142,7 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
           </div>
         </form>
       </Section>
+      )}
 
       <Section title="Attendance history">
         <DataTable

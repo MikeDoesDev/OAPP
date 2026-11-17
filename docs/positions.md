@@ -25,8 +25,30 @@ Protection:
 - The last Admin can't step down (LAST_ADMIN): make someone else Admin first. The positions form saves grants before removals, so handing over Admin in one save works.
 - An Admin's officer access can't be revoked, so an Admin also can't be deactivated from the roster.
 
-## Not yet (step two, needs Andrew's decisions)
-Every position currently has full officer access. The plan's scoped permissions (Treasurer view-only, Brotherhood and Service limited to their category, Social for events and posts, Fundraising for Gladiator Dash, President assigning positions) come as switches an Admin sets per position, once Andrew confirms the table in docs/next-plan.md. Restricting event points to Admin would fit there too.
+## What each position can do (step two)
+Andrew approved the plan's table on November 17, 2026; it is the starting point (V22 `position_permissions`). An Admin changes any switch in Officer Portal > Admin > Settings > **What each position can do**; every change is audited (POSITION_PERMISSION_CHANGED).
+
+| Switch | Lets them | On for |
+|---|---|---|
+| events_all | create, edit and run events in every category: assign points, check-in link and QR, password, late time, requirement, missed attendance | President, Vice President, Social |
+| events_brotherhood / events_service | the same for that category only (and assigning it to a calendar-only event) | Brotherhood / Service |
+| requests_all | decide every point request and excused absence | President, Vice President |
+| requests_brotherhood / requests_service | decide that category's point requests | Brotherhood / Service |
+| points_correct | point adjustments, removing or restoring credit | President, Vice President |
+| gd | Gladiator Dash records and activities | President, Vice President, Fundraising |
+| posts | bulletin posts, polls, documents | President, Vice President, Social |
+| roster | roster, invitations, join requests, Leadership Officers | President, Vice President |
+| semesters | semester dates, new semesters, rollover (closing stays Admin-only) | President, Vice President |
+| positions | assign positions other than Admin | President |
+
+- Treasurer has no switches: they see member points and exports and change nothing.
+- Admin has every permission and can't be switched off.
+- Viewing the Officer Portal stays open to every officer; switches cover actions.
+- A member with several positions gets every switch any of them has.
+- Officers with no position keep every tool except assigning positions (so nobody loses access before an Admin assigns them, and nobody without a position can hand out positions).
+- Nothing is enforced until the first Admin exists.
+- The server enforces every switch (POSITION_LIMIT: "Your position doesn't include …"); screens hide or disable what a position can't use. GET /api/me returns `permissions`.
+- Settings itself, officer access, closing semesters and the audit history stay Admin-only.
 
 ## Server
-`Positions` (rules above), `MemberAccess.admin(user)` for Admin-only endpoints, GET /api/officer/positions, POST /api/officer/positions/{memberId} `{position, hold}`. GET /api/me now also returns `positions`, `canAdmin` and `adminExists`. Tests: PositionsTest, e2e/positions.spec.ts.
+`Positions` (rules above), `MemberAccess.admin(user)` for Admin-only endpoints, GET /api/officer/positions, POST /api/officer/positions/{memberId} `{position, hold}`. GET /api/me now also returns `positions`, `canAdmin` and `adminExists`. Switches: GET /api/officer/positions/permissions, POST /api/officer/positions/{position}/permissions `{permission, on}` (Admin). Tests: PositionsTest, PositionPermissionsTest, e2e/positions.spec.ts.

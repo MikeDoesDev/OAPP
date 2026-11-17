@@ -71,12 +71,13 @@ test('while nobody is Admin, an officer can make themselves Admin', async ({page
 });
 
 test('officers who aren’t Admin don’t get the Admin-only tools', async ({page}) => {
-  await mockApi(page, {overrides: {'/api/me': {id: 'm', displayName: 'Alex Member', role: 'officer', positions: ['service'], canAdmin: false, adminExists: true}}});
+  await mockApi(page, {overrides: {'/api/me': {id: 'm', displayName: 'Alex Member', role: 'officer', positions: ['service'], canAdmin: false, adminExists: true,
+    permissions: ['events_service', 'requests_service']}}});
   await page.goto('/officer/roles');
-  await expect(page.getByText('Only an Admin can assign positions or change officer access.')).toBeVisible();
+  await expect(page.getByText('Only an Admin can change officer access or assign positions.')).toBeVisible();
   await expect(page.getByRole('button', {name: 'Edit positions'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: /Grant officer|Revoke officer/})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: /Grant leadership|Revoke leadership/}).first()).toBeVisible();
+  await expect(page.getByRole('button', {name: /Grant leadership|Revoke leadership/}).first()).toBeDisabled(); // no roster switch
   const admin = page.getByRole('navigation', {name: /Admin/}).or(page.locator('nav').filter({hasText: 'Roster'}));
   await expect(admin.getByRole('link', {name: 'Settings'})).toHaveCount(0);
   await expect(admin.getByRole('link', {name: 'Audit history'})).toHaveCount(0);
@@ -102,4 +103,66 @@ test('positions show in the member directory and on profiles', async ({page}) =>
   const profile = page.getByRole('region', {name: 'Carlos Reyes'});
   await expect(profile.getByText('President', {exact: true})).toBeVisible();
   await expect(profile.getByText('Treasurer', {exact: true})).toBeVisible();
+});
+
+const asPosition = (positions: string[], permissions: string[]) => ({
+  '/api/me': {id: 'm', displayName: 'Alex Member', role: 'officer', positions, canAdmin: false, adminExists: true, permissions},
+});
+
+test('the Brotherhood chair runs Brotherhood events and decides Brotherhood requests only', async ({page}) => {
+  const serviceEvent = {id: 'e2', semester_id: 's', title: 'Chapter Meeting', category: 'Service', points: 1, opens_at: new Date().toISOString(),
+    closes_at: new Date(Date.now() + 3600000).toISOString(), closed: false, password_required: false, mandatory: true, location: 'Rudder 301', attendee_count: 0};
+  await mockApi(page, {
+    overrides: {
+      ...asPosition(['brotherhood'], ['events_brotherhood', 'requests_brotherhood']),
+      '/api/officer/events/e2/attendance': {validCount: 0, attendance: [], event: serviceEvent},
+      '/api/officer/events/e2/requirement': {set: false},
+    },
+  });
+  await page.goto('/officer/events');
+  await page.getByRole('button', {name: 'Create event', exact: true}).click();
+  const create = page.getByRole('dialog', {name: 'Create an event'});
+  await expect(create.getByLabel('Category').locator('option')).toHaveText(['Brotherhood']);
+  await create.getByRole('button', {name: 'Cancel'}).click();
+
+  await page.goto('/officer/events/e2');
+  await expect(page.getByText("Your position doesn't include running Service events")).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Show link and QR'})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Add missed attendance'})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Set a requirement'})).toHaveCount(0);
+
+  await page.goto('/officer/requests');
+  await expect(page.getByText("Your position doesn't include deciding Service point requests.")).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Approve'})).toHaveCount(0);
+});
+
+test('the Treasurer sees points but can’t change them', async ({page}) => {
+  await mockApi(page, {overrides: asPosition(['treasurer'], [])});
+  await page.goto('/officer/events');
+  await expect(page.getByRole('heading', {name: 'Events', exact: true})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Create event', exact: true})).toHaveCount(0);
+  await page.goto('/officer/members/x0');
+  await expect(page.getByRole('heading', {name: 'Ben Hardy'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Adjust category points'})).toHaveCount(0);
+  await page.goto('/officer/roster');
+  await expect(page.getByText("Your position doesn't include managing the roster.")).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Add member'})).toBeDisabled();
+});
+
+test('the Admin turns a position’s switches on and off in Settings', async ({page}) => {
+  const writes: Array<{path: string; body: unknown}> = [];
+  await mockApi(page, {
+    onWrite: (path, body) => {
+      writes.push({path, body});
+      return {changed: true};
+    },
+  });
+  await page.goto('/officer/settings');
+  const section = page.getByRole('region', {name: 'What each position can do'});
+  await expect(section.locator('summary').filter({hasText: 'Admin'})).toContainText('Everything, always');
+  await expect(section.locator('summary').filter({hasText: 'Treasurer'})).toContainText('View only');
+  await section.locator('summary').filter({hasText: 'Treasurer'}).click();
+  await section.locator('details').filter({hasText: 'Treasurer'}).getByLabel(/Correct points/).check();
+  await expect.poll(() => writes.find((w) => w.path === '/api/officer/positions/treasurer/permissions')?.body).toEqual({permission: 'points_correct', on: true});
+  await expectNoSidewaysScroll(page);
 });

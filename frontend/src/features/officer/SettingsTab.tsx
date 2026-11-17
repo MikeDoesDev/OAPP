@@ -8,6 +8,7 @@ import {Button} from '@/components/ui/button';
 import {addGdActivity, gdPaths, saveSetting, setGdActivityActive, type GdActivityRow, type Setting, type Storage} from '@/features/officer/api';
 import {formatTime} from '@/lib/format';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {PositionPermissions} from '@/features/officer/PositionPermissions';
 
 /**
  * Officer Settings: organization policy as data. Each setting saves on its own the moment it changes,
@@ -21,6 +22,7 @@ export function SettingsTab({semester}: {semester: string}) {
 
   return (
     <>
+      <PositionPermissions />
       {live.error && <ErrorMessage message={live.error} />}
       {!settings && !live.error && <SkeletonRows count={4} label="Loading settings" />}
       {groups.map((group) => (

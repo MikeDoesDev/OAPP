@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
 import {Download, Lock, Pencil, Plus} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -69,6 +70,8 @@ export function RequirementPanel({event}: {event: EventRow}) {
   const live = useLiveQuery<{set: boolean; requirement?: Requirement}>(paths.requirement(event.id), ONCE);
   const confirm = useConfirm();
   const toast = useToast();
+  const {perms} = useSession();
+  const manage = perms.canEvent(event);
   const [editing, setEditing] = useState(false);
   const [showList, setShowList] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,7 +102,7 @@ export function RequirementPanel({event}: {event: EventRow}) {
     <section className="panel" aria-labelledby="requirement-heading">
       <div className="section-heading">
         <h2 id="requirement-heading">Point requirement</h2>
-        {req ? (
+        {!manage ? null : req ? (
           <div className="button-row">
             <Button variant="outline" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" />

@@ -32,15 +32,15 @@ public class CommunicationController {
   }
   @PostMapping("/posts")
   public Object createPost(@AuthenticationPrincipal OidcUser user, @RequestBody CommunicationService.PostInput input) {
-    return Map.of("id", service.savePost(access.officer(user), null, input));
+    return Map.of("id", service.savePost(access.can(user, "posts", "bulletin posts, polls and documents"), null, input));
   }
   @PostMapping("/posts/{id}")
   public Object updatePost(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody CommunicationService.PostInput input) {
-    return Map.of("id", service.savePost(access.officer(user), id, input));
+    return Map.of("id", service.savePost(access.can(user, "posts", "bulletin posts, polls and documents"), id, input));
   }
   @PostMapping("/posts/{id}/remove")
   public Object removePost(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody Reason input) {
-    service.removePost(access.officer(user), id, input.reason()); return SAVED;
+    service.removePost(access.can(user, "posts", "bulletin posts, polls and documents"), id, input.reason()); return SAVED;
   }
   @PostMapping("/posts/{id}/read")
   public Object read(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
@@ -62,7 +62,7 @@ public class CommunicationController {
   public Object polls(@AuthenticationPrincipal OidcUser user, @RequestParam(defaultValue="0") int offset) { return service.polls(access.require(user), offset); }
   @PostMapping("/polls")
   public Object createPoll(@AuthenticationPrincipal OidcUser user, @RequestBody CommunicationService.PollInput input) {
-    return Map.of("id", service.createPoll(access.officer(user), input));
+    return Map.of("id", service.createPoll(access.can(user, "posts", "bulletin posts, polls and documents"), input));
   }
   @PostMapping("/polls/{id}/vote")
   public Object vote(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody Vote input) {
@@ -74,14 +74,14 @@ public class CommunicationController {
   }
   @PostMapping("/documents")
   public Object createDocument(@AuthenticationPrincipal OidcUser user, @RequestBody CommunicationService.DocumentInput input) {
-    return Map.of("id", service.saveDocument(access.officer(user), null, input));
+    return Map.of("id", service.saveDocument(access.can(user, "posts", "bulletin posts, polls and documents"), null, input));
   }
   @PostMapping("/documents/{id}")
   public Object updateDocument(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody CommunicationService.DocumentInput input) {
-    return Map.of("id", service.saveDocument(access.officer(user), id, input));
+    return Map.of("id", service.saveDocument(access.can(user, "posts", "bulletin posts, polls and documents"), id, input));
   }
   @PostMapping("/documents/{id}/remove")
   public Object removeDocument(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody Reason input) {
-    service.removeDocument(access.officer(user), id, input.reason()); return SAVED;
+    service.removeDocument(access.can(user, "posts", "bulletin posts, polls and documents"), id, input.reason()); return SAVED;
   }
 }

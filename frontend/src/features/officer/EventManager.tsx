@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
 import {CalendarPlus, Plus} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -28,6 +29,7 @@ export function eventPhase(e: EventRow, now = new Date()): {label: string; tone:
 
 /** Officer event list: create an event with its QR code, search, and open live attendance. */
 export function EventManager({semester}: {semester: string}) {
+  const {perms} = useSession();
   const live = useLiveQuery<EventRow[]>(officerPaths.events(semester), LIVE);
   const toast = useToast();
   const [creating, setCreating] = useState(false);
@@ -61,10 +63,12 @@ export function EventManager({semester}: {semester: string}) {
     <>
       <div className="section-heading">
         <h2>Events</h2>
-        <Button onClick={() => setCreating(true)}>
-          <Plus size={18} aria-hidden="true" />
-          Create event
-        </Button>
+        {perms.canRunEvents && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus size={18} aria-hidden="true" />
+            Create event
+          </Button>
+        )}
       </div>
 
       {created && (
@@ -114,7 +118,7 @@ export function EventManager({semester}: {semester: string}) {
             icon={CalendarPlus}
             title="No events this semester yet"
             action={
-              <Button onClick={() => setCreating(true)}>
+              perms.canRunEvents && <Button onClick={() => setCreating(true)}>
                 <Plus size={18} aria-hidden="true" />
                 Create the first event
               </Button>
@@ -192,6 +196,7 @@ function CreateEventSheet({semester, onClose, onCreated}: {
   /** requirementError is set when the event was created but its point requirement could not be saved. */
   onCreated: (result: {id: string; token: string}, restricted: boolean, requirementError: string | null) => void;
 }) {
+  const {perms} = useSession();
   const [protect, setProtect] = useState(false);
   const [restrict, setRestrict] = useState(false);
   const [opensAt, setOpensAt] = useState('');
@@ -258,9 +263,9 @@ function CreateEventSheet({semester, onClose, onCreated}: {
         </Field>
         <Field label="Category">
           <select name="category">
-            <option>Service</option>
-            <option>Brotherhood</option>
-            <option>Leadership</option>
+            {(['Service', 'Brotherhood', 'Leadership'] as const).filter((c) => perms.canEventCategory(c)).map((c) => (
+              <option key={c}>{c}</option>
+            ))}
           </select>
         </Field>
         <Field label="Points">

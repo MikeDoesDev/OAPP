@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Sheet} from '@/components/Dialog';
@@ -27,6 +28,8 @@ export function EditEventSheet({
   onSaved: (nowEarnsPoints: boolean) => void;
 }) {
   const toast = useToast();
+  const {perms} = useSession();
+  const categories = (['Service', 'Brotherhood', 'Leadership'] as const).filter((c) => perms.canEventCategory(c) || c === event.category);
   const wasPoints = event.kind !== 'CALENDAR';
   const [earns, setEarns] = useState(wasPoints || startWithPoints);
   const [allDay, setAllDay] = useState(!!event.all_day);
@@ -129,10 +132,10 @@ export function EditEventSheet({
             <legend>Points</legend>
             <div className="form-grid">
               <Field label="Category">
-                <select name="category" defaultValue={event.category ?? 'Service'}>
-                  <option>Service</option>
-                  <option>Brotherhood</option>
-                  <option>Leadership</option>
+                <select name="category" defaultValue={event.category ?? categories[0]}>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
                 </select>
               </Field>
               <Field label="Points">

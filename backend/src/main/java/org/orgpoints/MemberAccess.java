@@ -39,6 +39,30 @@ public class MemberAccess {
   Positions.requireAdmin(db,member);
   return member;
  }
+ /** An officer whose positions include this switch (see Positions.PERMISSIONS). {@code what} finishes "Your position doesn't include …". */
+ @Transactional
+ public Member can(OidcUser user,String permission,String what) {
+  var member=officer(user);
+  Positions.requirePermission(db,member,permission,what);
+  return member;
+ }
+ /** An officer allowed to change this event (by its category). */
+ @Transactional
+ public Member event(OidcUser user,UUID event) {
+  var member=officer(user);
+  Positions.requireEvent(db,member,event);
+  return member;
+ }
+ /** An officer allowed to run events in this category. */
+ @Transactional
+ public Member eventCategory(OidcUser user,String category) {
+  var member=officer(user);
+  Positions.requireEventCategory(db,member,category);
+  return member;
+ }
+ public void checkEventCategory(Member member,String category){Positions.requireEventCategory(db,member,category);}
+ public void checkPointRequest(Member member,UUID request){Positions.requirePointRequest(db,member,request);}
+ public void checkAttendanceEvent(Member member,UUID attendance){Positions.requireAttendanceEvent(db,member,attendance);}
  /** Who is signed in, with their positions and whether they can use Admin-only tools. */
  public Map<String,Object> me(OidcUser user) {
   var member=require(user);
@@ -46,6 +70,7 @@ public class MemberAccess {
   var out=new LinkedHashMap<String,Object>();
   out.put("id",member.id());out.put("displayName",member.displayName());out.put("role",member.role());
   out.put("positions",titles);out.put("canAdmin",Positions.canAdmin(db,member));out.put("adminExists",Positions.adminExists(db));
+  out.put("permissions",Positions.PERMISSIONS.stream().filter(Positions.permissions(db,member)::contains).toList());
   return out;
  }
 }

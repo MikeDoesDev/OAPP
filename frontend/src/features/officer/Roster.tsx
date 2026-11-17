@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
 import {Link2, UserPlus} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -15,6 +16,8 @@ type Panel = 'add' | 'invite' | null;
 
 /** Officer roster: who can sign in, join requests, invitations, and deactivation. Sign-in alone is never membership. */
 export function Roster() {
+  const {perms} = useSession();
+  const manage = perms.can('roster');
   const members = useLiveQuery<RosterMember[]>(officerPaths.roster);
   const requests = useLiveQuery<JoinRequest[]>(officerPaths.joinRequests);
   const invites = useLiveQuery<Invitation[]>(officerPaths.invitations);
@@ -89,7 +92,7 @@ export function Roster() {
                   <span className="muted small">{r.email}</span>
                 </div>
                 <div className="button-row decision-row">
-                  <Button disabled={busy} onClick={() => void act('/api/officer/join-requests/' + r.id, {approve: true}, `Approved: ${r.display_name}`)}>
+                  <Button disabled={busy || !manage} onClick={() => void act('/api/officer/join-requests/' + r.id, {approve: true}, `Approved: ${r.display_name}`)}>
                     Approve
                   </Button>
                   <Button variant="outline" disabled={busy} onClick={() => void act('/api/officer/join-requests/' + r.id, {approve: false}, `Rejected: ${r.display_name}`)}>
@@ -105,12 +108,13 @@ export function Roster() {
       <section className="panel" aria-labelledby="roster-members">
         <div className="section-heading">
           <h2 id="roster-members">Members</h2>
+          {!manage && <p className="muted small">Your position doesn't include managing the roster.</p>}
           <div className="button-row">
-            <Button onClick={() => setPanel('add')}>
+            <Button disabled={!manage} onClick={() => setPanel('add')}>
               <UserPlus size={17} aria-hidden="true" />
               Add member
             </Button>
-            <Button variant="outline" onClick={() => setPanel('invite')}>
+            <Button variant="outline" disabled={!manage} onClick={() => setPanel('invite')}>
               <Link2 size={17} aria-hidden="true" />
               Create invitation
             </Button>
@@ -142,7 +146,7 @@ export function Roster() {
                   header: 'Actions',
                   actions: true,
                   cell: (m) =>
-                    m.active && m.role === 'member' ? (
+                    manage && m.active && m.role === 'member' ? (
                       <Button variant="outline" disabled={busy} onClick={() => void deactivate(m)}>
                         Deactivate
                       </Button>
@@ -154,7 +158,7 @@ export function Roster() {
         )}
       </section>
 
-      <RosterImportPanel onDone={members.refresh} />
+      {manage && <RosterImportPanel onDone={members.refresh} />}
 
       <Section title="Invitations">
         <p className="muted small">A personal invitation (with an email) adds that person automatically. A group link lets people request to join, and an officer approves each one.</p>

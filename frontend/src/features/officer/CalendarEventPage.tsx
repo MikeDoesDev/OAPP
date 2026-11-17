@@ -1,3 +1,4 @@
+import {useSession} from '@/app/session';
 import {useState} from 'react';
 import {CalendarDays, MapPin, Pencil, Star} from 'lucide-react';
 import {Badge, PageHeader} from '@/components/kit';
@@ -13,6 +14,8 @@ import {formatTime, longDay, timeOnly} from '@/lib/format';
  */
 export function CalendarEventPage({event, onChanged}: {event: EventRow; onChanged: () => void}) {
   const [panel, setPanel] = useState<'points' | 'edit' | null>(null);
+  const {perms} = useSession();
+  const manage = perms.canEvent(event);
   const when = event.all_day ? `${longDay(event.opens_at)} · all day` : `${formatTime(event.opens_at)} – ${timeOnly(event.closes_at)}`;
 
   return (
@@ -22,7 +25,7 @@ export function CalendarEventPage({event, onChanged}: {event: EventRow; onChange
         back={{to: '/officer/events', label: 'Events'}}
         description="On the calendar only: members see it, but it has no check-in or points."
         actions={
-          <Button onClick={() => setPanel('points')}>
+          manage && <Button onClick={() => setPanel('points')}>
             <Star size={17} aria-hidden="true" />
             Assign points
           </Button>
@@ -48,10 +51,12 @@ export function CalendarEventPage({event, onChanged}: {event: EventRow; onChange
           {event.restricted && <Badge>Restricted</Badge>}
         </p>
         <div className="button-row">
-          <Button variant="outline" onClick={() => setPanel('edit')}>
-            <Pencil size={16} aria-hidden="true" />
-            Edit event
-          </Button>
+          {manage && (
+            <Button variant="outline" onClick={() => setPanel('edit')}>
+              <Pencil size={16} aria-hidden="true" />
+              Edit event
+            </Button>
+          )}
         </div>
       </section>
 

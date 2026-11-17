@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import {InstallHint} from '@/app/InstallHint';
 import {OfflineBanner} from '@/app/OfflineBanner';
-import {SessionContext, useSession, type Member, type Semester, type Session} from '@/app/session';
+import {SessionContext, useSession, type Member, type Semester, type Session, permissionChecks} from '@/app/session';
 import {TabBar, type Tab} from '@/app/TabBar';
 import {ThemeToggle} from '@/app/ThemeToggle';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -112,6 +112,7 @@ function MemberApp({path}: {path: string}) {
         member,
         isOfficer: member.role === 'officer',
         canAdmin: member.role === 'officer' && member.canAdmin !== false,
+        perms: permissionChecks(member),
         semesters,
         semester,
         semesterName: semesters.find((s) => s.id === semester)?.name,

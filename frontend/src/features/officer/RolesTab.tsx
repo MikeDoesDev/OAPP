@@ -16,7 +16,7 @@ import {changeRole, setPosition, toolsPaths, type Position, type RoleMember} fro
 export function RolesTab({semester}: {semester: string}) {
   const live = useLiveQuery<RoleMember[]>(toolsPaths.roles(semester));
   const catalog = useLiveQuery<Position[]>(toolsPaths.positions, ONCE);
-  const {member, semesterClosed, canAdmin} = useSession();
+  const {member, semesterClosed, canAdmin, perms} = useSession();
   const confirm = useConfirm();
   const toast = useToast();
   const [search, setSearch] = useState('');
@@ -101,7 +101,12 @@ export function RolesTab({semester}: {semester: string}) {
           </Button>
         </div>
       )}
-      {!canAdmin && <p className="muted small">Only an Admin can assign positions or change officer access. You can appoint Leadership Officers.</p>}
+      {!canAdmin && (
+        <p className="muted small">
+          Only an Admin can change officer access{perms.can('positions') ? ' or make someone Admin' : ' or assign positions'}.
+          {perms.can('roster') ? ' You can appoint Leadership Officers.' : ''}
+        </p>
+      )}
       <Field label="Find a member">
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
       </Field>
@@ -148,7 +153,7 @@ export function RolesTab({semester}: {semester: string}) {
                 const isAdmin = r.positions?.includes('admin') ?? false;
                 return (
                   <>
-                    {canAdmin && (
+                    {perms.can('positions') && (
                       <Button variant="outline" disabled={busy || (!r.active && !r.positions?.length)} onClick={() => setEditing(r)}>
                         Edit positions
                       </Button>
@@ -165,7 +170,7 @@ export function RolesTab({semester}: {semester: string}) {
                     )}
                     <Button
                       variant="outline"
-                      disabled={busy || semesterClosed || (!r.active && !r.leadership)}
+                      disabled={busy || semesterClosed || !perms.can('roster') || (!r.active && !r.leadership)}
                       onClick={() => void change(r, 'leadership', !r.leadership)}
                     >
                       {r.leadership ? 'Revoke leadership' : 'Grant leadership'}
@@ -182,6 +187,7 @@ export function RolesTab({semester}: {semester: string}) {
           row={editing}
           positions={positions}
           selfId={member.id}
+          canAdmin={canAdmin}
           onClose={() => setEditing(null)}
           onSaved={(self) => {
             setEditing(null);
@@ -198,12 +204,14 @@ function PositionsSheet({
   row,
   positions,
   selfId,
+  canAdmin,
   onClose,
   onSaved,
 }: {
   row: RoleMember;
   positions: Position[];
   selfId: string;
+  canAdmin: boolean;
   onClose: () => void;
   onSaved: (self: boolean) => void;
 }) {
@@ -243,7 +251,7 @@ function PositionsSheet({
         <fieldset className="check-list">
           <legend className="sr-only">Positions</legend>
           {positions.map((p) => {
-            const locked = p.key === 'admin' && held.has('admin') && !self;
+            const locked = p.key === 'admin' && ((held.has('admin') && !self) || !canAdmin);
             return (
               <label key={p.key} className="checkbox-label">
                 <input type="checkbox" name={p.key} defaultChecked={held.has(p.key)} disabled={locked} />
@@ -251,7 +259,7 @@ function PositionsSheet({
                   {p.title}
                   {p.key === 'admin' && (
                     <span className="small muted check-hint">
-                      {locked ? 'Only they can step down from Admin.' : 'Everything, including positions, officer access, settings and audit history.'}
+                      {!canAdmin ? 'Only an Admin can make someone Admin.' : locked ? 'Only they can step down from Admin.' : 'Everything, including positions, officer access, settings and audit history.'}
                     </span>
                   )}
                 </span>

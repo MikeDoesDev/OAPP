@@ -87,7 +87,8 @@ public class Positions {
   public boolean set(MemberAccess.Member actor, UUID member, String key, boolean hold) {
     // Same lock order as every other role writer: advisory lock, recheck the actor, then member rows.
     OfficerRoleGuard.require(db, actor.id());
-    requireAdmin(db, actor);
+    if (ADMIN.equals(key)) requireAdmin(db, actor);
+    else requirePermission(db, actor, "positions", "assigning positions");
     var positions = db.queryForList("SELECT title FROM positions WHERE key = ?", String.class, key);
     if (positions.isEmpty()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_POSITION", "Choose one of the listed positions.");
     String title = positions.getFirst();
@@ -123,6 +124,122 @@ public class Positions {
     audit.record(actor.id(), "POSITION_REMOVED", member, null, name + " is no longer " + title + ". Officer access is unchanged.");
     return true;
   }
+
+  // ---- What each position can do (step two) ----
+
+  /** Every switch, in the order Settings shows them. */
+  public static final List<String> PERMISSIONS = List.of(
+      "events_all", "events_brotherhood", "events_service",
+      "requests_all", "requests_brotherhood", "requests_service",
+      "points_correct", "gd", "posts", "roster", "semesters", "positions");
+  static final java.util.Set<String> ALL = java.util.Set.copyOf(PERMISSIONS);
+  static final java.util.Set<String> NO_POSITION = PERMISSIONS.stream().filter(p -> !p.equals("positions")).collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+  /**
+   * What this member may do. Admins: everything. Before any Admin exists: everything (nothing is enforced yet).
+   * Officers with no position: every tool except assigning positions, so nobody loses access until an Admin gives
+   * them a position. Otherwise the
+   * union of their positions' switches. Members: nothing.
+   */
+  static java.util.Set<String> permissions(JdbcTemplate db, MemberAccess.Member member) {
+    if (!"officer".equals(member.role())) return java.util.Set.of();
+    if (!adminExists(db) || holds(db, member.id(), ADMIN)) return ALL;
+    var held = db.queryForList("SELECT position_key FROM member_positions WHERE member_id = ?", String.class, member.id());
+    // No position yet: every officer tool except assigning positions, which would get around the Admin.
+    if (held.isEmpty()) return NO_POSITION;
+    return java.util.Set.copyOf(db.queryForList("""
+        SELECT DISTINCT pp.permission FROM position_permissions pp JOIN member_positions mp ON mp.position_key = pp.position_key
+        WHERE mp.member_id = ?""", String.class, member.id()));
+  }
+
+  static ApiException notInPosition(String what) {
+    return new ApiException(HttpStatus.FORBIDDEN, "POSITION_LIMIT", "Your position doesn't include " + what + ". Ask an Admin if you need it.");
+  }
+
+  static void requirePermission(JdbcTemplate db, MemberAccess.Member member, String permission, String what) {
+    if (!permissions(db, member).contains(permission)) throw notInPosition(what);
+  }
+
+  /** May run events in this category: events_all, or the category's own switch (Brotherhood, Service). */
+  static boolean canEventCategory(java.util.Set<String> perms, String category) {
+    return perms.contains("events_all") || (category != null && perms.contains("events_" + category.toLowerCase()));
+  }
+
+  static void requireEventCategory(JdbcTemplate db, MemberAccess.Member member, String category) {
+    if (!canEventCategory(permissions(db, member), category)) throw notInPosition(category == null ? "running events" : category + " events");
+  }
+
+  /**
+   * May change this event: events_all; a calendar-only event, any events switch (the edit itself checks the category
+   * it is given); a points event, its category's switch.
+   */
+  static void requireEvent(JdbcTemplate db, MemberAccess.Member member, UUID event) {
+    var perms = permissions(db, member);
+    if (perms.contains("events_all")) return;
+    var rows = db.queryForList("SELECT kind, category FROM events WHERE id = ?", event);
+    if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Event not found.");
+    var e = rows.getFirst();
+    if ("CALENDAR".equals(e.get("kind")) ? perms.stream().anyMatch(p -> p.startsWith("events_")) : canEventCategory(perms, (String) e.get("category"))) return;
+    throw notInPosition(e.get("category") == null ? "running events" : e.get("category") + " events");
+  }
+
+  static void requireAttendanceEvent(JdbcTemplate db, MemberAccess.Member member, UUID attendance) {
+    var events = db.queryForList("SELECT event_id FROM attendance WHERE id = ?", UUID.class, attendance);
+    if (events.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Attendance not found.");
+    requireEvent(db, member, events.getFirst());
+  }
+
+  /** May decide this point request: requests_all, or the request's category switch. */
+  static void requirePointRequest(JdbcTemplate db, MemberAccess.Member member, UUID request) {
+    var perms = permissions(db, member);
+    if (perms.contains("requests_all")) return;
+    var rows = db.queryForList("SELECT COALESCE(r.category, e.category) FROM point_requests r LEFT JOIN events e ON e.id = r.event_id WHERE r.id = ?", String.class, request);
+    if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Point request not found.");
+    String category = rows.getFirst();
+    if (category != null && perms.contains("requests_" + category.toLowerCase())) return;
+    throw notInPosition(category == null ? "deciding point requests" : "deciding " + category + " point requests");
+  }
+
+  /** Each position (Admin first) with its switches, for the Settings screen. */
+  public List<Map<String, Object>> matrix() {
+    var on = new HashMap<String, List<String>>();
+    db.queryForList("SELECT position_key, permission FROM position_permissions")
+        .forEach(r -> on.computeIfAbsent((String) r.get("position_key"), k -> new ArrayList<>()).add((String) r.get("permission")));
+    var out = new ArrayList<Map<String, Object>>();
+    for (var p : catalog()) {
+      String key = (String) p.get("key");
+      var row = new java.util.LinkedHashMap<String, Object>(p);
+      row.put("permissions", ADMIN.equals(key) ? PERMISSIONS : PERMISSIONS.stream().filter(x -> on.getOrDefault(key, List.of()).contains(x)).toList());
+      row.put("locked", ADMIN.equals(key));
+      out.add(row);
+    }
+    return out;
+  }
+
+  /** Admin only: turn one switch on or off for one position. Audited. */
+  @Transactional
+  public boolean setPermission(MemberAccess.Member actor, String position, String permission, boolean on) {
+    OfficerRoleGuard.require(db, actor.id());
+    requireAdmin(db, actor);
+    if (ADMIN.equals(position)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ADMIN_HAS_ALL", "Admin always has every permission.");
+    var titles = db.queryForList("SELECT title FROM positions WHERE key = ?", String.class, position);
+    if (titles.isEmpty()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_POSITION", "Choose one of the listed positions.");
+    if (!PERMISSIONS.contains(permission)) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_PERMISSION", "Choose one of the listed permissions.");
+    int changed = on
+        ? db.update("INSERT INTO position_permissions (position_key, permission) VALUES (?, ?) ON CONFLICT DO NOTHING", position, permission)
+        : db.update("DELETE FROM position_permissions WHERE position_key = ? AND permission = ?", position, permission);
+    if (changed == 0) return false;
+    audit.record(actor.id(), "POSITION_PERMISSION_CHANGED", null, null, titles.getFirst() + (on ? " can now " : " can no longer ") + DESCRIBE.get(permission) + ".");
+    return true;
+  }
+
+  static final Map<String, String> DESCRIBE = Map.ofEntries(
+      Map.entry("events_all", "run events in every category"), Map.entry("events_brotherhood", "run Brotherhood events"),
+      Map.entry("events_service", "run Service events"), Map.entry("requests_all", "decide every point request and excused absence"),
+      Map.entry("requests_brotherhood", "decide Brotherhood point requests"), Map.entry("requests_service", "decide Service point requests"),
+      Map.entry("points_correct", "correct points (adjustments and removed credit)"), Map.entry("gd", "record Gladiator Dash"),
+      Map.entry("posts", "post to the bulletin, polls and documents"), Map.entry("roster", "manage the roster and Leadership Officers"),
+      Map.entry("semesters", "set up semesters"), Map.entry("positions", "assign positions other than Admin"));
 
   /** Called when officer access is revoked: positions come with officer access, so they go with it. */
   void removeAllWithAccess(UUID actor, UUID member, String name) {

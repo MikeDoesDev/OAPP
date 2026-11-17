@@ -27,6 +27,11 @@ const setting = (key: string, group: string, label: string, kind: string, value:
 export function demoData(path: string, role: 'member' | 'officer' = 'officer'): unknown {
   const map: Record<string, unknown> = {
     '/api/me': {id: 'm', displayName: 'Alex Member', role, positions: role === 'officer' ? ['admin'] : [], canAdmin: role === 'officer', adminExists: true},
+    '/api/officer/positions/permissions': [
+      {key: 'admin', title: 'Admin', locked: true, permissions: ['events_all', 'events_brotherhood', 'events_service', 'requests_all', 'requests_brotherhood', 'requests_service', 'points_correct', 'gd', 'posts', 'roster', 'semesters', 'positions']},
+      {key: 'president', title: 'President', locked: false, permissions: ['events_all', 'requests_all', 'points_correct', 'gd', 'posts', 'roster', 'semesters', 'positions']},
+      {key: 'treasurer', title: 'Treasurer', locked: false, permissions: []},
+      {key: 'brotherhood', title: 'Brotherhood', locked: false, permissions: ['events_brotherhood', 'requests_brotherhood']}],
     '/api/officer/positions': [['admin', 'Admin'], ['president', 'President'], ['vice_president', 'Vice President'], ['treasurer', 'Treasurer'],
       ['brotherhood', 'Brotherhood'], ['service', 'Service'], ['social', 'Social'], ['fundraising', 'Fundraising']].map(([key, title]) => ({key, title})),
     '/api/csrf': {headerName: 'X-CSRF-TOKEN', token: 't'},

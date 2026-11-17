@@ -63,7 +63,8 @@ public class CommunicationService {
   }
 
   public Map<String, Object> summary(MemberAccess.Member actor) {
-    return Map.of("officer", actor.role().equals("officer"), "memberId", actor.id(),
+    // "officer" here means "may post": officers whose position includes bulletin posts.
+    return Map.of("officer", Positions.permissions(db, actor).contains("posts"), "memberId", actor.id(),
         "unread", db.queryForObject("""
             SELECT count(*) FROM communication_posts p LEFT JOIN communication_reads r
             ON r.post_id=p.id AND r.member_id=? WHERE NOT p.removed AND (r.read_at IS NULL OR r.read_at<p.updated_at)

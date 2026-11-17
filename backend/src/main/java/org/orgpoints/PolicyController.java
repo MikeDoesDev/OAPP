@@ -88,7 +88,7 @@ public class PolicyController {
   @PostMapping("/gd/activities")
   @ResponseStatus(HttpStatus.CREATED)
   Object addGdActivity(@AuthenticationPrincipal OidcUser user, @RequestParam UUID semesterId, @Valid @RequestBody GladiatorDash.NewActivity input) {
-    return Map.of("id", gladiatorDash.addActivity(access.officer(user), semesterId, input));
+    return Map.of("id", gladiatorDash.addActivity(access.can(user, "gd", "Gladiator Dash"), semesterId, input));
   }
 
   /** Member id to "has finished Gladiator Dash", so the member list can show and filter it. */
@@ -102,7 +102,7 @@ public class PolicyController {
 
   @PostMapping("/gd/activities/{id}/active")
   Object setGdActivityActive(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody ActiveFlag input) {
-    gladiatorDash.setActivityActive(access.officer(user), id, input.active());
+    gladiatorDash.setActivityActive(access.can(user, "gd", "Gladiator Dash"), id, input.active());
     return SAVED;
   }
 
@@ -116,7 +116,7 @@ public class PolicyController {
   @PostMapping("/members/{id}/gd")
   Object updateGd(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestParam UUID semesterId,
       @Valid @RequestBody GladiatorDash.Update input) {
-    return gladiatorDash.update(access.officer(user), id, semesterId, input);
+    return gladiatorDash.update(access.can(user, "gd", "Gladiator Dash"), id, semesterId, input);
   }
 
   // ---- Point requirements on restricted events ----
@@ -130,13 +130,13 @@ public class PolicyController {
 
   @PostMapping("/events/{id}/requirement")
   Object setRequirement(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody EventRequirements.Requirement input) {
-    requirements.set(access.officer(user), id, input);
+    requirements.set(access.event(user, id), id, input);
     return SAVED;
   }
 
   @PostMapping("/events/{id}/requirement/remove")
   Object removeRequirement(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
-    requirements.remove(access.officer(user), id);
+    requirements.remove(access.event(user, id), id);
     return SAVED;
   }
 
@@ -151,14 +151,18 @@ public class PolicyController {
 
   @PostMapping("/events/{id}/make-points")
   Object makePoints(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody EventService.MakePoints input) {
-    events.makePoints(access.officer(user), id, input, audit);
+    var officer = access.event(user, id);
+    access.checkEventCategory(officer, input.category());
+    events.makePoints(officer, id, input, audit);
     return SAVED;
   }
 
   /** Full edit of one event: name, time, place, and whether and how much it earns. */
   @PostMapping("/events/{id}/edit")
   Object editEvent(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody EventService.EditEvent input) {
-    return events.edit(access.officer(user), id, input, audit);
+    var officer = access.event(user, id);
+    if (Boolean.TRUE.equals(input.earnsPoints())) access.checkEventCategory(officer, input.category());
+    return events.edit(officer, id, input, audit);
   }
 
   // ---- Late check-ins ----
@@ -168,14 +172,16 @@ public class PolicyController {
 
   @PostMapping("/events/{id}/late")
   Object setLateAfter(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody LateAfter input) {
-    access.officer(user);
+    access.event(user, id);
     events.setLateAfter(id, input.lateAfter());
     return SAVED;
   }
 
   @PostMapping("/attendance/{id}/late")
   Object markLate(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody OfficerService.LateChange input) {
-    return officers.setLate(access.officer(user), id, input);
+    var officer = access.officer(user);
+    access.checkAttendanceEvent(officer, id);
+    return officers.setLate(officer, id, input);
   }
 
   // ---- Semester lifecycle ----
@@ -195,7 +201,8 @@ public class PolicyController {
   @ResponseStatus(HttpStatus.CREATED)
   Object rollover(@AuthenticationPrincipal OidcUser user, @Valid @RequestBody RolloverInput input) {
     // Closing the previous semester is Admin-only; starting a new one is not.
-    return semesters.rollover(input.closePrevious() ? access.admin(user) : access.officer(user), new Semesters.Rollover(input.name(), input.academicYear(),
+    var officer = input.closePrevious() ? access.admin(user) : access.can(user, "semesters", "setting up semesters");
+    return semesters.rollover(officer, new Semesters.Rollover(input.name(), input.academicYear(),
         input.startsOn(), input.endsOn(), input.copyGdActivitiesFrom(), input.closePrevious()));
   }
 }

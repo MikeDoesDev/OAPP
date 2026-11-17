@@ -8,7 +8,7 @@ import {eventPaths, type EventsResponse, type MemberEvent} from '@/features/even
 import {DateTile} from '@/features/events/EventList';
 import {progressPaths, type MyRequirement} from '@/features/progress/api';
 import {RequirementBox} from '@/features/progress/Requirements';
-import {EVENT_STATUS, EventBadges, pointsText} from '@/features/events/status';
+import {EVENT_STATUS, EventBadges, isCalendarOnly, pointsText} from '@/features/events/status';
 import {longDay, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -72,7 +72,9 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
               <span>
                 <strong>{longDay(event.opens_at)}</strong>
                 <br />
-                Check-in {timeOnly(event.opens_at)} – {timeOnly(event.closes_at)} Central
+                {event.all_day
+                  ? 'All day'
+                  : `${isCalendarOnly(event) ? '' : 'Check-in '}${timeOnly(event.opens_at)} – ${timeOnly(event.closes_at)} Central`}
                 {event.late_after ? ` · late after ${timeOnly(event.late_after)}` : ''}
               </span>
             </li>
@@ -90,6 +92,13 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
             )}
             <li>
               <Star size={17} aria-hidden="true" />
+              {isCalendarOnly(event) ? (
+                <span>
+                  <strong>No points</strong>
+                  <br />
+                  On the One Army calendar. There is no check-in for it.
+                </span>
+              ) : (
               <span>
                 <strong>
                   {event.category} · {pointsText(event)}
@@ -97,6 +106,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
                 <br />
                 {event.mandatory ? 'Mandatory: missing it without an excuse counts as an absence.' : 'Optional event.'}
               </span>
+              )}
             </li>
           </ul>
         </div>
@@ -129,7 +139,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
               <Link to="/attendance">Were you there? Request points</Link>
             </Button>
           )}
-          {(event.status === 'UPCOMING' || event.status === 'OPEN') && (
+          {(event.status === 'UPCOMING' || event.status === 'OPEN' || event.status === 'HAPPENING') && (
             <Button variant="outline" onClick={() => downloadIcs(event)}>
               <CalendarPlus size={17} aria-hidden="true" />
               Add to calendar

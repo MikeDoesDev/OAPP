@@ -104,6 +104,22 @@ export function CheckIn({token}: {token: string}) {
       </section>
     );
 
+  if (event.kind === 'CALENDAR')
+    return (
+      <section className="check-in-board" aria-labelledby="check-in-title">
+        <p className="board-eyebrow">
+          <QrCode size={16} aria-hidden="true" /> Event check-in
+        </p>
+        <h1 id="check-in-title">{event.title}</h1>
+        <p className="board-note">This event is on the One Army calendar only. It has no check-in and no points.</p>
+        <div className="board-actions">
+          <Link className="button board-button" to={'/events/' + event.id}>
+            See the event
+          </Link>
+        </div>
+      </section>
+    );
+
   const phase = phaseOf(event, now);
   const done = result !== null;
 

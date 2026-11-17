@@ -34,7 +34,7 @@ public class OfficerDashboard {
     var last = db.queryForList("""
         SELECT e.id, e.title, e.opens_at,
           (SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attended
-        FROM events e WHERE e.semester_id=? AND e.opens_at<=? AND (e.closed OR e.closes_at<=?)
+        FROM events e WHERE e.semester_id=? AND e.kind='POINTS' AND e.opens_at<=? AND (e.closed OR e.closes_at<=?)
           AND NOT (e.closed AND e.closed_at IS NOT NULL AND e.closed_at<e.opens_at)
         ORDER BY e.opens_at DESC, e.id LIMIT 1""", semester, now, now);
     result.put("lastEvent", last.isEmpty() ? null : last.getFirst());

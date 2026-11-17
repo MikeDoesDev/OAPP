@@ -19,6 +19,7 @@ import {
 } from '@/features/officer/api';
 import {eventPhase} from '@/features/officer/EventManager';
 import {RequirementPanel} from '@/features/officer/RequirementPanel';
+import {CalendarEventPage} from '@/features/officer/CalendarEventPage';
 import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
 import {toLocalInput} from '@/features/officer/types';
 import {formatTime, timeOnly} from '@/lib/format';
@@ -84,6 +85,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
     );
 
   const event = data.event;
+  if (event.kind === 'CALENDAR') return <CalendarEventPage event={event} onChanged={live.refresh} />;
   const phase = eventPhase(event);
   const link = share ? location.origin + '/check-in/' + share : '';
 
@@ -367,7 +369,7 @@ function AddAttendanceSheet({event, members, onClose, submit}: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const member = members?.find((m) => m.id === memberId);
-  const before = member ? Number(member[categoryKey(event.category)]) : null;
+  const before = member ? Number(member[categoryKey(event.category ?? 'Service')]) : null;
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -12,10 +12,14 @@ import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
 
-type Filter = 'all' | 'current' | 'past';
+type Filter = 'all' | 'current' | 'past' | 'points' | 'calendar';
 
 /** Where an event is in its life, from the officer's side. */
 export function eventPhase(e: EventRow, now = new Date()): {label: string; tone: Tone} {
+  if (e.kind === 'CALENDAR') {
+    if (new Date(e.opens_at) > now) return {label: 'Upcoming', tone: 'brand'};
+    return new Date(e.closes_at) > now ? {label: 'Happening', tone: 'info'} : {label: 'Ended', tone: 'neutral'};
+  }
   if (e.closed) return {label: 'Closed', tone: 'neutral'};
   if (new Date(e.closes_at) <= now) return {label: 'Window ended', tone: 'neutral'};
   if (new Date(e.opens_at) > now) return {label: 'Upcoming', tone: 'brand'};
@@ -37,7 +41,11 @@ export function EventManager({semester}: {semester: string}) {
   const all = Array.isArray(live.data) ? live.data : [];
   const rows = all
     .filter((e) => e.title.toLowerCase().includes(search.trim().toLowerCase()))
-    .filter((e) => filter === 'all' || (filter === 'past' ? isPast(e) : !isPast(e)));
+    .filter((e) =>
+      filter === 'all' ? true
+      : filter === 'points' ? e.kind !== 'CALENDAR'
+      : filter === 'calendar' ? e.kind === 'CALENDAR'
+      : filter === 'past' ? isPast(e) : !isPast(e));
 
   async function copyLink() {
     try {
@@ -94,6 +102,8 @@ export function EventManager({semester}: {semester: string}) {
               <option value="all">All events</option>
               <option value="current">Upcoming / open</option>
               <option value="past">Past / closed</option>
+              <option value="points">Points events</option>
+              <option value="calendar">Calendar only (no points)</option>
             </select>
           </label>
         </div>
@@ -131,9 +141,9 @@ export function EventManager({semester}: {semester: string}) {
                 ),
               },
               {header: 'When', cell: (e) => `${shortDate(e.opens_at)}, ${timeOnly(e.opens_at)}`},
-              {header: 'Category', cell: (e) => e.category},
-              {header: 'Points', numeric: true, cell: (e) => e.points},
-              {header: 'Attendees', numeric: true, cell: (e) => e.attendee_count ?? 0},
+              {header: 'Category', cell: (e) => e.category ?? 'Calendar only'},
+              {header: 'Points', numeric: true, cell: (e) => (e.kind === 'CALENDAR' ? '–' : e.points)},
+              {header: 'Attendees', numeric: true, cell: (e) => (e.kind === 'CALENDAR' ? '–' : (e.attendee_count ?? 0))},
               {
                 header: 'Status',
                 cell: (e) => (
@@ -149,7 +159,7 @@ export function EventManager({semester}: {semester: string}) {
                 actions: true,
                 cell: (e) => (
                   <Button variant="outline" asChild>
-                    <Link to={'/officer/events/' + e.id}>View attendance</Link>
+                    <Link to={'/officer/events/' + e.id}>{e.kind === 'CALENDAR' ? 'Open' : 'View attendance'}</Link>
                   </Button>
                 ),
               },

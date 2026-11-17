@@ -4,7 +4,7 @@ This plan covers Andrew's six new requests plus what is still open from the over
 and officers get, how it would be built, what is already in place, and what Andrew has to decide. Nothing here needs
 a paid service.
 
-**Status, November 17:** items 0–3 are done (see `docs/group.md`, `docs/points-rules.md`). Next is item 4, positions.
+**Status, November 17:** items 0–3 are done (see `docs/group.md`, `docs/points-rules.md`). The first part of item 5 is done early: the whole One Army Google Calendar can be loaded as calendar-only events (see `docs/events.md`). Next is item 4, positions.
 
 Order of work: 0 → 1 → 2 → 3 → 4 → 5 → 6. Items 1 and 2 are screen work only. Items 3 and 4 change the database
 (back up first). Items 5 and 6 talk to Google and Slack and need Andrew to do a small setup step in each.
@@ -120,6 +120,9 @@ Default until decided: all positions have full officer access (step one only), h
 - **One Army → Google (members), already built:** each member has a private, revocable calendar link in Me. Adding
   an "Add to Google Calendar" button makes it one tap. Google only reads links on a public HTTPS address, so this
   starts working when the app is hosted. Google refreshes subscribed calendars a few times a day, not instantly.
+- **Done November 17: calendar-only events and a one-off import.** Every Google event can sit in the app as a
+  calendar-only entry (no check-in, no points) that an officer turns into a points event with one form. A command
+  imports a file and is safe to re-run. What is left below is making that automatic.
 - **Google → One Army (officers), to build:** an officer pastes the org Google Calendar's secret iCal address into
   Settings. The app reads it a few times a day and lists new or changed Google events as **drafts**. An officer
   picks category, points, mandatory and the check-in window, then publishes. Nothing is created automatically, so a

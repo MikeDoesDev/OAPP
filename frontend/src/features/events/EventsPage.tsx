@@ -12,6 +12,9 @@ import {Link, navigate} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 type PastFilter = 'all' | 'attended' | 'missed' | 'mandatory';
+const UPCOMING_FIRST = 12;
+const PAST_FIRST = 15;
+
 const PAST_FILTERS: Array<[PastFilter, string]> = [['all', 'All'], ['attended', 'Attended'], ['missed', 'Missed'], ['mandatory', 'Mandatory']];
 
 /** Member Events page: attendance record, what's happening now, upcoming and past events, as a list or a month calendar. */
@@ -20,9 +23,12 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
   const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester));
   const [filter, setFilter] = useState<PastFilter>('all');
   const events = live.data?.events ?? [];
-  const now = events.filter((e) => e.status === 'OPEN');
+  const now = events.filter((e) => e.status === 'OPEN' || e.status === 'HAPPENING');
   const upcoming = events.filter((e) => e.status === 'UPCOMING');
-  const allPast = events.filter((e) => e.status !== 'OPEN' && e.status !== 'UPCOMING').reverse();
+  const allPast = events.filter((e) => e.status !== 'OPEN' && e.status !== 'UPCOMING' && e.status !== 'HAPPENING').reverse();
+  // A full org calendar has a couple of hundred entries: show the next few weeks and the recent past first.
+  const [moreUpcoming, setMoreUpcoming] = useState(false);
+  const [morePast, setMorePast] = useState(false);
   const past = allPast.filter(
     (e) =>
       filter === 'all' ||
@@ -89,12 +95,17 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
             <section className="panel" aria-labelledby="events-upcoming">
               <h2 id="events-upcoming">Upcoming</h2>
               {upcoming.length === 0 && <p className="muted">Nothing else is scheduled yet. New events show up here as officers post them.</p>}
-              {groupByDay(upcoming).map(([day, list]) => (
+              {groupByDay(moreUpcoming ? upcoming : upcoming.slice(0, UPCOMING_FIRST)).map(([day, list]) => (
                 <div key={day} className="event-day">
                   <h3 className="event-day-heading">{longDay(list[0].opens_at)}</h3>
                   <EventList events={list} onChange={refresh} />
                 </div>
               ))}
+              {!moreUpcoming && upcoming.length > UPCOMING_FIRST && (
+                <Button variant="outline" className="show-more" onClick={() => setMoreUpcoming(true)}>
+                  Show {upcoming.length - UPCOMING_FIRST} more upcoming
+                </Button>
+              )}
             </section>
           )}
 
@@ -109,7 +120,12 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
                 ))}
               </div>
               {past.length === 0 && <p className="muted">No past events match this filter.</p>}
-              <EventList events={past} onChange={refresh} />
+              <EventList events={morePast ? past : past.slice(0, PAST_FIRST)} onChange={refresh} />
+              {!morePast && past.length > PAST_FIRST && (
+                <Button variant="outline" className="show-more" onClick={() => setMorePast(true)}>
+                  Show {past.length - PAST_FIRST} earlier events
+                </Button>
+              )}
             </section>
           )}
         </>

@@ -3,7 +3,7 @@ import {ChevronRight, MapPin} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {AbsenceSheet} from '@/features/events/AbsenceSheet';
 import type {MemberEvent} from '@/features/events/api';
-import {EventBadges, pointsText} from '@/features/events/status';
+import {EventBadges, eventMeta} from '@/features/events/status';
 import {datePart, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 
@@ -30,9 +30,7 @@ export function EventList({events, onChange}: {events: MemberEvent[]; onChange: 
             <DateTile iso={e.opens_at} />
             <div className="event-body">
               <h3 className="event-title">{e.title}</h3>
-              <p className="muted small">
-                {timeOnly(e.opens_at)} · {e.category} · {pointsText(e)}
-              </p>
+              <p className="muted small">{eventMeta(e, timeOnly)}</p>
               {e.location && (
                 <p className="muted small">
                   <MapPin size={13} aria-hidden="true" /> {e.location}

@@ -11,11 +11,12 @@ const keyOf = (year: number, month: number, day: number) => `${year}-${pad(month
 
 /** How a day's dot is colored: the most important thing that happened or is scheduled that day. */
 function dayTone(events: MemberEvent[]): string {
-  if (events.some((e) => e.status === 'OPEN')) return 'open';
+  if (events.some((e) => e.status === 'OPEN' || e.status === 'HAPPENING')) return 'open';
   if (events.some((e) => e.status === 'MISSED')) return 'missed';
   if (events.some((e) => e.status === 'ATTENDED' || e.status === 'LATE')) return 'attended';
   if (events.some((e) => e.status === 'EXCUSED')) return 'excused';
   if (events.every((e) => e.status === 'CANCELLED')) return 'cancelled';
+  if (events.every((e) => e.kind === 'CALENDAR')) return 'calendar';
   return 'upcoming';
 }
 
@@ -109,6 +110,7 @@ export function EventCalendar({events, onChange}: {events: MemberEvent[]; onChan
         <li><span className="calendar-dot dot-attended" /> Attended</li>
         <li><span className="calendar-dot dot-missed" /> Missed</li>
         <li><span className="calendar-dot dot-excused" /> Excused</li>
+        <li><span className="calendar-dot dot-calendar" /> No points</li>
       </ul>
 
       <div className="calendar-selected" aria-live="polite">

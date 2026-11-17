@@ -36,9 +36,11 @@ public class PolicyController {
   private final MemberProgress progress;
   private final PhotoRetention photos;
   private final EventRequirements requirements;
+  private final AuditLog audit;
 
   public PolicyController(MemberAccess access, Settings settings, GladiatorDash gladiatorDash, Semesters semesters,
-      EventService events, OfficerService officers, MemberProgress progress, PhotoRetention photos, EventRequirements requirements) {
+      EventService events, OfficerService officers, MemberProgress progress, PhotoRetention photos, EventRequirements requirements, AuditLog audit) {
+    this.audit = audit;
     this.photos = photos;
     this.requirements = requirements;
     this.access = access;
@@ -143,6 +145,14 @@ public class PolicyController {
   Object qualifying(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
     access.officer(user);
     return requirements.qualifying(id);
+  }
+
+  // ---- Calendar-only events ----
+
+  @PostMapping("/events/{id}/make-points")
+  Object makePoints(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody EventService.MakePoints input) {
+    events.makePoints(access.officer(user), id, input, audit);
+    return SAVED;
   }
 
   // ---- Late check-ins ----

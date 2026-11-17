@@ -21,6 +21,21 @@ public class EventService {
   public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password){this(title,semesterId,category,points,opensAt,closesAt,password,false,null,null);}
   public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password,Boolean mandatory,String location){this(title,semesterId,category,points,opensAt,closesAt,password,mandatory,location,null);}
  }
+ public record MakePoints(@NotBlank @Pattern(regexp="Service|Brotherhood|Leadership") String category,@NotNull @Min(0) @Max(1000) Integer points,@NotNull Boolean mandatory){}
+ /**
+  * Turns a calendar-only event (e.g. one imported from Google Calendar) into a points event with check-in.
+  * Its time, title and location stay; the officer chooses category, points and mandatory. Audited.
+  */
+ @org.springframework.transaction.annotation.Transactional
+ public void makePoints(MemberAccess.Member actor,UUID id,MakePoints input,AuditLog audit){
+  var rows=db.queryForList("SELECT title,semester_id,kind FROM events WHERE id=? FOR UPDATE",id);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  var e=rows.getFirst();
+  Semesters.requireOpen(db,(UUID)e.get("semester_id"));
+  if(!"CALENDAR".equals(e.get("kind")))throw new ApiException(HttpStatus.CONFLICT,"ALREADY_POINTS","This event already has check-in and points.");
+  db.update("UPDATE events SET kind='POINTS',category=?,points=?,mandatory=? WHERE id=?",input.category(),input.points(),input.mandatory(),id);
+  audit.record(actor.id(),"EVENT_MADE_POINTS",null,(UUID)e.get("semester_id"),e.get("title")+" is now a "+input.category()+" event worth "+input.points()+(input.points()==1?" point":" points")+(input.mandatory()?", mandatory.":"."));
+ }
  /** A late cutoff must fall inside the check-in window. Null means the event has no late cutoff. */
  static void checkLateAfter(Instant lateAfter,Instant opensAt,Instant closesAt){
   if(lateAfter!=null&&(!lateAfter.isAfter(opensAt)||!lateAfter.isBefore(closesAt)))
@@ -53,7 +68,7 @@ public class EventService {
   catch(NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
  }
  public Map<String,Object> preview(String token) {
-  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,closed,mandatory,location,late_after,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
+  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,closed,mandatory,location,late_after,kind,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
   if(rows.isEmpty()) throw new ApiException(HttpStatus.GONE,"CHECK_IN_UNAVAILABLE","This check-in link is unavailable.");
   return rows.getFirst();
  }

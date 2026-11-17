@@ -36,6 +36,7 @@ public class AttendanceService {
   var events=db.queryForList("SELECT * FROM events WHERE token_hash=? OR share_token=? FOR SHARE",EventService.hash(token),token);
   if(events.isEmpty()) throw new ApiException(HttpStatus.GONE,"CHECK_IN_UNAVAILABLE","This check-in link is unavailable.");
   var event=events.getFirst();
+  if("CALENDAR".equals(event.get("kind")))throw new ApiException(HttpStatus.CONFLICT,"CALENDAR_ONLY","This event is on the calendar only. It has no check-in or points.");
   Semesters.requireOpen(db,(UUID)event.get("semester_id"));
   var prior=db.queryForList("SELECT id,revoked FROM attendance WHERE member_id=? AND event_id=?",memberId,event.get("id"));
   if(!prior.isEmpty()) {

@@ -24,6 +24,7 @@ public class CalendarFeedService {
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
   private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
+  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(java.time.ZoneId.of("America/Chicago"));
 
   public CalendarFeedService(JdbcTemplate db, Clock clock) { this.db = db; this.clock = clock; }
 
@@ -81,12 +82,18 @@ public class CalendarFeedService {
     if (feeds.isEmpty()) throw unavailable();
     StringBuilder out = new StringBuilder();
     for (String line : new String[]{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//One Army//Member Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"}) line(out, line);
-    for (Map<String,Object> event : db.queryForList("SELECT id,title,location,opens_at,closes_at,closed,closed_at FROM events WHERE semester_id=? ORDER BY opens_at,id", feeds.getFirst().get("semester_id"))) {
+    for (Map<String,Object> event : db.queryForList("SELECT id,title,location,opens_at,closes_at,closed,closed_at,all_day FROM events WHERE semester_id=? ORDER BY opens_at,id", feeds.getFirst().get("semester_id"))) {
       line(out, "BEGIN:VEVENT");
       line(out, "UID:" + event.get("id") + "@onearmy");
       line(out, "DTSTAMP:" + DATE.format(clock.instant()));
-      line(out, "DTSTART:" + DATE.format(((Timestamp) event.get("opens_at")).toInstant()));
-      line(out, "DTEND:" + DATE.format(((Timestamp) event.get("closes_at")).toInstant()));
+      if (Boolean.TRUE.equals(event.get("all_day"))) {
+        // All-day entries (imported from the org Google Calendar) are dates, so phones show them as all-day, not midnight to midnight.
+        line(out, "DTSTART;VALUE=DATE:" + DAY.format(((Timestamp) event.get("opens_at")).toInstant()));
+        line(out, "DTEND;VALUE=DATE:" + DAY.format(((Timestamp) event.get("closes_at")).toInstant()));
+      } else {
+        line(out, "DTSTART:" + DATE.format(((Timestamp) event.get("opens_at")).toInstant()));
+        line(out, "DTEND:" + DATE.format(((Timestamp) event.get("closes_at")).toInstant()));
+      }
       line(out, "SUMMARY:" + escape((String) event.get("title")));
       line(out, "LOCATION:" + escape((String) event.get("location")));
       boolean cancelled = Boolean.TRUE.equals(event.get("closed")) && event.get("closed_at") instanceof Timestamp closed

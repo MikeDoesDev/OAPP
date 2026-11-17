@@ -103,7 +103,7 @@ function NextChances({semester, needed}: {semester: string; needed: string[]}) {
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
   const events = Array.isArray(live.data?.events) ? live.data!.events : null;
   if (needed.length === 0 || !events) return null;
-  const chances = events.filter((e) => (e.status === 'UPCOMING' || e.status === 'OPEN') && needed.includes(e.category)).slice(0, 3);
+  const chances = events.filter((e) => (e.status === 'UPCOMING' || e.status === 'OPEN') && e.category !== null && needed.includes(e.category)).slice(0, 3);
   return (
     <section className="panel" aria-labelledby="next-chances">
       <h2 id="next-chances">Next chances to earn points</h2>

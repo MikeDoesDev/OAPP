@@ -2,17 +2,22 @@ import {api, withQuery} from '@/lib/api';
 
 /* Typed requests for events, check-in, attendance history and excused absences (member side). */
 
-export type EventStatus = 'ATTENDED' | 'LATE' | 'CREDIT_REMOVED' | 'OPEN' | 'UPCOMING' | 'MISSED' | 'EXCUSED' | 'NOT_ATTENDED' | 'CANCELLED';
+/** HAPPENING and ENDED are for calendar-only events, which have no check-in: nobody attends or misses them. */
+export type EventStatus = 'ATTENDED' | 'LATE' | 'CREDIT_REMOVED' | 'OPEN' | 'UPCOMING' | 'MISSED' | 'EXCUSED' | 'NOT_ATTENDED' | 'CANCELLED' | 'HAPPENING' | 'ENDED';
 export type AbsenceStatus = 'PENDING' | 'APPROVED' | 'DENIED';
 
 export type MemberEvent = {
   id: string;
   title: string;
-  category: string;
+  /** Null for a calendar-only event. */
+  category: string | null;
   points: number;
   opens_at: string;
   closes_at: string;
   mandatory: boolean;
+  /** CALENDAR: on the calendar for everyone, with no check-in or points. */
+  kind?: 'POINTS' | 'CALENDAR';
+  all_day?: boolean;
   location: string | null;
   status: EventStatus;
   awarded_points: number | null;
@@ -76,6 +81,7 @@ export type CheckInEvent = {
   location?: string | null;
   /** Check-ins after this time are labeled Late. Null or missing: no late cutoff. */
   late_after?: string | null;
+  kind?: 'POINTS' | 'CALENDAR';
 };
 
 /** awardedPoints is present when credit was just recorded; it can be 0 for a late check-in. */

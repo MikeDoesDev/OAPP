@@ -13,6 +13,8 @@ export const EVENT_STATUS: Record<EventStatus, {label: string; tone: Tone; expla
   EXCUSED: {label: 'Excused', tone: 'warning', explain: 'An officer excused this absence. It does not count against you, and it adds no points.'},
   NOT_ATTENDED: {label: "Didn't attend", tone: 'neutral', explain: 'This event was optional, so nothing counts against you.'},
   CANCELLED: {label: 'Cancelled', tone: 'neutral', explain: 'This event was cancelled. It does not count for or against anyone.'},
+  HAPPENING: {label: 'Happening now', tone: 'info', explain: 'On the One Army calendar. There is no check-in and no points for it.'},
+  ENDED: {label: '', tone: 'neutral', explain: 'On the One Army calendar. There was no check-in and no points for it.'},
 };
 
 /** Badges for one event: mandatory, the member's status, and any excuse request. */
@@ -23,12 +25,21 @@ export function EventBadges({event: e}: {event: MemberEvent}) {
     <div className="event-tags">
       {e.mandatory && <Badge tone="brand">Mandatory</Badge>}
       {e.restricted && <Badge icon={Lock}>Restricted</Badge>}
-      {e.status !== 'UPCOMING' && <Badge tone={status.tone}>{status.label}</Badge>}
+      {e.status !== 'UPCOMING' && status.label && <Badge tone={status.tone}>{status.label}</Badge>}
       {showExcuse && e.absence_status === 'PENDING' && <Badge tone="warning">Excuse pending</Badge>}
       {showExcuse && e.absence_status === 'APPROVED' && <Badge tone="warning">Excused</Badge>}
       {showExcuse && e.absence_status === 'DENIED' && <Badge>Excuse denied</Badge>}
     </div>
   );
+}
+
+/** True for calendar-only events: no check-in, no points. */
+export const isCalendarOnly = (e: Pick<MemberEvent, 'kind'>) => e.kind === 'CALENDAR';
+
+/** The line under an event's title: "7:30 PM · Service · 2 points", or "All day" / a time for calendar-only events. */
+export function eventMeta(e: MemberEvent, timeOf: (iso: string) => string): string {
+  const when = e.all_day ? 'All day' : timeOf(e.opens_at);
+  return isCalendarOnly(e) ? when : `${when} · ${e.category} · ${pointsText(e)}`;
 }
 
 /** "+2 points" once earned, otherwise what the event is worth. */

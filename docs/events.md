@@ -22,3 +22,26 @@ Attendance record on the Events page (AttendanceStats, from ended mandatory even
 - Unexcused absences (all semester) and a 10-segment colored history bar.
 
 Endpoints: POST/GET /api/me/absences, POST /api/me/absences/{id}/withdraw, GET /api/officer/absences, POST /api/officer/absences/{id}/decide. V9 adds absence_requests.
+
+## Calendar-only events and the Google Calendar import
+Events have a kind (V19). **POINTS** events are the usual ones: a check-in window, a QR code, a category and points. **CALENDAR** events are on the calendar for everyone and nothing more: no check-in, no points, no category, never mandatory, no absence requests, no point requests, and they never count as attended or missed. They exist so the whole One Army Google Calendar (meetings, games, deadlines, socials) shows in the app next to the points events.
+
+What members see: calendar-only events in the same lists, calendar and event pages, showing the time (or "All day") and place but no category or points. Their statuses are UPCOMING, HAPPENING (shown under Happening now), ENDED (no badge) and CANCELLED. The event page says "No points: on the One Army calendar. There is no check-in for it." A check-in link to one (there is none in practice: the token is random and never shown) explains the same instead of offering a button. Because a full org calendar has a couple of hundred entries, the Events list shows the next 12 upcoming and the last 15 past events with a "Show more" button; the month calendar marks days that only have calendar-only events with a hollow dot ("No points" in the legend).
+
+What officers see: the event list has a "Calendar only (no points)" filter and shows "Calendar only" in the category column. Opening one shows its time and place, an Edit place button, the point-requirement panel (a calendar-only event such as Semi can still carry a point bar for buying tickets) and **Make it a points event**: pick a category, points and mandatory, and it becomes an ordinary points event whose check-in window is its calendar time (password and late time can be set after). This is audited as EVENT_MADE_POINTS and cannot be undone from the screen.
+
+Server rules: AttendanceService and OfficerService refuse check-ins and manual attendance (409 CALENDAR_ONLY); PointRequestService refuses EVENT requests for them; the details endpoint refuses mandatory=true; the officer dashboard's "last event" only looks at points events. The database enforces the same with checks: a CALENDAR event has 0 points and is not mandatory, and a POINTS event must have a category.
+
+### Importing a calendar
+`CalendarImport` takes a list of items (uid, title, start, end, all-day, location) and, in one transaction:
+- puts each in its semester by date in Central Time (January–June: Spring, July–December: Fall), creating the semester without dates if it does not exist yet (audited SEMESTER_CREATED); items in a closed semester are skipped;
+- matches items by uid (`events.external_uid`), so re-importing the same file updates changed titles, times and places, adds new ones and never duplicates. An event an officer already made a points event is left alone;
+- records one CALENDAR_IMPORTED audit entry with the counts.
+
+There is no in-app sync yet (plan item 5). For now an officer-run command loads a file without stopping the app; it backs up the database first:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\import-calendar.ps1 -File ..\org-points-tools\imports\one-army-2026-2027.tsv -As officer@example.com
+```
+
+The file is tab-separated: `uid, start, end, allDay, title, location`, times as UTC instants, `#` lines ignored. `org-points-tools\imports\google_to_tsv.py` turns a saved Google Calendar events listing into that file (all-day events run midnight to midnight Central; cancelled events are skipped). Import files stay outside the repo.

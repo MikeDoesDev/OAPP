@@ -4,12 +4,15 @@ export type EventRow = {
   id: string;
   semester_id: string;
   title: string;
-  category: string;
+  /** Null for a calendar-only event. */
+  category: string | null;
   points: number;
   opens_at: string;
   closes_at: string;
   closed: boolean;
   password_required: boolean;
+  kind?: 'POINTS' | 'CALENDAR';
+  all_day?: boolean;
   attendee_count: number;
   mandatory?: boolean;
   location?: string | null;

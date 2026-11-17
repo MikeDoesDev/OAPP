@@ -9,6 +9,7 @@ import {addGdActivity, gdPaths, saveSetting, setGdActivityActive, type GdActivit
 import {formatTime} from '@/lib/format';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {PositionPermissions} from '@/features/officer/PositionPermissions';
+import {CalendarSyncSettings} from '@/features/officer/CalendarSyncSettings';
 
 /**
  * Officer Settings: organization policy as data. Each setting saves on its own the moment it changes,
@@ -23,6 +24,7 @@ export function SettingsTab({semester}: {semester: string}) {
   return (
     <>
       <PositionPermissions />
+      <CalendarSyncSettings />
       {live.error && <ErrorMessage message={live.error} />}
       {!settings && !live.error && <SkeletonRows count={4} label="Loading settings" />}
       {groups.map((group) => (

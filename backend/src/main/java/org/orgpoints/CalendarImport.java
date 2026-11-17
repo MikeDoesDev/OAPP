@@ -65,6 +65,47 @@ public class CalendarImport {
 
   @Transactional
   public Result run(MemberAccess.Member actor, String sourceName, List<Item> items) {
+    return run(actor, sourceName, items, false);
+  }
+
+  public record SyncResult(Result imported, int cancelled, int restored) {}
+
+  /**
+   * One automatic sync, in one transaction: import the calendar, then mark upcoming calendar-only events that are no
+   * longer on it as cancelled, and restore cancelled ones that came back. Events officers edited or gave points are
+   * never touched, and nothing in a closed semester changes. Only events starting before {@code horizon} are judged
+   * missing, because repeating events are only expanded that far.
+   */
+  @Transactional
+  public SyncResult sync(MemberAccess.Member actor, String sourceName, List<Item> items, Instant now, Instant horizon) {
+    db.queryForList("SELECT pg_advisory_xact_lock(728194077)"); // one sync at a time
+    var result = run(actor, sourceName, items, true);
+    String[] uids = items.stream().map(Item::uid).filter(u -> u != null && !u.isBlank()).distinct().toArray(String[]::new);
+    String scope = """
+        e.kind = 'CALENDAR' AND e.edited_at IS NULL AND e.external_uid IS NOT NULL
+        AND EXISTS (SELECT 1 FROM semesters s WHERE s.id = e.semester_id AND s.closed_at IS NULL)""";
+    int cancelled = db.update(con -> {
+      var ps = con.prepareStatement("UPDATE events e SET closed = TRUE, closed_at = ? WHERE " + scope
+          + " AND NOT e.closed AND e.opens_at > ? AND e.opens_at < ? AND NOT (e.external_uid = ANY (?))");
+      ps.setTimestamp(1, Timestamp.from(now));
+      ps.setTimestamp(2, Timestamp.from(now));
+      ps.setTimestamp(3, Timestamp.from(horizon));
+      ps.setArray(4, con.createArrayOf("text", uids));
+      return ps;
+    });
+    int restored = db.update(con -> {
+      var ps = con.prepareStatement("UPDATE events e SET closed = FALSE, closed_at = NULL WHERE " + scope + " AND e.closed AND e.external_uid = ANY (?)");
+      ps.setArray(1, con.createArrayOf("text", uids));
+      return ps;
+    });
+    if (cancelled > 0 || restored > 0) {
+      audit.record(actor.id(), "CALENDAR_IMPORTED", null, null, "Synced " + sourceName + ": " + cancelled
+          + (cancelled == 1 ? " upcoming event was" : " upcoming events were") + " removed from Google and marked cancelled; " + restored + " came back.");
+    }
+    return new SyncResult(result, cancelled, restored);
+  }
+
+  private Result run(MemberAccess.Member actor, String sourceName, List<Item> items, boolean quiet) {
     var semesters = new HashMap<String, Map<String, Object>>();
     db.queryForList("SELECT id, name, closed_at FROM semesters").forEach(s -> semesters.put(((String) s.get("name")).toLowerCase(), s));
     var created = new java.util.ArrayList<String>();
@@ -126,6 +167,8 @@ public class CalendarImport {
     }
 
     var result = new Result(added, updated, unchanged, kept, skipped, created);
+    // A sync runs several times a day; only runs that changed something go in the audit history.
+    if (quiet && added == 0 && updated == 0 && created.isEmpty()) return result;
     audit.record(actor.id(), "CALENDAR_IMPORTED", null, null, "Imported " + (sourceName == null ? "a calendar" : sourceName) + ": " + added + " added, "
         + updated + " updated, " + unchanged + " unchanged, " + kept + " left alone because officers changed them, " + skipped + " skipped in closed semesters.");
     return result;

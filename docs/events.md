@@ -38,7 +38,7 @@ Server rules: AttendanceService and OfficerService refuse check-ins and manual a
 - matches items by uid (`events.external_uid`), so re-importing the same file updates changed titles, times and places, adds new ones and never duplicates. An event an officer has edited or given points is left alone (so officers' changes are never overwritten);
 - records one CALENDAR_IMPORTED audit entry with the counts.
 
-There is no in-app sync yet (plan item 5). For now an officer-run command loads a file without stopping the app; it backs up the database first:
+For a one-off load from a file, an officer-run command works without stopping the app; it backs up the database first:
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\import-calendar.ps1 -File ..\org-points-tools\imports\one-army-2026-2027.tsv -As officer@example.com
@@ -54,3 +54,16 @@ Officers edit any event in full from its page (Officer Portal > Events > open > 
 - An edited event is marked (V20 `edited_at`, `edited_by`) and a later calendar import leaves it alone.
 
 Check-in links and QR codes cost nothing ahead of time: the link is made the first time an officer presses Show link and QR (one small database write for that event), the QR picture is drawn when it is viewed, and check-in only works inside the event's window. Nothing is generated for events far in the future unless an officer asks.
+
+### Automatic Google Calendar sync
+An Admin connects the calendar once in Officer Portal > Admin > Settings > **Google Calendar sync** by pasting its iCal address (Google Calendar > Settings > the calendar > Integrate calendar > "Secret address in iCal format"). The app then reads it every six hours (CalendarSync, 00:07/06:07/12:07/18:07 Central) and on **Sync now**:
+- new Google events become calendar-only events and changed ones are updated (CalendarImport), placed in semesters the usual way;
+- upcoming calendar-only events no longer on Google are marked cancelled, and restored if they come back;
+- events an officer edited or gave points, and anything in a closed semester, are never touched;
+- only runs that change something are written to the audit history.
+
+The .ics reader (CalendarFeed) expands repeating events into occurrences named exactly as Google names them (`<id>_<UTC start>`, `<id>_<date>` for all-day, and a "this and following" split keeps the original id), so the sync matches events loaded earlier from Google's own list. Checked against the real One Army calendar: 195 of 197 match exactly; the other two are private events, which only the secret address includes. A public address leaves private events out, so the screen warns when one is used. Supported repeat rules: daily, weekly, monthly and yearly with interval, count, until, weekdays (with "first Tuesday"-style ordinals), month days, months and excluded dates; a series with anything else is skipped and counted, never guessed.
+
+Safety: only `https://calendar.google.com/calendar/ical/…/basic.ics` is accepted, redirects aren't followed, reads time out after 30 seconds and stop at 5 MB. The address is a secret (it opens the calendar), so it is stored once (V23 `calendar_sync`) and only shown masked. If the Admin who connected it loses officer access, syncing stops with a message until an Admin saves the address again.
+
+Members: the private calendar link (Me) now has **Add to Google Calendar**, which subscribes in one tap. Google has to reach the app to read it, so the button appears once the app is at its public HTTPS address; on this computer the screen says so and the link can still be copied.

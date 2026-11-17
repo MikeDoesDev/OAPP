@@ -397,3 +397,6 @@ fieldset.check-list{border:0;gap:var(--space-2)}
 .position-card summary::after{content:"▾";color:var(--muted);margin-left:var(--space-2)}
 .position-card[open] summary::after{content:"▴"}
 .position-card[open]{padding-bottom:var(--space-3)}
+.sync-status p{margin:0 0 var(--space-2)}
+.sync-status svg{vertical-align:-3px;color:var(--primary)}
+ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}

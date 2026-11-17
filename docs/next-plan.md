@@ -4,7 +4,7 @@ This plan covers Andrew's six new requests plus what is still open from the over
 and officers get, how it would be built, what is already in place, and what Andrew has to decide. Nothing here needs
 a paid service.
 
-**Status, November 17:** items 0–3 are done (see `docs/group.md`, `docs/points-rules.md`). The first part of item 5 is done early: the whole One Army Google Calendar can be loaded as calendar-only events, and every event can be edited in full (see `docs/events.md`). Item 4 is done: positions, Admin, and per-position switches using the approved table (see `docs/positions.md`). Next are the rest of item 5 (automatic Google sync) and item 6 (Slack).
+**Status, November 17:** items 0–3 are done (see `docs/group.md`, `docs/points-rules.md`). The first part of item 5 is done early: the whole One Army Google Calendar can be loaded as calendar-only events, and every event can be edited in full (see `docs/events.md`). Item 4 is done: positions, Admin, and per-position switches using the approved table (see `docs/positions.md`). Item 5 is done: the Google Calendar syncs by itself every six hours and members get Add to Google Calendar (see `docs/events.md`). Next is item 6, Slack.
 
 Order of work: 0 → 1 → 2 → 3 → 4 → 5 → 6. Items 1 and 2 are screen work only. Items 3 and 4 change the database
 (back up first). Items 5 and 6 talk to Google and Slack and need Andrew to do a small setup step in each.
@@ -113,7 +113,7 @@ Today there are two levels: member and officer, plus a per-semester Leadership O
 **Andrew decides:** is the table above right, and do positions change each semester or each academic year?
 Default until decided: all positions have full officer access (step one only), held until an Admin changes them.
 
-## 5. Google Calendar
+## 5. Google Calendar — done
 
 **Request:** link Google Calendar and the One Army points calendar.
 

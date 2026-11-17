@@ -71,6 +71,9 @@ test('calendar creation, rotation confirmation, revocation and one-time display'
   await page.getByRole('button', {name: 'Create calendar link'}).click();
   const link = page.getByLabel('Your secret calendar URL');
   await expect(link).toHaveValue(/1{43}\.ics$/);
+  // Google can't reach this computer, so the one-tap button waits for the public address.
+  await expect(page.getByText('Add to Google Calendar works once the app is at its public web address.')).toBeVisible();
+  await expect(page.getByRole('link', {name: 'Add to Google Calendar'})).toHaveCount(0);
   await page.getByRole('button', {name: 'Replace calendar link'}).click();
   await page.getByRole('button', {name: 'Cancel', exact: true}).click();
   expect(writes.filter(w => w.path.endsWith('/rotate'))).toHaveLength(1);

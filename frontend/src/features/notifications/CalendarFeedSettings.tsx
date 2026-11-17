@@ -93,6 +93,15 @@ export function CalendarFeedSettings({semester, semesterName}: {semester: string
         <div>
           <label htmlFor="private-calendar-url">Your secret calendar URL</label>
           <input className="notification-url" id="private-calendar-url" readOnly value={url} onFocus={(e) => e.target.select()} />
+          {googleAddUrl(url) ? (
+            <Button asChild>
+              <a href={googleAddUrl(url)!} target="_blank" rel="noreferrer">
+                Add to Google Calendar
+              </a>
+            </Button>
+          ) : (
+            <p className="muted small">Add to Google Calendar works once the app is at its public web address. Until then, copy the link into your calendar app.</p>
+          )}
           <Button variant="outline" onClick={() => void copy()}>
             Copy calendar link
           </Button>
@@ -103,4 +112,18 @@ export function CalendarFeedSettings({semester, semesterName}: {semester: string
       )}
     </section>
   );
+}
+
+/**
+ * One tap to subscribe in Google Calendar. Google fetches the link itself, so it only works from a public HTTPS
+ * address (not localhost); Google refreshes subscribed calendars a few times a day.
+ */
+export function googleAddUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || u.hostname === 'localhost' || u.hostname.endsWith('.localhost') || /^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) return null;
+    return 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent('webcal://' + u.host + u.pathname + u.search);
+  } catch {
+    return null;
+  }
 }

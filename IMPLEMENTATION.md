@@ -138,3 +138,7 @@ Plan item 4, step one. Eight positions (Admin, President, Vice President, Treasu
 ## What each position can do — November 17, 2026
 
 Plan item 4, step two, with the table Andrew approved. Twelve switches per position (events in every category or only Brotherhood/Service, deciding requests likewise, correcting points, Gladiator Dash, posts, roster, semesters, assigning positions), stored in V22 and changed by an Admin in Settings. The server checks every officer action against them (category-aware for events and point requests); screens hide or disable what a position can't use. Treasurer is view-only, officers with no position keep everything but assigning positions, and nothing is enforced before the first Admin. See docs/positions.md.
+
+## Automatic Google Calendar sync — November 17, 2026
+
+Plan item 5. An Admin pastes the One Army calendar's iCal address once in Settings; every six hours (and on Sync now) the app reads it and runs the calendar import: new events come in as calendar-only, changes are applied, upcoming events deleted in Google are marked cancelled and restored if they return, and officer-edited or points events are never touched. A new .ics reader expands repeating events with Google's own occurrence ids, verified against the real calendar (195 of 197 identical; the other two are private and need the secret address). Google addresses only, no redirects, size and time limits, address never shown back. Members get Add to Google Calendar on their private calendar link once the app is public. V23 is additive. See docs/events.md.

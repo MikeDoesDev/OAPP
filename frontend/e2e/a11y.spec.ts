@@ -40,6 +40,10 @@ function data(path: string): unknown {
       {id: 'b', display_name: 'Ben Hardy', role: 'member', major: 'ISEN', cc_year: 25, grad_month: null, grad_year: null, has_photo: true}],
     '/api/members/b': {...profile, id: 'b', display_name: 'Ben Hardy', role: 'member', email: undefined, phone: null, phone_visible: false, has_photo: true, self: false},
     '/api/leadership/s/access': {manager: true},
+    '/api/group/s': {assigned: true, memberId: 'm', group: {id: 'g', name: 'Group A'}, members: [{id: 'm', display_name: 'Alex Member', has_photo: false}],
+      goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', kind: 'COUNT', target: 3, progress: 1, week_progress: 1, due_on: '2026-12-01', completed_at: null, mine: true, photo_count: 0}],
+      feed: [{id: 'f1', kind: 'PROGRESS', body: 'Finished Dune', delta: 1, created_at: daysAgo(1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
+        goal_id: 'g1', goal_title: 'Read 3 books', goal_kind: 'COUNT', goal_target: 3, goal_progress: 1, cheers: 1, cheered: false}]},
     '/api/leadership/s/my-group': {assigned: true, memberId: 'm', group: {name: 'Group A'}, members: [{display_name: 'Alex Member'}],
       goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', target: 3, progress: 1, due_on: '2026-12-01'}], updates: []},
     '/api/leadership/s/challenges': [{id: 'c1', title: 'Nickels and dimes', instructions: '10 pushups and 5 pullups each minute.', format: 'rounds', unit: 'rounds',
@@ -129,6 +133,15 @@ for (const theme of ['light', 'dark'] as const) {
     await nav(page, 'My Group');
     await expect(page.getByRole('heading', {name: 'My Group', level: 1})).toBeVisible();
     await scan(page, 'my group', findings);
+    await page.getByRole('button', {name: 'Add a goal'}).click();
+    await page.getByRole('dialog').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
+    await scan(page, 'my group: add a goal', findings);
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', {name: 'Activity', exact: true}).click();
+    await scan(page, 'my group: activity', findings);
+    await page.getByRole('link', {name: 'Challenges', exact: true}).click();
+    await scan(page, 'my group: challenges', findings);
+    await page.getByRole('link', {name: 'Goals', exact: true}).click();
     await page.getByRole('link',{name:'Leadership Portal'}).click();
     await scan(page, 'leadership portal', findings);
 

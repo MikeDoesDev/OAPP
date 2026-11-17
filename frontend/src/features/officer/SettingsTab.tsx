@@ -189,7 +189,7 @@ function GdActivities({semester}: {semester: string}) {
 const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
 
 /** Database size against the plan limit, with photos broken out, so officers see growth early. */
-export function StorageMeter() {
+export function StorageMeter({compact = false}: {compact?: boolean}) {
   const live = useLiveQuery<Storage>('/api/officer/storage', ONCE);
   const s = live.data && typeof live.data.databaseBytes === 'number' && live.data.photos ? live.data : null;
   const tone = !s ? 'ok' : s.percentUsed >= 90 ? 'danger' : s.percentUsed >= 70 ? 'warning' : 'ok';
@@ -211,16 +211,18 @@ export function StorageMeter() {
             {tone === 'warning' && 'Getting full. Photos are usually the largest part. '}
             Photos use {megabytes(s.photoBytes)}. {s.retentionDays > 0 ? `Proof and challenge photos are deleted ${s.retentionDays} days after their semester ends.` : 'Photos are kept until an officer sets a retention period above.'}
           </p>
-          <DataTable
-            label="Photo storage"
-            rows={Object.entries(s.photos)}
-            rowKey={([label]) => label}
-            columns={[
-              {header: 'Photos', primary: true, cell: ([label]) => label},
-              {header: 'Count', numeric: true, cell: ([, v]) => v.count},
-              {header: 'Size', numeric: true, cell: ([, v]) => megabytes(v.bytes)},
-            ]}
-          />
+          {!compact && (
+            <DataTable
+              label="Photo storage"
+              rows={Object.entries(s.photos)}
+              rowKey={([label]) => label}
+              columns={[
+                {header: 'Photos', primary: true, cell: ([label]) => label},
+                {header: 'Count', numeric: true, cell: ([, v]) => v.count},
+                {header: 'Size', numeric: true, cell: ([, v]) => megabytes(v.bytes)},
+              ]}
+            />
+          )}
         </>
       )}
     </Section>

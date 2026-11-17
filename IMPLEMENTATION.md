@@ -102,3 +102,19 @@ Frontend-only redesign around the One Army navy; no API or database changes. New
 Added officer role management with serialized last-active-officer protection, an integrated audit browser, and a weekly officer dashboard. Added roster-private bulletin posts/reactions/replies/moderation, timed single-vote polls with anonymous/named and hidden results, and a searchable document-link library. Header notifications, personal preferences and secret revocable calendar URLs are available; More is reached from Me without adding phone tabs. Leadership now includes audited publication/removal, ended challenge standings and optional group category totals (default off).
 
 Additive migrations V15/V16 were applied locally after backup and a successful restore check; existing member/event/attendance/adjustment counts were preserved. No V14 migration was needed for officer tools. Backend: 112 tests passed. Frontend production build and 4 API tests passed; npm audit reported zero vulnerabilities. Browser verification and limitations are recorded in docs/completion-progress.md. Accessibility review fixed dialog focus restoration and dashboard link styling; storage errors no longer crash the dashboard. Nothing pushed or deployed publicly.
+
+# App overhaul — November 15–16, 2026
+
+Screen-by-screen redesign and foundations, on top of the committed visual refresh. No push, no deployment.
+
+Foundations: the three dense front-end files were split into feature folders with no behavior change; every screen has a real address through a small History-API router, the server returns the app shell for those paths only, and sign-in returns to the screen that was asked for through a strict allow-list; a shared UI kit (dialog, sheet, confirm, toast, skeleton, empty state, field, badge, tabs, a table that becomes cards on phones, page header, offline banner) replaced all eleven browser confirm pop-ups and gives every action a toast; each feature has a typed request module. See docs/design-system.md and docs/frontend-guide.md.
+
+Screens: check-in rebuilt with states for not open, open, closed, success, already recorded and invalid link, and it never shows success for a failed or offline request; Events rows open a new event page (Maps link, calendar file, excuse request in a sheet) and gained a month calendar; My attendance is a month timeline; officer tables are labeled cards on phones; Leadership Portal forms open from buttons. The Officer Portal's ten screens are grouped into Overview, Events, Member points, Requests and Admin.
+
+Points rules (V13, docs/points-rules.md): policy settings with safe defaults and audited changes; officer-recorded Gladiator Dash; Semi eligibility computed only once officers set the policy; optional late cutoff per event with a Late label; closed (read-only) semesters and a guided rollover; named-officer review; idle sign-out; optional nightly photo retention; storage meter.
+
+After the second session's officer tools, community, notifications and leadership history (previous entry): its dense screen code was reformatted; point requests moved from Progress to My attendance; the Group tab was rebuilt (V17, docs/group.md) with title-only goals in three kinds, one-tap logging, edit/complete/archive, and an activity feed with cheers; the officer overview and poll results were tidied. docs/next-plan.md holds the plan for requirements on restricted events, positions, Google Calendar and Slack.
+
+Fixes found along the way: the attendance recap looked for an action name the server never sends (ADJUSTMENT instead of POINT_ADJUSTMENT), so officer adjustments always showed as zero; date formatting crashed a whole screen on a malformed timestamp; an active second-row tab was white on white.
+
+Verification is recorded at the end of docs/completion-progress.md.

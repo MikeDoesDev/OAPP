@@ -4,12 +4,14 @@ This plan covers Andrew's six new requests plus what is still open from the over
 and officers get, how it would be built, what is already in place, and what Andrew has to decide. Nothing here needs
 a paid service.
 
+**Status, November 16:** items 0, 1 and 2 are done (see `docs/group.md`, `docs/design-system.md`). Next is item 3.
+
 Order of work: 0 → 1 → 2 → 3 → 4 → 5 → 6. Items 1 and 2 are screen work only. Items 3 and 4 change the database
 (back up first). Items 5 and 6 talk to Google and Slack and need Andrew to do a small setup step in each.
 
 ---
 
-## 0. Finish and tidy what was just built
+## 0. Finish and tidy what was just built — done
 
 State today: every screen is redesigned; settings, Gladiator Dash, eligibility, Late and closed semesters are built;
 a second session added officer roles, audit history, dashboard, bulletin, polls, documents, notifications, a private
@@ -22,9 +24,9 @@ calendar link and leadership history on the branch `feature/member-officer-compl
   **Overview · Events · Members · Requests · Admin** (Admin holds Roster, Roles, Semester, Settings and Audit).
 - Add every new screen to the screenshot tour and review it at phone and desktop size, light and dark.
 - Write the design-system guide and the feature notes for settings, Gladiator Dash, Late and semesters.
-- Merge the branch into `main` locally once Andrew has looked at it. Nothing is pushed.
+- Still open: merge the branch into `main` locally once Andrew has looked at it. Nothing is pushed.
 
-## 1. My attendance becomes the one place for points
+## 1. My attendance becomes the one place for points — done
 
 **Request:** move "Missing points?" off Progress; everything about requesting and viewing points lives under
 attendance.
@@ -38,7 +40,7 @@ attendance.
   from Progress too (a button under the scoreboard).
 - No database change. Small.
 
-## 2. A Group tab that is easy to use
+## 2. A Group tab that is easy to use — done
 
 **Request:** goals feel restricted, group activity looks bland; make goals easy to set and progress easy to log.
 
@@ -52,7 +54,8 @@ new total plus a required note, and a goal can't be edited, finished or removed.
   photo. No form to open for the common case.
 - **Manage a goal:** edit the title, target and deadline, mark it complete, or archive it.
 - **Group activity that reads like a feed:** each update shows the member's photo, what they did, the goal's
-  progress bar and time; members can cheer an update with one tap and comment under it.
+  progress and time; members can cheer an update with one tap. (Built: comments are left on the goal and show in
+  the feed; replying under a single feed entry was not built.)
 - **Layout:** top of the tab is "This week" (the active challenge with a Log button, and my goals with their quick
   buttons); then the group's goals; then the feed. Leadership Officers keep the Leadership Portal link.
 - Group members still never see each other's attendance unless officers turn that setting on.

@@ -73,7 +73,11 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
   return (
     <div className="community-content">
       <div className="community-actions">
-        {tab === 'bulletin' && <Badge>{summary.data?.unread ?? 0} unread posts</Badge>}
+        {tab === 'bulletin' && (summary.data?.unread ?? 0) > 0 && (
+          <Badge tone="info">
+            {summary.data!.unread} unread {summary.data!.unread === 1 ? 'post' : 'posts'}
+          </Badge>
+        )}
         {summary.data?.officer && (
           <Button onClick={() => setEditing('new')}>{tab === 'bulletin' ? 'New post' : tab === 'polls' ? 'New poll' : 'Add document link'}</Button>
         )}
@@ -281,7 +285,9 @@ function PollCard({poll, busy, act}: {poll: Poll; busy: boolean; act: Act}) {
     <article className="panel community-card" aria-label={poll.question}>
       <h2>{poll.question}</h2>
       <div className="community-actions">
-        <Badge>{poll.status}</Badge>
+        <Badge tone={poll.status === 'open' ? 'info' : 'neutral'}>{poll.status === 'open' ? 'Open' : poll.status === 'closed' ? 'Closed' : 'Opens soon'}</Badge>
+        {poll.outcome === 'passed' && <Badge tone="success">Passed</Badge>}
+        {poll.outcome === 'not_passed' && <Badge tone="danger">Did not pass</Badge>}
         <Badge>{poll.anonymous ? 'Anonymous results' : 'Named results'}</Badge>
       </div>
       <p className="muted small">
@@ -289,8 +295,8 @@ function PollCard({poll, busy, act}: {poll: Poll; busy: boolean; act: Act}) {
       </p>
       {poll.threshold != null && (
         <p>
-          Requires {poll.threshold}% Yes votes of votes cast.{' '}
-          {poll.outcome && poll.outcome !== 'pending' ? `Outcome: ${poll.outcome.replaceAll('_', ' ')}.` : ''}
+          Amendment vote: passes with {poll.threshold}% Yes of the votes cast.
+          {poll.outcome === 'no_votes' ? ' No votes were cast.' : ''}
         </p>
       )}
       {poll.voted ? (
@@ -320,15 +326,24 @@ function PollCard({poll, busy, act}: {poll: Poll; busy: boolean; act: Act}) {
       {poll.resultsVisible ? (
         <div>
           <h3>Results · {poll.total ?? 0} votes</h3>
-          <ul>
-            {poll.options.map((o) => (
-              <li key={o.id}>
-                <strong>
-                  {o.label}: {o.count ?? 0}
-                </strong>
-                {o.voters && <p className="muted small">{o.voters.map((v) => v.name).join(', ') || 'No votes'}</p>}
-              </li>
-            ))}
+          <ul className="poll-results">
+            {poll.options.map((o) => {
+              const share = poll.total ? Math.round(((o.count ?? 0) / poll.total) * 100) : 0;
+              return (
+                <li key={o.id}>
+                  <p className="poll-result-line">
+                    <strong>{o.label}</strong>
+                    <span>
+                      {o.count ?? 0} · {share}%
+                    </span>
+                  </p>
+                  <span className="poll-bar" aria-hidden="true">
+                    <span style={{width: `${share}%`}} />
+                  </span>
+                  {o.voters && <p className="muted small">{o.voters.map((v) => v.name).join(', ') || 'No votes'}</p>}
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : (

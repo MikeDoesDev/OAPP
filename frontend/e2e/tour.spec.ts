@@ -48,6 +48,11 @@ test('visual tour', async ({page}) => {
   await shot('attendance');
   await nav('My Group');
   await shot('group');
+  await page.getByRole('link', {name: 'Activity', exact: true}).click();
+  await shot('group-activity');
+  await page.getByRole('link', {name: 'Challenges', exact: true}).click();
+  await shot('group-challenges');
+  await page.getByRole('link', {name: 'Goals', exact: true}).click();
   await page.getByRole('link',{name:'Leadership Portal'}).click();
   await shot('leadership');
   await nav('Me');

@@ -15,19 +15,16 @@ export function DashboardTab({semester}: {semester: string}) {
       {!data && !live.error && <SkeletonRows count={4} label="Loading weekly summary" />}
       {data && (
         <>
-          <Section title="Decisions waiting">
-            <ul className="entry-log">
-              <li>
-                <Link to="/officer/absences">{data.pendingAbsences} pending absences</Link>
-              </li>
-              <li>
-                <Link to="/officer/requests">{data.pendingRequests} pending point requests</Link>
-              </li>
-              <li>
-                <Link to="/officer/roster">{data.pendingJoins} pending roster requests</Link>
-              </li>
+          <section aria-labelledby="decisions-waiting">
+            <h2 id="decisions-waiting" className="list-heading">
+              Decisions waiting
+            </h2>
+            <ul className="stat-tiles">
+              <StatTile to="/officer/requests" count={data.pendingRequests} one="point request" many="point requests" />
+              <StatTile to="/officer/absences" count={data.pendingAbsences} one="absence request" many="absence requests" />
+              <StatTile to="/officer/roster" count={data.pendingJoins} one="request to join" many="requests to join" />
             </ul>
-          </Section>
+          </section>
           <Section title={`At-risk members (${data.atRisk.length})`}>
             <p className="muted small">Uses semester pace in any point category. Set semester dates to enable pace.</p>
             {data.atRisk.length ? (
@@ -69,9 +66,21 @@ export function DashboardTab({semester}: {semester: string}) {
               <EmptyState title="No completed events yet" />
             )}
           </Section>
-          <StorageMeter />
+          <StorageMeter compact />
         </>
       )}
     </div>
+  );
+}
+
+/** A big number that links to the queue it counts. Zero reads as "nothing waiting", not as an alarm. */
+function StatTile({to, count, one, many}: {to: string; count: number; one: string; many: string}) {
+  return (
+    <li>
+      <Link to={to} className={count > 0 ? 'stat-tile waiting' : 'stat-tile'}>
+        <span className="stat-number">{count}</span>
+        <span className="stat-label">{count === 1 ? one : many}</span>
+      </Link>
+    </li>
   );
 }

@@ -14,7 +14,7 @@ async function signedIn(page: Page, role = 'member') {
       path === '/api/semesters' ? [{id: 's', name: 'Fall 2026'}] :
       path.endsWith('/progress') ? progress :
       path.endsWith('/access') ? {manager: false} :
-      path.endsWith('/my-group') ? {assigned: false} :
+      path.endsWith('/my-group') || path === '/api/group/s' ? {assigned: false, memberId: 'm'} :
       [];
     return route.fulfill({json});
   });

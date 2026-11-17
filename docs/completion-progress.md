@@ -33,3 +33,17 @@ Scope authorized: finish officer roles, audit and dashboard; communication; lead
 - Officers still choose eligibility, late-credit, retention, visibility, reviewer and session settings. Defaults were preserved.
 - Confirm organizational quorum/ratification rules before using amendment tallies for an official decision. The implementation computes a stated percentage of votes cast and does not invent a quorum policy.
 - Web Push, email/SMS and production hosting remain outside this implementation. Nothing was pushed or deployed publicly.
+
+## Verification — November 16–17, 2026 (overhaul follow-up)
+
+Run on branch `feature/member-officer-completion` after the Officer Portal regrouping, the point-request move, the Group tab rebuild (V17) and the overview and poll polish.
+
+- Backend: 119 tests passed, 0 failures (embedded PostgreSQL), including 12 in PolicyDatabaseTest and 7 in GoalServiceTest.
+- Frontend: typecheck and production build clean; 4 API-client tests; 168 browser tests passed, 4 skipped by design, on desktop and an iPhone-sized screen, including axe WCAG 2.1 AA scans in light and dark. Browser tests use a mocked API.
+- `npm audit`: 0 vulnerabilities.
+- Screenshot tour: 32 screens, desktop and phone, light and dark, reviewed.
+- Local database backed up before V17 (`orgpoints-20261115-195530.dump`) and the restore check passed. V17 has not been applied to the local database yet: it applies when the server is next started from a new jar.
+
+Not done:
+- The server jar was not rebuilt: an older local server (started Nov 15, 6:40 PM, PID 17524) still holds `backend/target/org-points-0.1.0-SNAPSHOT.jar`. Stop it, then run `mvn -o -Dmaven.repo.local=<tools>/m2 -DskipTests package` in `backend` and `scripts\run.ps1 -Jar`.
+- No signed-in check with real Google accounts of the new Group tab, settings, Gladiator Dash or Late flows.

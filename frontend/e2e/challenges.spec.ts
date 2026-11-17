@@ -42,6 +42,7 @@ async function mockApi(page: Page, opts: {manager?: boolean; role?: string; post
       path === '/api/csrf' ? {headerName: 'X-CSRF-TOKEN', token: 't'} :
       path === '/api/semesters' ? [{id: 's', name: 'Fall'}] :
       path.endsWith('/access') ? {manager: !!opts.manager} :
+      path === '/api/group/s' ? {assigned: true, memberId: 'm', group: {id: 'g', name: 'Group A'}, members: [{id: 'm', display_name: 'Alex', has_photo: false}], goals: [], feed: []} :
       path.endsWith('/my-group') ? {assigned: true, memberId: 'm', group: {name: 'Group A'}, members: [{display_name: 'Alex'}], goals: [], updates: []} :
       path.endsWith('/s/challenges') ? challenges :
       path.endsWith('/standings') ? [{name: 'Group A', participants: 2, completed: 0, score: 30}, {name: 'Group B', participants: 1, completed: 0, score: 10}] :
@@ -64,6 +65,7 @@ test('member logs rounds and sees group history with removals', async ({page}) =
   await mockApi(page, {posts});
   await page.goto('/');
   await page.getByRole('link',{name:'My Group', exact: true}).click();
+  await page.getByRole('link', {name: 'Challenges', exact: true}).click();
 
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
   await expect(card.getByText('12 / 20 rounds')).toBeVisible();
@@ -137,6 +139,7 @@ test('member attaches a photo when logging and sees group photos', async ({page}
   await mockApi(page, {posts});
   await page.goto('/');
   await page.getByRole('link',{name:'My Group', exact: true}).click();
+  await page.getByRole('link', {name: 'Challenges', exact: true}).click();
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
 
   await card.getByRole('button', {name: 'Log an entry'}).click();
@@ -162,6 +165,7 @@ test('a failed photo upload keeps the entry and explains why', async ({page}) =>
   await mockApi(page, {photoFails: true});
   await page.goto('/');
   await page.getByRole('link',{name:'My Group', exact: true}).click();
+  await page.getByRole('link', {name: 'Challenges', exact: true}).click();
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
   await card.getByRole('button', {name: 'Log an entry'}).click();
   await card.getByLabel('Rounds completed').fill('5');

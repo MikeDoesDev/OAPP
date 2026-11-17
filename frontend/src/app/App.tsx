@@ -268,7 +268,7 @@ function Screen({path}: {path: string}) {
   const eventId = matchPath('/events/:id', path)?.id;
   if (eventId) return <EventDetail semester={semester} id={eventId} />;
   if (path === '/attendance') return <HistoryPage semester={semester} />;
-  if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} portal={path === '/group/portal'} />;
+  if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
   if (isWithin('/officer', path) && isOfficer) return <OfficerPortal key={semester} semester={semester} path={path} />;
   return <NotFound />;
 }

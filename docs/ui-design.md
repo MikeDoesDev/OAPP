@@ -1,3 +1,5 @@
+> **Superseded.** The current design system is in `docs/design-system.md` and the code layout in `docs/frontend-guide.md`. The notes below are the original November 10–11 decisions, kept for history; the brand and installable-app sections still apply.
+
 # Member portal design
 
 React + TypeScript + Vite + Tailwind, with a local shadcn-style Button using Radix Slot and class-variance-authority. A components.json registry configuration and @ source alias allow additional shadcn components.

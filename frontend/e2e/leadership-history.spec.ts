@@ -6,6 +6,7 @@ test('leadership history and opt-in group totals use separate views', async ({pa
     const data = p === '/api/me' ? {id: 'a', displayName: 'Alex', role: 'member'} :
       p === '/api/semesters' ? [{id: 's', name: 'Fall'}] :
       p.endsWith('/access') ? {manager: true} :
+      p === '/api/group/s' ? {assigned: true, memberId: 'a', group: {id: 'g', name: 'Alpha'}, members: [], goals: [], feed: []} :
       p.endsWith('/my-group') ? {assigned: true, memberId: 'a', group: {name: 'Alpha'}, members: [], goals: [], updates: []} :
       p.endsWith('/group-progress') ? {visible: true, members: [{id: 'a', display_name: 'Alex', service: 4, brotherhood: 2, leadership: 1}]} :
       p.endsWith('/results') ? [{id: 'c', title: 'Fall running', ends_on: '2026-10-01', standings: [{name: 'Alpha', score: 75, completed: 3, participants: 4}]}] :
@@ -15,6 +16,7 @@ test('leadership history and opt-in group totals use separate views', async ({pa
   await page.goto('/group');
   await expect(page.getByRole('region', {name: 'Group category progress'})).toContainText('Service 4/6');
   await expect(page.getByRole('heading', {name: 'Leadership activity'})).toHaveCount(0);
+  await page.getByRole('link', {name: 'Challenges', exact: true}).click();
   await page.getByRole('button', {name: 'Show results history'}).click();
   await expect(page.getByRole('region', {name: 'Challenge history'})).toContainText('75%');
   await page.getByRole('link', {name: 'Leadership Portal', exact: true}).click();
@@ -25,7 +27,7 @@ test('leadership history and opt-in group totals use separate views', async ({pa
 test('group totals stay absent when sharing is disabled', async ({page}) => {
   await page.route('**/api/**', route => {
     const p = new URL(route.request().url()).pathname;
-    return route.fulfill({json: p === '/api/me' ? {id: 'a', displayName: 'Alex', role: 'member'} : p === '/api/semesters' ? [{id: 's', name: 'Fall'}] : p.endsWith('/my-group') ? {assigned: false} : p.endsWith('/group-progress') ? {visible: false, members: []} : []});
+    return route.fulfill({json: p === '/api/me' ? {id: 'a', displayName: 'Alex', role: 'member'} : p === '/api/semesters' ? [{id: 's', name: 'Fall'}] : p.endsWith('/my-group') || p === '/api/group/s' ? {assigned: false, memberId: 'a'} : p.endsWith('/group-progress') ? {visible: false, members: []} : []});
   });
   await page.goto('/group');
   await expect(page.getByRole('heading', {name: 'No group assigned yet'})).toBeVisible();

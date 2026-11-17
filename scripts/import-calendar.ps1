@@ -1,5 +1,5 @@
 # Load a calendar import file as calendar-only events (no check-in, no points), without stopping the running app.
-# Backs up the database first, then runs the packaged jar once with the web server off.
+# Backs up the database first, then runs the packaged jar once on a spare port and exits.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\import-calendar.ps1 -File ..\org-points-tools\imports\one-army-2026-2027.tsv -As officer@example.com
 #
@@ -39,5 +39,7 @@ Write-Host '1/2 Backing up the database'
 if($LASTEXITCODE -ne 0){throw 'Backup failed; nothing was imported.'}
 
 Write-Host "2/2 Importing $importFile"
-& java -jar $jarFile.FullName --spring.main.web-application-type=none "--app.import.file=$importFile" "--app.import.as=$As" "--app.import.source=$Source"
+# The app's sign-in security needs a web server, so this copy starts one on a free port (server.port=0) and exits
+# as soon as the import is done; it does not touch the app already running on 8080.
+& java -jar $jarFile.FullName --server.port=0 "--app.import.file=$importFile" "--app.import.as=$As" "--app.import.source=$Source"
 if($LASTEXITCODE -ne 0){throw 'Import failed and nothing was saved (it runs as one transaction); see the message above.'}

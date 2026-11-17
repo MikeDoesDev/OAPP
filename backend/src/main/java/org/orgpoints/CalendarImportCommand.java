@@ -11,10 +11,11 @@ import org.springframework.stereotype.Component;
 
 /**
  * Command-line calendar import, for officers' one-time loads before the in-app sync exists (docs/next-plan.md item 5).
- * Runs only when app.import.file is given; it imports, prints the result and exits without starting the web server:
+ * Runs only when app.import.file is given; it imports, prints the result and exits. The app's security setup needs a web
+ * server, so give it a spare port (server.port=0); scripts/import-calendar.ps1 does this and backs up first:
  *
  * <pre>
- * java -jar backend/target/org-points-0.1.0-SNAPSHOT.jar --spring.main.web-application-type=none
+ * java -jar backend/target/org-points-0.1.0-SNAPSHOT.jar --server.port=0
  *      --app.import.file=calendar.tsv --app.import.as=officer@example.com --app.import.source="One Army Google Calendar"
  * </pre>
  *

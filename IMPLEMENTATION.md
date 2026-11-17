@@ -118,3 +118,7 @@ After the second session's officer tools, community, notifications and leadershi
 Fixes found along the way: the attendance recap looked for an action name the server never sends (ADJUSTMENT instead of POINT_ADJUSTMENT), so officer adjustments always showed as zero; date formatting crashed a whole screen on a malformed timestamp; an active second-row tab was white on white.
 
 Verification is recorded at the end of docs/completion-progress.md.
+
+# Requirements on restricted events — November 17, 2026
+
+Officers can give any event a point bar: minimum Service, Brotherhood and Leadership points, optionally Gladiator Dash, a deadline, a note, and an optional switch that refuses check-in to members who don't qualify (off by default). Members see a Requirements section on My progress and a box on the event page with exactly what they are short; restricted events carry a badge. Officers get a qualifying list (closest first, filters, CSV) on the event page. Credit counts when its event happened by the deadline; adjustments count when made by it. This replaces the single Semi eligibility line and its setting. V18 is additive; the local database was backed up (orgpoints-20261117-112006.dump) and the restore check passed before writing it. See docs/points-rules.md.

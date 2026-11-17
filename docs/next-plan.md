@@ -4,7 +4,7 @@ This plan covers Andrew's six new requests plus what is still open from the over
 and officers get, how it would be built, what is already in place, and what Andrew has to decide. Nothing here needs
 a paid service.
 
-**Status, November 16:** items 0, 1 and 2 are done (see `docs/group.md`, `docs/design-system.md`). Next is item 3.
+**Status, November 17:** items 0–3 are done (see `docs/group.md`, `docs/points-rules.md`). Next is item 4, positions.
 
 Order of work: 0 → 1 → 2 → 3 → 4 → 5 → 6. Items 1 and 2 are screen work only. Items 3 and 4 change the database
 (back up first). Items 5 and 6 talk to Google and Slack and need Andrew to do a small setup step in each.
@@ -62,7 +62,7 @@ new total plus a required note, and a goal can't be edited, finished or removed.
 - Database: additive columns on goals (kind, optional target and deadline, completed/archived dates) and a small
   table for cheers. Medium.
 
-## 3. Requirements: point bars for restricted events
+## 3. Requirements: point bars for restricted events — done
 
 **Request:** set how many points someone needs by a certain date to go to a restricted event. Example: Semi needs
 6 Service, 3 Brotherhood and 4 Leadership.
@@ -73,15 +73,15 @@ new total plus a required note, and a goal can't be edited, finished or removed.
   "Semi Formal — you need 2 more Service points by Dec 1" or "You qualify". The "next chances" list points at
   events that close the gap.
 - Officers get a **qualifying list** per restricted event: who qualifies, who is short and by how much, with export.
-- Points are counted as of the deadline, so the list stops moving after it. Officer corrections after the deadline
-  still count if an officer chooses "recount", and that is audited.
+- Points are counted as of the deadline, so the list stops moving after it. (Built: credit counts when its event
+  happened by the deadline; officer adjustments count when made by it. To count a later correction an officer
+  moves the deadline, which is audited, instead of a separate "recount" button.)
 - This replaces the single "Semi eligibility" line built last week: Semi becomes one restricted event with its own
   bar, and any other event can have one too. The "Is Gladiator Dash required?" setting becomes a per-event choice.
 - Database: one additive table (event, the three minimums, Gladiator Dash flag, deadline). Medium.
 
 **Andrew decides:** should a member who doesn't qualify be *blocked* from checking in to a restricted event, or
-only shown as not qualifying on the officers' list? Default until decided: shown only, with a per-event "block
-check-in" switch that is off.
+only shown as not qualifying on the officers' list? Built as a per-event "refuse check-in" switch, off by default.
 
 ## 4. Leadership positions
 

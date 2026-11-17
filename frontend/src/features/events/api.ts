@@ -20,6 +20,8 @@ export type MemberEvent = {
   absence_note: string | null;
   can_request_absence: boolean;
   late_after?: string | null;
+  /** The event has a point requirement (see /api/me/requirements). */
+  restricted?: boolean;
 };
 
 export type AttendanceSummary = {

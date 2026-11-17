@@ -53,7 +53,6 @@ public class Settings {
   }
 
   // Keys used from code. Keep them next to their definitions below.
-  public static final String GD_ELIGIBILITY = "eligibility.gd_required";
   public static final String GD_CALLS = "gd.calls_required";
   public static final String GD_ACTIVITIES = "gd.activities_required";
   public static final String LATE_CREDIT = "checkin.late_credit";
@@ -66,13 +65,6 @@ public class Settings {
   public static final String STORAGE_LIMIT_MB = "storage.limit_mb";
 
   static final List<Definition> DEFINITIONS = List.of(
-      Definition.choice(GD_ELIGIBILITY, "Points rules", "Is Gladiator Dash required for Semi eligibility?",
-          "Until this is set, members see \"Policy not configured\" instead of an eligibility status. "
-              + "Category points and Gladiator Dash progress are always shown separately either way.",
-          "NOT_CONFIGURED",
-          new Option("NOT_CONFIGURED", "Not decided yet (members see \"Policy not configured\")"),
-          new Option("REQUIRED", "Yes: all three categories and Gladiator Dash"),
-          new Option("NOT_REQUIRED", "No: all three categories only")),
       Definition.number(GD_CALLS, "Points rules", "Gladiator Dash: calls required",
           "How many calls a member needs for Gladiator Dash.", 5, 0, 100),
       Definition.number(GD_ACTIVITIES, "Points rules", "Gladiator Dash: qualifying activities required",

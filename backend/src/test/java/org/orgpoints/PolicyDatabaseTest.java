@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Settings, Gladiator Dash, eligibility, late check-ins and closed semesters, against a real PostgreSQL. */
+/** Settings, Gladiator Dash, late check-ins and closed semesters, against a real PostgreSQL. */
 class PolicyDatabaseTest {
   static TestDatabase database;
 
@@ -69,7 +69,6 @@ class PolicyDatabaseTest {
 
   @Test
   void settingsStartAtSafeDefaults() {
-    assertEquals("NOT_CONFIGURED", settings.get(Settings.GD_ELIGIBILITY));
     assertEquals("FULL", settings.get(Settings.LATE_CREDIT));
     assertFalse(settings.flag(Settings.GROUP_SEES_ATTENDANCE));
     assertEquals("ANY_OFFICER", settings.get(Settings.REQUEST_REVIEWER));
@@ -107,7 +106,7 @@ class PolicyDatabaseTest {
     assertEquals("FULL", settings.get(Settings.LATE_CREDIT));
   }
 
-  // ---------------------------------------------------------------- Gladiator Dash and eligibility
+  // ---------------------------------------------------------------- Gladiator Dash
 
   @Test
   void gladiatorDashIsOfficerRecordedCountedOncePerActivityAndAudited() {
@@ -161,32 +160,6 @@ class PolicyDatabaseTest {
     settings.set(officer, Settings.GD_ACTIVITIES, "1");
     assertEquals(true, gd.status(member.id(), semester).get("complete"));
     assertEquals(2, gd.status(member.id(), semester).get("callsRequired"));
-  }
-
-  @Test
-  void eligibilityIsNeverInferredUntilOfficersSetThePolicy() {
-    // Complete every category with audited adjustments.
-    officers.adjust(officer, new OfficerService.Adjustment(UUID.randomUUID(), member.id(), semester, "Service", 6, "test"));
-    officers.adjust(officer, new OfficerService.Adjustment(UUID.randomUUID(), member.id(), semester, "Brotherhood", 3, "test"));
-    officers.adjust(officer, new OfficerService.Adjustment(UUID.randomUUID(), member.id(), semester, "Leadership", 4, "test"));
-
-    assertEquals("POLICY_NOT_CONFIGURED", progress.of(member.id(), semester).get("eligibility"));
-
-    settings.set(officer, Settings.GD_ELIGIBILITY, "NOT_REQUIRED");
-    assertEquals("ELIGIBLE", progress.of(member.id(), semester).get("eligibility"));
-
-    settings.set(officer, Settings.GD_ELIGIBILITY, "REQUIRED");
-    assertEquals("NOT_YET", progress.of(member.id(), semester).get("eligibility"));
-    settings.set(officer, Settings.GD_ACTIVITIES, "0");
-    gd.update(officer, member.id(), semester, new GladiatorDash.Update(5, true, List.of(), "Calls and blitz done"));
-    var standing = progress.of(member.id(), semester);
-    assertEquals("ELIGIBLE", standing.get("eligibility"));
-    assertEquals(true, ((Map<?, ?>) standing.get("gd")).get("complete"));
-
-    // Someone short on a category is never eligible, whatever the GD policy.
-    assertEquals("NOT_YET", progress.of(officer.id(), semester).get("eligibility"));
-    assertEquals("NOT_YET", MemberProgress.eligibility("NOT_REQUIRED", false, true));
-    assertEquals("POLICY_NOT_CONFIGURED", MemberProgress.eligibility("NOT_CONFIGURED", true, true));
   }
 
   // ---------------------------------------------------------------- late check-ins

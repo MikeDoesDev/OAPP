@@ -7,7 +7,7 @@ import {ChangeHistory} from '@/features/events/ChangeHistory';
 import {officerPaths, type MemberDetail} from '@/features/officer/api';
 import {GdSheet} from '@/features/officer/GdSheet';
 import {progressPaths, type Progress} from '@/features/progress/api';
-import {EligibilityLine, GladiatorDashCard} from '@/features/progress/Standing';
+import {GladiatorDashCard} from '@/features/progress/Standing';
 import {LiveStatus, useCorrections} from '@/features/officer/shared';
 import {formatTime} from '@/lib/format';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -94,7 +94,6 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
           }
         />
       )}
-      {standing.data?.categories && <EligibilityLine progress={standing.data} />}
       {editingGd && standing.data?.gd && (
         <GdSheet
           memberId={id}

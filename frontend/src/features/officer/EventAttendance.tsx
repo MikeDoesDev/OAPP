@@ -18,6 +18,7 @@ import {
   type MemberRow,
 } from '@/features/officer/api';
 import {eventPhase} from '@/features/officer/EventManager';
+import {RequirementPanel} from '@/features/officer/RequirementPanel';
 import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
 import {toLocalInput} from '@/features/officer/types';
 import {formatTime, timeOnly} from '@/lib/format';
@@ -172,6 +173,8 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
           </div>
         )}
       </section>
+
+      <RequirementPanel key={event.id} event={event} />
 
       <section className="panel" aria-labelledby="attendance-heading">
         <div className="section-heading">

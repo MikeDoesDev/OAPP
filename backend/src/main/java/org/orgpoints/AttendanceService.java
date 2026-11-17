@@ -67,7 +67,7 @@ public class AttendanceService {
   PacePolicy.REQUIREMENTS.forEach((name,required)->categories.put(name,PacePolicy.standing(totals.getOrDefault(name,0),required,dates.startsOn(),dates.endsOn(),today)));
   var semester=new LinkedHashMap<String,Object>();
   semester.put("startsOn",dates.startsOn());semester.put("endsOn",dates.endsOn());
-  return Map.of("categories",categories,"semester",semester,"eligibility","POLICY_NOT_CONFIGURED");
+  return Map.of("categories",categories,"semester",semester);
  }
  /** Semester start/end (either may be null when an officer has not set dates). */
  public record SemesterDates(LocalDate startsOn,LocalDate endsOn) {}

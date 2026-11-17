@@ -1,3 +1,4 @@
+import {Lock} from 'lucide-react';
 import {Badge, type Tone} from '@/components/kit';
 import type {EventStatus, MemberEvent} from '@/features/events/api';
 
@@ -21,6 +22,7 @@ export function EventBadges({event: e}: {event: MemberEvent}) {
   return (
     <div className="event-tags">
       {e.mandatory && <Badge tone="brand">Mandatory</Badge>}
+      {e.restricted && <Badge icon={Lock}>Restricted</Badge>}
       {e.status !== 'UPCOMING' && <Badge tone={status.tone}>{status.label}</Badge>}
       {showExcuse && e.absence_status === 'PENDING' && <Badge tone="warning">Excuse pending</Badge>}
       {showExcuse && e.absence_status === 'APPROVED' && <Badge tone="warning">Excused</Badge>}

@@ -35,10 +35,12 @@ public class PolicyController {
   private final OfficerService officers;
   private final MemberProgress progress;
   private final PhotoRetention photos;
+  private final EventRequirements requirements;
 
   public PolicyController(MemberAccess access, Settings settings, GladiatorDash gladiatorDash, Semesters semesters,
-      EventService events, OfficerService officers, MemberProgress progress, PhotoRetention photos) {
+      EventService events, OfficerService officers, MemberProgress progress, PhotoRetention photos, EventRequirements requirements) {
     this.photos = photos;
+    this.requirements = requirements;
     this.access = access;
     this.settings = settings;
     this.gladiatorDash = gladiatorDash;
@@ -102,7 +104,7 @@ public class PolicyController {
     return SAVED;
   }
 
-  /** The same standing the member sees on My progress: categories, Gladiator Dash and eligibility. */
+  /** The same standing the member sees on My progress: categories and Gladiator Dash. */
   @GetMapping("/members/{id}/standing")
   Object memberStanding(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestParam UUID semesterId) {
     access.officer(user);
@@ -113,6 +115,34 @@ public class PolicyController {
   Object updateGd(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestParam UUID semesterId,
       @Valid @RequestBody GladiatorDash.Update input) {
     return gladiatorDash.update(access.officer(user), id, semesterId, input);
+  }
+
+  // ---- Point requirements on restricted events ----
+
+  @GetMapping("/events/{id}/requirement")
+  Object requirement(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    access.officer(user);
+    var req = requirements.of(id);
+    return req == null ? Map.of("set", false) : Map.of("set", true, "requirement", req);
+  }
+
+  @PostMapping("/events/{id}/requirement")
+  Object setRequirement(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody EventRequirements.Requirement input) {
+    requirements.set(access.officer(user), id, input);
+    return SAVED;
+  }
+
+  @PostMapping("/events/{id}/requirement/remove")
+  Object removeRequirement(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    requirements.remove(access.officer(user), id);
+    return SAVED;
+  }
+
+  /** Every active member against the event's requirement, closest to qualifying first. */
+  @GetMapping("/events/{id}/qualifying")
+  Object qualifying(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    access.officer(user);
+    return requirements.qualifying(id);
   }
 
   // ---- Late check-ins ----

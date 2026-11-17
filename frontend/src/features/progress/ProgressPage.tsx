@@ -3,15 +3,17 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
-import {progressPaths, type Progress} from '@/features/progress/api';
+import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
-import {EligibilityLine, GladiatorDashCard} from '@/features/progress/Standing';
+import {RequirementsSection} from '@/features/progress/Requirements';
+import {GladiatorDashCard} from '@/features/progress/Standing';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 export function ProgressPage({semester, name}: {semester: string; name: string}) {
   const {data, error} = useLiveQuery<Progress>(progressPaths.mine(semester));
+  const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
   const daysLeft = data ? Object.values(data.categories)[0]?.pace?.daysLeft : undefined;
   return (
     <>
@@ -71,8 +73,8 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
       {error && <ErrorMessage message={error} />}
       {data && (
         <>
+          <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />
           {data.gd && <GladiatorDashCard gd={data.gd} />}
-          <EligibilityLine progress={data} />
           <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
           <section className="panel missing-points" aria-labelledby="missing-points">
             <div className="row-with-action">

@@ -38,10 +38,11 @@ public class MemberEvents {
     Instant now = clock.instant();
     var rows = db.queryForList("""
         SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.closed_at, e.mandatory, e.location,
-               e.late_after, a.awarded_points, a.revoked, a.late, a.recorded_at,
+               e.late_after, (rq.event_id IS NOT NULL) AS restricted, a.awarded_points, a.revoked, a.late, a.recorded_at,
                ab.absence_id, ab.absence_status, ab.absence_note
         FROM events e
         LEFT JOIN attendance a ON a.event_id = e.id AND a.member_id = ?
+        LEFT JOIN event_requirements rq ON rq.event_id = e.id
         LEFT JOIN LATERAL (
           SELECT r.id AS absence_id, r.status AS absence_status, r.decision_note AS absence_note
           FROM absence_requests r

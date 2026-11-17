@@ -47,3 +47,10 @@ Run on branch `feature/member-officer-completion` after the Officer Portal regro
 Not done:
 - The server jar was not rebuilt: an older local server (started Nov 15, 6:40 PM, PID 17524) still holds `backend/target/org-points-0.1.0-SNAPSHOT.jar`. Stop it, then run `mvn -o -Dmaven.repo.local=<tools>/m2 -DskipTests package` in `backend` and `scripts\run.ps1 -Jar`.
 - No signed-in check with real Google accounts of the new Group tab, settings, Gladiator Dash or Late flows.
+
+## Verification — November 17, 2026 (requirements on restricted events)
+
+- Backend: EventRequirementsTest 7 passed; PolicyDatabaseTest 11 passed (the eligibility test was removed with the setting). Full suite result is in the commit message.
+- Frontend: build clean, 4 API-client tests, 176 browser cases (4 new requirement tests on desktop and phone). In the full parallel run four accessibility checks timed out while the backend suite ran on the same machine; rerun on their own, all 18 cases in those two files passed.
+- Screenshots reviewed: Progress with Requirements, a restricted event page, the officer qualifying list.
+- Local database backed up before V18 (`orgpoints-20261117-112006.dump`) and the restore check passed. V18 is not applied locally yet: the old server still holds the jar (see the November 16–17 entry).

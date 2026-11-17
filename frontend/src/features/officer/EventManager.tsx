@@ -139,6 +139,7 @@ export function EventManager({semester}: {semester: string}) {
                   <span className="badge-pair">
                     <Badge tone={eventPhase(e, now).tone}>{eventPhase(e, now).label}</Badge>
                     {e.mandatory && <Badge>Mandatory</Badge>}
+                    {e.restricted && <Badge>Restricted</Badge>}
                   </span>
                 ),
               },

@@ -6,6 +6,8 @@ import {Button} from '@/components/ui/button';
 import {AbsenceSheet} from '@/features/events/AbsenceSheet';
 import {eventPaths, type EventsResponse, type MemberEvent} from '@/features/events/api';
 import {DateTile} from '@/features/events/EventList';
+import {progressPaths, type MyRequirement} from '@/features/progress/api';
+import {RequirementBox} from '@/features/progress/Requirements';
 import {EVENT_STATUS, EventBadges, pointsText} from '@/features/events/status';
 import {longDay, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -17,6 +19,7 @@ const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
 export function EventDetail({semester, id}: {semester: string; id: string}) {
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
   const [requesting, setRequesting] = useState(false);
+  const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
   const event = live.data?.events.find((e) => e.id === id);
   const back = {to: '/events', label: 'Events'};
 
@@ -97,6 +100,10 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
             </li>
           </ul>
         </div>
+
+        {Array.isArray(requirements.data) && requirements.data.some((r) => r.eventId === event.id) && (
+          <RequirementBox r={requirements.data.find((r) => r.eventId === event.id)!} />
+        )}
 
         <div className="event-status-box">
           <h2>Your status</h2>

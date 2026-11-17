@@ -258,6 +258,36 @@
   .goal-actions .log-button{flex:1 1 100%}
 }
 
+/* ---------- Requirements on restricted events ---------- */
+.req-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.req-link{position:relative;display:grid;gap:8px;padding:14px 44px 14px 16px;border:1px solid var(--line);border-radius:var(--radius);color:inherit;text-decoration:none}
+.req-link:hover{border-color:var(--line-strong);background:var(--surface-2)}
+.req-chevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--line-strong)}
+.req-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.req-head h2{margin:0;font-size:1rem;display:inline-flex;align-items:center;gap:6px}
+.req-sentence{font-weight:600}
+.req-bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.req-bars li{display:grid;grid-template-columns:7.5rem minmax(0,1fr) 3.5rem;align-items:center;gap:10px;font-size:var(--text-sm)}
+.req-label{font-weight:600}
+.req-bar{display:block;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.req-bar>span{display:block;height:100%;border-radius:999px;background:var(--primary)}
+.req-bars li.met .req-bar>span{background:var(--brass)}
+.req-count{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:650}
+.req-bars li.met .req-count{color:var(--success)}
+.req-gd{grid-column:2/4;color:var(--muted);font-weight:600}
+.req-bars li.met .req-gd{color:var(--success)}
+.req-box{display:grid;gap:10px;margin-top:var(--space-6);padding:var(--space-4) var(--space-5);border:1px solid var(--line-strong);border-radius:var(--radius)}
+.req-box.met{border-color:var(--brass)}
+.req-box p{margin:0}
+.req-summary{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.req-summary svg{flex:none;color:var(--primary)}
+.qualifying{margin-top:var(--space-3)}
+.qualifying .row-with-action{margin-bottom:8px}
+.preset-line{margin:0}
+@media(max-width:760px){
+  .req-bars li{grid-template-columns:6.5rem minmax(0,1fr) 3.2rem}
+}
+
 /* ---------- Officer overview tiles; poll results ---------- */
 .stat-tiles{list-style:none;margin:0 0 var(--space-5);padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .stat-tile{display:grid;gap:2px;height:100%;padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);color:var(--muted);text-decoration:none}

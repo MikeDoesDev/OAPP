@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import {Check, Circle} from 'lucide-react';
 import {Badge} from '@/components/kit';
-import type {Eligibility, GdStatus, Progress} from '@/features/progress/api';
+import type {GdStatus} from '@/features/progress/api';
 
 /** One line of a checklist: a brass check when done, an empty ring when not. Never color alone. */
 function CheckRow({done, title, detail}: {done: boolean; title: string; detail: ReactNode}) {
@@ -58,38 +58,6 @@ export function GladiatorDashCard({gd, action, own = true}: {gd: GdStatus; actio
         />
       </ul>
       {own && <p className="muted small">Officers record Gladiator Dash. It is separate from event points. If something is missing, tell an officer.</p>}
-    </section>
-  );
-}
-
-const ELIGIBILITY: Record<Eligibility, {title: string; tone: 'neutral' | 'success' | 'warning'}> = {
-  POLICY_NOT_CONFIGURED: {title: 'Policy not configured', tone: 'neutral'},
-  ELIGIBLE: {title: 'Eligible', tone: 'success'},
-  NOT_YET: {title: 'Not yet', tone: 'warning'},
-};
-
-/** Semi eligibility in one line. Until officers set the policy, it says so and infers nothing. */
-export function EligibilityLine({progress}: {progress: Progress}) {
-  const state = ELIGIBILITY[progress.eligibility] ?? ELIGIBILITY.POLICY_NOT_CONFIGURED;
-  const categoriesLeft = Object.entries(progress.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name);
-  const needsGd = !!progress.eligibilityRequiresGd && !progress.gd?.complete;
-  return (
-    <section className="panel eligibility" aria-labelledby="eligibility-title">
-      <div className="section-heading">
-        <h2 id="eligibility-title">Semi eligibility</h2>
-        <Badge tone={state.tone} icon={progress.eligibility === 'ELIGIBLE' ? Check : undefined}>{state.title}</Badge>
-      </div>
-      <p className="muted small">
-        {progress.eligibility === 'POLICY_NOT_CONFIGURED' &&
-          'Officers have not set the eligibility rule in the app yet, so no status is shown. Your category points and Gladiator Dash are tracked either way.'}
-        {progress.eligibility === 'ELIGIBLE' &&
-          (progress.eligibilityRequiresGd ? 'You have met all three categories and Gladiator Dash.' : 'You have met all three category requirements.')}
-        {progress.eligibility === 'NOT_YET' && (
-          <>
-            Still needed: {[...categoriesLeft.map((c) => `${progress.categories[c].remaining} ${c}`), ...(needsGd ? ['Gladiator Dash'] : [])].join(', ')}.
-          </>
-        )}
-      </p>
     </section>
   );
 }

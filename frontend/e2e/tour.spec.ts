@@ -43,6 +43,9 @@ test('visual tour', async ({page}) => {
   await page.goto('/events/u1');
   await page.getByRole('heading', {name: 'Firesides', level: 1}).waitFor();
   await shot('event-detail');
+  await page.goto('/events/u3');
+  await page.getByRole('heading', {name: 'Semi Formal', level: 1}).waitFor();
+  await shot('event-restricted');
   await page.goto('/attendance');
   await page.getByRole('heading', {name: 'My attendance', level: 1}).waitFor();
   await shot('attendance');
@@ -75,6 +78,10 @@ test('visual tour', async ({page}) => {
     await page.waitForLoadState('networkidle');
     await shot('officer-' + screen);
   }
+  await page.goto('/officer/events/e3');
+  await page.getByRole('button', {name: 'See who qualifies'}).click();
+  await page.waitForLoadState('networkidle');
+  await shot('officer-event-requirement');
   await page.goto('/officer/events/e2');
   await page.getByRole('heading', {name: 'Chapter Meeting', level: 1}).waitFor();
   await shot('officer-event');

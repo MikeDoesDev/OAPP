@@ -14,6 +14,7 @@ export type EventRow = {
   mandatory?: boolean;
   location?: string | null;
   late_after?: string | null;
+  restricted?: boolean;
 };
 export type MemberRow = {
   id: string;

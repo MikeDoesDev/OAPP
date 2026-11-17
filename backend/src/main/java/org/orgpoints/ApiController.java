@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
- private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl; private final MemberEvents memberEvents; private final MemberProgress memberProgress; private final Semesters semesterList;
- public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl,MemberEvents memberEvents,MemberProgress memberProgress,Semesters semesterList) {
-  this.memberEvents=memberEvents;this.memberProgress=memberProgress;this.semesterList=semesterList;
+ private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl; private final MemberEvents memberEvents; private final MemberProgress memberProgress; private final Semesters semesterList; private final EventRequirements requirements;
+ public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl,MemberEvents memberEvents,MemberProgress memberProgress,Semesters semesterList,EventRequirements requirements) {
+  this.memberEvents=memberEvents;this.requirements=requirements;this.memberProgress=memberProgress;this.semesterList=semesterList;
   this.access=access; this.events=events; this.attendance=attendance; this.db=db; this.publicUrl=publicUrl.replaceAll("/$","");
  }
  @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"headerName",token.getHeaderName()); }
@@ -45,7 +45,13 @@ public class ApiController {
  @GetMapping("/me/changes") Object changes(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.changes(access.require(user).id(),semesterId); }
  @GetMapping("/check-ins/{token}") Object preview(@AuthenticationPrincipal OidcUser user,@PathVariable String token) { access.require(user); return events.preview(token); }
  public record CheckInRequest(@jakarta.validation.constraints.Size(max=100) String password){}
- @PostMapping("/check-ins/{token}") Object checkIn(@AuthenticationPrincipal OidcUser user,@PathVariable String token,@Valid @RequestBody(required=false) CheckInRequest request) { return attendance.checkIn(access.require(user).id(),token,request==null?null:request.password()); }
+ @PostMapping("/check-ins/{token}") Object checkIn(@AuthenticationPrincipal OidcUser user,@PathVariable String token,@Valid @RequestBody(required=false) CheckInRequest request) {
+  UUID member=access.require(user).id();
+  requirements.requireAllowed(member,token); // only when officers chose to block members who don't meet the event's point requirement
+  return attendance.checkIn(member,token,request==null?null:request.password());
+ }
+ /** Restricted events this semester and whether the caller meets each one's point requirement. Own standing only. */
+ @GetMapping("/me/requirements") Object myRequirements(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return requirements.mine(access.require(user).id(),semesterId); }
  @PostMapping("/officer/events") @ResponseStatus(HttpStatus.CREATED)
  Object create(@AuthenticationPrincipal OidcUser user,@Valid @RequestBody EventService.CreateEvent request) { return events.create(access.officer(user),request); }
  /** The semester's events with the caller's own status for each (no check-in links). */

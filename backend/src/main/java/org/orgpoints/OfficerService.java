@@ -98,7 +98,7 @@ public class OfficerService {
   audit(actor,request.requestId(),fp,member,semester,attendanceId,(String)row.get("category"),0,request.late()?"ATTENDANCE_MARKED_LATE":"ATTENDANCE_MARKED_ON_TIME",request.reason());
   return done(false);
  }
- public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.closed,e.mandatory,e.location,e.late_after,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
+ public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.closed,e.mandatory,e.location,e.late_after,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count,EXISTS(SELECT 1 FROM event_requirements q WHERE q.event_id=e.id) AS restricted FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
  public Map<String,Object> event(UUID id){
   var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,closed,mandatory,location,late_after,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
   if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");

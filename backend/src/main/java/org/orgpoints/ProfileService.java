@@ -110,7 +110,8 @@ public class ProfileService {
   private static final String PROFILE_COLUMNS = """
       m.id, m.display_name, m.role, p.major, p.cc_year, p.grad_month, p.grad_year,
       p.birthday_month, p.birthday_day, p.phone, COALESCE(p.phone_visible, false) AS phone_visible,
-      EXISTS (SELECT 1 FROM member_photos ph WHERE ph.member_id = m.id) AS has_photo""";
+      EXISTS (SELECT 1 FROM member_photos ph WHERE ph.member_id = m.id) AS has_photo,
+      (SELECT string_agg(ps.title, ', ' ORDER BY ps.sort) FROM member_positions mp JOIN positions ps ON ps.key = mp.position_key WHERE mp.member_id = m.id) AS positions""";
 
   /** A member's profile as {@code viewer} may see it. */
   public Map<String, Object> profile(UUID viewer, UUID member) {
@@ -136,7 +137,8 @@ public class ProfileService {
   public List<Map<String, Object>> directory() {
     return db.queryForList("""
         SELECT m.id, m.display_name, m.role, p.major, p.cc_year, p.grad_month, p.grad_year,
-               EXISTS (SELECT 1 FROM member_photos ph WHERE ph.member_id = m.id) AS has_photo
+               EXISTS (SELECT 1 FROM member_photos ph WHERE ph.member_id = m.id) AS has_photo,
+               (SELECT string_agg(ps.title, ', ' ORDER BY ps.sort) FROM member_positions mp JOIN positions ps ON ps.key = mp.position_key WHERE mp.member_id = m.id) AS positions
         FROM members m LEFT JOIN member_profiles p ON p.member_id = m.id
         WHERE m.active
         ORDER BY lower(m.display_name), m.id""");

@@ -16,9 +16,88 @@ public class EventService {
  public record CreateEvent(@NotBlank @Size(max=160) String title,@NotNull UUID semesterId,
   @NotBlank @Pattern(regexp="Service|Brotherhood|Leadership") String category,
   @NotNull @Min(0) @Max(1000) Integer points,@NotNull Instant opensAt,@NotNull Instant closesAt,
-  @Size(max=72) String password,Boolean mandatory,@Size(max=120) String location) {
-  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt){this(title,semesterId,category,points,opensAt,closesAt,null,false,null);}
-  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password){this(title,semesterId,category,points,opensAt,closesAt,password,false,null);}
+  @Size(max=72) String password,Boolean mandatory,@Size(max=120) String location,Instant lateAfter) {
+  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt){this(title,semesterId,category,points,opensAt,closesAt,null,false,null,null);}
+  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password){this(title,semesterId,category,points,opensAt,closesAt,password,false,null,null);}
+  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password,Boolean mandatory,String location){this(title,semesterId,category,points,opensAt,closesAt,password,mandatory,location,null);}
+ }
+ public record MakePoints(@NotBlank @Pattern(regexp="Service|Brotherhood|Leadership") String category,@NotNull @Min(0) @Max(1000) Integer points,@NotNull Boolean mandatory){}
+ /**
+  * Turns a calendar-only event (e.g. one imported from Google Calendar) into a points event with check-in.
+  * Its time, title and location stay; the officer chooses category, points and mandatory. Audited.
+  */
+ @org.springframework.transaction.annotation.Transactional
+ public void makePoints(MemberAccess.Member actor,UUID id,MakePoints input,AuditLog audit){
+  var rows=db.queryForList("SELECT title,semester_id,kind FROM events WHERE id=? FOR UPDATE",id);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  var e=rows.getFirst();
+  Semesters.requireOpen(db,(UUID)e.get("semester_id"));
+  if(!"CALENDAR".equals(e.get("kind")))throw new ApiException(HttpStatus.CONFLICT,"ALREADY_POINTS","This event already has check-in and points.");
+  db.update("UPDATE events SET kind='POINTS',category=?,points=?,mandatory=? WHERE id=?",input.category(),input.points(),input.mandatory(),id);
+  audit.record(actor.id(),"EVENT_MADE_POINTS",null,(UUID)e.get("semester_id"),e.get("title")+" is now a "+input.category()+" event worth "+input.points()+(input.points()==1?" point":" points")+(input.mandatory()?", mandatory.":"."));
+ }
+ /**
+  * Everything an officer can change about an event in one form. earnsPoints=false makes (or keeps) it calendar-only.
+  * lateAfter is only used for points events; null clears it.
+  */
+ public record EditEvent(@NotBlank @Size(max=160) String title,@NotNull Instant opensAt,@NotNull Instant closesAt,Boolean allDay,
+  @Size(max=120) String location,@NotNull Boolean earnsPoints,@Pattern(regexp="Service|Brotherhood|Leadership") String category,
+  @Min(0) @Max(1000) Integer points,Boolean mandatory,Instant lateAfter){}
+ /**
+  * Saves an officer's edit. Check-ins already recorded keep the points and category they were given (change those with
+  * attendance corrections), so editing points never silently rewrites anyone's totals. An event with check-ins or
+  * pending point requests can't go back to calendar-only. The edit marks the event as the officer's, so a later
+  * calendar import won't overwrite it. Audited with what changed.
+  */
+ @org.springframework.transaction.annotation.Transactional
+ public Map<String,Object> edit(MemberAccess.Member actor,UUID id,EditEvent in,AuditLog audit){
+  var rows=db.queryForList("SELECT title,semester_id,kind,category,points,mandatory,opens_at,closes_at,all_day,location,late_after FROM events WHERE id=? FOR UPDATE",id);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  var e=rows.getFirst();
+  UUID semester=(UUID)e.get("semester_id");
+  Semesters.requireOpen(db,semester);
+  if(!in.closesAt().isAfter(in.opensAt()))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_WINDOW","The end time must be after the start time.");
+  int checkIns=db.queryForObject("SELECT count(*) FROM attendance WHERE event_id=?",Integer.class,id);
+  boolean points=Boolean.TRUE.equals(in.earnsPoints());
+  if(points){
+   if(in.category()==null||in.points()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose a category and how many points it's worth.");
+   checkLateAfter(in.lateAfter(),in.opensAt(),in.closesAt());
+  }else if("POINTS".equals(e.get("kind"))){
+   if(checkIns>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_ATTENDANCE",checkIns+(checkIns==1?" member has":" members have")+" already checked in, so this event has to keep its points. Close check-in instead.");
+   int pending=db.queryForObject("SELECT count(*) FROM point_requests WHERE event_id=? AND status='PENDING'",Integer.class,id);
+   if(pending>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_POINT_REQUESTS","Decide the "+pending+" pending point "+(pending==1?"request":"requests")+" for this event first.");
+  }
+  String title=in.title().trim(),location=cleanLocation(in.location()),category=points?in.category():null,kind=points?"POINTS":"CALENDAR";
+  int value=points?in.points():0;
+  boolean mandatory=points&&Boolean.TRUE.equals(in.mandatory()),allDay=Boolean.TRUE.equals(in.allDay());
+  Instant late=points?in.lateAfter():null;
+  db.update("UPDATE events SET title=?,opens_at=?,closes_at=?,all_day=?,location=?,kind=?,category=?,points=?,mandatory=?,late_after=?,edited_at=now(),edited_by=? WHERE id=?",
+   title,Timestamp.from(in.opensAt()),Timestamp.from(in.closesAt()),allDay,location,kind,category,value,mandatory,late==null?null:Timestamp.from(late),actor.id(),id);
+
+  var changes=new ArrayList<String>();
+  if(!title.equals(e.get("title")))changes.add("name was \""+e.get("title")+"\"");
+  if(!in.opensAt().equals(((Timestamp)e.get("opens_at")).toInstant())||!in.closesAt().equals(((Timestamp)e.get("closes_at")).toInstant())||allDay!=Boolean.TRUE.equals(e.get("all_day")))changes.add("time");
+  if(!Objects.equals(location,e.get("location")))changes.add("place");
+  if(!kind.equals(e.get("kind")))changes.add(points?"now earns points":"now calendar-only");
+  if(points&&(!Objects.equals(category,e.get("category"))||value!=((Number)e.get("points")).intValue()))changes.add(category+", "+value+(value==1?" point":" points"));
+  if(mandatory!=Boolean.TRUE.equals(e.get("mandatory")))changes.add(mandatory?"mandatory":"optional");
+  Object oldLate=e.get("late_after");
+  if(!Objects.equals(late,oldLate==null?null:((Timestamp)oldLate).toInstant()))changes.add(late==null?"no late time":"late time");
+  audit.record(actor.id(),"EVENT_EDITED",null,semester,title+" edited"+(changes.isEmpty()?" (no changes).":": "+String.join("; ",changes)+"."));
+  return Map.of("status","SAVED","checkIns",checkIns);
+ }
+ /** A late cutoff must fall inside the check-in window. Null means the event has no late cutoff. */
+ static void checkLateAfter(Instant lateAfter,Instant opensAt,Instant closesAt){
+  if(lateAfter!=null&&(!lateAfter.isAfter(opensAt)||!lateAfter.isBefore(closesAt)))
+   throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_LATE_TIME","The late time must be after check-in opens and before it closes.");
+ }
+ /** Sets or clears the time after which check-ins are labeled Late. Attendance already recorded keeps its label. */
+ public void setLateAfter(UUID id,Instant lateAfter){
+  var rows=db.queryForList("SELECT semester_id,opens_at,closes_at FROM events WHERE id=? FOR UPDATE",id);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  Semesters.requireOpen(db,(UUID)rows.getFirst().get("semester_id"));
+  checkLateAfter(lateAfter,((Timestamp)rows.getFirst().get("opens_at")).toInstant(),((Timestamp)rows.getFirst().get("closes_at")).toInstant());
+  db.update("UPDATE events SET late_after=? WHERE id=?",lateAfter==null?null:Timestamp.from(lateAfter),id);
  }
  static String cleanLocation(String location){return location==null||location.isBlank()?null:location.trim();}
  public record Created(UUID id,String token) {}
@@ -26,10 +105,12 @@ public class EventService {
   if(!input.closesAt().isAfter(input.opensAt())) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_WINDOW","Closing time must follow opening time.");
   if(db.queryForObject("SELECT count(*) FROM semesters WHERE id=?",Integer.class,input.semesterId())!=1)
    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_SEMESTER","Choose an existing semester.");
+  Semesters.requireOpen(db,input.semesterId());
+  checkLateAfter(input.lateAfter(),input.opensAt(),input.closesAt());
   byte[] bytes=new byte[32]; new SecureRandom().nextBytes(bytes);
   String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); UUID id=UUID.randomUUID();
-  db.update("INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,token_hash,created_by,password_hash,mandatory,location) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-   id,input.semesterId(),input.title().trim(),input.category(),input.points(),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()),Boolean.TRUE.equals(input.mandatory()),cleanLocation(input.location()));
+  db.update("INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,token_hash,created_by,password_hash,mandatory,location,late_after) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+   id,input.semesterId(),input.title().trim(),input.category(),input.points(),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()),Boolean.TRUE.equals(input.mandatory()),cleanLocation(input.location()),input.lateAfter()==null?null:Timestamp.from(input.lateAfter()));
   return new Created(id,token);
  }
  static String hash(String token) {
@@ -37,7 +118,7 @@ public class EventService {
   catch(NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
  }
  public Map<String,Object> preview(String token) {
-  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,closed,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
+  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,closed,mandatory,location,late_after,kind,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
   if(rows.isEmpty()) throw new ApiException(HttpStatus.GONE,"CHECK_IN_UNAVAILABLE","This check-in link is unavailable.");
   return rows.getFirst();
  }

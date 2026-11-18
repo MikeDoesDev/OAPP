@@ -115,6 +115,46 @@ class LeadershipChallengeTest {
     }
   }
 
+  @Test void leadershipHistoryIncludesPublishRemovalAndRestrictsAudit() {
+    var history = new LeadershipHistory(db, challenges);
+    UUID challenge = publishThisWeek("count", "reps", "10");
+    UUID log = challenges.log(alex, challenge, entry(TODAY, "2"));
+    challenges.remove(leader, log, "Duplicate entry");
+    var actions = history.audit(leader, semester, 0).stream().map(r -> r.get("action")).toList();
+    assertTrue(actions.contains("publish"));
+    assertTrue(actions.contains("remove_entry"));
+    assertEquals(403, status(() -> history.audit(alex, semester, 0)));
+    assertEquals(403, status(() -> history.audit(officer, semester, 0)));
+    assertTrue(history.audit(leader, semester, 50).isEmpty());
+  }
+
+  @Test void groupTotalsAreOptInAndNeverIncludeAnotherGroup() {
+    var history = new LeadershipHistory(db, challenges);
+    assertEquals(false, history.progress(alex, semester).get("visible"));
+    db.update("INSERT INTO settings(key,value) VALUES (?, 'true') ON CONFLICT(key) DO UPDATE SET value='true'", Settings.GROUP_SEES_ATTENDANCE);
+    try {
+      var result = history.progress(alex, semester);
+      assertEquals(true, result.get("visible"));
+      var rows = (List<?>)result.get("members");
+      assertEquals(2, rows.size());
+      assertFalse(rows.toString().contains("Casey"));
+      assertFalse(rows.toString().contains("email"));
+      assertEquals(false, history.progress(leader, semester).get("visible"));
+      db.update("UPDATE members SET active=false WHERE id=?", blake);
+      assertEquals(1, ((List<?>)history.progress(alex, semester).get("members")).size());
+    } finally { db.update("DELETE FROM settings WHERE key=?", Settings.GROUP_SEES_ATTENDANCE); }
+  }
+
+  @Test void challengeHistoryShowsOnlyEndedChallengesWithStandings() {
+    var history = new LeadershipHistory(db, challenges);
+    UUID old = publish("count", "reps", "10", TODAY.minusDays(10), TODAY.minusDays(2));
+    publishThisWeek("count", "reps", "10");
+    var results = history.results(alex, semester);
+    assertEquals(1, results.size());
+    assertEquals(old, results.getFirst().get("id"));
+    assertEquals(2, ((List<?>)results.getFirst().get("standings")).size());
+  }
+
   @Test
   void onlyLeadershipOfficerPublishesAndGroupsMustExist() {
     assertEquals(403, status(() -> challenges.publish(alex, semester,

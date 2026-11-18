@@ -9,3 +9,4 @@ target/
 *.iml
 playwright-report/
 test-results/
+test-results-notifications/

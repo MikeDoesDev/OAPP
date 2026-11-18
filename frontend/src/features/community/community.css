@@ -1,0 +1,11 @@
+.community-content,.community-form {display:grid;gap:1rem;min-width:0}
+.community-actions {display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.community-card {overflow-wrap:anywhere}
+.community-card h2 {margin-top:.5rem}
+.community-body {white-space:pre-wrap}
+.community-check {display:flex;align-items:center;gap:.65rem;min-height:44px}
+.community-check input {width:20px;height:20px;flex-shrink:0}
+.community-replies {margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}
+.community-replies ul {list-style:none;padding:0}
+.community-replies li {padding:.75rem 0;border-bottom:1px solid var(--line)}
+.community-card a {display:inline-flex;align-items:center;min-height:44px}

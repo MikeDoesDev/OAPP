@@ -1,0 +1,233 @@
+import {useState} from 'react';
+import {useSession} from '@/app/session';
+import {Link} from '@/lib/router';
+import {CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
+import {PageHeader, Skeleton} from '@/components/kit';
+import {Button} from '@/components/ui/button';
+import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
+import {IosInstallSteps, useInstall} from '@/app/InstallHint';
+import {PaceBadge, type Standing} from '@/features/progress/Pace';
+import {useTheme, type ThemeChoice} from '@/lib/theme';
+import {PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
+import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
+
+type Progress = {categories: Record<string, Standing>};
+
+const THEMES: Array<[ThemeChoice, string, typeof Sun]> = [
+  ['light', 'Light', Sun],
+  ['dark', 'Dark', Moon],
+  ['system', 'System', Monitor],
+];
+
+/** Profile, this semester at a glance, app install status, appearance and sign out. */
+export function MePage() {
+  const {semester: selected, semesterName, signOut} = useSession();
+  const semester = selected || null;
+  const profile = useLiveQuery<MemberProfile>('/api/me/profile', ONCE);
+  const [editing, setEditing] = useState(false);
+  const [photoVersion, setPhotoVersion] = useState(0);
+  const progress = useLiveQuery<Progress>(semester ? '/api/me/progress?semesterId=' + semester : null);
+  const attendance = useLiveQuery<Array<{revoked: boolean}>>(semester ? '/api/me/attendance?semesterId=' + semester : null);
+  const leadership = useLiveQuery<{manager: boolean}>(semester ? '/api/leadership/' + semester + '/access' : null, ONCE);
+  const [theme, setTheme] = useTheme();
+  const {installed, canPrompt, ios, install} = useInstall();
+  const p = profile.data;
+  const attended = attendance.data?.filter((a) => !a.revoked).length;
+
+  return (
+    <>
+      <PageHeader title="Me" description="Your profile, this semester, and app settings." />
+      {profile.error && (
+        <p className="notice error" role="alert">
+          {profile.error}
+        </p>
+      )}
+
+      <section className="panel" aria-label="Profile">
+        {!p ? (
+          <div role="status" aria-label="Loading your profile" className="profile-loading">
+            <Skeleton width={88} height={88} radius="50%" />
+            <Skeleton width="45%" height={22} />
+          </div>
+        ) : editing ? (
+          <>
+            <h2>Edit profile</h2>
+            <p className="muted small">
+              Your name and email come from the officer roster. Everything here is visible to signed-in members, except your phone unless you choose
+              to show it.
+            </p>
+            <PhotoControls
+              hasPhoto={!!p.has_photo}
+              onChange={() => {
+                setPhotoVersion((v) => v + 1);
+                profile.refresh();
+              }}
+            />
+            <ProfileEditor
+              profile={p}
+              onSaved={() => {
+                setEditing(false);
+                profile.refresh();
+              }}
+              onCancel={() => setEditing(false)}
+            />
+          </>
+        ) : (
+          <>
+            <ProfileView
+              profile={{...p, display_name: p.display_name || 'Your profile', socials: p.socials ?? {}, self: true}}
+              version={photoVersion}
+              extraChips={leadership.data?.manager ? <span className="status">Leadership Officer</span> : null}
+            />
+            <div className="profile-actions">
+              <Button onClick={() => setEditing(true)}>Edit profile</Button>
+            </div>
+          </>
+        )}
+      </section>
+
+      {semester && (
+        <section className="panel" aria-labelledby="me-semester">
+          <h2 id="me-semester">{semesterName ?? 'This semester'}</h2>
+          <ul className="me-list">
+            {progress.data &&
+              Object.entries(progress.data.categories).map(([name, s]) => (
+                <li key={name}>
+                  <span>{name}</span>
+                  <span className="me-value">
+                    {s.earned} / {s.required}
+                    {s.remaining === 0 ? (
+                      <span className="status success">
+                        <Check size={13} />
+                        Complete
+                      </span>
+                    ) : (
+                      <PaceBadge pace={s.pace} />
+                    )}
+                  </span>
+                </li>
+              ))}
+            {attended !== undefined && (
+              <li>
+                <span>Events attended</span>
+                <span className="me-value">{attended}</span>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
+
+      <nav className="panel quick-links" aria-label="My records">
+        <Link to="/more">
+          <Contact size={19} aria-hidden="true" />
+          <span>
+            <strong>More from One Army</strong>
+            <span className="muted small">Bulletin, polls, documents, and notifications</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        <Link to="/attendance">
+          <ClipboardList size={19} aria-hidden="true" />
+          <span>
+            <strong>My attendance and point requests</strong>
+            <span className="muted small">Request points and see every check-in</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        <Link to="/progress">
+          <ShieldCheck size={19} aria-hidden="true" />
+          <span>
+            <strong>My progress</strong>
+            <span className="muted small">Requirements, pace and Gladiator Dash</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        <Link to="/events">
+          <CalendarDays size={19} aria-hidden="true" />
+          <span>
+            <strong>Events and absence requests</strong>
+            <span className="muted small">What's coming up and excuses you've asked for</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        <Link to="/members">
+          <Contact size={19} aria-hidden="true" />
+          <span>
+            <strong>Member directory</strong>
+            <span className="muted small">Everyone in One Army</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+      </nav>
+
+      <section className="panel">
+        <NotificationPreferences />
+      </section>
+      {semester && (
+        <section className="panel">
+          <CalendarFeedSettings key={semester} semester={semester} />
+        </section>
+      )}
+      <section className="panel" aria-labelledby="me-app">
+        <h2 id="me-app">App</h2>
+        <ul className="me-list">
+          <li>
+            <span>Install app</span>
+            <span className="me-value">
+              {installed ? (
+                <span className="status success">
+                  <Check size={13} />
+                  Installed
+                </span>
+              ) : canPrompt ? (
+                <Button onClick={() => void install()}>Install</Button>
+              ) : (
+                <span className="muted small">Not installed</span>
+              )}
+            </span>
+          </li>
+        </ul>
+        <p className="muted small">
+          {installed ? (
+            "You're using the installed app."
+          ) : canPrompt ? (
+            'Adds One Army to your home screen. It opens full screen, like an app.'
+          ) : ios ? (
+            <IosInstallSteps />
+          ) : (
+            'Open this site on your phone to add it to your home screen.'
+          )}
+        </p>
+        <h3 id="me-appearance">Appearance</h3>
+        <div className="segmented" role="radiogroup" aria-labelledby="me-appearance">
+          {THEMES.map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={theme === value}
+              className={theme === value ? 'segment active' : 'segment'}
+              onClick={() => setTheme(value)}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel" aria-labelledby="me-account">
+        <h2 id="me-account">Account</h2>
+        <p className="muted small">Your name and email come from the officer roster. Ask an officer if something is wrong.</p>
+        <p className="muted small">
+          Your profile (photo, CC class, major, graduation, birthday, socials) is visible to signed-in members; your phone only if you choose.
+          Personal goals and goal photos are only visible to your group. Officers can see attendance and points.
+        </p>
+        <Button variant="outline" onClick={() => void signOut()}>
+          <LogOut size={17} />
+          Sign out
+        </Button>
+      </section>
+    </>
+  );
+}

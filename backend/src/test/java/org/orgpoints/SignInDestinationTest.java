@@ -1,12 +1,42 @@
 package org.orgpoints;
-import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.GetMapping;
+
 class SignInDestinationTest {
- @Test void keepsCheckInDestination() {
-  assertEquals("/check-in/Abc_123-xyz",SignInDestination.safe("/check-in/Abc_123-xyz"));
- }
- @Test void rejectsExternalAndMalformedDestinations() {
-  for(String value:new String[]{"https://example.com","//example.com","/check-in/../secret","/check-in/a?next=https://example.com","/api/me","/check-in/","/check-in/a/b"}) assertEquals("/",SignInDestination.safe(value));
-  assertEquals("/",SignInDestination.safe(null));
- }
+  @Test
+  void keepsCheckInDestination() {
+    assertEquals("/check-in/Abc_123-xyz", SignInDestination.safe("/check-in/Abc_123-xyz"));
+  }
+
+  @Test
+  void keepsAppScreens() {
+    for (String value : new String[] {"/progress", "/events", "/events/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab", "/officer/requests",
+        "/officer/members/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab", "/group/portal", "/me"})
+      assertEquals(value, SignInDestination.safe(value));
+  }
+
+  @Test
+  void rejectsExternalAndMalformedDestinations() {
+    for (String value : new String[] {"https://example.com", "//example.com", "/check-in/../secret", "/check-in/a?next=https://example.com",
+        "/api/me", "/check-in/", "/check-in/a/b", "/events/../api/me", "/events?x=1", "/events/%2e%2e", "/unknown", "/apiary",
+        "/officer/a/b/c/d", "/events//evil.example", "/progress.html", "/logout"})
+      assertEquals("/", SignInDestination.safe(value), value);
+    assertEquals("/", SignInDestination.safe(null));
+  }
+
+  /** The app shell is served for exactly the screens AppRoutes lists, and never for /api. */
+  @Test
+  void shellMappingsMatchTheRouteList() throws Exception {
+    Set<String> mapped = Arrays.stream(PortalController.class.getDeclaredMethod("screen").getAnnotation(GetMapping.class).value())
+        .collect(Collectors.toSet());
+    assertEquals(Set.of(AppRoutes.patterns()), mapped);
+    assertTrue(mapped.stream().noneMatch(p -> p.startsWith("/api")));
+    assertFalse(AppRoutes.isScreen("/api/me"));
+  }
 }

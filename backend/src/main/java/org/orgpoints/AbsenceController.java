@@ -43,7 +43,7 @@ public class AbsenceController {
 
   @PostMapping("/officer/absences/{id}/decide")
   Object decide(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody AbsenceService.Decision d) {
-    absences.decide(access.officer(user).id(), id, d);
+    absences.decide(access.can(user, "requests_all", "deciding excused absences").id(), id, d);
     return Map.of("status", d.approve() ? "APPROVED" : "DENIED");
   }
 }

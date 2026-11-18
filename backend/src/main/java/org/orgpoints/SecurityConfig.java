@@ -11,14 +11,18 @@ public class SecurityConfig {
  /** The app's own scripts and styles only; images may be data/blob URLs (QR, previews); no framing. */
  static final String CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
  @Bean RateLimiter rateLimiter(java.time.Clock clock){return new RateLimiter(clock);}
- @Bean SecurityFilterChain security(HttpSecurity http,RateLimiter rateLimiter) throws Exception {
+ @Bean SecurityFilterChain security(HttpSecurity http,RateLimiter rateLimiter,Settings settings) throws Exception {
   return http.headers(h->h
     .contentSecurityPolicy(c->c.policyDirectives(CSP))
     .referrerPolicy(r->r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
     .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=(), usb=()")))
    .addFilterAfter(new RateLimitFilter(rateLimiter),AnonymousAuthenticationFilter.class)
+   .addFilterAfter(new SessionIdleFilter(settings),AnonymousAuthenticationFilter.class)
    .authorizeHttpRequests(a->a
+   .requestMatchers(request -> "GET".equals(request.getMethod()) && request.getServletPath().matches("/api/calendar/feeds/[A-Za-z0-9_-]{43}\\.ics")).permitAll()
    .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/manifest.json","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/error","/sign-in","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
+   // Screen addresses return only the public app shell; every /api call behind them still requires sign-in and role.
+   .requestMatchers(AppRoutes.patterns()).permitAll()
    .anyRequest().authenticated())
    .exceptionHandling(e->e.defaultAuthenticationEntryPointFor((req,res,ex)->{
     res.setStatus(401); res.setContentType("application/json"); res.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Sign in to continue.\"}");

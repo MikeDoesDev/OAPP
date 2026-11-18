@@ -14,7 +14,7 @@ async function signedIn(page: Page, role = 'member') {
       path === '/api/semesters' ? [{id: 's', name: 'Fall 2026'}] :
       path.endsWith('/progress') ? progress :
       path.endsWith('/access') ? {manager: false} :
-      path.endsWith('/my-group') ? {assigned: false} :
+      path.endsWith('/my-group') || path === '/api/group/s' ? {assigned: false, memberId: 'm'} :
       [];
     return route.fulfill({json});
   });
@@ -34,17 +34,17 @@ test('phones get a bottom tab bar; desktop keeps the sidebar', async ({page}) =>
   }
   await expect(sidebarNav).toBeHidden();
   await expect(tabbar).toBeVisible();
-  await expect(tabbar.getByRole('button')).toHaveCount(5); // Progress, Attendance, Group, Officer, Me
-  await expect(tabbar.getByRole('button', {name: 'My progress'})).toHaveAttribute('aria-current', 'page');
+  await expect(tabbar.getByRole('link')).toHaveCount(5); // Progress, Attendance, Group, Officer, Me
+  await expect(tabbar.getByRole('link',{name:'My progress'})).toHaveAttribute('aria-current', 'page');
 
   // Pinned to the bottom edge of the screen.
   const box = (await tabbar.boundingBox())!;
   const viewport = page.viewportSize()!;
   expect(Math.round(box.y + box.height)).toBe(viewport.height);
 
-  await tabbar.getByRole('button', {name: 'My Group'}).click();
+  await tabbar.getByRole('link',{name:'My Group'}).click();
   await expect(page.getByRole('heading', {name: 'My Group', level: 1})).toBeVisible();
-  await expect(tabbar.getByRole('button', {name: 'My Group'})).toHaveAttribute('aria-current', 'page');
+  await expect(tabbar.getByRole('link',{name:'My Group'})).toHaveAttribute('aria-current', 'page');
 
   // The last content can scroll clear of the tab bar.
   const padding = await page.locator('.main').evaluate(el => parseFloat(getComputedStyle(el).paddingBottom));

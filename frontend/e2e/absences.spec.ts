@@ -1,3 +1,4 @@
+import {expectNoSidewaysScroll} from './support/layout';
 import {test, expect, type Page, type Request} from '@playwright/test';
 
 const ev = (id: string, title: string, opens: string, status: string, extra: Record<string, unknown> = {}) => ({
@@ -53,7 +54,7 @@ test('members see their streak and can request an excused absence', async ({page
   await mock(page, {posts});
   page.on('dialog', d => d.accept());
   await page.goto('/');
-  await page.getByRole('button', {name: 'Events', exact: true}).click();
+  await page.getByRole('link',{name:'Events', exact: true}).click();
 
   const card = page.getByRole('region', {name: 'Mandatory attendance'});
   await expect(card).toContainText('2');
@@ -83,19 +84,21 @@ test('members see their streak and can request an excused absence', async ({page
   await expect(mine.getByRole('listitem')).toHaveCount(2);
   await expect(mine.getByRole('listitem').filter({hasText: 'Service Saturday'})).toContainText('Pres Officer: This one is required for everyone');
   await mine.getByRole('listitem').filter({hasText: 'General Meeting'}).getByRole('button', {name: 'Withdraw'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Withdraw'}).click();
   await expect.poll(() => posts.some(p => p.url().endsWith('/api/me/absences/r1/withdraw'))).toBe(true);
   await expect(mine.getByRole('listitem').filter({hasText: 'Service Saturday'}).getByRole('button', {name: 'Withdraw'})).toHaveCount(0);
 
   await page.screenshot({path: `test-results/absences-member-${test.info().project.name}.png`, fullPage: true});
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await expectNoSidewaysScroll(page);
 });
 
 test('officers approve or deny with a reason from the Absences tab', async ({page}) => {
   const posts: Request[] = [];
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
-  await page.getByRole('button', {name: 'Absences (2)'}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:/^Requests/}).click();
+  await page.getByRole('link', {name: 'Absences 2'}).click();
 
   const region = page.getByRole('region', {name: 'Excused absence requests'});
   const items = region.getByRole('listitem');
@@ -105,7 +108,7 @@ test('officers approve or deny with a reason from the Absences tab', async ({pag
   await items.filter({hasText: 'Ben Hardy'}).getByRole('button', {name: 'Approve'}).click();
   await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/absences/q1/decide'))?.postDataJSON())
     .toEqual({approve: true, note: null});
-  await expect(region.getByRole('status')).toHaveText('Approved: Ben Hardy, Chapter Meeting.');
+  await expect(page.getByText('Approved: Ben Hardy, Chapter Meeting.')).toBeVisible();
 
   const cole = items.filter({hasText: 'Cole Acker'});
   await cole.getByRole('button', {name: 'Deny'}).click();

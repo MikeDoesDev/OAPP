@@ -16,9 +16,10 @@ import org.springframework.stereotype.Service;
  * The semester's events as one member sees them, with that member's status for each.
  * Never exposes check-in tokens, share links or passwords: seeing an event does not let anyone check in.
  *
- * <p>Statuses: EXCUSED (mandatory, ended, approved absence), ATTENDED, CREDIT_REMOVED (attendance revoked by an officer), OPEN (check-in window is open now),
+ * <p>Statuses: EXCUSED (mandatory, ended, approved absence), ATTENDED, LATE (checked in after the event's late cutoff), CREDIT_REMOVED (attendance revoked by an officer), OPEN (check-in window is open now),
  * UPCOMING, MISSED (a mandatory event that ended without attendance), NOT_ATTENDED (an optional event that ended),
  * CANCELLED (closed by an officer before check-in opened; never counts as missed).
+ * Calendar-only events are UPCOMING, HAPPENING or ENDED: they have no check-in, so nobody attends or misses them.
  */
 @Service
 public class MemberEvents {
@@ -37,11 +38,12 @@ public class MemberEvents {
     if (exists == null || exists != 1) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Semester not found.");
     Instant now = clock.instant();
     var rows = db.queryForList("""
-        SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.closed_at, e.mandatory, e.location,
-               a.awarded_points, a.revoked, a.recorded_at,
+        SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.closed_at, e.mandatory, e.location, e.kind, e.all_day,
+               e.late_after, (rq.event_id IS NOT NULL) AS restricted, a.awarded_points, a.revoked, a.late, a.recorded_at,
                ab.absence_id, ab.absence_status, ab.absence_note
         FROM events e
         LEFT JOIN attendance a ON a.event_id = e.id AND a.member_id = ?
+        LEFT JOIN event_requirements rq ON rq.event_id = e.id
         LEFT JOIN LATERAL (
           SELECT r.id AS absence_id, r.status AS absence_status, r.decision_note AS absence_note
           FROM absence_requests r
@@ -66,7 +68,8 @@ public class MemberEvents {
       row.remove("closed");
       row.remove("closed_at");
       boolean ended = !status.equals("UPCOMING") && !status.equals("OPEN") && !status.equals("CANCELLED");
-      if (mandatory && ended) endedMandatory.add(status);
+      // For the attendance record, arriving late still counts as attending.
+      if (mandatory && ended) endedMandatory.add(status.equals("LATE") ? "ATTENDED" : status);
     }
     var stats = AttendanceStats.of(endedMandatory);
     var summary = new LinkedHashMap<String, Object>();
@@ -87,7 +90,16 @@ public class MemberEvents {
     Instant opens = ((java.sql.Timestamp) row.get("opens_at")).toInstant();
     Instant closes = ((java.sql.Timestamp) row.get("closes_at")).toInstant();
     boolean closed = Boolean.TRUE.equals(row.get("closed"));
-    if (row.get("revoked") != null) return Boolean.TRUE.equals(row.get("revoked")) ? "CREDIT_REMOVED" : "ATTENDED";
+    if ("CALENDAR".equals(row.get("kind"))) {
+      // On the calendar only: never attended or missed, just before, during or after.
+      if (cancelled(closed, row.get("closed_at"), opens) || (closed && now.isBefore(opens))) return "CANCELLED";
+      if (now.isBefore(opens)) return "UPCOMING";
+      return now.isBefore(closes) ? "HAPPENING" : "ENDED";
+    }
+    if (row.get("revoked") != null) {
+      if (Boolean.TRUE.equals(row.get("revoked"))) return "CREDIT_REMOVED";
+      return Boolean.TRUE.equals(row.get("late")) ? "LATE" : "ATTENDED";
+    }
     if (cancelled(closed, row.get("closed_at"), opens)) return "CANCELLED";
     if (now.isBefore(opens)) return closed ? "CANCELLED" : "UPCOMING";
     if (!closed && now.isBefore(closes)) return "OPEN";
@@ -103,6 +115,10 @@ public class MemberEvents {
   /** Officer edit of the member-facing details. Points, category and times are unchanged. */
   public void updateDetails(UUID event, Details details) {
     String location = EventService.cleanLocation(details.location());
+    var kind = db.queryForList("SELECT kind FROM events WHERE id = ?", String.class, event);
+    if (!kind.isEmpty() && kind.getFirst().equals("CALENDAR") && Boolean.TRUE.equals(details.mandatory())) {
+      throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CALENDAR_ONLY", "Make it a points event first: a calendar-only event has no check-in, so it can't be mandatory.");
+    }
     if (db.update("UPDATE events SET mandatory = ?, location = ? WHERE id = ?", details.mandatory(), location, event) != 1) {
       throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Event not found.");
     }

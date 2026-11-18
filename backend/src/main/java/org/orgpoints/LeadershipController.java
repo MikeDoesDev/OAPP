@@ -6,7 +6,7 @@ public class LeadershipController{
  public LeadershipController(JdbcTemplate db,MemberAccess access,PhotoProcessor photos){this.db=db;this.access=access;this.photos=photos;}
  private ApiException denied(){return new ApiException(HttpStatus.FORBIDDEN,"GROUP_ACCESS","This content is restricted to your group.");}
  private UUID member(OidcUser u){return access.require(u).id();}
- private boolean manager(UUID m,UUID s){return db.queryForObject("SELECT count(*) FROM leadership_officers WHERE member_id=? AND semester_id=?",Integer.class,m,s)>0;}
+ private boolean manager(UUID m,UUID s){return Positions.leadsChallenges(db,m,s);}
  private UUID officer(OidcUser u,UUID s){UUID m=member(u);if(!manager(m,s))throw denied();return m;}
  private UUID group(UUID m,UUID s){var rows=db.queryForList("SELECT group_id FROM group_members WHERE member_id=? AND semester_id=?",m,s);if(rows.isEmpty())throw denied();return (UUID)rows.getFirst().get("group_id");}
  private Map<String,Object> goal(UUID m,UUID id){var rows=db.queryForList("SELECT g.* FROM personal_goals g JOIN leadership_groups t ON t.id=g.group_id JOIN group_members x ON x.group_id=t.id AND x.semester_id=t.semester_id WHERE g.id=? AND x.member_id=?",id,m);if(rows.isEmpty())throw denied();return rows.getFirst();}

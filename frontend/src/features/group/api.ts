@@ -1,0 +1,84 @@
+import {api} from '@/lib/api';
+
+/* The Group tab: goals, logging and the group's activity feed. Only members of the same group can read these. */
+
+/** DONE: one thing to finish. COUNT: a number to reach, or a tally with no target. HABIT: times per week. */
+export type GoalKind = 'DONE' | 'COUNT' | 'HABIT';
+
+export type GroupGoal = {
+  id: string;
+  member_id: string;
+  display_name: string;
+  title: string;
+  kind: GoalKind;
+  target: number | null;
+  /** All-time total. */
+  progress: number;
+  /** What was logged since Monday (Central Time); what a habit is measured by. */
+  week_progress: number;
+  due_on: string | null;
+  completed_at: string | null;
+  mine: boolean;
+  photo_count: number;
+};
+
+export type FeedItem = {
+  id: string;
+  kind: 'COMMENT' | 'PROGRESS' | 'CREATED' | 'COMPLETED';
+  body: string | null;
+  delta: number | null;
+  created_at: string;
+  member_id: string;
+  display_name: string;
+  has_photo: boolean;
+  goal_id: string;
+  goal_title: string;
+  goal_kind: GoalKind;
+  goal_target: number | null;
+  goal_progress: number;
+  cheers: number;
+  cheered: boolean;
+};
+
+export type GroupMember = {id: string; display_name: string; has_photo: boolean};
+
+export type GroupHome = {
+  assigned: boolean;
+  memberId: string;
+  group?: {id: string; name: string};
+  members?: GroupMember[];
+  goals?: GroupGoal[];
+  feed?: FeedItem[];
+};
+
+export type ArchivedGoal = {id: string; title: string; kind: GoalKind; target: number | null; progress: number};
+
+export type NewGoal = {title: string; kind: GoalKind; target: number | null; dueOn: string | null};
+
+export const groupPaths = {
+  home: (semester: string) => '/api/group/' + semester,
+  archived: (semester: string) => `/api/group/${semester}/archived`,
+};
+
+export const createGoal = (semester: string, goal: NewGoal) => api.post<{id: string}>(`/api/group/${semester}/goals`, goal);
+export const editGoal = (id: string, goal: {title: string; target: number | null; dueOn: string | null}) => api.post<unknown>('/api/group/goals/' + id, goal);
+export const logProgress = (id: string, amount: number, note: string | null) =>
+  api.post<{progress: number; completed: boolean}>(`/api/group/goals/${id}/log`, {amount, note});
+export const setGoalCompleted = (id: string, on: boolean) => api.post<unknown>(`/api/group/goals/${id}/complete`, {on});
+export const setGoalArchived = (id: string, on: boolean) => api.post<unknown>(`/api/group/goals/${id}/archive`, {on});
+export const commentOnGoal = (id: string, body: string) => api.post<unknown>(`/api/group/goals/${id}/comments`, {body});
+export const cheerUpdate = (id: string, on: boolean) => api.post<unknown>(`/api/group/updates/${id}/cheer`, {on});
+
+/** How far along a goal is, in the words a member would use. */
+export function goalProgressText(g: Pick<GroupGoal, 'kind' | 'target' | 'progress' | 'week_progress' | 'completed_at'>): string {
+  if (g.kind === 'DONE') return g.completed_at ? 'Done' : 'Not done yet';
+  if (g.kind === 'HABIT') return `${g.week_progress} of ${g.target} this week`;
+  return g.target === null ? `${g.progress} so far` : `${g.progress} of ${g.target}`;
+}
+
+/** 0 to 1 for the progress bar, or null when the goal has no finish line. */
+export function goalFraction(g: Pick<GroupGoal, 'kind' | 'target' | 'progress' | 'week_progress' | 'completed_at'>): number | null {
+  if (g.kind === 'DONE') return g.completed_at ? 1 : 0;
+  if (g.target === null || g.target === 0) return null;
+  return Math.min(1, (g.kind === 'HABIT' ? g.week_progress : g.progress) / g.target);
+}

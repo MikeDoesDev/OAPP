@@ -1,0 +1,288 @@
+import {useCallback, useEffect, useMemo, useState} from 'react';
+import {
+  CalendarDays,
+  MoreHorizontal,
+  ClipboardList,
+  Lock,
+  Contact,
+  LogOut,
+  ShieldCheck,
+  UserCog,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import {InstallHint} from '@/app/InstallHint';
+import {OfflineBanner} from '@/app/OfflineBanner';
+import {SessionContext, useSession, type Member, type Semester, type Session, permissionChecks} from '@/app/session';
+import {TabBar, type Tab} from '@/app/TabBar';
+import {ThemeToggle} from '@/app/ThemeToggle';
+import {ErrorMessage} from '@/components/ErrorMessage';
+import {Button} from '@/components/ui/button';
+import {Join} from '@/features/auth/Join';
+import {SignIn} from '@/features/auth/SignIn';
+import {CheckIn} from '@/features/events/CheckIn';
+import {EventDetail} from '@/features/events/EventDetail';
+import {EventsPage} from '@/features/events/EventsPage';
+import {HistoryPage} from '@/features/events/HistoryPage';
+import {Leadership} from '@/features/group/Leadership';
+import {MorePage} from '@/features/me/MorePage';
+import {CommunityPage} from '@/features/community/CommunityPage';
+import {NotificationBell, NotificationCenter} from '@/features/notifications';
+import {PageHeader} from '@/components/kit';
+import {MePage} from '@/features/me/MePage';
+import {MembersPage} from '@/features/me/Profile';
+import {OfficerPortal} from '@/features/officer/OfficerPortal';
+import {ProgressPage} from '@/features/progress/ProgressPage';
+import {api, ApiError} from '@/lib/api';
+import {isWithin, Link, matchPath, navigate, usePath} from '@/lib/router';
+
+const SEMESTER_KEY = 'semester';
+
+function rememberedSemester(): string {
+  try {
+    return sessionStorage.getItem(SEMESTER_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function App() {
+  const path = usePath();
+  const join = matchPath('/join/:token', path);
+  return join ? <Join token={join.token} /> : <MemberApp path={path} />;
+}
+
+/** Loads who is signed in, then shows either the sign-in page or the app shell. */
+function MemberApp({path}: {path: string}) {
+  const [member, setMember] = useState<Member | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [semesters, setSemesters] = useState<Semester[]>([]);
+  const [semester, setSemesterState] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    Promise.all([api.get<Member>('/api/me'), api.get<Semester[]>('/api/semesters')])
+      .then(([m, list]) => {
+        if (!live) return;
+        const remembered = rememberedSemester();
+        setMember(m);
+        setSemesters(list);
+        setSemesterState(list.some((s) => s.id === remembered) ? remembered : (list[0]?.id ?? ''));
+      })
+      .catch((e) => {
+        if (live && !(e instanceof ApiError && e.status === 401)) setError(e.message);
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const setSemester = useCallback((id: string) => {
+    setSemesterState(id);
+    try {
+      sessionStorage.setItem(SEMESTER_KEY, id);
+    } catch {
+      /* private mode: the choice lasts for this visit only */
+    }
+  }, []);
+
+  const reloadSemesters = useCallback(async () => {
+    const list = await api.get<Semester[]>('/api/semesters');
+    setSemesters(list);
+    setSemesterState((current) => (list.some((s) => s.id === current) ? current : (list[0]?.id ?? '')));
+  }, []);
+
+  const signOut = useCallback(async () => {
+    try {
+      await api.post('/logout', {});
+      window.location.assign('/');
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  const session = useMemo<Session | null>(
+    () =>
+      member && {
+        member,
+        isOfficer: member.role === 'officer',
+        canAdmin: member.role === 'officer' && member.canAdmin !== false,
+        perms: permissionChecks(member),
+        semesters,
+        semester,
+        semesterName: semesters.find((s) => s.id === semester)?.name,
+        semesterClosed: !!semesters.find((s) => s.id === semester)?.closed,
+        setSemester,
+        reloadSemesters,
+        signOut,
+      },
+    [member, semesters, semester, setSemester, reloadSemesters, signOut],
+  );
+
+  if (loading)
+    return (
+      <main className="entry">
+        <p role="status">Loading your membership…</p>
+      </main>
+    );
+  if (!session) return <SignIn error={error} next={path} />;
+  return (
+    <SessionContext.Provider value={session}>
+      <Shell path={path} error={error} />
+    </SessionContext.Provider>
+  );
+}
+
+type NavItem = {to: string; label: string; Icon: LucideIcon};
+
+const MEMBER_NAV: NavItem[] = [
+  {to: '/progress', label: 'My progress', Icon: ShieldCheck},
+  {to: '/events', label: 'Events', Icon: CalendarDays},
+  {to: '/attendance', label: 'My attendance', Icon: ClipboardList},
+  {to: '/group', label: 'My Group', Icon: Users},
+  {to: '/members', label: 'Members', Icon: Contact},
+  {to: '/more', label: 'More', Icon: MoreHorizontal},
+  {to: '/me', label: 'Me', Icon: UserRound},
+];
+
+/** Sidebar (desktop), header, the current screen, and the phone tab bar. */
+function Shell({path, error}: {path: string; error: string}) {
+  const {member, isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
+
+  // "/" is the Progress page; give it its real address without adding a history entry.
+  useEffect(() => {
+    if (path === '/') navigate('/progress', {replace: true, keepScroll: true});
+  }, [path]);
+
+  const tabs: Tab[] = [
+    {to: '/progress', label: 'Progress', name: 'My progress', Icon: ShieldCheck, active: path === '/' || isWithin('/progress', path)},
+    {to: '/events', label: 'Events', name: 'Events', Icon: CalendarDays, active: isWithin('/events', path) || isWithin('/attendance', path)},
+    {to: '/group', label: 'Group', name: 'My Group', Icon: Users, active: isWithin('/group', path)},
+    ...(isOfficer
+      ? [{to: '/officer', label: 'Officer', name: 'Officer Portal', Icon: UserCog, active: isWithin('/officer', path)}]
+      : []),
+    {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path) || isWithin('/members', path) || isWithin('/more', path) || isWithin('/notifications', path)},
+  ];
+  const current = (to: string) => (to === '/progress' && path === '/') || isWithin(to, path);
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link className="brand" to="/progress">
+          <img className="brand-mark" src="/oa-mark.png" width={46} height={46} alt="" />
+          <span>
+            One Army
+            <br />
+            <strong>Points</strong>
+          </span>
+        </Link>
+        <nav aria-label="Main navigation">
+          {MEMBER_NAV.map(({to, label, Icon}) => (
+            <Link key={to} to={to} className={current(to) ? 'nav-link active' : 'nav-link'} aria-current={current(to) ? 'page' : undefined}>
+              <Icon size={19} aria-hidden="true" />
+              {label}
+            </Link>
+          ))}
+        </nav>
+        {isOfficer && (
+          <nav className="officer-navigation" aria-label="Officer navigation">
+            <Link
+              to="/officer"
+              className={current('/officer') ? 'nav-link active' : 'nav-link'}
+              aria-current={current('/officer') ? 'page' : undefined}
+            >
+              <UserCog size={19} aria-hidden="true" />
+              Officer Portal
+            </Link>
+          </nav>
+        )}
+        <div className="sidebar-footer">
+          <p>
+            <strong>{member.displayName}</strong>
+            <span className="muted">{isOfficer ? 'Officer account' : 'Member account'}</span>
+          </p>
+          <Button variant="ghost" onClick={() => void signOut()}>
+            <LogOut size={17} />
+            Sign out
+          </Button>
+        </div>
+      </aside>
+      <main className="main">
+        <header className="topbar">
+          <label className="semester-label">
+            <span className="semester-word">Semester</span>
+            <select value={semester} onChange={(e) => setSemester(e.target.value)}>
+              {semesters.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.closed ? ' (closed)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <ThemeToggle />
+          {semester && <NotificationBell key={semester} semester={semester} />}
+        </header>
+        <OfflineBanner />
+        {semesterClosed && (
+          <p className="notice closed-banner" role="status">
+            <Lock size={16} aria-hidden="true" /> {semesterName} is closed. Its records are read-only.
+            {isOfficer ? ' Reopen it from Officer Portal → Semester to make corrections.' : ''}
+          </p>
+        )}
+        {error && <ErrorMessage message={error} />}
+        {(path === '/' || path === '/progress') && <InstallHint />}
+        <Screen path={path} />
+        <footer className="page-footer">Times shown in Central Time. Attendance credit is confirmed by the server.</footer>
+      </main>
+      <TabBar tabs={tabs} />
+    </div>
+  );
+}
+
+/** Picks the screen for the current URL. */
+function Screen({path}: {path: string}) {
+  const {member, isOfficer, semester} = useSession();
+  const checkIn = matchPath('/check-in/:token', path);
+  if (checkIn) return <CheckIn token={checkIn.token} />;
+  if (isWithin('/me', path)) return <MePage />;
+  if (path === '/more') return <MorePage />;
+  if (['/more/bulletin', '/more/polls', '/more/docs'].includes(path)) return <CommunityPage path={path}/>;
+  if (path === '/notifications') return <><PageHeader title="Your updates" back={{to: '/more', label: 'More'}} />{semester ? <NotificationCenter key={semester} semester={semester}/> : <p>Select a semester to view updates.</p>}</>;
+  if (isWithin('/members', path)) return <MembersPage selected={matchPath('/members/:id', path)?.id ?? null} />;
+
+  const needsSemester = ['/', '/progress', '/events', '/attendance', '/group', '/officer'].some((base) => base === path || isWithin(base, path));
+  if (needsSemester && !semester)
+    return (
+      <section className="panel">
+        <h1>No semester configured</h1>
+        <p>An officer needs to set up the current semester before attendance can be tracked.</p>
+      </section>
+    );
+
+  if (path === '/' || path === '/progress') return <ProgressPage semester={semester} name={member.displayName} />;
+  if (path === '/events' || path === '/events/calendar') return <EventsPage semester={semester} view={path === '/events' ? 'list' : 'calendar'} />;
+  const eventId = matchPath('/events/:id', path)?.id;
+  if (eventId) return <EventDetail semester={semester} id={eventId} />;
+  if (path === '/attendance') return <HistoryPage semester={semester} />;
+  if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
+  if (isWithin('/officer', path) && isOfficer) return <OfficerPortal key={semester} semester={semester} path={path} />;
+  return <NotFound />;
+}
+
+function NotFound() {
+  return (
+    <section className="panel">
+      <h1>Page not found</h1>
+      <p className="muted">That screen doesn't exist, or you don't have access to it.</p>
+      <Button asChild>
+        <Link to="/progress">Go to my progress</Link>
+      </Button>
+    </section>
+  );
+}

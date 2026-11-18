@@ -1,0 +1,192 @@
+import {useState} from 'react';
+import {CalendarDays, CalendarRange, ClipboardList, Flame, List, QrCode} from 'lucide-react';
+import {ErrorMessage} from '@/components/ErrorMessage';
+import {EmptyState, PageHeader, Segmented, SkeletonRows} from '@/components/kit';
+import {Button} from '@/components/ui/button';
+import {AbsenceRequests} from '@/features/events/AbsenceRequests';
+import {eventPaths, type AbsenceRequest, type AttendanceSummary, type EventStatus, type EventsResponse, type MemberEvent} from '@/features/events/api';
+import {EventCalendar} from '@/features/events/EventCalendar';
+import {EventList} from '@/features/events/EventList';
+import {dayKey, longDay} from '@/lib/format';
+import {Link, navigate} from '@/lib/router';
+import {useLiveQuery} from '@/lib/useLiveQuery';
+
+type PastFilter = 'all' | 'attended' | 'missed' | 'mandatory';
+const UPCOMING_FIRST = 12;
+const PAST_FIRST = 15;
+
+const PAST_FILTERS: Array<[PastFilter, string]> = [['all', 'All'], ['attended', 'Attended'], ['missed', 'Missed'], ['mandatory', 'Mandatory']];
+
+/** Member Events page: attendance record, what's happening now, upcoming and past events, as a list or a month calendar. */
+export function EventsPage({semester, view}: {semester: string; view: 'list' | 'calendar'}) {
+  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester));
+  const [filter, setFilter] = useState<PastFilter>('all');
+  const events = live.data?.events ?? [];
+  const now = events.filter((e) => e.status === 'OPEN' || e.status === 'HAPPENING');
+  const upcoming = events.filter((e) => e.status === 'UPCOMING');
+  const allPast = events.filter((e) => e.status !== 'OPEN' && e.status !== 'UPCOMING' && e.status !== 'HAPPENING').reverse();
+  // A full org calendar has a couple of hundred entries: show the next few weeks and the recent past first.
+  const [moreUpcoming, setMoreUpcoming] = useState(false);
+  const [morePast, setMorePast] = useState(false);
+  const past = allPast.filter(
+    (e) =>
+      filter === 'all' ||
+      (filter === 'attended' && (e.status === 'ATTENDED' || e.status === 'LATE')) ||
+      (filter === 'missed' && e.status === 'MISSED') ||
+      (filter === 'mandatory' && e.mandatory),
+  );
+  const refresh = () => {
+    live.refresh();
+    requests.refresh();
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Events"
+        description="What's coming up, and how you did at past events."
+        actions={
+          <Button variant="outline" asChild>
+            <Link to="/attendance">
+              <ClipboardList size={17} aria-hidden="true" />
+              My attendance
+            </Link>
+          </Button>
+        }
+      />
+      <div className="view-switch">
+        <Segmented
+          label="Show events as"
+          value={view}
+          onChange={(v) => navigate(v === 'calendar' ? '/events/calendar' : '/events', {keepScroll: true})}
+          options={[
+            {value: 'list', label: 'List', Icon: List},
+            {value: 'calendar', label: 'Calendar', Icon: CalendarRange},
+          ]}
+        />
+      </div>
+      {live.error && <ErrorMessage message={live.error} />}
+      {!live.data && !live.error && <SkeletonRows count={4} label="Loading events" />}
+
+      {live.data && view === 'calendar' && <EventCalendar events={events} onChange={refresh} />}
+
+      {live.data && view === 'list' && (
+        <>
+          {live.data.summary && live.data.summary.mandatoryHeld > 0 && <AttendanceCard summary={live.data.summary} />}
+
+          {events.length === 0 && (
+            <EmptyState icon={CalendarDays} title="No events posted yet">
+              Officers add events here as they're scheduled. When one is happening, scan its QR code at the event to check in.
+            </EmptyState>
+          )}
+
+          {now.length > 0 && (
+            <section className="panel now-panel" aria-labelledby="events-now">
+              <h2 id="events-now">Happening now</h2>
+              <p className="muted small">
+                <QrCode size={15} aria-hidden="true" /> Scan the QR code at the event to check in.
+              </p>
+              <EventList events={now} onChange={refresh} />
+            </section>
+          )}
+
+          {events.length > 0 && (
+            <section className="panel" aria-labelledby="events-upcoming">
+              <h2 id="events-upcoming">Upcoming</h2>
+              {upcoming.length === 0 && <p className="muted">Nothing else is scheduled yet. New events show up here as officers post them.</p>}
+              {groupByDay(moreUpcoming ? upcoming : upcoming.slice(0, UPCOMING_FIRST)).map(([day, list]) => (
+                <div key={day} className="event-day">
+                  <h3 className="event-day-heading">{longDay(list[0].opens_at)}</h3>
+                  <EventList events={list} onChange={refresh} />
+                </div>
+              ))}
+              {!moreUpcoming && upcoming.length > UPCOMING_FIRST && (
+                <Button variant="outline" className="show-more" onClick={() => setMoreUpcoming(true)}>
+                  Show {upcoming.length - UPCOMING_FIRST} more upcoming
+                </Button>
+              )}
+            </section>
+          )}
+
+          {allPast.length > 0 && (
+            <section className="panel" aria-labelledby="events-past">
+              <h2 id="events-past">Past</h2>
+              <div className="chip-row" role="group" aria-label="Filter past events">
+                {PAST_FILTERS.map(([value, label]) => (
+                  <button key={value} type="button" className={filter === value ? 'chip active' : 'chip'} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {past.length === 0 && <p className="muted">No past events match this filter.</p>}
+              <EventList events={morePast ? past : past.slice(0, PAST_FIRST)} onChange={refresh} />
+              {!morePast && past.length > PAST_FIRST && (
+                <Button variant="outline" className="show-more" onClick={() => setMorePast(true)}>
+                  Show {past.length - PAST_FIRST} earlier events
+                </Button>
+              )}
+            </section>
+          )}
+        </>
+      )}
+
+      <AbsenceRequests requests={Array.isArray(requests.data) ? requests.data : null} error={requests.error} onChange={refresh} />
+    </>
+  );
+}
+
+const SEGMENT_LABEL: Partial<Record<EventStatus, string>> = {ATTENDED: 'attended', LATE: 'late', EXCUSED: 'excused', MISSED: 'missed', CREDIT_REMOVED: 'credit removed'};
+
+/** Streak, recent rate and unexcused count for mandatory events, with a strip of the last ten. */
+export function AttendanceCard({summary: s}: {summary: AttendanceSummary}) {
+  const lastTen = s.lastTen ?? [];
+  return (
+    <section className="panel attendance-card" aria-labelledby="attendance-record">
+      <h2 id="attendance-record" className="small-heading">
+        Mandatory attendance
+      </h2>
+      <div className="attendance-stats">
+        <div>
+          <p className="stat-number">
+            <Flame size={26} aria-hidden="true" className="flame" />
+            {s.streak}
+          </p>
+          <p className="muted small">{s.streak === 1 ? 'event' : 'events'} in a row</p>
+        </div>
+        <div>
+          <p className="stat-number">{s.ratePercent === null ? '–' : `${s.ratePercent}%`}</p>
+          <p className="muted small">
+            of the last {Math.min(10, s.mandatoryHeld)} attended{s.excused > 0 ? ' (excused not counted)' : ''}
+          </p>
+        </div>
+        <div>
+          <p className={'stat-number' + (s.unexcused > 0 ? ' danger-text' : '')}>{s.unexcused}</p>
+          <p className="muted small">unexcused {s.unexcused === 1 ? 'absence' : 'absences'}</p>
+        </div>
+      </div>
+      <div
+        className="history-bar"
+        role="img"
+        aria-label={'Last ' + lastTen.length + ' mandatory events, oldest first: ' + lastTen.map((x) => SEGMENT_LABEL[x] ?? x.toLowerCase()).join(', ')}
+      >
+        {lastTen.map((x, i) => (
+          <span key={i} className={'seg seg-' + x.toLowerCase()} />
+        ))}
+      </div>
+      <p className="muted small">
+        <CalendarDays size={14} aria-hidden="true" /> Attended {s.mandatoryAttended} of {s.mandatoryHeld} mandatory events this semester
+        {s.excused > 0 ? `, ${s.excused} excused` : ''}. Excused absences don't add points.
+      </p>
+    </section>
+  );
+}
+
+function groupByDay(events: MemberEvent[]): Array<[string, MemberEvent[]]> {
+  const map = new Map<string, MemberEvent[]>();
+  for (const e of events) {
+    const key = dayKey(e.opens_at);
+    map.set(key, [...(map.get(key) ?? []), e]);
+  }
+  return [...map.entries()];
+}

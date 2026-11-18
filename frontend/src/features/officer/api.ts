@@ -1,0 +1,123 @@
+import type {AbsenceRow, Attendance, EventRow, MemberDetail, MemberRow} from '@/features/officer/types';
+import {api, withQuery} from '@/lib/api';
+
+/* Typed requests for the Officer Portal. Every one of these is refused by the server for non-officers. */
+
+export type EventAttendanceResponse = {event: EventRow; attendance: Attendance[]; validCount: number};
+export type RosterMember = {id: string; email: string; display_name: string; role: string; active: boolean};
+export type JoinRequest = {id: string; email: string; display_name: string};
+export type Invitation = {id: string; email: string | null; expires_at: string; uses: number; max_uses: number; revoked: boolean};
+
+export const officerPaths = {
+  events: (semesterId: string) => withQuery('/api/officer/events', {semesterId}),
+  eventAttendance: (eventId: string) => `/api/officer/events/${eventId}/attendance`,
+  members: (semesterId: string) => withQuery('/api/officer/members', {semesterId}),
+  member: (memberId: string, semesterId: string) => withQuery(`/api/officer/members/${memberId}`, {semesterId}),
+  absences: (semesterId: string) => withQuery('/api/officer/absences', {semesterId}),
+  pointRequests: (semesterId: string) => withQuery('/api/officer/point-requests', {semesterId}),
+  roster: '/api/officer/roster',
+  joinRequests: '/api/officer/join-requests',
+  invitations: '/api/officer/invitations',
+  qr: (token: string) => '/api/officer/qr/' + token,
+};
+
+export type NewEvent = {
+  title: string;
+  semesterId: string;
+  category: string;
+  points: number;
+  opensAt: string;
+  closesAt: string;
+  password: string | null;
+  mandatory: boolean;
+  location: string | null;
+  lateAfter: string | null;
+};
+
+export const createEvent = (event: NewEvent) => api.post<{id: string; token: string}>('/api/officer/events', event);
+export const closeEvent = (id: string) => api.post<unknown>(`/api/officer/events/${id}/close`, {});
+export const shareEvent = (id: string) => api.post<{token: string}>(`/api/officer/events/${id}/share`, {});
+export const setEventPassword = (id: string, password: string | null) => api.post<unknown>(`/api/officer/events/${id}/password`, {password});
+export type EventEdit = {
+  title: string;
+  opensAt: string;
+  closesAt: string;
+  allDay: boolean;
+  location: string | null;
+  earnsPoints: boolean;
+  category: string | null;
+  points: number | null;
+  mandatory: boolean;
+  lateAfter: string | null;
+};
+/** Full edit of one event (officers). */
+export const editEvent = (id: string, edit: EventEdit) => api.post<{status: string; checkIns: number}>(`/api/officer/events/${id}/edit`, edit);
+export const setEventDetails = (id: string, details: {mandatory: boolean; location: string | null}) =>
+  api.post<unknown>(`/api/officer/events/${id}/details`, details);
+
+export const decideAbsence = (id: string, approve: boolean, note: string | null) =>
+  api.post<unknown>(`/api/officer/absences/${id}/decide`, {approve, note});
+
+export const decidePointRequest = (id: string, decision: {approve: boolean; points: number | null; note: string | null}) =>
+  api.post<unknown>(`/api/officer/point-requests/${id}/decide`, decision);
+
+export const setSemesterDates = (semesterId: string, startsOn: string, endsOn: string) =>
+  api.post<unknown>(`/api/officer/semesters/${semesterId}/dates`, {startsOn, endsOn});
+
+export const createSemester = (semester: {name: string; academicYear: string; startsOn: string; endsOn: string}) =>
+  api.post<{id: string}>('/api/officer/semesters', semester);
+
+/* ---- Settings: organization policy that officers can change without new code ---- */
+
+export type Setting = {
+  key: string;
+  group: string;
+  label: string;
+  help: string;
+  kind: 'CHOICE' | 'TOGGLE' | 'NUMBER';
+  value: string;
+  defaultValue: string;
+  options: Array<{value: string; label: string}>;
+  min: number;
+  max: number;
+  updatedAt: string | null;
+  updatedByName: string | null;
+};
+
+export const saveSetting = (key: string, value: string) => api.post<unknown>('/api/officer/settings/' + encodeURIComponent(key), {value});
+
+/* ---- Gladiator Dash ---- */
+
+export type GdActivityRow = {id: string; name: string; active: boolean; completions: number};
+
+export const gdPaths = {
+  activities: (semesterId: string) => withQuery('/api/officer/gd/activities', {semesterId}),
+  complete: (semesterId: string) => withQuery('/api/officer/gd/complete', {semesterId}),
+};
+
+export const addGdActivity = (semesterId: string, name: string) => api.post<{id: string}>(gdPaths.activities(semesterId), {name});
+export const setGdActivityActive = (id: string, active: boolean) => api.post<unknown>(`/api/officer/gd/activities/${id}/active`, {active});
+export const updateMemberGd = (memberId: string, semesterId: string, record: {calls: number; blitz: boolean; activityIds: string[]; reason: string}) =>
+  api.post<unknown>(withQuery(`/api/officer/members/${memberId}/gd`, {semesterId}), record);
+
+/* ---- Late check-ins ---- */
+
+export const setEventLateAfter = (id: string, lateAfter: string | null) => api.post<unknown>(`/api/officer/events/${id}/late`, {lateAfter});
+
+/* ---- Semester lifecycle and storage ---- */
+
+export const setSemesterClosed = (id: string, closed: boolean) => api.post<unknown>(`/api/officer/semesters/${id}/closed`, {closed});
+
+export type Rollover = {name: string; academicYear: string; startsOn: string; endsOn: string; copyGdActivitiesFrom: string | null; closePrevious: boolean};
+export const rolloverSemester = (input: Rollover) => api.post<{id: string; copiedActivities: number}>('/api/officer/semesters/rollover', input);
+
+export type Storage = {
+  databaseBytes: number;
+  photoBytes: number;
+  limitBytes: number;
+  percentUsed: number;
+  photos: Record<string, {bytes: number; count: number}>;
+  retentionDays: number;
+};
+
+export type {AbsenceRow, Attendance, EventRow, MemberDetail, MemberRow};

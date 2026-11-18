@@ -11,12 +11,12 @@ test('member progress is readable and has no officer controls',async({page})=>{
  await fixture(page);await page.goto('/');
  await expect(page.getByRole('heading',{name:'Keep showing up, Alex.'})).toBeVisible();
  await expect(page.getByText('2 more points needed')).toHaveCount(2);
- await expect(page.getByRole('button',{name:'Officer Portal'})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Officer Portal'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:`test-results/progress-${test.info().project.name}.png`,fullPage:true});
  // Phones reach attendance history from the Events tab; desktop keeps it in the sidebar.
- if(test.info().project.name==='mobile')await page.getByRole('button',{name:'Events',exact:true}).click();
- await page.getByRole('button',{name:'My attendance'}).click();
+ if(test.info().project.name==='mobile')await page.getByRole('link',{name:'Events',exact:true}).click();
+ await page.getByRole('link',{name:'My attendance'}).first().click();
  await expect(page.getByRole('heading',{name:'Your first event starts here'})).toBeVisible();
 });
 test('QR landing confirms server acceptance exactly once',async({page})=>{
@@ -28,7 +28,8 @@ test('QR landing confirms server acceptance exactly once',async({page})=>{
 });
 test('officer can create an event and receive a QR',async({page})=>{
  await fixture(page,'officer');await page.goto('/');
- await page.getByRole('button',{name:'Officer Portal'}).click();
+ await page.getByRole('link',{name:'Officer Portal'}).click();
+ await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();
  await page.getByRole('button',{name:'Create event',exact:true}).click();
  await page.getByLabel('Event name').fill('Service workday');
  await page.getByLabel('Check-in opens').fill('2026-12-01T12:00');
@@ -46,7 +47,7 @@ test('signed-out check-in preserves destination in sign-in link',async({page})=>
 test('theme preference persists after reload',async({page})=>{
  // Desktop uses the header toggle; phones use Me > Appearance (the header toggle moves there).
  const mobile=test.info().project.name==='mobile';
- const choose=async(theme:'Dark'|'Light')=>{if(mobile){await page.getByRole('button',{name:'Me',exact:true}).click();await page.getByRole('radio',{name:theme}).click()}else{await page.getByRole('button',{name:theme+' mode',exact:true}).click()}};
+ const choose=async(theme:'Dark'|'Light')=>{if(mobile){await page.getByRole('link',{name:'Me',exact:true}).click();await page.getByRole('radio',{name:theme}).click()}else{await page.getByRole('button',{name:theme+' mode',exact:true}).click()}};
  await fixture(page);await page.goto('/');await choose('Dark');
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.reload();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');

@@ -37,8 +37,9 @@ test('officers import a roster from a pasted spreadsheet after previewing it', a
       alreadyOnRoster: [], problems: [{line: 4, name: 'Bad Line', email: 'nope@tamu', note: 'Not a valid email address'}]}};
   }});
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
-  await page.getByRole('button', {name: 'Roster', exact: true}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Admin'}).click();
+  await page.getByRole('link',{name:'Roster', exact: true}).click();
   const panel = page.getByRole('region', {name: 'Import members'});
   await panel.getByRole('button', {name: 'Import from a spreadsheet'}).click();
   await panel.getByLabel(/Paste rows/).fill(pasted);
@@ -56,8 +57,8 @@ test('officers import a roster from a pasted spreadsheet after previewing it', a
 test('officers see unexcused absences and can filter by them', async ({page}) => {
   await mock(page);
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
-  await page.getByRole('button', {name: 'Member points'}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('link',{name:'Member points'}).click();
   await expect(page.getByRole('columnheader', {name: 'Unexcused'})).toBeVisible();
   await expect(page.getByRole('row', {name: /Ben/})).toContainText('2');
   await page.getByLabel('Missing requirement').selectOption('unexcused');
@@ -68,7 +69,7 @@ test('officers see unexcused absences and can filter by them', async ({page}) =>
 test('a rate-limited action shows a friendly wait message', async ({page}) => {
   await mock(page, {role: 'member', override: (path, method) => (path === '/api/me/point-requests' && method === 'POST'
     ? {status: 429, json: {code: 'RATE_LIMITED', message: 'Too many requests. Wait a minute and try again.'}} : undefined)});
-  await page.goto('/');
+  await page.goto('/attendance');
   const panel = page.getByRole('region', {name: 'Missing points?'});
   await panel.getByRole('button', {name: 'Request points'}).click();
   await panel.getByRole('radio', {name: 'Other activity'}).click();

@@ -22,6 +22,9 @@ public class LeadershipOfficers {
 
   @Transactional
   public boolean appoint(UUID actor, UUID semester, UUID member) {
+    OfficerRoleGuard.require(db, actor);
+    Semesters.requireOpen(db, semester);
+    db.queryForList("SELECT id FROM members WHERE id=? FOR UPDATE", member);
     Integer semesters = db.queryForObject("SELECT count(*) FROM semesters WHERE id = ?", Integer.class, semester);
     Integer active = db.queryForObject("SELECT count(*) FROM members WHERE id = ? AND active", Integer.class, member);
     if (semesters == null || semesters != 1 || active == null || active != 1) {
@@ -46,6 +49,8 @@ public class LeadershipOfficers {
 
   @Transactional
   public void revoke(UUID actor, UUID semester, UUID member) {
+    OfficerRoleGuard.require(db, actor);
+    Semesters.requireOpen(db, semester);
     int removed = db.update("DELETE FROM leadership_officers WHERE member_id = ? AND semester_id = ?", member, semester);
     if (removed != 1) {
       throw new ApiException(HttpStatus.NOT_FOUND, "APPOINTMENT", "That member is not a Leadership Officer this semester.");

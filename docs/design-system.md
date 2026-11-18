@@ -1,0 +1,137 @@
+# Design system
+
+How One Army Points looks and behaves, as built. Read this before adding a screen. The short version: navy and
+white, Archivo type, flat white surfaces, one bold moment per screen, and every screen assembled from the same
+small set of parts.
+
+Sources of truth in the code:
+
+| What | Where |
+|---|---|
+| Colors, type, base elements, the original screens | `frontend/src/styles.css` |
+| Shared parts (dialogs, toasts, tables, fields) | `frontend/src/styles/kit.css`, `frontend/src/components/` |
+| Screen-specific styles, grouped by feature | `frontend/src/styles/screens.css` |
+| Brand originals (never redraw the logo) | `docs/brand/` |
+
+## Brand
+
+- **Navy `#030048`** and white, sampled from the official OA mark. The standalone OA mark is the primary logo.
+- **Brass** (`--brass`) is the single accent. It marks things that are *earned*: the pace tick, a completed
+  requirement, a finished goal, a successful check-in. It is never decoration.
+- **Archivo** variable font, self-hosted. Condensed widths for headings and numbers, normal width for reading.
+- No gradients, shadows on surfaces, or decorative illustration. The one flourish is the faint chevrons in the
+  corner of the navy boards.
+
+## Tokens
+
+Use tokens, never raw colors. Every token is redefined for dark mode in one place (`[data-theme="dark"]`).
+
+- **Color:** `--navy`, `--primary`, `--on-primary`, `--ink`, `--muted`, `--bg`, `--surface`, `--surface-2`,
+  `--line`, `--line-strong`, `--brass`, and four status pairs: `--success`/`--success-bg`, `--warning`/`-bg`,
+  `--danger`/`-bg`, `--info`/`-bg`.
+- **The navy board** stays navy in both themes: `--board`, `--board-text`, `--board-muted`, `--board-line`.
+- **Space:** a 4px scale, `--space-1` (4px) to `--space-10` (40px).
+- **Type sizes:** `--text-xs` .76rem, `--text-sm` .875rem, `--text-base`, `--text-lg` 1.125rem, `--text-xl` 1.35rem.
+  Body text is never smaller than `--text-sm`; `--text-xs` is for badges and tab labels only.
+- **Radius:** `--radius-sm` 8px (inputs), `--radius` 12px (buttons, rows), `--radius-lg` 18px (panels).
+
+## Status colors always come with words
+
+| Meaning | Tone | Examples |
+|---|---|---|
+| Good, finished | success | Attended, Approved, Complete, Valid, Active |
+| Needs attention, in between | warning | Pending, Late, Excused, Credit removed, A little behind |
+| Problem | danger | Missed, Denied, At risk |
+| Happening now, informational | info | Check-in open, Open, Unread |
+| Part of the brand | brand | Mandatory, Officer |
+| Everything else | neutral | Withdrawn, Cancelled, Optional |
+
+Use `<Badge tone="…">`. A badge is never the only way a state is shown to a screen reader: the word is in it.
+
+## Layout
+
+- **Phone first.** Design at 390px, check at 360px, then desktop. No page scrolls sideways; tests enforce it
+  (`expectNoSidewaysScroll`).
+- **Shell:** bottom tab bar on phones (Progress, Events, Group, Officer for officers, Me); sidebar on desktop.
+  At most five tabs. Bulletin, polls, documents and notifications live under Me → More.
+- **Page:** one `<PageHeader>` (the only `h1`, an optional line of context, an optional back link, the primary
+  action). Then sections. Maximum content width 1180px.
+- **One primary action per screen**, as a solid navy button. Everything else is outline or ghost.
+- **Sections, not nested boxes.** A `.panel` is a white surface on the grey page. Don't put a panel inside a panel;
+  use a divider or a `.subsection` if you must group inside one.
+- **One bold moment per screen** at most: the Progress scoreboard, the check-in board. Most screens have none.
+- **Touch targets** are at least 44px. Compact table buttons are 36px on desktop only.
+
+## Parts (`frontend/src/components/`)
+
+| Part | Use it for | Notes |
+|---|---|---|
+| `PageHeader` | The top of every screen | `back={{to, label}}` for detail pages |
+| `Section` | A titled panel | `action` puts a button in the heading |
+| `Button` | All buttons and button-looking links | `variant` default, `outline`, `ghost`; add `button-danger` for removals; `asChild` to wrap a `Link` |
+| `Badge` | Status | See the table above |
+| `Field` | Every labeled input | `hint`, `error`, `optional`; wires label, help and error for screen readers |
+| `Sheet` | A form or detail opened from a button | Bottom sheet on phones, centered panel on desktop |
+| `Dialog` | Small centered modal | Used by confirm |
+| `useConfirm()` | "Are you sure?" | Never `window.confirm`. Title is a question naming the action; the confirm button repeats the verb |
+| `useToast()` | Feedback after an action | `toast.success('Approved')`: same verb as the button |
+| `DataTable` | Any table | A table on desktop, labeled cards on phones. Mark one column `primary` and the buttons column `actions` |
+| `TabLinks` | Sections that have their own address | `variant="sub"` for a second row inside a section |
+| `Segmented` | A 2 to 4 way switch | e.g. List / Calendar |
+| `EmptyState` | Nothing to show yet | Say why it's empty and what to do next; add an action when there is one |
+| `Skeleton`, `SkeletonRows` | Loading | Shape them like what is coming |
+| `ErrorMessage` | A failed load or save | Announced to screen readers |
+
+## Patterns
+
+**Forms.** Put a form behind a button and open it in a `Sheet`, unless it is one field. Labels above inputs.
+Required is the default and unmarked; optional fields say "(optional)". Errors appear next to the field or at the
+bottom of the form, in the sheet, and the sheet stays open. On success the sheet closes and a toast confirms.
+
+**Consequential changes.** Show the effect before it is saved ("Service points: 4 → 6"). Ask for a reason when the
+change is audited. Use a confirm dialog for removals; use the danger button for anything that takes points or
+access away.
+
+**Feedback.** Every successful action gets a toast. Never show success for something the server did not confirm:
+a failed or offline check-in says "You're not checked in yet".
+
+**Loading, empty, error.** Every list has all three. A new member with no activity must see what the screen is for
+and one next step.
+
+**Lists.** A row that opens something is a link with a chevron. Buttons on a row sit under it on phones.
+
+**Navigation.** Every screen has a real address (`frontend/src/app/App.tsx`). Use `<Link to>` so the phone's back
+button and "open in new tab" work. When a screen is added, add its first path segment to `AppRoutes.java` and
+`PortalController.java` on the server, or a refresh on that screen will 404.
+
+**Offline.** The banner appears by itself when a request can't reach the server. Nothing is queued: a check-in
+must reach the server inside the event's window.
+
+**Motion.** Sheets slide up, dialogs and toasts fade in, the confetti falls once. All of it is off under
+"reduce motion".
+
+**Words.** Plain and specific. Say what will happen ("They will no longer be able to sign in"), not what the
+system calls it. Times are always Central Time. Points stay points; never hours.
+
+## Accessibility floor
+
+- WCAG 2.1 AA. `e2e/a11y.spec.ts`, `e2e/completion-a11y.spec.ts` and `e2e/officer-tools.spec.ts` scan every screen
+  with axe in light and dark, on desktop and phone, and must report zero violations. These scans catch a lot, but
+  they are not a full accessibility review: they can't judge whether a label makes sense or a flow is usable with a
+  screen reader.
+- Visible focus on everything (`:focus-visible`), 3px.
+- Dialogs use the browser's own `<dialog>`: focus moves in, is trapped, Escape closes, focus returns to the opener.
+- A control's accessible name contains its visible text.
+
+## Checking a design change
+
+```
+cd frontend
+npm run build
+npx vitest run
+PLAYWRIGHT_BROWSERS_PATH=<tools>/browsers npx playwright test
+TOUR=1 TOUR_OUT=<folder> [TOUR_THEME=dark] npx playwright test e2e/tour.spec.ts
+```
+
+The tour screenshots all 32 screens with demo data (`e2e/support/demo.ts`) on desktop and phone. Add every new
+screen to it, and look at the pictures.

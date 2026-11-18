@@ -42,7 +42,7 @@ async function mock(page: Page, opts: {role?: string; posts?: Request[]} = {}) {
 test('members see happening now, upcoming and past events with their status', async ({page}) => {
   await mock(page);
   await page.goto('/');
-  await page.getByRole('button', {name: 'Events', exact: true}).click();
+  await page.getByRole('link',{name:'Events', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
   await expect(page.getByText(/Attended 1 of 2 mandatory events/)).toBeVisible();
 
@@ -77,10 +77,10 @@ test('members see happening now, upcoming and past events with their status', as
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
 
-  await page.getByRole('button', {name: 'My attendance'}).last().click();
+  await page.getByRole('link',{name:'My attendance'}).last().click();
   await expect(page.getByRole('heading', {name: 'My attendance', level: 1})).toBeVisible();
   if (test.info().project.name === 'mobile') {
-    await expect(page.getByRole('navigation', {name: 'App sections'}).getByRole('button', {name: 'Events'})).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('navigation', {name: 'App sections'}).getByRole('link',{name:'Events'})).toHaveAttribute('aria-current', 'page');
   }
 });
 
@@ -88,7 +88,8 @@ test('officers create mandatory events with a location and edit them later', asy
   const posts: Request[] = [];
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
-  await page.getByRole('button', {name: 'Officer Portal', exact: true}).click();
+  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();
   await page.getByRole('button', {name: 'Create event', exact: true}).click();
   await page.getByLabel('Event name').fill('Firesides');
   await page.getByLabel('Check-in opens').fill('2026-11-15T19:30');
@@ -99,12 +100,15 @@ test('officers create mandatory events with a location and edit them later', asy
   await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/events'))?.postDataJSON())
     .toMatchObject({title: 'Firesides', mandatory: true, location: 'MSC 2400'});
 
-  await page.getByRole('button', {name: 'View attendance'}).first().click();
+  await page.getByRole('link',{name:'View attendance'}).first().click();
   await expect(page.getByText('Optional', {exact: true})).toBeVisible();
-  await page.getByRole('button', {name: 'Edit mandatory / location'}).click();
-  await page.getByLabel('Mandatory event').check();
-  await page.getByLabel('Location (optional)').fill('Rudder Plaza');
-  await page.getByRole('button', {name: 'Save event details'}).click();
-  await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/events/e1/details'))?.postDataJSON())
-    .toEqual({mandatory: true, location: 'Rudder Plaza'});
+  await page.getByRole('button', {name: 'Edit event'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Edit event'});
+  await expect(sheet.getByLabel('Event name')).toHaveValue('Firesides');
+  await sheet.getByLabel('Mandatory event').check();
+  await sheet.getByLabel('Place (optional)').fill('Rudder Plaza');
+  await sheet.getByLabel('Points', {exact: true}).fill('3');
+  await sheet.getByRole('button', {name: 'Save event'}).click();
+  await expect.poll(() => posts.find(p => p.url().endsWith('/api/officer/events/e1/edit'))?.postDataJSON())
+    .toMatchObject({title: 'Firesides', earnsPoints: true, category: 'Service', points: 3, mandatory: true, location: 'Rudder Plaza', allDay: false});
 });

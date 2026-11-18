@@ -68,6 +68,7 @@ public class PointRequestService {
   @Transactional
   public UUID submit(UUID member, NewRequest r) {
     var dates = attendance.semesterDates(r.semesterId()); // 404 if the semester does not exist
+    Semesters.requireOpen(db, r.semesterId());
     Integer pending = db.queryForObject(
         "SELECT count(*) FROM point_requests WHERE member_id = ? AND status = 'PENDING'", Integer.class, member);
     if (pending != null && pending >= MAX_PENDING) throw conflict("You have " + MAX_PENDING + " pending requests. Wait for an officer to review them.");
@@ -80,10 +81,11 @@ public class PointRequestService {
 
     if (r.kind().equals("EVENT")) {
       if (r.eventId() == null) throw bad("Choose the event you attended.");
-      var rows = db.queryForList("SELECT semester_id, opens_at, closes_at, closed, closed_at FROM events WHERE id = ?", r.eventId());
+      var rows = db.queryForList("SELECT semester_id, opens_at, closes_at, closed, closed_at, kind FROM events WHERE id = ?", r.eventId());
       if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Event not found.");
       var e = rows.getFirst();
       if (!r.semesterId().equals(e.get("semester_id"))) throw bad("That event is in a different semester.");
+      if ("CALENDAR".equals(e.get("kind"))) throw conflict("That event is on the calendar only and has no points.");
       Instant now = clock.instant();
       Instant opens = ((java.sql.Timestamp) e.get("opens_at")).toInstant();
       Instant closes = ((java.sql.Timestamp) e.get("closes_at")).toInstant();
@@ -156,6 +158,12 @@ public class PointRequestService {
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Request not found.");
     var r = rows.getFirst();
     if (!"PENDING".equals(r.get("status"))) throw conflict("That request was already reviewed or withdrawn.");
+    // Officer setting: when members name an officer who can confirm, only that officer may decide.
+    UUID named = (UUID) r.get("witness_id");
+    if (named != null && !named.equals(officer.id()) && Settings.read(db, Settings.REQUEST_REVIEWER).equals("NAMED_OFFICER")) {
+      String name = db.queryForObject("SELECT display_name FROM members WHERE id = ?", String.class, named);
+      throw new ApiException(HttpStatus.FORBIDDEN, "NOT_THE_NAMED_OFFICER", "The member asked " + name + " to confirm this request, so only they can decide it.");
+    }
     String note = d.note() == null || d.note().isBlank() ? null : d.note().trim();
 
     if (!d.approve()) {

@@ -16,14 +16,13 @@ test('the Admin gives a member positions, which come with officer access', async
   await expect(carlos).toContainText('President');
   await expectNoSidewaysScroll(page);
 
-  // Admins keep officer access; nobody can revoke it from here.
-  const alex = table.getByRole('row').or(table.getByRole('listitem')).filter({hasText: 'Alex Member'});
-  await expect(alex.getByRole('button', {name: 'Revoke officer'})).toBeDisabled();
+  // Positions are the only way to change officer access here.
+  await expect(page.getByRole('button', {name: /Grant officer|Revoke officer|Grant leadership|Revoke leadership/})).toHaveCount(0);
 
   const ben = table.getByRole('row').or(table.getByRole('listitem')).filter({hasText: 'Ben Hardy'});
   await ben.getByRole('button', {name: 'Edit positions'}).click();
   const sheet = page.getByRole('dialog', {name: 'Positions for Ben Hardy'});
-  await expect(sheet).toContainText('Giving any position also gives officer access.');
+  await expect(sheet).toContainText('Giving any position makes them an officer.');
   await sheet.getByLabel('Treasurer').check();
   await sheet.getByLabel('Service', {exact: true}).check();
   await sheet.getByRole('button', {name: 'Save positions'}).click();
@@ -74,10 +73,8 @@ test('officers who aren’t Admin don’t get the Admin-only tools', async ({pag
   await mockApi(page, {overrides: {'/api/me': {id: 'm', displayName: 'Alex Member', role: 'officer', positions: ['service'], canAdmin: false, adminExists: true,
     permissions: ['events_service', 'requests_service']}}});
   await page.goto('/officer/roles');
-  await expect(page.getByText('Only an Admin can change officer access or assign positions.')).toBeVisible();
+  await expect(page.getByText('Only an Admin or the President can assign positions.')).toBeVisible();
   await expect(page.getByRole('button', {name: 'Edit positions'})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: /Grant officer|Revoke officer/})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: /Grant leadership|Revoke leadership/}).first()).toBeDisabled(); // no roster switch
   const admin = page.getByRole('navigation', {name: /Admin/}).or(page.locator('nav').filter({hasText: 'Roster'}));
   await expect(admin.getByRole('link', {name: 'Settings'})).toHaveCount(0);
   await expect(admin.getByRole('link', {name: 'Audit history'})).toHaveCount(0);

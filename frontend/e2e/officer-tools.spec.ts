@@ -15,7 +15,8 @@ async function fixture(page: Page, role = 'officer') {
       {id: 'o', display_name: 'Alex Officer', role: 'officer', active: true, leadership: false},
       {id: 'm', display_name: 'Ben Member', role: granted ? 'officer' : 'member', active: true, leadership: false},
     ];
-    if (url.pathname === '/api/officer/roles/m') {
+    if (url.pathname === '/api/officer/positions') data = [{key: 'admin', title: 'Admin'}, {key: 'president', title: 'President'}, {key: 'service', title: 'Service'}];
+    if (url.pathname === '/api/officer/positions/m') {
       writes.push(route.request().postDataJSON()); granted = true; data = {changed: true};
     }
     if (url.pathname === '/api/officer/audit') {
@@ -38,19 +39,27 @@ async function fixture(page: Page, role = 'officer') {
   return {writes, auditQueries};
 }
 
-test('roles protect the last officer and require confirmation before granting access', async ({page}) => {
+test('positions make officers: the only officer keeps theirs, and a member gets one', async ({page}) => {
   const {writes} = await fixture(page);
   await page.goto('/officer/roles');
-  await expect(page.getByRole('button', {name: 'Revoke officer', exact: true})).toBeDisabled();
-  await page.getByRole('button', {name: 'Grant officer', exact: true}).click();
+  await expect(page.getByRole('button', {name: /Grant officer|Revoke officer|Grant leadership|Revoke leadership/})).toHaveCount(0);
+
+  // Alex is the only officer and has no position (from before positions): no way to remove them.
+  await page.getByRole('row').or(page.getByRole('listitem')).filter({hasText: 'Alex Officer'}).getByRole('button', {name: 'Edit positions'}).click();
+  const own = page.getByRole('dialog', {name: 'Positions for Alex Officer'});
+  await expect(own).toContainText('from before positions existed');
+  await expect(own).toContainText('They are the only officer');
+  await expect(own.getByRole('button', {name: 'Remove officer access'})).toHaveCount(0);
+  await own.getByRole('button', {name: 'Cancel'}).click();
   expect(writes).toHaveLength(0);
-  await page.getByRole('dialog').getByRole('button', {name: 'Cancel'}).click();
-  expect(writes).toHaveLength(0);
-  await page.getByRole('button', {name: 'Grant officer', exact: true}).click();
-  await page.getByRole('dialog').getByRole('button', {name: 'Grant access', exact: true}).click();
-  await expect(page.getByText('Access granted', {exact: true})).toBeVisible();
-  expect(writes).toEqual([{role: 'officer', semesterId: 's', grant: true}]);
-  await expect(page.getByRole('button', {name: 'Revoke officer', exact: true}).first()).toBeEnabled();
+
+  await page.getByRole('row').or(page.getByRole('listitem')).filter({hasText: 'Ben Member'}).getByRole('button', {name: 'Edit positions'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Positions for Ben Member'});
+  await expect(sheet).toContainText('Giving any position makes them an officer.');
+  await sheet.getByLabel('Service').check();
+  await sheet.getByRole('button', {name: 'Save positions'}).click();
+  await expect(page.getByText('Positions saved', {exact: true})).toBeVisible();
+  expect(writes).toEqual([{position: 'service', hold: true}]);
 });
 
 test('audit pagination and filters request the selected officer member type and dates', async ({page}) => {
@@ -69,14 +78,16 @@ test('audit pagination and filters request the selected officer member type and 
   expect(Object.fromEntries(auditQueries.at(-1)!)).toMatchObject({memberId: 'm', officerId: 'o', action: 'OFFICER_GRANTED', from: '2026-11-01', to: '2026-11-10', page: '0'});
 });
 
-test('role errors remain visible and do not report success', async ({page}) => {
+test('position errors remain visible and do not report success', async ({page}) => {
   await fixture(page);
-  await page.route('**/api/officer/roles/m', r => r.fulfill({status: 409, json: {message: 'Keep at least one active officer.'}}));
+  await page.route('**/api/officer/positions/m', r => r.fulfill({status: 409, json: {message: 'Keep at least one officer. Give someone else a position first.'}}));
   await page.goto('/officer/roles');
-  await page.getByRole('button', {name: 'Grant officer', exact: true}).click();
-  await page.getByRole('dialog').getByRole('button', {name: 'Grant access', exact: true}).click();
-  await expect(page.getByRole('alert')).toContainText('Keep at least one active officer.');
-  await expect(page.getByText('Access granted', {exact: true})).toHaveCount(0);
+  await page.getByRole('row').or(page.getByRole('listitem')).filter({hasText: 'Ben Member'}).getByRole('button', {name: 'Edit positions'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Positions for Ben Member'});
+  await sheet.getByLabel('Service').check();
+  await sheet.getByRole('button', {name: 'Save positions'}).click();
+  await expect(sheet.getByRole('alert')).toContainText('Keep at least one officer.');
+  await expect(page.getByText('Positions saved', {exact: true})).toHaveCount(0);
 });
 
 for (const theme of ['light', 'dark']) {
@@ -87,7 +98,7 @@ for (const theme of ['light', 'dark']) {
       await page.goto(`/officer/${path}`);
       await expect(page.getByRole('heading', {name: heading, exact: true})).toBeVisible();
       if (path === 'dashboard') await expect(page.getByText('83 valid attendees', {exact: false})).toBeVisible();
-      if (path === 'roles') await expect(page.getByRole('button', {name: 'Grant officer', exact: true})).toBeVisible();
+      if (path === 'roles') await expect(page.getByRole('button', {name: 'Edit positions'}).first()).toBeVisible();
       if (path === 'audit') await expect(page.getByText('Ben granted officer access.')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect((await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);

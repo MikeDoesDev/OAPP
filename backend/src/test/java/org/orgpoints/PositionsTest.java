@@ -68,10 +68,26 @@ class PositionsTest {
     assertTrue(actions().containsAll(List.of("POSITION_GRANTED", "OFFICER_GRANTED")));
     assertEquals("INVALID_POSITION", code(() -> positions.set(andrew, max.id(), "king", true)));
 
-    // Removing a position leaves officer access alone.
+    // Removing one of several positions keeps officer access; removing the last one ends it.
     assertTrue(positions.set(andrew, max.id(), "treasurer", false));
     assertEquals("officer", database.db().queryForObject("SELECT role FROM members WHERE id = ?", String.class, max.id()));
     assertTrue(actions().contains("POSITION_REMOVED"));
+    assertTrue(positions.set(andrew, max.id(), "president", false));
+    assertEquals("member", database.db().queryForObject("SELECT role FROM members WHERE id = ?", String.class, max.id()));
+    assertTrue(actions().contains("OFFICER_REVOKED"));
+  }
+
+  @Test
+  void theLastOfficerKeepsTheirLastPosition() {
+    // Olivia stops being an officer, so Max (made an officer by a position) becomes the only officer besides Andrew.
+    positions.set(andrew, andrew.id(), "admin", true);
+    positions.set(andrew, max.id(), "service", true);
+    database.db().update("UPDATE members SET role = 'member' WHERE id IN (?, ?)", olivia.id(), andrew.id());
+    database.db().update("DELETE FROM member_positions WHERE member_id = ?", andrew.id());
+    // Max is now the only officer: as the only Admin-less officer, nothing may take his last position.
+    var maxMember = new MemberAccess.Member(max.id(), "Max Member", "officer");
+    assertEquals("LAST_OFFICER", code(() -> positions.set(maxMember, max.id(), "service", false)));
+    assertEquals(List.of("Service"), positions.titles(max.id()));
   }
 
   @Test
@@ -82,10 +98,14 @@ class PositionsTest {
     // Another Admin can't remove Andrew, and nobody can revoke an Admin's officer access.
     assertEquals("ADMIN_PROTECTED", code(() -> positions.set(olivia, andrew.id(), "admin", false)));
     assertEquals("ADMIN_PROTECTED", code(() -> roles.change(olivia.id(), andrew.id(), "officer", null, false)));
-    // Andrew can step down himself now that Olivia is also Admin.
+    // Andrew can step down himself now that Olivia is also Admin. It was his only position, so he's a member again.
     assertTrue(positions.set(andrew, andrew.id(), "admin", false));
-    assertFalse(positions.canAdmin(andrew));
-    assertEquals("ADMIN_REQUIRED", code(() -> roles.change(andrew.id(), max.id(), "officer", null, true)));
+    assertEquals("member", database.db().queryForObject("SELECT role FROM members WHERE id = ?", String.class, andrew.id()));
+    assertEquals("FORBIDDEN", code(() -> roles.change(andrew.id(), max.id(), "officer", null, true)));
+    // A non-Admin officer can't grant officer access directly either.
+    var vp = database.member("Val Vice", "officer");
+    positions.set(olivia, vp.id(), "vice_president", true);
+    assertEquals("ADMIN_REQUIRED", code(() -> roles.change(vp.id(), max.id(), "officer", null, true)));
   }
 
   @Test

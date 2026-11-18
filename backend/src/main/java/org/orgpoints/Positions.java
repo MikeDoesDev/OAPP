@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Rules (step one of docs/next-plan.md item 4):
  * <ul>
- *   <li>Holding any position gives officer access; it is granted with the position if the member didn't have it.
- *       Removing a position leaves officer access alone (revoke that separately).</li>
+ *   <li>Positions are how officers are made: giving any position grants officer access, and taking away the last one
+ *       ends it (never the last officer). Officers from before positions keep access until an Admin edits them.</li>
  *   <li>Admin-only actions (assigning positions, granting or revoking officer access, settings, closing semesters,
  *       audit history) are open to every officer until the first Admin exists, so the first Admin can be made and
  *       nothing stops working on release day. From then on only Admins can do them.</li>
@@ -121,7 +121,20 @@ public class Positions {
       if (admins <= 1) throw new ApiException(HttpStatus.CONFLICT, "LAST_ADMIN", "You're the only Admin. Make someone else Admin before stepping down.");
     }
     db.update("DELETE FROM member_positions WHERE member_id = ? AND position_key = ?", member, key);
-    audit.record(actor.id(), "POSITION_REMOVED", member, null, name + " is no longer " + title + ". Officer access is unchanged.");
+    // Positions are how officers are made, so taking away the last one ends officer access too.
+    boolean lastPosition = !Boolean.TRUE.equals(db.queryForObject(
+        "SELECT EXISTS (SELECT 1 FROM member_positions WHERE member_id = ?)", Boolean.class, member));
+    if (lastPosition && "officer".equals(target.get("role"))) {
+      if (Boolean.TRUE.equals(target.get("active")) && db.queryForObject(
+          "SELECT count(*) FROM members WHERE active AND role = 'officer'", Integer.class) <= 1) {
+        throw new ApiException(HttpStatus.CONFLICT, "LAST_OFFICER", "Keep at least one officer. Give someone else a position first.");
+      }
+      db.update("UPDATE members SET role = 'member' WHERE id = ?", member);
+      audit.record(actor.id(), "POSITION_REMOVED", member, null, name + " is no longer " + title + ". With no position left, their officer access ended.");
+      audit.record(actor.id(), "OFFICER_REVOKED", member, null, name + " had officer access revoked (no position left).");
+      return true;
+    }
+    audit.record(actor.id(), "POSITION_REMOVED", member, null, name + " is no longer " + title + ".");
     return true;
   }
 

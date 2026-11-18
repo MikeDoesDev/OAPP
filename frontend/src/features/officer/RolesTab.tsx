@@ -10,13 +10,13 @@ import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {changeRole, setPosition, toolsPaths, type Position, type RoleMember} from './toolsApi';
 
 /**
- * Positions (Admin, President, …) and access. Holding a position gives officer access. Admin-only once an Admin
- * exists: positions and officer access. Any officer can appoint the semester's Leadership Officers.
+ * Positions (Admin, President, …) and access. Positions are how officers are made: the first position gives officer
+ * access and taking away the last one ends it. Per-semester Leadership Officer appointments live under Semester.
  */
 export function RolesTab({semester}: {semester: string}) {
   const live = useLiveQuery<RoleMember[]>(toolsPaths.roles(semester));
   const catalog = useLiveQuery<Position[]>(toolsPaths.positions, ONCE);
-  const {member, semesterClosed, canAdmin, perms} = useSession();
+  const {member, canAdmin, perms} = useSession();
   const confirm = useConfirm();
   const toast = useToast();
   const [search, setSearch] = useState('');
@@ -29,29 +29,24 @@ export function RolesTab({semester}: {semester: string}) {
   const officerCount = rows?.filter((r) => r.active && r.role === 'officer').length ?? 0;
   const noAdmin = member.adminExists === false;
 
-  async function change(row: RoleMember, role: 'officer' | 'leadership', grant: boolean) {
-    const label = role === 'officer' ? 'officer' : 'Leadership Officer';
-    const held = row.positions ?? [];
+  /** Officers from before positions have none to take away; this ends their officer access directly. */
+  async function removeOfficer(row: RoleMember) {
     if (
       !(await confirm({
-        title: `${grant ? 'Grant' : 'Revoke'} ${label} access for ${row.display_name}?`,
-        body:
-          role === 'officer'
-            ? grant
-              ? 'Officer access applies across semesters. Changes are recorded in audit history.'
-              : `Officer access applies across semesters.${held.length ? ` Their positions (${held.map(titleOf).join(', ')}) are removed with it.` : ''} Changes are recorded in audit history.`
-            : 'This appointment applies only to the selected semester.',
-        confirmLabel: grant ? 'Grant access' : 'Revoke access',
-        tone: grant ? 'default' : 'danger',
+        title: `Remove ${row.display_name} as an officer?`,
+        body: 'They become a member again. Changes are recorded in audit history.',
+        confirmLabel: 'Remove officer access',
+        tone: 'danger',
       }))
     )
       return;
     setBusy(true);
     setError('');
     try {
-      await changeRole(row.id, role, semester, grant);
-      toast.success(grant ? 'Access granted' : 'Access revoked');
-      if (row.id === member.id && role === 'officer' && !grant) {
+      await changeRole(row.id, 'officer', semester, false);
+      toast.success('Officer access removed');
+      setEditing(null);
+      if (row.id === member.id) {
         window.location.assign('/progress');
         return;
       }
@@ -87,8 +82,8 @@ export function RolesTab({semester}: {semester: string}) {
   return (
     <Section title="Positions and access">
       <p className="muted">
-        Positions show on profiles and in the directory, and each one comes with officer access. Leadership Officers manage groups and challenges for
-        this semester. Keep at least one active officer.
+        Positions are how officers are made: give someone a position and they become an officer; take away their last one and they're a member
+        again. Positions show on profiles and in the directory. Keep at least one officer.
       </p>
       {noAdmin && canAdmin && (
         <div className="panel notice-panel" role="note">
@@ -101,12 +96,7 @@ export function RolesTab({semester}: {semester: string}) {
           </Button>
         </div>
       )}
-      {!canAdmin && (
-        <p className="muted small">
-          Only an Admin can change officer access{perms.can('positions') ? ' or make someone Admin' : ' or assign positions'}.
-          {perms.can('roster') ? ' You can appoint Leadership Officers.' : ''}
-        </p>
-      )}
+      {!perms.can('positions') && <p className="muted small">Only an Admin or the President can assign positions.</p>}
       <Field label="Find a member">
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
       </Field>
@@ -144,40 +134,24 @@ export function RolesTab({semester}: {semester: string}) {
                   <span className="muted small">None</span>
                 ),
             },
-            {header: 'Officer', cell: (r) => <Badge>{r.role === 'officer' ? 'Officer' : 'Member'}</Badge>},
-            {header: 'Leadership', cell: (r) => <Badge>{r.leadership ? 'Leadership Officer' : 'Not appointed'}</Badge>},
+            {
+              header: 'Access',
+              cell: (r) => (
+                <span className="badge-row">
+                  <Badge>{r.role === 'officer' ? 'Officer' : 'Member'}</Badge>
+                  {r.leadership && <Badge>Leadership Officer this semester</Badge>}
+                </span>
+              ),
+            },
             {
               header: 'Actions',
               actions: true,
-              cell: (r) => {
-                const isAdmin = r.positions?.includes('admin') ?? false;
-                return (
-                  <>
-                    {perms.can('positions') && (
-                      <Button variant="outline" disabled={busy || (!r.active && !r.positions?.length)} onClick={() => setEditing(r)}>
-                        Edit positions
-                      </Button>
-                    )}
-                    {canAdmin && (
-                      <Button
-                        variant="outline"
-                        disabled={busy || (!r.active && r.role !== 'officer') || (r.active && r.role === 'officer' && officerCount <= 1) || (r.role === 'officer' && isAdmin)}
-                        title={r.role === 'officer' && isAdmin ? 'Admins keep officer access. Only they can step down from Admin.' : undefined}
-                        onClick={() => void change(r, 'officer', r.role !== 'officer')}
-                      >
-                        {r.role === 'officer' ? 'Revoke officer' : 'Grant officer'}
-                      </Button>
-                    )}
-                    <Button
-                      variant="outline"
-                      disabled={busy || semesterClosed || !perms.can('roster') || (!r.active && !r.leadership)}
-                      onClick={() => void change(r, 'leadership', !r.leadership)}
-                    >
-                      {r.leadership ? 'Revoke leadership' : 'Grant leadership'}
-                    </Button>
-                  </>
-                );
-              },
+              cell: (r) =>
+                perms.can('positions') ? (
+                  <Button variant="outline" disabled={busy || (!r.active && !r.positions?.length && r.role !== 'officer')} onClick={() => setEditing(r)}>
+                    Edit positions
+                  </Button>
+                ) : null,
             },
           ]}
         />
@@ -188,6 +162,8 @@ export function RolesTab({semester}: {semester: string}) {
           positions={positions}
           selfId={member.id}
           canAdmin={canAdmin}
+          lastOfficer={editing.role === 'officer' && editing.active && officerCount <= 1}
+          onRemoveOfficer={canAdmin ? () => void removeOfficer(editing) : undefined}
           onClose={() => setEditing(null)}
           onSaved={(self) => {
             setEditing(null);
@@ -205,6 +181,8 @@ function PositionsSheet({
   positions,
   selfId,
   canAdmin,
+  lastOfficer,
+  onRemoveOfficer,
   onClose,
   onSaved,
 }: {
@@ -212,6 +190,8 @@ function PositionsSheet({
   positions: Position[];
   selfId: string;
   canAdmin: boolean;
+  lastOfficer: boolean;
+  onRemoveOfficer?: () => void;
   onClose: () => void;
   onSaved: (self: boolean) => void;
 }) {
@@ -245,7 +225,7 @@ function PositionsSheet({
       open
       onClose={onClose}
       title={`Positions for ${row.display_name}`}
-      description={row.role === 'officer' ? 'Changes are recorded in audit history.' : 'Giving any position also gives officer access. Changes are recorded in audit history.'}
+      description="Changes are recorded in audit history."
     >
       <form className="form-stack" onSubmit={submit}>
         <fieldset className="check-list">
@@ -267,7 +247,22 @@ function PositionsSheet({
             );
           })}
         </fieldset>
-        <p className="muted small">Taking away a position leaves officer access as it is; revoke that separately.</p>
+        <p className="muted small">
+          {row.role === 'officer'
+            ? 'Taking away every position makes them a member again.'
+            : 'Giving any position makes them an officer.'}
+          {lastOfficer ? ' They are the only officer, so they keep at least one position.' : ''}
+        </p>
+        {row.role === 'officer' && held.size === 0 && (
+          <div className="notice-panel panel small">
+            <p>{row.display_name} is an officer from before positions existed. Give them a position, or remove their officer access.</p>
+            {onRemoveOfficer && !lastOfficer && (
+              <Button type="button" variant="outline" onClick={onRemoveOfficer}>
+                Remove officer access
+              </Button>
+            )}
+          </div>
+        )}
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
           <Button type="button" variant="outline" onClick={onClose}>

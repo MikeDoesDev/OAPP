@@ -5,8 +5,9 @@ Plan item 4, step one (docs/next-plan.md). Officer Portal > Admin > Roles is now
 ## Positions
 Admin, President, Vice President, Treasurer, Brotherhood, Service, Leadership (added in V24), Social, Fundraising (V21 `positions`, fixed list). A member can hold several (`member_positions`). Positions are held until an Admin changes them; they don't reset each semester.
 
-- Giving a member any position also gives them officer access (audited OFFICER_GRANTED "with the … position").
-- Taking a position away leaves officer access as it is; revoke that separately. Revoking officer access removes every position they held.
+- Positions are how officers are made (since November 17, 2026): giving a member any position gives them officer access (audited OFFICER_GRANTED "with the … position"), and taking away their last position ends it (OFFICER_REVOKED), except for the last officer (LAST_OFFICER). The Roles screen has only **Edit positions**; the old Grant/Revoke officer and Grant/Revoke leadership buttons are gone.
+- Officers from before positions keep access until an Admin edits them; their Edit positions sheet offers **Remove officer access** (Admin only, never the last officer). The officer-access endpoint stays for that and for the server's own checks.
+- Per-semester Leadership Officer appointments are still made under Officer Portal > Semester; the Leadership position covers every semester.
 - Positions show on profiles (as chips, in place of "Officer") and in the member directory.
 - Every grant and removal is audited: POSITION_GRANTED, POSITION_REMOVED.
 

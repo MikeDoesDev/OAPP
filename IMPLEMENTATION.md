@@ -146,3 +146,7 @@ Plan item 5. An Admin pastes the One Army calendar's iCal address once in Settin
 ## Leadership Officer position — November 17, 2026
 
 The Leadership Officer is now a position (V24): Officer Portal access, Leadership events and point requests, and a new challenges switch for groups and challenges in every semester (also on for President and Vice President, always for Admin). Per-semester appointments still work. One check (Positions.leadsChallenges) replaces three copies. The officer overview links straight to the Leadership Portal, and publishing a challenge has This week / Next week / Two weeks dates. See docs/positions.md.
+
+## Positions are how officers are made — November 17, 2026
+
+Andrew: the Grant officer and Grant leadership buttons on Roles are pointless because officers are assigned through Edit positions. The Roles screen now has only Edit positions. The first position makes someone an officer, removing the last one makes them a member again (never the last officer), and officers from before positions get a Remove officer access button in their sheet. Per-semester Leadership Officer appointments stay under Semester. See docs/positions.md.

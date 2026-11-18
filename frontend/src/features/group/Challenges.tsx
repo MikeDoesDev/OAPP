@@ -388,6 +388,20 @@ const PRESETS: Preset[] = [
   },
 ];
 
+const WEEKS: Array<[string, number]> = [['This week', 0], ['Next week', 1], ['Two weeks', 2]];
+
+/**
+ * A challenge week, Monday to Sunday, as ["YYYY-MM-DD", "YYYY-MM-DD"]. offset 0 is the current week starting today (a
+ * challenge can't start in the past), 1 is next Monday to Sunday, 2 is today through the Sunday after next.
+ */
+export function weekRange(today: string, offset: number): [string, string] {
+  const d = new Date(today + 'T12:00:00Z');
+  const toSunday = (7 - d.getUTCDay()) % 7;
+  const day = (n: number) => new Date(d.getTime() + n * 86400000).toISOString().slice(0, 10);
+  if (offset === 1) return [day(toSunday + 1), day(toSunday + 7)];
+  return [today, day(toSunday + (offset === 2 ? 7 : 0))];
+}
+
 /** Leadership Officer form for publishing a challenge, with reusable formats and presets. */
 export function PublishChallenge({semester, disabled}: {semester: string; disabled: boolean}) {
   const [format, setFormat] = useState<ChallengeFormat>('rounds');
@@ -397,6 +411,10 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const today = centralToday();
+  const [dates, setDates] = useState(() => {
+    const [start, end] = weekRange(today, 0);
+    return {start, end};
+  });
 
   function applyPreset(p: Preset) {
     setFormat(p.format);
@@ -469,8 +487,19 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
         <label className="wide">Rules and permitted modifications
           <textarea value={values.instructions} onChange={set('instructions')} required maxLength={2000}/>
         </label>
-        <label>Starts<input name="start" type="date" required defaultValue={today}/></label>
-        <label>Ends<input name="end" type="date" required min={today}/></label>
+        <div className="wide chip-row" role="group" aria-label="Quick dates">
+          {WEEKS.map(([label, offset]) => {
+            const [s, e] = weekRange(today, offset);
+            return (
+              <button key={label} type="button" className={'chip' + (dates.start === s && dates.end === e ? ' active' : '')}
+                aria-pressed={dates.start === s && dates.end === e} onClick={() => setDates({start: s, end: e})}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <label>Starts<input name="start" type="date" required value={dates.start} onChange={e => setDates(d => ({...d, start: e.target.value}))}/></label>
+        <label>Ends<input name="end" type="date" required min={dates.start || today} value={dates.end} onChange={e => setDates(d => ({...d, end: e.target.value}))}/></label>
         {error && <p className="notice error wide" role="alert">{error}</p>}
         <footer className="modal-foot wide">
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>

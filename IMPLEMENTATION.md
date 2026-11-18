@@ -142,3 +142,7 @@ Plan item 4, step two, with the table Andrew approved. Twelve switches per posit
 ## Automatic Google Calendar sync — November 17, 2026
 
 Plan item 5. An Admin pastes the One Army calendar's iCal address once in Settings; every six hours (and on Sync now) the app reads it and runs the calendar import: new events come in as calendar-only, changes are applied, upcoming events deleted in Google are marked cancelled and restored if they return, and officer-edited or points events are never touched. A new .ics reader expands repeating events with Google's own occurrence ids, verified against the real calendar (195 of 197 identical; the other two are private and need the secret address). Google addresses only, no redirects, size and time limits, address never shown back. Members get Add to Google Calendar on their private calendar link once the app is public. V23 is additive. See docs/events.md.
+
+## Leadership Officer position — November 17, 2026
+
+The Leadership Officer is now a position (V24): Officer Portal access, Leadership events and point requests, and a new challenges switch for groups and challenges in every semester (also on for President and Vice President, always for Admin). Per-semester appointments still work. One check (Positions.leadsChallenges) replaces three copies. The officer overview links straight to the Leadership Portal, and publishing a challenge has This week / Next week / Two weeks dates. See docs/positions.md.

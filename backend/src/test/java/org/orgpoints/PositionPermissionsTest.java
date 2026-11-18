@@ -73,7 +73,7 @@ class PositionPermissionsTest {
   @Test
   void nothingIsLimitedUntilAnAdminExists() {
     positions.set(admin, treasurer.id(), "treasurer", true);
-    assertEquals(Positions.ALL, perms(treasurer));
+    assertEquals(Positions.IMPLICIT, perms(treasurer)); // everything but running challenges, which is never implicit
     assertEquals(Set.of(), perms(member));
     appoint();
     assertEquals(Set.of(), perms(treasurer));
@@ -85,8 +85,8 @@ class PositionPermissionsTest {
   @Test
   void theApprovedTableIsTheStartingPoint() {
     appoint();
-    assertEquals(Set.of("events_all", "requests_all", "points_correct", "gd", "posts", "roster", "semesters", "positions"), perms(president));
-    assertEquals(Set.of("events_all", "requests_all", "points_correct", "gd", "posts", "roster", "semesters"), perms(vp));
+    assertEquals(Set.of("events_all", "requests_all", "points_correct", "gd", "posts", "challenges", "roster", "semesters", "positions"), perms(president));
+    assertEquals(Set.of("events_all", "requests_all", "points_correct", "gd", "posts", "challenges", "roster", "semesters"), perms(vp));
     assertEquals(Set.of("events_brotherhood", "requests_brotherhood"), perms(brotherhood));
     var matrix = positions.matrix();
     assertEquals("admin", matrix.getFirst().get("key"));
@@ -138,5 +138,43 @@ class PositionPermissionsTest {
     assertEquals(Set.of("events_brotherhood"), perms(brotherhood));
     assertEquals(List.of("Treasurer can now correct points (adjustments and removed credit).", "Brotherhood can no longer decide Brotherhood point requests."),
         database.db().queryForList("SELECT detail FROM audit_log WHERE action = 'POSITION_PERMISSION_CHANGED' ORDER BY created_at, detail DESC", String.class));
+  }
+
+  @Test
+  void theLeadershipPositionRunsLeadershipEventsRequestsAndChallengesInEverySemester() {
+    var db = database.db();
+    var spring = database.semester("Spring 2027", "2027-01-19", "2027-05-11");
+    var leader = database.member("Lee Leadership", "officer");
+    // Before any Admin exists, officers still don't get challenges unless a position or appointment says so.
+    assertFalse(Positions.leadsChallenges(db, plainOfficer.id(), fall));
+    assertFalse(perms(plainOfficer).contains("challenges"));
+
+    appoint();
+    positions.set(admin, leader.id(), "leadership", true);
+    assertEquals(Set.of("events_leadership", "requests_leadership", "challenges"), perms(leader));
+    assertTrue(Positions.leadsChallenges(db, leader.id(), fall));
+    assertTrue(Positions.leadsChallenges(db, leader.id(), spring));
+    assertTrue(Positions.leadsChallenges(db, admin.id(), fall));
+    assertTrue(Positions.leadsChallenges(db, president.id(), fall));
+    assertFalse(Positions.leadsChallenges(db, plainOfficer.id(), fall));
+    assertFalse(Positions.leadsChallenges(db, brotherhood.id(), fall));
+
+    Positions.requireEventCategory(db, leader, "Leadership");
+    assertEquals("POSITION_LIMIT", code(() -> Positions.requireEventCategory(db, leader, "Service")));
+    UUID request = requests.submit(member.id(), new PointRequestService.NewRequest(fall, "OTHER", null, "Leadership", 2, LocalDate.parse("2026-11-08"), "Ran the workshop", null));
+    Positions.requirePointRequest(db, leader, request);
+    assertEquals("POSITION_LIMIT", code(() -> Positions.requirePointRequest(db, brotherhood, request)));
+
+    // A per-semester appointment still works on its own, for that semester only.
+    db.update("INSERT INTO leadership_officers (member_id, semester_id, appointed_by) VALUES (?, ?, ?)", member.id(), fall, admin.id());
+    assertTrue(Positions.leadsChallenges(db, member.id(), fall));
+    assertFalse(Positions.leadsChallenges(db, member.id(), spring));
+
+    // The Admin can switch challenges off for the position; losing officer access ends it too.
+    positions.setPermission(admin, "leadership", "challenges", false);
+    assertFalse(Positions.leadsChallenges(db, leader.id(), fall));
+    positions.setPermission(admin, "leadership", "challenges", true);
+    db.update("UPDATE members SET role = 'member' WHERE id = ?", leader.id());
+    assertFalse(Positions.leadsChallenges(db, leader.id(), fall));
   }
 }

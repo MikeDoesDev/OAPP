@@ -13,8 +13,8 @@ export type Member = {
   permissions?: Permission[];
 };
 
-export const PERMISSIONS = ['events_all', 'events_brotherhood', 'events_service', 'requests_all', 'requests_brotherhood', 'requests_service',
-  'points_correct', 'gd', 'posts', 'roster', 'semesters', 'positions'] as const;
+export const PERMISSIONS = ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood',
+  'requests_service', 'requests_leadership', 'points_correct', 'gd', 'posts', 'challenges', 'roster', 'semesters', 'positions'] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** Permission checks for one signed-in member. The server enforces the same rules; these only hide what won't work. */

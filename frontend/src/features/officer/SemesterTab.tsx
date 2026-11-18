@@ -254,7 +254,7 @@ export function LeadershipAppointment({semester}: {semester: string}) {
       }
     >
       <p className="muted small">
-        Leadership Officers manage groups and publish challenges for this semester from My Group → Leadership Portal. They never see other groups' goals or photos.
+        Leadership Officers manage groups and publish challenges for this semester from My Group → Leadership Portal. Officers holding the Leadership position can do this in every semester without an appointment. They never see other groups' goals or photos.
       </p>
       {appointees.error && <ErrorMessage message={appointees.error} />}
       {appointees.data && list.length === 0 && <p className="muted">No Leadership Officer yet for this semester.</p>}

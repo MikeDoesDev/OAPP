@@ -129,11 +129,17 @@ public class Positions {
 
   /** Every switch, in the order Settings shows them. */
   public static final List<String> PERMISSIONS = List.of(
-      "events_all", "events_brotherhood", "events_service",
-      "requests_all", "requests_brotherhood", "requests_service",
-      "points_correct", "gd", "posts", "roster", "semesters", "positions");
+      "events_all", "events_brotherhood", "events_service", "events_leadership",
+      "requests_all", "requests_brotherhood", "requests_service", "requests_leadership",
+      "points_correct", "gd", "posts", "challenges", "roster", "semesters", "positions");
   static final java.util.Set<String> ALL = java.util.Set.copyOf(PERMISSIONS);
-  static final java.util.Set<String> NO_POSITION = PERMISSIONS.stream().filter(p -> !p.equals("positions")).collect(java.util.stream.Collectors.toUnmodifiableSet());
+  /**
+   * Switches officers get without a position saying so (before the first Admin, or while they have no position).
+   * Never "challenges": running groups and challenges was always a separate grant, so it only comes from an Admin, a
+   * position whose switch is on, or a per-semester Leadership Officer appointment.
+   */
+  static final java.util.Set<String> IMPLICIT = PERMISSIONS.stream().filter(p -> !p.equals("challenges")).collect(java.util.stream.Collectors.toUnmodifiableSet());
+  static final java.util.Set<String> NO_POSITION = IMPLICIT.stream().filter(p -> !p.equals("positions")).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
   /**
    * What this member may do. Admins: everything. Before any Admin exists: everything (nothing is enforced yet).
@@ -143,13 +149,18 @@ public class Positions {
    */
   static java.util.Set<String> permissions(JdbcTemplate db, MemberAccess.Member member) {
     if (!"officer".equals(member.role())) return java.util.Set.of();
-    if (!adminExists(db) || holds(db, member.id(), ADMIN)) return ALL;
-    var held = db.queryForList("SELECT position_key FROM member_positions WHERE member_id = ?", String.class, member.id());
-    // No position yet: every officer tool except assigning positions, which would get around the Admin.
-    if (held.isEmpty()) return NO_POSITION;
-    return java.util.Set.copyOf(db.queryForList("""
+    if (holds(db, member.id(), ADMIN)) return ALL;
+    var explicit = java.util.Set.copyOf(db.queryForList("""
         SELECT DISTINCT pp.permission FROM position_permissions pp JOIN member_positions mp ON mp.position_key = pp.position_key
         WHERE mp.member_id = ?""", String.class, member.id()));
+    if (!adminExists(db)) {
+      var all = new java.util.HashSet<>(IMPLICIT);
+      all.addAll(explicit);
+      return java.util.Set.copyOf(all);
+    }
+    // No position yet: every officer tool except assigning positions, which would get around the Admin.
+    boolean anyPosition = Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS (SELECT 1 FROM member_positions WHERE member_id = ?)", Boolean.class, member.id()));
+    return anyPosition ? explicit : NO_POSITION;
   }
 
   static ApiException notInPosition(String what) {
@@ -235,11 +246,29 @@ public class Positions {
 
   static final Map<String, String> DESCRIBE = Map.ofEntries(
       Map.entry("events_all", "run events in every category"), Map.entry("events_brotherhood", "run Brotherhood events"),
-      Map.entry("events_service", "run Service events"), Map.entry("requests_all", "decide every point request and excused absence"),
+      Map.entry("events_service", "run Service events"), Map.entry("events_leadership", "run Leadership events"),
+      Map.entry("requests_all", "decide every point request and excused absence"),
       Map.entry("requests_brotherhood", "decide Brotherhood point requests"), Map.entry("requests_service", "decide Service point requests"),
+      Map.entry("requests_leadership", "decide Leadership point requests"),
+      Map.entry("challenges", "run groups and challenges (Leadership Officer)"),
       Map.entry("points_correct", "correct points (adjustments and removed credit)"), Map.entry("gd", "record Gladiator Dash"),
       Map.entry("posts", "post to the bulletin, polls and documents"), Map.entry("roster", "manage the roster and Leadership Officers"),
       Map.entry("semesters", "set up semesters"), Map.entry("positions", "assign positions other than Admin"));
+
+  /**
+   * Leadership Officer powers for a semester (groups, publishing challenges, reviewing entries, leadership history):
+   * a Leadership Officer appointment for that semester, or an active officer who is Admin or holds a position whose
+   * "challenges" switch is on (the Leadership position by default), in every semester.
+   */
+  static boolean leadsChallenges(JdbcTemplate db, UUID member, UUID semester) {
+    return Boolean.TRUE.equals(db.queryForObject("""
+        SELECT EXISTS (SELECT 1 FROM leadership_officers WHERE member_id = ? AND semester_id = ?)
+            OR EXISTS (SELECT 1 FROM members m WHERE m.id = ? AND m.active AND m.role = 'officer' AND (
+                 EXISTS (SELECT 1 FROM member_positions mp WHERE mp.member_id = m.id AND mp.position_key = 'admin')
+                 OR EXISTS (SELECT 1 FROM member_positions mp JOIN position_permissions pp ON pp.position_key = mp.position_key
+                            WHERE mp.member_id = m.id AND pp.permission = 'challenges')))""",
+        Boolean.class, member, semester, member));
+  }
 
   /** Called when officer access is revoked: positions come with officer access, so they go with it. */
   void removeAllWithAccess(UUID actor, UUID member, String name) {

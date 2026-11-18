@@ -17,8 +17,7 @@ public class LeadershipHistory {
   }
 
   public List<Map<String,Object>> audit(UUID member, UUID semester, int offset) {
-    if (db.queryForObject("SELECT count(*) FROM leadership_officers WHERE member_id=? AND semester_id=?",
-        Integer.class, member, semester) != 1)
+    if (!Positions.leadsChallenges(db, member, semester))
       throw new ApiException(HttpStatus.FORBIDDEN, "LEADERSHIP_ACCESS", "Leadership Officer access is required.");
     return db.queryForList("""
         SELECT a.id, a.action, a.detail, a.created_at, m.display_name AS actor_name,

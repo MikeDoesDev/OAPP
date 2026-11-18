@@ -2,15 +2,34 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, Section, SkeletonRows} from '@/components/kit';
 import {formatTime} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {Trophy} from 'lucide-react';
+import {Button} from '@/components/ui/button';
 import {StorageMeter} from './SettingsTab';
 import {toolsPaths, type Dashboard} from './toolsApi';
 
 export function DashboardTab({semester}: {semester: string}) {
   const live = useLiveQuery<Dashboard>(toolsPaths.dashboard(semester));
   const data = live.data?.atRisk ? live.data : null;
+  const leadership = useLiveQuery<{manager: boolean}>('/api/leadership/' + semester + '/access', ONCE);
   return (
     <div className="officer-dashboard">
+      {leadership.data?.manager && (
+        <section className="panel leadership-shortcut" aria-labelledby="leadership-shortcut">
+          <div>
+            <h2 id="leadership-shortcut" className="small-heading">
+              Groups and challenges
+            </h2>
+            <p className="muted small">You're a Leadership Officer: publish this week's challenge, manage groups and review entries.</p>
+          </div>
+          <Button asChild>
+            <Link to="/group/portal">
+              <Trophy size={17} aria-hidden="true" />
+              Open the Leadership Portal
+            </Link>
+          </Button>
+        </section>
+      )}
       {live.error && <ErrorMessage message={live.error} />}
       {!data && !live.error && <SkeletonRows count={4} label="Loading weekly summary" />}
       {data && (

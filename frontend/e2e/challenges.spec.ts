@@ -117,6 +117,28 @@ test('leadership officer publishes from the nickels and dimes preset', async ({p
   await expect(page.getByLabel('What is counted')).toHaveCount(0);
 });
 
+test('weekly challenges: one tap sets this week or next Monday to Sunday', async ({page}) => {
+  const posts: Request[] = [];
+  await mockApi(page, {manager: true, posts});
+  await page.goto('/group/portal');
+  await page.getByRole('button', {name: 'Publish a challenge'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Publish a challenge'});
+  const today = day(0);
+  const weekday = new Date(today + 'T12:00:00Z').getUTCDay();
+  const toSunday = (7 - weekday) % 7;
+  // Opens on this week: today through Sunday.
+  await expect(sheet.getByLabel('Starts')).toHaveValue(today);
+  await expect(sheet.getByLabel('Ends')).toHaveValue(day(toSunday));
+  await expect(sheet.getByRole('button', {name: 'This week'})).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', {name: 'Next week'}).click();
+  await expect(sheet.getByLabel('Starts')).toHaveValue(day(toSunday + 1));
+  await expect(sheet.getByLabel('Ends')).toHaveValue(day(toSunday + 7));
+  await sheet.getByRole('button', {name: 'Kind acts', exact: true}).click();
+  await sheet.getByRole('button', {name: 'Publish challenge'}).click();
+  await expect(page.getByText('Challenge published to every group.')).toBeVisible();
+  expect(posts.find(p => p.url().endsWith('/s/challenges'))?.postDataJSON()).toMatchObject({startsOn: day(toSunday + 1), endsOn: day(toSunday + 7)});
+});
+
 test('officer lists and revokes Leadership Officers', async ({page}) => {
   const posts: Request[] = [];
   await mockApi(page, {role: 'officer', posts});

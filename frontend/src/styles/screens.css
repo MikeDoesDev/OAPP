@@ -400,3 +400,6 @@ fieldset.check-list{border:0;gap:var(--space-2)}
 .sync-status p{margin:0 0 var(--space-2)}
 .sync-status svg{vertical-align:-3px;color:var(--primary)}
 ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
+.leadership-shortcut{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);border-left:4px solid var(--primary)}
+.leadership-shortcut h2{margin:0 0 4px}
+.leadership-shortcut p{margin:0}

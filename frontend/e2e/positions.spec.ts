@@ -166,3 +166,30 @@ test('the Admin turns a position’s switches on and off in Settings', async ({p
   await expect.poll(() => writes.find((w) => w.path === '/api/officer/positions/treasurer/permissions')?.body).toEqual({permission: 'points_correct', on: true});
   await expectNoSidewaysScroll(page);
 });
+
+test('the Leadership position runs Leadership events and reaches challenges from the Officer Portal', async ({page}) => {
+  await mockApi(page, {
+    overrides: {
+      ...asPosition(['leadership'], ['events_leadership', 'requests_leadership', 'challenges']),
+      '/api/leadership/s/access': {manager: true},
+    },
+  });
+  await page.goto('/officer/dashboard');
+  const shortcut = page.getByRole('region', {name: 'Groups and challenges'});
+  await expect(shortcut).toContainText("publish this week's challenge");
+  await expect(shortcut.getByRole('link', {name: 'Open the Leadership Portal'})).toHaveAttribute('href', '/group/portal');
+
+  await page.goto('/officer/events');
+  await page.getByRole('button', {name: 'Create event', exact: true}).click();
+  await expect(page.getByRole('dialog', {name: 'Create an event'}).getByLabel('Category').locator('option')).toHaveText(['Leadership']);
+});
+
+test('the Leadership card in Settings has the groups and challenges switch', async ({page}) => {
+  await mockApi(page);
+  await page.goto('/officer/settings');
+  const card = page.getByRole('region', {name: 'What each position can do'}).locator('details').filter({has: page.locator('summary strong', {hasText: /^Leadership$/})});
+  await card.locator('summary').click();
+  await expect(card.getByLabel(/Groups and challenges/)).toBeChecked();
+  await expect(card.getByLabel(/Run Leadership events/)).toBeChecked();
+  await expect(card.getByLabel(/Run Service events/)).not.toBeChecked();
+});

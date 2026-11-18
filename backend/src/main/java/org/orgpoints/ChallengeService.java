@@ -79,16 +79,13 @@ public class ChallengeService {
   }
 
   boolean isManager(UUID member, UUID semester) {
-    Integer n = db.queryForObject(
-        "SELECT count(*) FROM leadership_officers WHERE member_id = ? AND semester_id = ?",
-        Integer.class, member, semester);
-    return n != null && n > 0;
+    return Positions.leadsChallenges(db, member, semester);
   }
 
   private void requireManager(UUID member, UUID semester) {
     if (!isManager(member, semester)) {
       throw new ApiException(HttpStatus.FORBIDDEN, "LEADERSHIP_ONLY",
-          "Only the Leadership Officer for this semester can do that.");
+          "Only a Leadership Officer can do that.");
     }
   }
 

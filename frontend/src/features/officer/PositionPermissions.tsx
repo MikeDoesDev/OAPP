@@ -13,12 +13,15 @@ export const PERMISSION_LABELS: Array<[Permission, string, string]> = [
   ['events_all', 'Run events in every category', 'Create and edit events, assign points, check-in links and QR, attendance at the event'],
   ['events_brotherhood', 'Run Brotherhood events', 'The same, for Brotherhood events only'],
   ['events_service', 'Run Service events', 'The same, for Service events only'],
+  ['events_leadership', 'Run Leadership events', 'The same, for Leadership events only'],
   ['requests_all', 'Decide all requests', 'Every point request and excused absence'],
   ['requests_brotherhood', 'Decide Brotherhood point requests', ''],
   ['requests_service', 'Decide Service point requests', ''],
+  ['requests_leadership', 'Decide Leadership point requests', ''],
   ['points_correct', 'Correct points', 'Point adjustments and removing or restoring credit'],
   ['gd', 'Record Gladiator Dash', 'Calls, Sponsorship Blitz and activities'],
   ['posts', 'Bulletin, polls and documents', ''],
+  ['challenges', 'Groups and challenges (Leadership Officer)', 'Make groups, publish weekly and other challenges, review entries, in every semester'],
   ['roster', 'Roster and Leadership Officers', 'Add, invite, approve and deactivate members; appoint Leadership Officers'],
   ['semesters', 'Set up semesters', 'Dates and new semesters (closing one stays with Admins)'],
   ['positions', 'Assign positions', 'Every position except Admin'],
@@ -58,7 +61,7 @@ export function PositionPermissions() {
     <Section title="What each position can do">
       <p className="muted small">
         Every officer can see the whole Officer Portal; these switches decide what they can change. Officers with no position can do everything except
-        assign positions. Changes save right away and are recorded in the audit history.
+        assign positions and run groups and challenges. Changes save right away and are recorded in the audit history.
       </p>
       {(error || live.error) && <ErrorMessage message={error || live.error!} />}
       {!rows && !live.error && <SkeletonRows count={3} label="Loading positions" />}

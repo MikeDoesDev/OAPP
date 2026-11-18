@@ -86,7 +86,7 @@ class CalendarSyncTest {
       assertEquals("INVALID_CALENDAR_ADDRESS", code(() -> CalendarSync.validate(bad)), bad);
     }
     CalendarSync.validate(SECRET);
-    CalendarSync.validate("https://calendar.google.com/calendar/ical/ba698caf98674f13%40group.calendar.google.com/public/basic.ics");
+    CalendarSync.validate("https://calendar.google.com/calendar/ical/abcdef0123456789%40group.calendar.google.com/public/basic.ics");
     assertEquals("INVALID_CALENDAR_ADDRESS", code(() -> sync.configure(admin, "https://example.com/basic.ics")));
     assertTrue(fetched.isEmpty()); // a bad address is never fetched
   }

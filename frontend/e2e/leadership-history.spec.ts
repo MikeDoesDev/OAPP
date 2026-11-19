@@ -30,6 +30,6 @@ test('group totals stay absent when sharing is disabled', async ({page}) => {
     return route.fulfill({json: p === '/api/me' ? {id: 'a', displayName: 'Alex', role: 'member'} : p === '/api/semesters' ? [{id: 's', name: 'Fall'}] : p.endsWith('/my-group') || p === '/api/group/s' ? {assigned: false, memberId: 'a'} : p.endsWith('/group-progress') ? {visible: false, members: []} : []});
   });
   await page.goto('/group');
-  await expect(page.getByRole('heading', {name: 'No group assigned yet'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Join a leadership group'})).toBeVisible();
   await expect(page.getByRole('region', {name: 'Group category progress'})).toHaveCount(0);
 });

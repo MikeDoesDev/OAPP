@@ -42,6 +42,18 @@ export type FeedItem = {
 
 export type GroupMember = {id: string; display_name: string; has_photo: boolean};
 
+/** Where the member stands on joining a group this semester. */
+export type PlacementState = 'UNASSIGNED' | 'PENDING' | 'ASSIGNED' | 'DECLINED';
+
+export type Placement = {
+  state: PlacementState;
+  requestId: string | null;
+  requestedAt: string | null;
+  decidedAt: string | null;
+  /** The Leadership Officer's note on a decline. */
+  note: string | null;
+};
+
 export type GroupHome = {
   assigned: boolean;
   memberId: string;
@@ -49,7 +61,27 @@ export type GroupHome = {
   members?: GroupMember[];
   goals?: GroupGoal[];
   feed?: FeedItem[];
+  /** Missing from older servers; treat as UNASSIGNED when not assigned. */
+  placement?: Placement;
 };
+
+/** A member waiting to be placed, as the Leadership Portal sees it. Oldest first. */
+export type PendingPlacement = {
+  id: string;
+  member_id: string;
+  /** The name members see. */
+  name: string;
+  /** The roster name, to tell apart two members with the same chosen name. */
+  display_name: string;
+  cc_year: number | null;
+  requested_at: string;
+};
+
+export const requestPlacement = (semester: string) => api.post<Placement>(`/api/group/${semester}/placement`, {});
+export const withdrawPlacement = (semester: string, requestId: string) =>
+  api.post<Placement>(`/api/group/${semester}/placement/withdraw`, {requestId});
+export const approvePlacement = (id: string, groupId: string) => api.post<{status: string}>(`/api/leadership/placements/${id}/approve`, {groupId});
+export const declinePlacement = (id: string, note: string | null) => api.post<{status: string}>(`/api/leadership/placements/${id}/decline`, {note});
 
 export type ArchivedGoal = {id: string; title: string; kind: GoalKind; target: number | null; progress: number};
 
@@ -58,6 +90,7 @@ export type NewGoal = {title: string; kind: GoalKind; target: number | null; due
 export const groupPaths = {
   home: (semester: string) => '/api/group/' + semester,
   archived: (semester: string) => `/api/group/${semester}/archived`,
+  placements: (semester: string) => `/api/leadership/${semester}/placements`,
 };
 
 export const createGoal = (semester: string, goal: NewGoal) => api.post<{id: string}>(`/api/group/${semester}/goals`, goal);

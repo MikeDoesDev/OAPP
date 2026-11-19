@@ -1,16 +1,16 @@
-# Member experience: Phase 0 contract
+# Member experience: Phase 0 baseline and frontend notes
 
-Companion to `docs/member-experience-handoff.md`. Both tracks build against the samples below. Change one only by editing this file in both tracks before writing code that depends on the change.
+Companion to `docs/member-experience-handoff.md`. **The wire contract is the backend's `docs/member-experience-api.md`,** on branch `feature/member-experience-api` (worktree `MDD\org-points-member-api`). The frontend builds against it as written. This file records the baseline, the shared fixture members, the frontend routes and the questions the frontend needs answered before it freezes. Change the contract only by editing `member-experience-api.md` first.
 
-Drafted 19 November 2026 by the frontend track. **Status: proposed.** The backend track confirms or amends it, then marks it frozen.
+Updated 19 November 2026 by the frontend track.
 
 ## Baseline
 
-- **Revision:** `main` at `d8cb930`, the merge of PR #1. Its tree is identical to `c5107e8`, where the suites below were last run. Work happens on `feature/member-experience`.
-- **Database:** Flyway at V24 (live local database checked 19 Nov). The next migration is V25; there is no V14.
-- **Backend:** 129 passing, 2 skipped (real-calendar checks that need local files). Photo suites excluded (`PhotoProcessorTest`, `LeadershipChallengeTest`).
+- **Revision:** `main` at `d8cb930`, the merge of PR #1. Its tree is identical to `c5107e8`, where the suites below were last run. Frontend work happens on `feature/member-experience`; backend work happens on `feature/member-experience-api`.
+- **Database:** the live local database is at Flyway V24 (checked 19 Nov). The backend branch adds V25 (profile identity), V26 (group placement) and V27 (points reviews). There is no V14.
+- **Backend:** 129 passing, 2 skipped (real-calendar checks that need local files). Photo suites excluded (`PhotoProcessorTest`, `LeadershipChallengeTest`). Run the photo suites in Phase 1, because the photo revision changes photo writes.
 - **Browser:** 218 passing, 4 tour-only skipped, desktop and phone projects.
-- **Known flake:** the accessibility sweeps and the leadership/challenges specs can time out under full parallel load; they pass when rerun alone. Treat a timeout there as a baseline failure, not a regression, only if it passes on a solo rerun.
+- **Known flake:** the accessibility sweeps and the leadership/challenges specs can time out under full parallel load. A timeout there counts as a baseline failure, not a regression, only if the spec passes when rerun alone.
 - **Screens captured:** Me, Edit profile, assigned Group, unassigned Group and the Progress shell. Captured in light and dark, on desktop (1280 px) and phone (iPhone 13). The files are local, not committed.
 
 What the baseline shows:
@@ -19,176 +19,54 @@ What the baseline shows:
 - The unassigned Group screen only says to wait, and its single action leads to Challenges.
 - The desktop sidebar has a Me link and a separate name block above Sign out. The phone header has no route to Me except the tab.
 
-## Naming conventions (existing)
-
-- Responses use **snake_case** for database-backed rows (`display_name`, `has_photo`, `cc_year`). The `/api/me` session summary is the exception and uses **camelCase** (`displayName`, `canAdmin`).
-- Request bodies use **camelCase** (`ccYear`, `phoneVisible`).
-- Errors: `{"code": "PROFILE", "message": "…"}` with 400 for validation, 403 `FORBIDDEN`, 404 `NOT_FOUND`, 409 for conflicts.
-- Writes return `{"status": "SAVED"}` or a similar status word.
-
 ## Fixture members
 
-Use these identities in browser fixtures, backend tests and the walkthrough. Semester `s` is Fall 2026. Group `g` is "Group A".
+Browser fixtures use these identities. The backend examples use the same three situations, with every member called Alex to test duplicate names. Semester `s` is Fall 2026. Group `g` is "Group A".
 
 | id | Roster name | Preferred name | Situation |
 |---|---|---|---|
 | `n1` | Jordan Lee | none | New member: empty profile, no group, no requests, 0 points. |
-| `p1` | Samuel Ortiz | Sam | Awaiting placement: a pending placement request and a pending point request (Service, 2 points). CC class and major filled in; no graduation date. |
+| `p1` | Samuel Ortiz | Sam | Awaiting placement: a pending placement request and a pending point request. CC class and major filled in; no graduation date. |
 | `m` | Alex Member | Alex | Assigned to Group A with a completed profile, photo, bio and status; points reviewed. This is the existing fixture member id. |
 | `c1` | Christopher Hale | Chris | Same preferred name as `c2`. CC 25, Finance. |
 | `c2` | Chris Nguyen | Chris | Same preferred name as `c1`. CC 27, Computer Engineering. |
 | `L` | Lee Leader | none | Holds the Leadership position; manages placements. |
 
-## 1. Profile
+## How the frontend reads the backend contract
 
-### Name and photo resolution
-- `name` = trimmed `preferred_name` when it isn't blank, otherwise the roster `display_name`. **Every member-facing view shows `name`.**
-- `display_name` stays the roster name in every existing response, so older screens and officer tools keep working. The stable member `id` never changes.
-- `roster_name` (same value as `display_name`) is returned only to the profile owner and to officers, so they can tell apart two members who both chose "Chris". Members distinguish them by CC class and major, which the directory already shows.
-- `photo_version`: the photo's `updated_at` in epoch milliseconds, or `null` with no photo. The shared avatar requests `/api/members/{id}/photo?v={photo_version}`. `has_photo` stays for older callers.
+- `display_name` is the resolved name everywhere a member sees it (from the backend's `member_public_identity` view), so existing screens pick up preferred names without changes.
+- The avatar URL becomes `/api/members/{id}/photo?v={photo_revision}`. With no revision yet, it falls back to `has_photo` and initials.
+- Profile POST: send only the new keys a form touched. A cleared field is sent as `null`. Existing fields are sent in full, as today.
+- The bio counter splits on Unicode whitespace (`/\s+/u`) and ignores empty tokens, matching the server.
+- Onboarding "hide for now" is stored per device (local storage), as the backend note allows. Completion always comes from the server summary.
 
-### `GET /api/me/profile` (owner)
-```json
-{
-  "id": "m",
-  "display_name": "Alex Member",
-  "displayName": "Alex Member",
-  "roster_name": "Alex Member",
-  "preferred_name": "Alex",
-  "name": "Alex",
-  "role": "member",
-  "positions": null,
-  "email": "alex@example.com",
-  "personal_email": "alex.m@gmail.com",
-  "work_email": null,
-  "bio": "Kinesiology junior from Waco. Ask me about intramural flag football.",
-  "status": {"kind": "CUSTOM", "text": "Studying for finals"},
-  "major": "Kinesiology",
-  "cc_year": 26,
-  "grad_month": 5,
-  "grad_year": 2028,
-  "birthday_month": 2,
-  "birthday_day": 14,
-  "phone": "9795550100",
-  "phone_visible": true,
-  "has_photo": true,
-  "photo_version": 1763560800000,
-  "socials": {"instagram": "alexm"},
-  "self": true
-}
-```
-- `email` is the Google sign-in address from the roster, shown read-only as "Google sign-in".
-- `personal_email` and `work_email` are optional, validated addresses, **visible only to the owner** in this version. The editor labels them "Personal email" and "School/work email".
-- `status`: `{"kind": null, "text": null}` when unset (the initial state). `kind` is `ACTIVE`, `AWAY` or `CUSTOM`. `text` is required for `CUSTOM` (1–60 characters, one line) and `null` otherwise.
-- `bio`: up to 150 words, `null` when empty. A word is a run of characters between Unicode whitespace, so "don't" and "well-known" each count once. Line breaks are kept (at most 2 in a row); 1,200 characters maximum as a backstop.
+## Frontend routes
 
-### `GET /api/members/{id}` (peer)
-Same shape without `email`, `personal_email`, `work_email` and `roster_name`. `phone` is `null` unless `phone_visible`. `self: false`. Empty optional fields come back `null`, and the screen hides those rows.
+- `/me?edit=1` opens the profile editor. `&field=<name>` focuses a field, using the onboarding `missingProfileFields` names (`ccYear`, `major`, `graduation`).
+- Onboarding destinations: profile → `/me?edit=1&field=…`, points → `/attendance`, group → `/group` (then `/group/challenges` once assigned).
+- No other new routes.
 
-### `GET /api/members` (directory)
-```json
-[
-  {"id": "c1", "display_name": "Christopher Hale", "name": "Chris", "role": "member", "positions": null,
-   "major": "Finance", "cc_year": 25, "grad_month": 5, "grad_year": 2026,
-   "has_photo": false, "photo_version": null, "status": {"kind": "ACTIVE", "text": null}},
-  {"id": "c2", "display_name": "Chris Nguyen", "name": "Chris", "role": "member", "positions": null,
-   "major": "Computer Engineering", "cc_year": 27, "grad_month": null, "grad_year": null,
-   "has_photo": true, "photo_version": 1763474400000, "status": {"kind": null, "text": null}}
-]
-```
-Sorted by `lower(name)`, then id. Never includes any email or phone. Search on the screen matches `name`, `display_name` and major.
+## Questions for the backend before freezing
 
-> **Open question for Andrew:** `display_name` (the roster name) is visible to every member today. Keep it in the directory so "Chris" can also be found as "Christopher Hale", or show it only to officers? The proposal keeps it, since it is already visible today.
+1. **Lengths:** what are the server maximums for `preferredName` (the column allows 160) and `statusText` (the column allows 120)? The editor will use the same `maxLength`. The handoff asks for a "short" custom status, so the frontend suggests 60.
+2. **Officers telling duplicates apart:** where do authorized officers get the roster name now that `display_name` is resolved? For example, a `roster_name` field on officer-facing rows (the roster, placements queue, point-request queue).
+3. **Placements queue:** please add `ccYear` (and `photoRevision` if cheap) to `GET /api/leadership/{semester}/placements`, so two pending "Alex"es can be told apart and shown with avatars.
+4. **Session summary:** does `GET /api/me` return the resolved `displayName` and a `photoRevision`? The Phase 4 account control (avatar plus name in the sidebar and phone header) needs both, without fetching the full profile.
+5. **Directory:** does `GET /api/members` include `status_kind` and `status_text`? The directory preview should match the profile header.
+6. **Conflicts:** what error `code`s do a second decision on the same request, a request while already assigned, and a withdraw after a decision return? The screen shows the current state for each and refreshes.
+7. **Placement on the Group home:** the frontend will call `GET /api/group/{semester}/placement` alongside `GET /api/group/{semester}`. Confirm the home response stays unchanged for unassigned members (`{"assigned": false, "memberId": …}`).
+8. **Photo upload response:** does `POST /api/me/profile/photo` return the new `photo_revision`? That would let the screen swap the avatar without a second fetch. If not, the screen re-fetches the profile.
 
-### `POST /api/me/profile`
-```json
-{
-  "preferredName": "Alex",
-  "bio": "Kinesiology junior from Waco.",
-  "statusKind": "CUSTOM",
-  "statusText": "Studying for finals",
-  "personalEmail": "alex.m@gmail.com",
-  "workEmail": "",
-  "major": "Kinesiology", "ccYear": 26, "gradMonth": 5, "gradYear": 2028,
-  "phone": "9795550100", "phoneVisible": true, "birthdayMonth": 2, "birthdayDay": 14,
-  "socials": {"instagram": "alexm"}
-}
-```
-- **New fields: an absent key leaves the stored value unchanged, and `null` or `""` clears it.** An older client that never sends them keeps the member's name, bio, status and emails.
-- **Existing fields keep today's behavior:** the full form is sent and replaces the stored values.
-- `preferredName`: 1–40 characters after trimming, any Unicode letters, spaces and punctuation; control characters are rejected. Blank clears it, so the name falls back to the roster name.
-- `statusKind: null` clears the status.
-- Errors use `code: "PROFILE"` with a field-specific message, for example `"Keep your bio to 150 words (you have 151)."` or `"Enter a valid personal email, like name@example.com."`
-- The response stays `{"status": "SAVED"}`, and the screen reloads the profile.
+## Integration note (19 Nov)
 
-### Photo
-- Unchanged endpoint: `POST /api/me/profile/photo` (multipart `photo`, JPEG/PNG, 20 MB). The screen crops in the browser and uploads the selected square as a JPEG (at most 1024 × 1024). The server normalizes it to 512 px as today.
-- The response gains the new version: `{"status": "SAVED", "photo_version": 1763560800000}`. The screen swaps the avatar only after this arrives; a failed upload leaves the old photo.
+The backend now uses the original Phase 0 contract (frozen in its worktree, with the withdraw `requestId` and a semester on dismissal) for **placement and onboarding**, and the frontend follows it. For the **profile**, the backend code and the frozen text differ. The frontend follows the code:
 
-### `GET /api/me` (session summary, for the Phase 4 account control)
-Adds `name` and `photoVersion` (`null` without a photo) to the existing camelCase object. Nothing is removed.
+| Frozen text | Backend code and frontend |
+|---|---|
+| `name` (resolved) plus `display_name` (roster) | `display_name` is the resolved name; no separate `name` |
+| `photo_version` (epoch ms) | `photo_revision` (opaque string) |
+| `status: {kind, text}` | flat `status_kind`, `status_text` |
+| `work_email` / `workEmail` | `school_work_email` / `schoolWorkEmail` |
+| preferred name 1–40, status 1–60 | preferred name up to 160, status up to 120 |
 
-## 2. Group placement
-
-Four member-visible states for the selected semester: `UNASSIGNED`, `PENDING`, `ASSIGNED` and `DECLINED`.
-
-### `GET /api/group/{semester}` (member)
-When the member isn't in a group, the response adds `placement`:
-```json
-{"assigned": false, "memberId": "p1",
- "placement": {"state": "PENDING", "requestId": "r1", "requestedAt": "2026-11-19T15:04:00Z", "decidedAt": null, "note": null}}
-```
-```json
-{"assigned": false, "memberId": "n1",
- "placement": {"state": "UNASSIGNED", "requestId": null, "requestedAt": null, "decidedAt": null, "note": null}}
-```
-```json
-{"assigned": false, "memberId": "n1",
- "placement": {"state": "DECLINED", "requestId": "r0", "requestedAt": "2026-11-12T15:04:00Z", "decidedAt": "2026-11-13T18:20:00Z",
-               "note": "Groups are full this semester; ask again in January."}}
-```
-When assigned, the response is today's shape plus `"placement": {"state": "ASSIGNED", …}`. A member never receives group goals, members or feed unless assigned.
-
-### Member writes
-- `POST /api/group/{semester}/placement` with body `{}`: creates the request, or returns the existing pending one (safe to tap twice). It returns the `placement` object. `409 ALREADY_ASSIGNED` if they are already in a group.
-- `POST /api/group/{semester}/placement/withdraw` with body `{}`: returns `{"state": "UNASSIGNED", …}`. Withdrawing something that is no longer pending returns the current state, not an error.
-- `POST /api/group/{semester}/placement` after a decline creates a new request.
-
-### Manager reads and writes (Leadership position or `challenges` switch, as today)
-- `GET /api/leadership/{semester}/placements` returns the pending requests, oldest first:
-  `[{"id": "r1", "member_id": "p1", "name": "Sam", "display_name": "Samuel Ortiz", "cc_year": 26, "requested_at": "…"}]`
-- `POST /api/leadership/placements/{id}/approve` with `{"groupId": "g"}`: assigns and closes the request in one transaction and returns `{"status": "ASSIGNED"}`.
-- `POST /api/leadership/placements/{id}/decline` with `{"note": "…" | null}`: returns `{"status": "DECLINED"}`.
-- A second decision on a closed request returns `409 ALREADY_DECIDED` with the current state, and the screen refreshes.
-- The existing `POST /api/leadership/{semester}/assign` also closes any pending request for that member as approved.
-
-## 3. Onboarding
-
-### `GET /api/me/onboarding?semester={semester}`
-```json
-{
-  "semesterId": "s",
-  "completed": 1,
-  "total": 3,
-  "dismissed": false,
-  "steps": [
-    {"key": "PROFILE", "state": "DONE", "missing": [], "to": "/me?edit=1"},
-    {"key": "POINTS", "state": "TODO", "reviewedAt": null, "pendingRequests": 1, "to": "/attendance"},
-    {"key": "GROUP", "state": "WAITING", "placement": "PENDING", "to": "/group"}
-  ]
-}
-```
-- Step states: `TODO`, `WAITING` (only `GROUP` while a placement is pending) and `DONE`.
-- **PROFILE** is `DONE` when the name, `cc_year`, `major`, `grad_month` and `grad_year` are all set (the proposed basics; confirm with Andrew). Name always resolves, so in practice that means the other four. `missing` lists the unset keys in form order. `to` opens the editor focused on the first missing field: `/me?edit=1&field=cc_year`. Completion carries across semesters.
-- **POINTS** is `DONE` once the member presses **I've reviewed my points** for this semester. `pendingRequests` counts their own pending point requests and is shown separately. It never affects `state`.
-- **GROUP** is `DONE` when assigned for this semester, `WAITING` while pending, and `TODO` when unassigned or declined. Once assigned, `to` becomes `/group/challenges`.
-- `dismissed` is the member's "hide for now" choice, kept per member (not per semester). It hides only the Progress section; Me still links to the list.
-
-### Writes
-- `POST /api/me/onboarding/points-reviewed` with `{"semester": "s"}`: returns the full summary above (safe to repeat).
-- `POST /api/me/onboarding/dismiss` with `{"dismissed": true}`: returns the full summary.
-
-## Frontend routes added
-
-- `/me?edit=1` opens the profile editor; `&field=<key>` focuses that field.
-- No other new routes. Group placement lives on `/group`, and onboarding on `/progress` and `/me`.
+Settle this at integration by updating the frozen text to match the code, unless the backend changes the code first.

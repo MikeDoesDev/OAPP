@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useSession} from '@/app/session';
-import {Link} from '@/lib/router';
+import {Link, navigate} from '@/lib/router';
 import {CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
 import {PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
@@ -8,7 +8,7 @@ import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
 import {IosInstallSteps, useInstall} from '@/app/InstallHint';
 import {PaceBadge, type Standing} from '@/features/progress/Pace';
 import {useTheme, type ThemeChoice} from '@/lib/theme';
-import {PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
+import {Avatar, PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
 import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
 
 type Progress = {categories: Record<string, Standing>};
@@ -24,7 +24,15 @@ export function MePage() {
   const {semester: selected, semesterName, signOut} = useSession();
   const semester = selected || null;
   const profile = useLiveQuery<MemberProfile>('/api/me/profile', ONCE);
-  const [editing, setEditing] = useState(false);
+  // /me?edit=1&field=ccYear opens the editor at that field (used by the getting-started checklist).
+  const [editing, setEditing] = useState<{field: string | null} | null>(() => {
+    const query = new URLSearchParams(window.location.search);
+    return query.get('edit') ? {field: query.get('field')} : null;
+  });
+  const stopEditing = () => {
+    setEditing(null);
+    if (window.location.search) navigate('/me', {replace: true, keepScroll: true});
+  };
   const [photoVersion, setPhotoVersion] = useState(0);
   const progress = useLiveQuery<Progress>(semester ? '/api/me/progress?semesterId=' + semester : null);
   const attendance = useLiveQuery<Array<{revoked: boolean}>>(semester ? '/api/me/attendance?semesterId=' + semester : null);
@@ -53,36 +61,36 @@ export function MePage() {
           <>
             <h2>Edit profile</h2>
             <p className="muted small">
-              Your name and email come from the officer roster. Everything here is visible to signed-in members, except your phone unless you choose
-              to show it.
+              Signed-in members can see your profile. Your emails are only for you, and your phone shows only if you choose.
             </p>
-            <PhotoControls
-              hasPhoto={!!p.has_photo}
-              onChange={() => {
-                setPhotoVersion((v) => v + 1);
-                profile.refresh();
-              }}
-            />
+            <div className="profile-photo-edit">
+              <Avatar member={p} size={72} version={photoVersion} />
+              <PhotoControls
+                hasPhoto={!!p.has_photo}
+                onChange={() => {
+                  setPhotoVersion((v) => v + 1);
+                  profile.refresh();
+                }}
+              />
+            </div>
             <ProfileEditor
               profile={p}
+              focusField={editing.field}
               onSaved={() => {
-                setEditing(false);
+                stopEditing();
                 profile.refresh();
               }}
-              onCancel={() => setEditing(false)}
+              onCancel={stopEditing}
             />
           </>
         ) : (
-          <>
-            <ProfileView
-              profile={{...p, display_name: p.display_name || 'Your profile', socials: p.socials ?? {}, self: true}}
-              version={photoVersion}
-              extraChips={leadership.data?.manager ? <span className="status">Leadership Officer</span> : null}
-            />
-            <div className="profile-actions">
-              <Button onClick={() => setEditing(true)}>Edit profile</Button>
-            </div>
-          </>
+          <ProfileView
+            profile={{...p, display_name: p.display_name || 'Your profile', socials: p.socials ?? {}, self: true}}
+            version={photoVersion}
+            extraChips={leadership.data?.manager ? <span className="status">Leadership Officer</span> : null}
+            actions={<Button onClick={() => setEditing({field: null})}>Edit profile</Button>}
+            onAdd={(field) => setEditing({field})}
+          />
         )}
       </section>
 
@@ -218,9 +226,10 @@ export function MePage() {
 
       <section className="panel" aria-labelledby="me-account">
         <h2 id="me-account">Account</h2>
-        <p className="muted small">Your name and email come from the officer roster. Ask an officer if something is wrong.</p>
+        <p className="muted small">Your Google sign-in comes from the officer roster. Ask an officer if it's wrong.</p>
         <p className="muted small">
-          Your profile (photo, CC class, major, graduation, birthday, socials) is visible to signed-in members; your phone only if you choose.
+          Your profile (photo, name, status, bio, CC class, major, graduation, birthday, socials) is visible to signed-in members; your phone only if
+          you choose, and your contact emails only to you.
           Personal goals and goal photos are only visible to your group. Officers can see attendance and points.
         </p>
         <Button variant="outline" onClick={() => void signOut()}>

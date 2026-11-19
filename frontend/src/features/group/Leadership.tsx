@@ -8,7 +8,10 @@ import {Button} from '@/components/ui/button';
 import {ChallengeBoard, PublishChallenge} from '@/features/group/Challenges';
 import {GroupPage, type GroupView} from '@/features/group/GroupPage';
 import {ChallengeHistory, LeadershipAudit} from '@/features/group/History';
-import {api} from '@/lib/api';
+import {approvePlacement, declinePlacement, groupPaths, type PendingPlacement} from '@/features/group/api';
+import {ccLabel} from '@/features/me/Profile';
+import {ApiError, api} from '@/lib/api';
+import {shortDate} from '@/lib/format';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
 /**
@@ -39,6 +42,120 @@ export function Leadership({semester, path}: {semester: string; path: string}) {
 }
 
 type GroupRow = {id: string; name: string; display_name: string | null};
+
+/**
+ * Members who asked to join a group, oldest first. Each is placed or declined right here: pick a group and
+ * confirm, or decline with an optional note the member sees. Shown above the less frequent group tools.
+ */
+function PendingPlacements({semester, groups, onPlaced}: {semester: string; groups: GroupRow[]; onPlaced: () => void}) {
+  const live = useLiveQuery<PendingPlacement[]>(groupPaths.placements(semester));
+  const pending = Array.isArray(live.data) ? live.data : [];
+  const [choice, setChoice] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [declining, setDeclining] = useState<PendingPlacement | null>(null);
+  const [error, setError] = useState('');
+  const toast = useToast();
+  // Two members can share a chosen name; the roster name and class tell them apart.
+  const shared = new Set(pending.map((p) => p.name).filter((n, i, all) => all.indexOf(n) !== i));
+
+  async function decide(p: PendingPlacement, action: () => Promise<unknown>, success: string): Promise<boolean> {
+    setBusy(p.id);
+    setError('');
+    try {
+      await action();
+      toast.success(success);
+      onPlaced();
+      return true;
+    } catch (e) {
+      // 409: another officer decided first, or the member withdrew. Refresh to show what happened.
+      if (e instanceof ApiError && e.status === 409) toast.error((e as Error).message);
+      else setError((e as Error).message);
+      return e instanceof ApiError && e.status === 409;
+    } finally {
+      setBusy(null);
+      live.refresh();
+    }
+  }
+
+  return (
+    <section className="panel" aria-labelledby="placements-heading">
+      <div className="section-heading">
+        <h2 id="placements-heading">
+          Waiting for a group {pending.length > 0 && <Badge tone="warning">{pending.length}</Badge>}
+        </h2>
+      </div>
+      {live.error && <ErrorMessage message={live.error} />}
+      {!live.data && !live.error && <SkeletonRows count={1} label="Loading requests" />}
+      {live.data && pending.length === 0 && <p className="muted">No one is waiting. New requests show up here.</p>}
+      {pending.length > 0 && groups.length === 0 && <p className="notice">Create a group below before placing members.</p>}
+      {error && <ErrorMessage message={error} />}
+      <ul className="placement-list">
+        {pending.map((p) => {
+          const group = choice[p.id] ?? groups[0]?.id ?? '';
+          const label = [p.name !== p.display_name || shared.has(p.name) ? p.display_name : null, ccLabel(p.cc_year), `asked ${shortDate(p.requested_at)}`]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <li key={p.id} className="placement-row">
+              <div className="placement-who">
+                <strong>{p.name}</strong>
+                <span className="muted small">{label}</span>
+              </div>
+              <form
+                className="placement-actions"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = groups.find((g) => g.id === group)?.name ?? 'the group';
+                  void decide(p, () => approvePlacement(p.id, group), `${p.name} placed in ${name}`);
+                }}
+              >
+                <label className="sr-only" htmlFor={'place-' + p.id}>
+                  Group for {p.name}
+                </label>
+                <select id={'place-' + p.id} value={group} disabled={groups.length === 0} onChange={(e) => setChoice({...choice, [p.id]: e.target.value})}>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+                <Button disabled={busy === p.id || !group}>
+                  Place<span className="sr-only"> {p.name}</span>
+                </Button>
+                <Button type="button" variant="ghost" disabled={busy === p.id} onClick={() => setDeclining(p)}>
+                  Decline<span className="sr-only"> {p.name}</span>
+                </Button>
+              </form>
+            </li>
+          );
+        })}
+      </ul>
+      {declining && (
+        <Sheet open onClose={() => setDeclining(null)} title={`Decline ${declining.name}'s request?`} description={`${declining.name} sees this decision on their Group tab and can ask again.`}>
+          <form
+            className="form-stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const note = String(new FormData(e.currentTarget).get('note') ?? '').trim() || null;
+              const p = declining;
+              if (await decide(p, () => declinePlacement(p.id, note), 'Request declined')) setDeclining(null);
+            }}
+          >
+            <Field label="Note to the member" optional hint="For example: groups are full this semester; ask again in January.">
+              <textarea name="note" rows={3} maxLength={500} />
+            </Field>
+            <footer className="modal-foot">
+              <Button type="button" variant="outline" onClick={() => setDeclining(null)}>
+                Cancel
+              </Button>
+              <Button disabled={busy === declining.id}>Decline request</Button>
+            </footer>
+          </form>
+        </Sheet>
+      )}
+    </section>
+  );
+}
 
 /** Leadership Officer tools: create groups, assign members, publish challenges. */
 function Management({semester}: {semester: string}) {
@@ -75,6 +192,13 @@ function Management({semester}: {semester: string}) {
 
   return (
     <>
+      <PendingPlacements
+        semester={semester}
+        groups={unique}
+        onPlaced={() => {
+          groups.refresh();
+        }}
+      />
       <section className="panel" aria-labelledby="groups-heading">
         <div className="section-heading">
           <h2 id="groups-heading">Groups</h2>

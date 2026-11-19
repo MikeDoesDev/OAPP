@@ -35,9 +35,9 @@ Start from two local worktrees at the same commit. Codex owns backend files and 
 
 **Claude Code**
 
-- [ ] Lead the read view with avatar, chosen name, manually set status and bio. Put CC class, major, graduation and existing contact choices below. Omit empty optional rows on a peer's profile. In the owner's view show how to add missing details. Use the same profile preview the directory will display.
-- [ ] Organize the editor into **About me** and **Contact**. Accept a freely chosen display name including spaces, punctuation and Unicode. Add Active, Away, Custom and Clear status. Custom opens a short text field. Give the optional bio a live word counter and a 150-word maximum. Label Personal email, School/work email and the read-only Google sign-in address distinctly. Allow either contact slot to be cleared.
-- [ ] Put cropping between file selection and upload. Show the square crop with a circular avatar preview, drag to reposition, zoom, reset, cancel and save. Offer keyboard movement and labeled zoom controls. Preview the same crop in a small avatar. Keep the previous picture until the server confirms the save. Refresh Me, the directory and navigation from one photo revision.
+- [x] Lead the read view with avatar, chosen name, manually set status and bio. Put CC class, major, graduation and existing contact choices below. Omit empty optional rows on a peer's profile. In the owner's view show how to add missing details. Use the same profile preview the directory will display.
+- [x] Organize the editor into **About me** and **Contact**. Accept a freely chosen display name including spaces, punctuation and Unicode. Add Active, Away, Custom and Clear status. Custom opens a short text field. Give the optional bio a live word counter and a 150-word maximum. Label Personal email, School/work email and the read-only Google sign-in address distinctly. Allow either contact slot to be cleared.
+- [x] Put cropping between file selection and upload. Show the square crop with a circular avatar preview, drag to reposition, zoom, reset, cancel and save. Offer keyboard movement and labeled zoom controls. Preview the same crop in a small avatar. Keep the previous picture until the server confirms the save. Refresh Me, the directory and navigation from one photo revision.
 
 **Codex**
 
@@ -45,6 +45,8 @@ Start from two local worktrees at the same commit. Codex owns backend files and 
 - [ ] Treat status as voluntary self-expression. Unset is the initial state. Show the text label alongside any indicator. Enforce the bio limit on the server with the same counting rule used by the editor. Recommended rule counts nonempty tokens separated by Unicode whitespace, so an apostrophe or hyphen inside a word stays together.
 - [ ] Validate optional contact addresses. Default both to owner-only. Keep the login identity fixed when either contact address changes. Keep existing phone opt-in behavior. Preserve older clients' data on saves that omit new fields. Explicit clear and absent field need distinct behavior.
 - [ ] Reuse the authenticated photo endpoint and existing image validation. For the first version, send the selected square through the current upload path and store the normalized result. For a wider re-crop the member can reselect the source photo. Make this visible in the editor.
+
+*Frontend done 19 Nov on `feature/member-experience`, against mocked responses that follow `docs/member-experience-api.md`: `e2e/profile.spec.ts` covers the 149/150/151-word bio, Unicode names, duplicate names, clearing, invalid email, field focus from `/me?edit=1&field=`, keyboard cropping, cancel, failed upload with retry and the old picture kept. Still needs the real backend (integration) and a sideways phone photo on a real device.*
 
 **Pass when** a member can change their name, bio, status, contacts and picture, refresh, and see the saved result. Check 149/150/151 words, pasted line breaks, Unicode names, duplicate names, clearing status and invalid email. Inspect the directory **and peer profile API response** for private emails. Confirm old roster sign-in and historical points still resolve to the same member. Test a sideways phone photo, an off-center subject, keyboard cropping, cancel, failed upload and retry. Verify the old avatar survives a failed replacement.
 

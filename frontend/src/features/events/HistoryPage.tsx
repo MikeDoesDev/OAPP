@@ -6,6 +6,7 @@ import {eventPaths, type AttendanceRecord, type PointChange} from '@/features/ev
 import {ChangeHistory} from '@/features/events/ChangeHistory';
 import {DateTile} from '@/features/events/EventList';
 import {PointRequestPanel} from '@/features/events/PointRequests';
+import {PointsReview} from '@/features/onboarding/GettingStarted';
 import {monthLabel, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -114,6 +115,8 @@ export function HistoryPage({semester}: {semester: string}) {
           ))}
         </>
       )}
+
+      {rows && <PointsReview semester={semester} />}
 
       <Section title="Point corrections">
         <p className="muted small">Changes officers made by hand, with the reason. They are already included in My progress.</p>

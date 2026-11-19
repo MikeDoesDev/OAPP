@@ -3,6 +3,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
+import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {RequirementsSection} from '@/features/progress/Requirements';
@@ -71,6 +72,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
         )}
       </section>
       {error && <ErrorMessage message={error} />}
+      <GettingStarted semester={semester} />
       {data && (
         <>
           <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />

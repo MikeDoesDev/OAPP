@@ -10,6 +10,7 @@ import {PaceBadge, type Standing} from '@/features/progress/Pace';
 import {useTheme, type ThemeChoice} from '@/lib/theme';
 import {Avatar, PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
 import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
+import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
 
 type Progress = {categories: Record<string, Standing>};
 
@@ -126,6 +127,7 @@ export function MePage() {
       )}
 
       <nav className="panel quick-links" aria-label="My records">
+        {semester && <GettingStartedLink semester={semester} />}
         <Link to="/more">
           <Contact size={19} aria-hidden="true" />
           <span>

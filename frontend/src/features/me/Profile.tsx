@@ -227,6 +227,8 @@ const FIELD_CONTROL: Record<string, string> = {
   preferredName: 'preferredName', displayName: 'preferredName', bio: 'bio', ccYear: 'ccYear', major: 'major',
   graduation: 'gradMonth', birthday: 'birthdayMonth', phone: 'phone', personalEmail: 'personalEmail',
   schoolWorkEmail: 'schoolWorkEmail', socials: 'social-instagram',
+  // The getting-started checklist names fields the way the server does.
+  name: 'preferredName', cc_year: 'ccYear', grad_month: 'gradMonth', grad_year: 'gradYear',
 };
 
 type StatusChoice = 'NONE' | StatusKind;

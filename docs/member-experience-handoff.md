@@ -77,7 +77,9 @@ Build after Phases 1 and 2 so every checklist item leads somewhere useful. Show 
 | Join a leadership group | My Group → request or view placement | An actual assignment for the selected semester completes the step. A submitted request reads **Awaiting placement**. Once assigned, link to Challenges. |
 
 - [ ] **Codex** derives profile and assignment completion from their source records. Persist only the review acknowledgment per member/semester and any needed dismissal preference. Return one consistent summary. Profile completion carries across semesters. Group and points follow the selected semester.
-- [ ] **Claude** renders the summary, counts and deep links. Show a returning member credit for completed work on first visit. Recompute after a save or placement. Announce changes to assistive technology. A failed load offers Retry.
+- [x] **Claude** renders the summary, counts and deep links. Show a returning member credit for completed work on first visit. Recompute after a save or placement. Announce changes to assistive technology. A failed load offers Retry.
+
+*Frontend done 19 Nov on `feature/member-experience`, against mocked responses that follow section 3 of the frozen contract: `e2e/onboarding.spec.ts` covers a new member (next step open, deep link focuses the first missing field), the explicit points review on My attendance with a pending request shown separately, collapse remembered on the device, Hide for now and showing it again from Me, a returning member with everything done, a failed load with Retry, and a check-in link with no checklist. Still needs the real backend, a second device and semester switching once integrated.*
 
 **Pass when** all three steps can be completed from a fresh account and the state survives reload and a second device. Test returning members, zero points, pending corrections, pending placement, semester switching and missing optional fields. Existing check-in links still take members directly to the event.
 

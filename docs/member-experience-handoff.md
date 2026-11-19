@@ -54,13 +54,15 @@ Start from two local worktrees at the same commit. Codex owns backend files and 
 
 **Claude Code**
 
-- [ ] Replace the waiting-only Group empty state with **Join a leadership group**, a short explanation and **Request a group**. Use the existing request interaction pattern. After success show **Awaiting placement** and the next step. Offer withdrawal while pending. If placement is declined, show the decision and how to request again.
-- [ ] In the Leadership Portal, put pending placements before lower-frequency management forms. Let a manager select a group and confirm an assignment in context. For assigned members, put the current goal or challenge first. Keep past results and management actions secondary. Give goal logging a large, plainly labeled target and immediate saved feedback.
+- [x] Replace the waiting-only Group empty state with **Join a leadership group**, a short explanation and **Request a group**. Use the existing request interaction pattern. After success show **Awaiting placement** and the next step. Offer withdrawal while pending. If placement is declined, show the decision and how to request again.
+- [x] In the Leadership Portal, put pending placements before lower-frequency management forms. Let a manager select a group and confirm an assignment in context. For assigned members, put the current goal or challenge first. Keep past results and management actions secondary. Give goal logging a large, plainly labeled target and immediate saved feedback.
 
 **Codex**
 
 - [ ] Implement one pending placement request per member per semester. Route decisions through the existing leadership manager permission and assignment operation. Approve and assign in one transaction. Make retries safe. Reconcile any pending request if a manager assigns the member directly. Distinguish a leadership placement from an organization roster invitation.
 - [ ] Return the member's own request state with enough information for the Group screen. Grant access to group-only goals, photos and activity after assignment. Honor existing challenge participation rules for challenges already underway.
+
+*Frontend done 19 Nov on `feature/member-experience`, against mocked responses that follow section 2 of the frozen contract: `e2e/placement.spec.ts` covers request, pending, withdraw, decline with note, request again, a 409 when the member was placed while the screen was open, two officers deciding at once (409 refreshes the queue), two members with the same chosen name, and the one-primary-action rule on the Goals tab. Still needs the real backend, and the semester-rollover case once integrated.*
 
 **Pass when** an unassigned member requests a group, a manager places them, and the member sees the correct group on refresh. Cover duplicate taps, withdrawal, decline, two managers deciding at once, a member assigned while a sheet is open and a semester rollover. A pending member cannot read the group's private activity. Existing point and absence requests still work.
 

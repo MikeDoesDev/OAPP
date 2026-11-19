@@ -56,3 +56,17 @@ Browser fixtures use these identities. The backend examples use the same three s
 6. **Conflicts:** what error `code`s do a second decision on the same request, a request while already assigned, and a withdraw after a decision return? The screen shows the current state for each and refreshes.
 7. **Placement on the Group home:** the frontend will call `GET /api/group/{semester}/placement` alongside `GET /api/group/{semester}`. Confirm the home response stays unchanged for unassigned members (`{"assigned": false, "memberId": …}`).
 8. **Photo upload response:** does `POST /api/me/profile/photo` return the new `photo_revision`? That would let the screen swap the avatar without a second fetch. If not, the screen re-fetches the profile.
+
+## Integration note (19 Nov)
+
+The backend now uses the original Phase 0 contract (frozen in its worktree, with the withdraw `requestId` and a semester on dismissal) for **placement and onboarding**, and the frontend follows it. For the **profile**, the backend code and the frozen text differ. The frontend follows the code:
+
+| Frozen text | Backend code and frontend |
+|---|---|
+| `name` (resolved) plus `display_name` (roster) | `display_name` is the resolved name; no separate `name` |
+| `photo_version` (epoch ms) | `photo_revision` (opaque string) |
+| `status: {kind, text}` | flat `status_kind`, `status_text` |
+| `work_email` / `workEmail` | `school_work_email` / `schoolWorkEmail` |
+| preferred name 1–40, status 1–60 | preferred name up to 160, status up to 120 |
+
+Settle this at integration by updating the frozen text to match the code, unless the backend changes the code first.

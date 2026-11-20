@@ -148,7 +148,7 @@ A physical iPhone check in Safari and installed mode, and the member walkthrough
 - [ ] Faster backend tests: share one embedded Postgres across test classes (about 15 minutes down to about 3).
 - [ ] Real-server smoke tests: sign-in with a test identity provider, check-in, an officer correction and the calendar sync from a fixture file.
 - [ ] Reformat the ~24 long one-line methods in older Java files, with no behavior change.
-- [ ] Load the Officer Portal and Leadership Portal separately (bundle ~500 KB), which matters more as Phase 1 adds the cropper.
+- [x] Load the Officer Portal separately: done 19 Nov. The member download went from 542 KB to 443 KB (159 KB to 134 KB compressed); the Officer Portal is a 101 KB file loaded only when an officer opens it. The Leadership Portal shares its code with the Group tab, so it stays in the main file.
 
 ### Documentation
 - [ ] An officer handbook: one page per position.

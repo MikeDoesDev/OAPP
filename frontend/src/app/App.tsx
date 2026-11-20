@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   CalendarDays,
   MoreHorizontal,
@@ -32,13 +32,15 @@ import {Leadership} from '@/features/group/Leadership';
 import {MorePage} from '@/features/me/MorePage';
 import {CommunityPage} from '@/features/community/CommunityPage';
 import {NotificationBell, NotificationCenter} from '@/features/notifications';
-import {PageHeader} from '@/components/kit';
+import {PageHeader, SkeletonRows} from '@/components/kit';
 import {MePage} from '@/features/me/MePage';
 import {MembersPage} from '@/features/me/Profile';
-import {OfficerPortal} from '@/features/officer/OfficerPortal';
 import {ProgressPage} from '@/features/progress/ProgressPage';
 import {api, ApiError} from '@/lib/api';
 import {isWithin, Link, matchPath, navigate, usePath} from '@/lib/router';
+
+// Officer-only screens load on demand, so members' phones never download them.
+const OfficerPortal = lazy(() => import('@/features/officer/OfficerPortal').then((m) => ({default: m.OfficerPortal})));
 
 const SEMESTER_KEY = 'semester';
 
@@ -310,7 +312,12 @@ function Screen({path}: {path: string}) {
   if (eventId) return <EventDetail semester={semester} id={eventId} />;
   if (path === '/attendance') return <HistoryPage semester={semester} />;
   if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
-  if (isWithin('/officer', path) && isOfficer) return <OfficerPortal key={semester} semester={semester} path={path} />;
+  if (isWithin('/officer', path) && isOfficer)
+    return (
+      <Suspense fallback={<SkeletonRows count={4} label="Loading the Officer Portal" />}>
+        <OfficerPortal key={semester} semester={semester} path={path} />
+      </Suspense>
+    );
   return <NotFound />;
 }
 

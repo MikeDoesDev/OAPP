@@ -2,6 +2,8 @@
 
 Prepared November 19, 2026 against local main at `d8cb930`. Recheck the starting revision before editing.
 
+Local implementation and test results are recorded in [Member experience verification](member-experience-verification.md).
+
 ## Outcome and priorities
 
 A new member can introduce themselves, reconcile their points and find a leadership group from their phone. A returning member can reach Me from their picture on either screen size. Build the member journeys first. Workshop the broader visual changes on a real iPhone after those journeys work.
@@ -22,10 +24,10 @@ Start from two local worktrees at the same commit. Codex owns backend files and 
 ## Phase 0 · Agree on the starting point and examples
 
 - [x] Claude captures Me, Edit profile, an unassigned Group, an assigned Group and the desktop sidebar in both themes. Inspect `frontend/src/features/me/Profile.tsx`, `MePage.tsx`, `frontend/src/features/group/GroupPage.tsx`, `Leadership.tsx`, `frontend/src/app/App.tsx` and `docs/design-system.md`. The profile editor already handles CC class, major, graduation, birthday, phone and socials. The Group area already offers goals, cheers and challenges.
-- [ ] Codex inspects `ProfileController.java`, `ProfileService.java`, `PhotoProcessor.java`, `GoalService.java` and the semester-scoped assignment path in `LeadershipController.java`. Record the installed migration version and baseline checks. The existing photo upload accepts JPEG/PNG and processes the avatar server-side. The current profile name and login email come from the roster.
-- [ ] Agree on three fixture members: a new unassigned member, a member awaiting placement with a pending point request, and an assigned member with a completed profile. Include two members with the same preferred name. Use these identities throughout.
+- [x] Codex inspects `ProfileController.java`, `ProfileService.java`, `PhotoProcessor.java`, `GoalService.java` and the semester-scoped assignment path in `LeadershipController.java`. Record the installed migration version and baseline checks. The existing photo upload accepts JPEG/PNG and processes the avatar server-side. The current profile name and login email come from the roster.
+- [x] Agree on three fixture members: a new unassigned member, a member awaiting placement with a pending point request, and an assigned member with a completed profile. Include two members with the same preferred name. Use these identities throughout.
 
-**Draft contract, baseline and fixture members:** `docs/member-experience-contract.md` (proposed 19 Nov; the backend track confirms or amends it, then freezes it).
+See the [member experience API](member-experience-api.md) for the implemented contract and the [Phase 0 notes](member-experience-contract.md) for baseline results and fixture members.
 
 **Contract to freeze.** Extend the current profile contract with preferred name, bio, status kind, custom status text and two owner-only contact slots. Agree on the resolved display name and photo revision exposed to the shared avatar. For groups agree on four member-visible states: unassigned, pending, assigned and declined. For onboarding agree on the three step states and destination URLs. Write one sample response for each before doing parallel work. Use existing API naming conventions.
 
@@ -41,10 +43,10 @@ Start from two local worktrees at the same commit. Codex owns backend files and 
 
 **Codex**
 
-- [ ] Add nullable profile fields through an additive migration. Resolve a blank preferred name to the roster name. Keep stable member IDs for points, sign-in, positions and audit records. Surface the preferred name in member-facing views and directory search. Keep the roster identity available to authorized officers when distinguishing members.
-- [ ] Treat status as voluntary self-expression. Unset is the initial state. Show the text label alongside any indicator. Enforce the bio limit on the server with the same counting rule used by the editor. Recommended rule counts nonempty tokens separated by Unicode whitespace, so an apostrophe or hyphen inside a word stays together.
-- [ ] Validate optional contact addresses. Default both to owner-only. Keep the login identity fixed when either contact address changes. Keep existing phone opt-in behavior. Preserve older clients' data on saves that omit new fields. Explicit clear and absent field need distinct behavior.
-- [ ] Reuse the authenticated photo endpoint and existing image validation. For the first version, send the selected square through the current upload path and store the normalized result. For a wider re-crop the member can reselect the source photo. Make this visible in the editor.
+- [x] Add nullable profile fields through an additive migration. Resolve a blank preferred name to the roster name. Keep stable member IDs for points, sign-in, positions and audit records. Surface the preferred name in member-facing views and directory search. Keep the roster identity available to authorized officers when distinguishing members.
+- [x] Treat status as voluntary self-expression. Unset is the initial state. Show the text label alongside any indicator. Enforce the bio limit on the server with the same counting rule used by the editor. Recommended rule counts nonempty tokens separated by Unicode whitespace, so an apostrophe or hyphen inside a word stays together.
+- [x] Validate optional contact addresses. Default both to owner-only. Keep the login identity fixed when either contact address changes. Keep existing phone opt-in behavior. Preserve older clients' data on saves that omit new fields. Explicit clear and absent field need distinct behavior.
+- [x] Reuse the authenticated photo endpoint and existing image validation. For the first version, send the selected square through the current upload path and store the normalized result. For a wider re-crop the member can reselect the source photo. Make this visible in the editor.
 
 *Frontend done 19 Nov on `feature/member-experience`, against mocked responses that follow `docs/member-experience-api.md`: `e2e/profile.spec.ts` covers the 149/150/151-word bio, Unicode names, duplicate names, clearing, invalid email, field focus from `/me?edit=1&field=`, keyboard cropping, cancel, failed upload with retry and the old picture kept. Still needs the real backend (integration) and a sideways phone photo on a real device.*
 
@@ -59,8 +61,8 @@ Start from two local worktrees at the same commit. Codex owns backend files and 
 
 **Codex**
 
-- [ ] Implement one pending placement request per member per semester. Route decisions through the existing leadership manager permission and assignment operation. Approve and assign in one transaction. Make retries safe. Reconcile any pending request if a manager assigns the member directly. Distinguish a leadership placement from an organization roster invitation.
-- [ ] Return the member's own request state with enough information for the Group screen. Grant access to group-only goals, photos and activity after assignment. Honor existing challenge participation rules for challenges already underway.
+- [x] Implement one pending placement request per member per semester. Route decisions through the existing leadership manager permission and assignment operation. Approve and assign in one transaction. Make retries safe. Reconcile any pending request if a manager assigns the member directly. Distinguish a leadership placement from an organization roster invitation.
+- [x] Return the member's own request state with enough information for the Group screen. Grant access to group-only goals, photos and activity after assignment. Honor existing challenge participation rules for challenges already underway.
 
 *Frontend done 19 Nov on `feature/member-experience`, against mocked responses that follow section 2 of the frozen contract: `e2e/placement.spec.ts` covers request, pending, withdraw, decline with note, request again, a 409 when the member was placed while the screen was open, two officers deciding at once (409 refreshes the queue), two members with the same chosen name, and the one-primary-action rule on the Goals tab. Still needs the real backend, and the semester-rollover case once integrated.*
 
@@ -76,7 +78,7 @@ Build after Phases 1 and 2 so every checklist item leads somewhere useful. Show 
 | Review your points | My attendance → semester record and Request points | The member explicitly chooses **I've reviewed my points** after checking the record. A zero balance is valid. Show any pending correction separately with its real status. Review never awards points or implies approval. |
 | Join a leadership group | My Group → request or view placement | An actual assignment for the selected semester completes the step. A submitted request reads **Awaiting placement**. Once assigned, link to Challenges. |
 
-- [ ] **Codex** derives profile and assignment completion from their source records. Persist only the review acknowledgment per member/semester and any needed dismissal preference. Return one consistent summary. Profile completion carries across semesters. Group and points follow the selected semester.
+- [x] **Codex** derives profile and assignment completion from their source records. Persist only the review acknowledgment per member/semester and any needed dismissal preference. Return one consistent summary. Profile completion carries across semesters. Group and points follow the selected semester.
 - [x] **Claude** renders the summary, counts and deep links. Show a returning member credit for completed work on first visit. Recompute after a save or placement. Announce changes to assistive technology. A failed load offers Retry.
 
 *Frontend done 19 Nov on `feature/member-experience`, against mocked responses that follow section 3 of the frozen contract: `e2e/onboarding.spec.ts` covers a new member (next step open, deep link focuses the first missing field), the explicit points review on My attendance with a pending request shown separately, collapse remembered on the device, Hide for now and showing it again from Me, a returning member with everything done, a failed load with Retry, and a check-in link with no checklist. Still needs the real backend, a second device and semester switching once integrated.*
@@ -99,8 +101,8 @@ Build after Phases 1 and 2 so every checklist item leads somewhere useful. Show 
 
 - [ ] **Claude** extends `profile.spec.ts`, `group.spec.ts`, `app-shell.spec.ts` and accessibility coverage.
   - *Status 19 Nov (frontend, mocked API only):* done except the iPhone walkthrough. New specs: `profile.spec.ts` (rewritten), `placement.spec.ts`, `onboarding.spec.ts`, `account-nav.spec.ts`, and `member-experience-a11y.spec.ts`, which scans every new state in light and dark. Full run on `feature/member-experience` at the Phase 4 commit: 264 passed, 10 skipped (4 tour-only, 6 desktop-only or phone-only), typecheck, unit tests and build clean. **Outstanding:** the uncoached walkthrough with a member on a real iPhone needs the app hosted (see *Hosting* below), and every check above still has to be repeated against the real backend after integration. Add a dedicated onboarding journey. Capture populated, unassigned, pending and completed screens. On an iPhone ask a member to crop their picture, find missing credit, request a group and return to Me after scrolling without coaching. Record where they pause or tap the wrong control.
-- [ ] **Codex** tests additive migrations on existing data and runs the Spring suite against temporary PostgreSQL. Exercise the three-step journey with the packaged app, including separate member and authorized leadership identities where available. Label mocked browser tests, real database tests and real signed-in checks separately.
-- [ ] Run the frontend production build, unit tests and full Playwright suite from `frontend`. Run Maven tests offline from `backend` with the repository's portable JDK and Maven cache as described in `docs/fable-brief.md`. Record actual counts and failures for this revision. Report any physical phone or signed-in checks still outstanding. Each owner supplies a short verification note with their local commit.
+- [x] **Codex** tests additive migrations on existing data and runs the Spring suite against temporary PostgreSQL. Exercise the three-step journey with the packaged app, including separate member and authorized leadership identities where available. Label mocked browser tests, real database tests and real signed-in checks separately.
+- [x] Run the frontend production build, unit tests and full Playwright suite from `frontend`. Run Maven tests offline from `backend` with the repository's portable JDK and Maven cache as described in `docs/fable-brief.md`. Record actual counts and failures for this revision. Report any physical phone or signed-in checks still outstanding. Each owner supplies a short verification note with their local commit.
 
 ## Ground rules carried over from earlier work
 

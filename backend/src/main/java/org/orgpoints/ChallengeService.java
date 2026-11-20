@@ -276,8 +276,8 @@ public class ChallengeService {
         SELECT %s, ph.id AS photo_id
         FROM challenge_logs l
         JOIN challenge_participants p ON p.challenge_id = l.challenge_id AND p.member_id = l.member_id
-        JOIN members m ON m.id = l.member_id
-        LEFT JOIN members v ON v.id = l.voided_by
+        JOIN member_public_identity m ON m.id = l.member_id
+        LEFT JOIN member_public_identity v ON v.id = l.voided_by
         LEFT JOIN challenge_log_photos ph ON ph.log_id = l.id
         WHERE l.challenge_id = ? AND p.group_id = ?
         ORDER BY l.entry_date DESC, l.created_at DESC
@@ -292,8 +292,8 @@ public class ChallengeService {
         FROM challenge_logs l
         JOIN challenge_participants p ON p.challenge_id = l.challenge_id AND p.member_id = l.member_id
         JOIN leadership_groups g ON g.id = p.group_id
-        JOIN members m ON m.id = l.member_id
-        LEFT JOIN members v ON v.id = l.voided_by
+        JOIN member_public_identity m ON m.id = l.member_id
+        LEFT JOIN member_public_identity v ON v.id = l.voided_by
         WHERE l.challenge_id = ?
         ORDER BY l.created_at DESC
         LIMIT 500""".formatted(LOG_COLUMNS), challenge);

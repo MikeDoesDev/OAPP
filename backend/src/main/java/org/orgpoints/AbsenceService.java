@@ -97,7 +97,7 @@ public class AbsenceService {
   public List<Map<String, Object>> mine(UUID member, UUID semester) {
     return db.queryForList("""
         SELECT %s
-        FROM absence_requests r JOIN events e ON e.id = r.event_id LEFT JOIN members d ON d.id = r.decided_by
+        FROM absence_requests r JOIN events e ON e.id = r.event_id LEFT JOIN member_public_identity d ON d.id = r.decided_by
         WHERE r.member_id = ? AND e.semester_id = ?
         ORDER BY r.submitted_at DESC""".formatted(COLUMNS), member, semester);
   }

@@ -204,8 +204,8 @@ public class PointRequestService {
   private static final String FROM = """
       FROM point_requests r
       LEFT JOIN events e ON e.id = r.event_id
-      LEFT JOIN members w ON w.id = r.witness_id
-      LEFT JOIN members d ON d.id = r.decided_by""";
+      LEFT JOIN member_public_identity w ON w.id = r.witness_id
+      LEFT JOIN member_public_identity d ON d.id = r.decided_by""";
 
   public List<Map<String, Object>> mine(UUID member, UUID semester) {
     return db.queryForList("SELECT %s %s WHERE r.member_id = ? AND r.semester_id = ? ORDER BY r.submitted_at DESC"
@@ -225,6 +225,6 @@ public class PointRequestService {
 
   /** Active officers a member can name as able to confirm the activity. */
   public List<Map<String, Object>> officerNames() {
-    return db.queryForList("SELECT id, display_name FROM members WHERE role = 'officer' AND active ORDER BY display_name");
+    return db.queryForList("SELECT id, display_name FROM member_public_identity WHERE role = 'officer' AND active ORDER BY display_name, id");
   }
 }

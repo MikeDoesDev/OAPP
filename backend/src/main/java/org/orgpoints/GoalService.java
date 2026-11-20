@@ -100,9 +100,9 @@ public class GoalService {
 
     result.put("group", db.queryForMap("SELECT id, name FROM leadership_groups WHERE id = ?", group));
     result.put("members", db.queryForList("""
-        SELECT m.id, m.display_name, EXISTS (SELECT 1 FROM member_photos p WHERE p.member_id = m.id) AS has_photo
-        FROM members m JOIN group_members x ON x.member_id = m.id
-        WHERE x.group_id = ? ORDER BY lower(m.display_name)""", group));
+        SELECT m.id, m.display_name, m.has_photo, m.photo_revision
+        FROM member_public_identity m JOIN group_members x ON x.member_id = m.id
+        WHERE x.group_id = ? ORDER BY lower(m.display_name), m.id""", group));
     // My goals first, then the group's; finished goals last. Archived goals are hidden from everyone.
     result.put("goals", db.queryForList("""
         SELECT g.id, g.member_id, m.display_name, g.title, g.kind, g.target, g.progress, g.due_on, g.created_at, g.completed_at,
@@ -110,18 +110,18 @@ public class GoalService {
                COALESCE((SELECT sum(u.delta) FROM goal_updates u
                           WHERE u.goal_id = g.id AND u.kind = 'PROGRESS' AND u.created_at >= ?), 0)::integer AS week_progress,
                (SELECT count(*) FROM goal_photos p WHERE p.goal_id = g.id)::integer AS photo_count
-        FROM personal_goals g JOIN members m ON m.id = g.member_id
+        FROM personal_goals g JOIN member_public_identity m ON m.id = g.member_id
         WHERE g.group_id = ? AND g.archived_at IS NULL
         ORDER BY (g.member_id = ?) DESC, (g.completed_at IS NOT NULL), g.created_at DESC""", member, weekStart(), group, member));
     result.put("feed", db.queryForList("""
         SELECT u.id, u.kind, u.body, u.delta, u.created_at, u.member_id, m.display_name,
-               EXISTS (SELECT 1 FROM member_photos p WHERE p.member_id = m.id) AS has_photo,
+               m.has_photo, m.photo_revision,
                g.id AS goal_id, g.title AS goal_title, g.kind AS goal_kind, g.target AS goal_target, g.progress AS goal_progress,
                (SELECT count(*) FROM goal_cheers c WHERE c.update_id = u.id)::integer AS cheers,
                EXISTS (SELECT 1 FROM goal_cheers c WHERE c.update_id = u.id AND c.member_id = ?) AS cheered
         FROM goal_updates u
         JOIN personal_goals g ON g.id = u.goal_id
-        JOIN members m ON m.id = u.member_id
+        JOIN member_public_identity m ON m.id = u.member_id
         WHERE g.group_id = ? AND g.archived_at IS NULL
         ORDER BY u.created_at DESC, u.id LIMIT ?""", member, group, FEED_LIMIT));
     return result;

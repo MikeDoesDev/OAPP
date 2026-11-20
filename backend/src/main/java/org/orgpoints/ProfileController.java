@@ -22,7 +22,7 @@ public class ProfileController {
     this.access = access;
   }
 
-  /** Own profile, including email and phone. Keeps displayName/email/role for existing callers. */
+  /** Own profile and navigation identity. Both display name keys resolve to the same name. */
   @GetMapping("/me/profile")
   Object mine(@AuthenticationPrincipal OidcUser user) {
     UUID me = access.require(user).id();
@@ -32,7 +32,7 @@ public class ProfileController {
   }
 
   @PostMapping("/me/profile")
-  Object save(@AuthenticationPrincipal OidcUser user, @Valid @RequestBody ProfileService.ProfileInput input) {
+  Object save(@AuthenticationPrincipal OidcUser user, @Valid @RequestBody ProfileUpdate input) {
     profiles.save(access.require(user).id(), input);
     return Map.of("status", "SAVED");
   }
@@ -41,8 +41,8 @@ public class ProfileController {
   Object uploadPhoto(@AuthenticationPrincipal OidcUser user, @RequestParam("photo") MultipartFile photo) throws java.io.IOException {
     UUID me = access.require(user).id();
     if (photo.getSize() > PhotoProcessor.MAX_INPUT_BYTES) throw new ApiException(HttpStatus.BAD_REQUEST, "PHOTO", "Use a photo up to 20 MB.");
-    profiles.setPhoto(me, photo.getBytes());
-    return Map.of("status", "SAVED");
+    UUID revision = profiles.setPhoto(me, photo.getBytes());
+    return Map.of("status", "SAVED", "photo_revision", revision);
   }
 
   @PostMapping("/me/profile/photo/delete")
@@ -53,8 +53,7 @@ public class ProfileController {
 
   @GetMapping("/members")
   Object directory(@AuthenticationPrincipal OidcUser user) {
-    access.require(user);
-    return profiles.directory();
+    return profiles.directory(access.require(user).id());
   }
 
   @GetMapping("/members/{id}")

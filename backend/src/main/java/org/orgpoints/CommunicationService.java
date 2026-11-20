@@ -86,7 +86,7 @@ public class CommunicationService {
     var result = rows("""
         SELECT p.id,p.title,p.body,p.pinned,p.created_at,p.updated_at,m.display_name AS author,
           (r.read_at IS NULL OR r.read_at<p.updated_at) AS unread
-        FROM communication_posts p JOIN members m ON m.id=p.author_id
+        FROM communication_posts p JOIN member_public_identity m ON m.id=p.author_id
         LEFT JOIN communication_reads r ON r.post_id=p.id AND r.member_id=?
         WHERE NOT p.removed ORDER BY p.pinned DESC,p.created_at DESC,p.id LIMIT 20 OFFSET ?
         """, actor.id(), offset(offset));
@@ -106,7 +106,7 @@ public class CommunicationService {
       throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Post not found.");
     return rows("""
         SELECT r.id,r.body,r.author_id,m.display_name AS author,r.created_at FROM communication_replies r
-        JOIN members m ON m.id=r.author_id WHERE r.post_id=? AND NOT r.removed
+        JOIN member_public_identity m ON m.id=r.author_id WHERE r.post_id=? AND NOT r.removed
         ORDER BY r.created_at,r.id LIMIT 20 OFFSET ?
         """, id, offset(offset));
   }
@@ -229,7 +229,7 @@ public class CommunicationService {
         total += count;
         if (option.get("label").equals("Yes")) yes = count;
         if (!((Boolean) p.get("anonymous"))) option.put("voters", rows("""
-            SELECT m.id,m.display_name AS name FROM communication_votes v JOIN members m ON m.id=v.member_id
+            SELECT m.id,m.display_name AS name FROM communication_votes v JOIN member_public_identity m ON m.id=v.member_id
             WHERE v.poll_id=? AND v.option_id=? ORDER BY m.display_name,m.id
             """, id, option.get("id")));
       }

@@ -18,9 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Member profiles and the member directory.
  *
- * <p>Name and email come from the officer-managed roster and are not edited here. Every signed-in member can see
- * every active member's profile, except: phone only when the member turned on "show in directory", and email only
- * on your own profile. Socials are stored as handles and turned into links from a fixed URL per platform.
+ * <p>Member-facing names use the preferred name with a roster fallback. The roster remains the
+ * source of sign-in identity. Only the owner receives email addresses. Phone sharing is opt-in.
  */
 @Service
 public class ProfileService {
@@ -46,7 +45,7 @@ public class ProfileService {
       @Min(1) @Max(31) Integer birthdayDay,
       Map<String, String> socials) {}
 
-  private static ApiException bad(String message) {
+  static ApiException bad(String message) {
     return new ApiException(HttpStatus.BAD_REQUEST, "PROFILE", message);
   }
 
@@ -107,24 +106,45 @@ public class ProfileService {
     }
   }
 
-  private static final String PROFILE_COLUMNS = """
-      m.id, m.display_name, m.role, p.major, p.cc_year, p.grad_month, p.grad_year,
-      p.birthday_month, p.birthday_day, p.phone, COALESCE(p.phone_visible, false) AS phone_visible,
-      EXISTS (SELECT 1 FROM member_photos ph WHERE ph.member_id = m.id) AS has_photo,
+  @Transactional
+  public void save(UUID member, ProfileUpdate update) {
+    // The legacy upsert locks this member's profile until commit, including first-time saves.
+    save(member, update.profile);
+    if (!update.editsIdentity()) return;
+    var current = db.queryForMap("""
+        SELECT preferred_name, bio, status_kind, status_text, personal_email, school_work_email
+        FROM member_profiles WHERE member_id = ?""", member);
+    var identity = update.applyTo(current);
+    db.update("""
+        UPDATE member_profiles SET preferred_name = ?, bio = ?, status_kind = ?, status_text = ?,
+          personal_email = ?, school_work_email = ? WHERE member_id = ?""",
+        identity.preferredName(), identity.bio(), identity.statusKind(), identity.statusText(),
+        identity.personalEmail(), identity.schoolWorkEmail(), member);
+  }
+
+  private static final String DIRECTORY_COLUMNS = """
+      i.id, i.display_name, m.role, p.major, p.cc_year, p.grad_month, p.grad_year, i.has_photo, i.photo_revision,
+      p.status_kind, p.status_text,
+      CASE WHEN m.id = ? OR EXISTS (SELECT 1 FROM members viewer WHERE viewer.id = ? AND viewer.active AND viewer.role = 'officer')
+           THEN m.display_name END AS roster_name,
       (SELECT string_agg(ps.title, ', ' ORDER BY ps.sort) FROM member_positions mp JOIN positions ps ON ps.key = mp.position_key WHERE mp.member_id = m.id) AS positions""";
+
+  private static final String PROFILE_FROM = """
+      FROM members m JOIN member_public_identity i ON i.id = m.id
+      LEFT JOIN member_profiles p ON p.member_id = m.id""";
 
   /** A member's profile as {@code viewer} may see it. */
   public Map<String, Object> profile(UUID viewer, UUID member) {
+    boolean self = viewer.equals(member);
+    String ownerColumns = self ? ", m.email, p.personal_email, p.school_work_email" : "";
     var rows = db.queryForList("""
-        SELECT %s, m.email FROM members m LEFT JOIN member_profiles p ON p.member_id = m.id
-        WHERE m.id = ? AND m.active""".formatted(PROFILE_COLUMNS), member);
+        SELECT %s, p.preferred_name, p.bio, p.birthday_month, p.birthday_day,
+               COALESCE(p.phone_visible, false) AS phone_visible,
+               CASE WHEN ? OR p.phone_visible THEN p.phone END AS phone %s
+        %s WHERE m.id = ? AND m.active""".formatted(DIRECTORY_COLUMNS, ownerColumns, PROFILE_FROM), viewer, viewer, self, member);
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Member not found.");
     var row = rows.getFirst();
-    boolean self = viewer.equals(member);
-    if (!self) {
-      row.remove("email");
-      if (!Boolean.TRUE.equals(row.get("phone_visible"))) row.put("phone", null);
-    }
+    row.remove("roster_name", null);
     var socials = new LinkedHashMap<String, String>();
     db.queryForList("SELECT platform, handle FROM member_socials WHERE member_id = ? ORDER BY platform", member)
         .forEach(s -> socials.put((String) s.get("platform"), (String) s.get("handle")));
@@ -135,20 +155,23 @@ public class ProfileService {
 
   /** Every active member, for browsing. Never includes phone numbers or email. */
   public List<Map<String, Object>> directory() {
-    return db.queryForList("""
-        SELECT m.id, m.display_name, m.role, p.major, p.cc_year, p.grad_month, p.grad_year,
-               EXISTS (SELECT 1 FROM member_photos ph WHERE ph.member_id = m.id) AS has_photo,
-               (SELECT string_agg(ps.title, ', ' ORDER BY ps.sort) FROM member_positions mp JOIN positions ps ON ps.key = mp.position_key WHERE mp.member_id = m.id) AS positions
-        FROM members m LEFT JOIN member_profiles p ON p.member_id = m.id
-        WHERE m.active
-        ORDER BY lower(m.display_name), m.id""");
+    return directory(null);
   }
 
-  public void setPhoto(UUID member, byte[] upload) {
+  public List<Map<String, Object>> directory(UUID viewer) {
+    var rows = db.queryForList("""
+        SELECT %s %s WHERE m.active ORDER BY lower(i.display_name), i.id""".formatted(DIRECTORY_COLUMNS, PROFILE_FROM), viewer, viewer);
+    rows.forEach(row -> row.remove("roster_name", null));
+    return rows;
+  }
+
+  public UUID setPhoto(UUID member, byte[] upload) {
     byte[] jpeg = photos.normalizeSquare(upload, PHOTO_SIZE);
-    db.update("""
+    return db.queryForObject("""
         INSERT INTO member_photos (member_id, image, updated_at) VALUES (?, ?, now())
-        ON CONFLICT (member_id) DO UPDATE SET image = excluded.image, updated_at = now()""", member, jpeg);
+        ON CONFLICT (member_id) DO UPDATE SET image = excluded.image, revision = excluded.revision,
+          updated_at = excluded.updated_at
+        RETURNING revision""", UUID.class, member, jpeg);
   }
 
   public void deletePhoto(UUID member) {

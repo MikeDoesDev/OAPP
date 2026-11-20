@@ -66,9 +66,11 @@ public class MemberAccess {
  /** Who is signed in, with their positions and whether they can use Admin-only tools. */
  public Map<String,Object> me(OidcUser user) {
   var member=require(user);
+  var identity=db.queryForMap("SELECT display_name,photo_revision FROM member_public_identity WHERE id=?",member.id());
   var titles=db.queryForList("SELECT p.key FROM member_positions mp JOIN positions p ON p.key=mp.position_key WHERE mp.member_id=? ORDER BY p.sort",String.class,member.id());
   var out=new LinkedHashMap<String,Object>();
-  out.put("id",member.id());out.put("displayName",member.displayName());out.put("role",member.role());
+  out.put("id",member.id());out.put("displayName",identity.get("display_name"));out.put("role",member.role());
+  out.put("photoRevision",identity.get("photo_revision"));
   out.put("positions",titles);out.put("canAdmin",Positions.canAdmin(db,member));out.put("adminExists",Positions.adminExists(db));
   out.put("permissions",Positions.PERMISSIONS.stream().filter(Positions.permissions(db,member)::contains).toList());
   return out;

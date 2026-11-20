@@ -7,6 +7,9 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,10 +27,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class GoalController {
   private final MemberAccess access;
   private final GoalService goals;
+  private final PlacementService placements;
+  private final TransactionTemplate homeRead;
 
-  public GoalController(MemberAccess access, GoalService goals) {
+  public GoalController(MemberAccess access, GoalService goals, PlacementService placements,
+      PlatformTransactionManager transactions) {
     this.access = access;
     this.goals = goals;
+    this.placements = placements;
+    homeRead = new TransactionTemplate(transactions);
+    homeRead.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+    homeRead.setReadOnly(true);
   }
 
   private static final Map<String, String> SAVED = Map.of("status", "SAVED");
@@ -37,8 +47,14 @@ public class GoalController {
   }
 
   @GetMapping("/{semester}")
-  Object home(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
-    return goals.home(member(user), semester);
+  Map<String, Object> home(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
+    // First sign-in can update the roster. Start the group snapshot after that transaction.
+    UUID id = member(user);
+    return homeRead.execute(tx -> {
+      var home = goals.home(id, semester);
+      home.put("placement", placements.status(id, semester));
+      return home;
+    });
   }
 
   @GetMapping("/{semester}/archived")

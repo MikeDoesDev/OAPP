@@ -3,7 +3,8 @@ import java.util.*;import java.time.*;import jakarta.validation.Valid;import jak
 @RestController @RequestMapping("/api/leadership")
 public class LeadershipController{
  private final JdbcTemplate db;private final MemberAccess access;private final PhotoProcessor photos;
- public LeadershipController(JdbcTemplate db,MemberAccess access,PhotoProcessor photos){this.db=db;this.access=access;this.photos=photos;}
+ private final PlacementService placements;
+ public LeadershipController(JdbcTemplate db,MemberAccess access,PhotoProcessor photos,PlacementService placements){this.db=db;this.access=access;this.photos=photos;this.placements=placements;}
  private ApiException denied(){return new ApiException(HttpStatus.FORBIDDEN,"GROUP_ACCESS","This content is restricted to your group.");}
  private UUID member(OidcUser u){return access.require(u).id();}
  private boolean manager(UUID m,UUID s){return Positions.leadsChallenges(db,m,s);}
@@ -19,8 +20,28 @@ public class LeadershipController{
  @GetMapping("/{semester}/groups") Object groups(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester){officer(u,semester);return db.queryForList("SELECT g.id,g.name,m.member_id,p.display_name FROM leadership_groups g LEFT JOIN group_members m ON m.group_id=g.id LEFT JOIN members p ON p.id=m.member_id WHERE g.semester_id=? ORDER BY g.name,p.display_name",semester);}
  @GetMapping("/{semester}/roster") Object roster(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester){officer(u,semester);return db.queryForList("SELECT id,display_name FROM members WHERE active ORDER BY display_name");}
  @PostMapping("/{semester}/groups") Object create(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester,@Valid @RequestBody Group r){officer(u,semester);UUID id=UUID.randomUUID();db.update("INSERT INTO leadership_groups VALUES (?,?,?)",id,semester,r.name().trim());return Map.of("id",id);}
- @PostMapping("/{semester}/assign") @Transactional Object assign(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester,@Valid @RequestBody Assignment r){officer(u,semester);if(db.queryForObject("SELECT count(*) FROM leadership_groups WHERE id=? AND semester_id=?",Integer.class,r.groupId(),semester)!=1||db.queryForObject("SELECT count(*) FROM members WHERE id=? AND active",Integer.class,r.memberId())!=1)throw denied();db.update("INSERT INTO group_members VALUES (?,?,?) ON CONFLICT(semester_id,member_id) DO UPDATE SET group_id=excluded.group_id",r.groupId(),semester,r.memberId());return Map.of("status","ASSIGNED");}
- @GetMapping("/{semester}/my-group") Object mine(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester){UUID m=member(u);var rows=db.queryForList("SELECT g.id,g.name FROM leadership_groups g JOIN group_members x ON x.group_id=g.id WHERE x.member_id=? AND x.semester_id=?",m,semester);if(rows.isEmpty())return Map.of("assigned",false);UUID g=(UUID)rows.getFirst().get("id");return Map.of("assigned",true,"group",rows.getFirst(),"memberId",m,"members",db.queryForList("SELECT p.display_name FROM members p JOIN group_members x ON x.member_id=p.id WHERE x.group_id=?",g),"goals",db.queryForList("SELECT g.*,m.display_name FROM personal_goals g JOIN members m ON m.id=g.member_id WHERE g.group_id=? ORDER BY due_on DESC",g),"updates",db.queryForList("SELECT x.*,m.display_name,g.title FROM goal_updates x JOIN personal_goals g ON g.id=x.goal_id JOIN members m ON m.id=x.member_id WHERE g.group_id=? ORDER BY x.created_at DESC LIMIT 100",g));}
+ @PostMapping("/{semester}/assign") Object assign(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester,@Valid @RequestBody Assignment r){
+  placements.assign(member(u),semester,r.memberId(),r.groupId());
+  return Map.of("status","ASSIGNED");
+ }
+ @GetMapping("/{semester}/my-group") Object mine(@AuthenticationPrincipal OidcUser user,@PathVariable UUID semester) {
+  UUID member = member(user);
+  var groups = db.queryForList("""
+      SELECT g.id,g.name FROM leadership_groups g JOIN group_members x ON x.group_id=g.id
+      WHERE x.member_id=? AND x.semester_id=?""", member, semester);
+  if (groups.isEmpty()) return Map.of("assigned",false);
+  UUID group = (UUID) groups.getFirst().get("id");
+  return Map.of("assigned",true,"group",groups.getFirst(),"memberId",member,
+      "members",db.queryForList("""
+          SELECT p.display_name FROM member_public_identity p JOIN group_members x ON x.member_id=p.id
+          WHERE x.group_id=?""", group),
+      "goals",db.queryForList("""
+          SELECT g.*,m.display_name FROM personal_goals g JOIN member_public_identity m ON m.id=g.member_id
+          WHERE g.group_id=? ORDER BY due_on DESC""", group),
+      "updates",db.queryForList("""
+          SELECT x.*,m.display_name,g.title FROM goal_updates x JOIN personal_goals g ON g.id=x.goal_id
+          JOIN member_public_identity m ON m.id=x.member_id WHERE g.group_id=? ORDER BY x.created_at DESC LIMIT 100""", group));
+ }
  @PostMapping("/{semester}/goals") Object createGoal(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester,@Valid @RequestBody Goal r){UUID m=member(u),g=group(m,semester),id=UUID.randomUUID();db.update("INSERT INTO personal_goals(id,group_id,member_id,title,target,due_on) VALUES (?,?,?,?,?,?)",id,g,m,r.title().trim(),r.target(),r.dueOn());return Map.of("id",id);}
  @PostMapping("/goals/{id}/progress") @Transactional Object progress(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@Valid @RequestBody Update r){UUID m=member(u);var g=goal(m,id);if(!m.equals(g.get("member_id")))throw denied();db.update("UPDATE personal_goals SET progress=? WHERE id=?",r.progress(),id);db.update("INSERT INTO goal_updates(id,goal_id,member_id,body) VALUES (?,?,?,?)",UUID.randomUUID(),id,m,"Progress "+r.progress()+": "+r.note());return Map.of("status","SAVED");}
  @PostMapping("/goals/{id}/comments") Object comment(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@Valid @RequestBody Comment r){UUID m=member(u);goal(m,id);db.update("INSERT INTO goal_updates(id,goal_id,member_id,body) VALUES (?,?,?,?)",UUID.randomUUID(),id,m,r.body().trim());return Map.of("status","SAVED");}

@@ -23,7 +23,8 @@ class AttendanceDatabaseTest {
   @Bean Clock clock(){return Clock.fixed(Instant.parse("2026-11-10T18:00:00Z"),ZoneOffset.UTC);}
   @Bean PasswordGate passwords(JdbcTemplate db,Clock clock){return new PasswordGate(db,clock);}
   @Bean AttendanceService attendance(JdbcTemplate db,Clock clock,PasswordGate passwords){return new AttendanceService(db,clock,passwords);}
-  @Bean LeadershipController leadership(JdbcTemplate db,MemberAccess access){return new LeadershipController(db,access,new PhotoProcessor());}
+  @Bean PlacementService placements(JdbcTemplate db){return new PlacementService(db);}
+  @Bean LeadershipController leadership(JdbcTemplate db,MemberAccess access,PlacementService placements){return new LeadershipController(db,access,new PhotoProcessor(),placements);}
   @Bean RosterService roster(JdbcTemplate db,Clock clock){return new RosterService(db,clock);}
   @Bean EventService events(JdbcTemplate db){return new EventService(db);}
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}

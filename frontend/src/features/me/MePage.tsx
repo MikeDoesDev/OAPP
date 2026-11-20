@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {announceProfileChange} from '@/app/Account';
 import {useSession} from '@/app/session';
 import {Link, navigate} from '@/lib/router';
 import {CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
@@ -71,6 +72,7 @@ export function MePage() {
                 onChange={() => {
                   setPhotoVersion((v) => v + 1);
                   profile.refresh();
+                  announceProfileChange();
                 }}
               />
             </div>
@@ -80,6 +82,7 @@ export function MePage() {
               onSaved={() => {
                 stopEditing();
                 profile.refresh();
+                announceProfileChange();
               }}
               onCancel={stopEditing}
             />

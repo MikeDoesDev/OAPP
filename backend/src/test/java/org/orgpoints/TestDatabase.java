@@ -96,6 +96,10 @@ final class TestDatabase implements AutoCloseable {
     return context.getBean(type);
   }
 
+  org.springframework.context.ApplicationContext services() {
+    return context;
+  }
+
   JdbcTemplate db() {
     return bean(JdbcTemplate.class);
   }

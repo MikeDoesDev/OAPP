@@ -104,6 +104,15 @@ Build after Phases 1 and 2 so every checklist item leads somewhere useful. Show 
 - [x] **Codex** tests additive migrations on existing data and runs the Spring suite against temporary PostgreSQL. Exercise the three-step journey with the packaged app, including separate member and authorized leadership identities where available. Label mocked browser tests, real database tests and real signed-in checks separately.
 - [x] Run the frontend production build, unit tests and full Playwright suite from `frontend`. Run Maven tests offline from `backend` with the repository's portable JDK and Maven cache as described in `docs/fable-brief.md`. Record actual counts and failures for this revision. Report any physical phone or signed-in checks still outstanding. Each owner supplies a short verification note with their local commit.
 
+## Integration status (20 November)
+
+- Codex's backend (`d53275f` profiles, `6646e52` placement, `b07538b` onboarding) is fast-forwarded into `feature/member-experience`, on top of all frontend phases. Plus `629f354`: group activity avatars use the backend's `photo_revision`.
+- The frontend's fields match the real responses: profile and directory (`display_name` resolved, `photo_revision`, flat `status_kind`/`status_text`, `school_work_email`), `/api/me` (`displayName`, `photoRevision`), the photo upload's new revision, placement and onboarding. `docs/member-experience-api.md` in the backend worktree is the reference.
+- **Backend:** 185 tests across 25 classes, 0 failures, 2 skipped (real-calendar files), photo suites included.
+- **Browser:** 264 passed, 10 skipped before the merge; the Group, placement and leadership specs (30) passed again after it.
+- **Database:** backed up and restore-checked at V24 on 20 Nov (`orgpoints-20261120-095512.dump`) before V25–V27 apply on the next app start.
+- **Still to do:** Andrew's signed-in walkthrough on the packaged app, then a physical iPhone once hosted.
+
 ## Ground rules carried over from earlier work
 
 These come from `docs/fable-brief.md`, `docs/PROJECT-PLAN.md` and earlier sessions, and apply to every phase above.

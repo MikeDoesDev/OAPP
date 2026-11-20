@@ -31,6 +31,8 @@ export type FeedItem = {
   member_id: string;
   display_name: string;
   has_photo: boolean;
+  /** Changes when the photo is replaced. */
+  photo_revision?: string | null;
   goal_id: string;
   goal_title: string;
   goal_kind: GoalKind;
@@ -40,7 +42,7 @@ export type FeedItem = {
   cheered: boolean;
 };
 
-export type GroupMember = {id: string; display_name: string; has_photo: boolean};
+export type GroupMember = {id: string; display_name: string; has_photo: boolean; photo_revision?: string | null};
 
 /** Where the member stands on joining a group this semester. */
 export type PlacementState = 'UNASSIGNED' | 'PENDING' | 'ASSIGNED' | 'DECLINED';

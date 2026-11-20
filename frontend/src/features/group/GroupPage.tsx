@@ -454,7 +454,7 @@ function ActivityFeed({feed, memberId, refresh}: {feed: FeedItem[]; memberId: st
       <ol className="activity">
         {feed.map((item) => (
           <li key={item.id} className={'activity-item activity-' + item.kind.toLowerCase()}>
-            <Avatar member={{id: item.member_id, display_name: item.display_name, has_photo: item.has_photo}} size={40} />
+            <Avatar member={{id: item.member_id, display_name: item.display_name, has_photo: item.has_photo, photo_revision: item.photo_revision}} size={40} />
             <div className="activity-body">
               <p>
                 <strong>{item.member_id === memberId ? 'You' : item.display_name}</strong> {activityText(item)} <strong>{item.goal_title}</strong>

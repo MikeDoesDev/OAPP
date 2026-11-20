@@ -90,6 +90,8 @@ async function scan(page: Page, screen: string, findings: Finding[]) {
 }
 
 async function nav(page: Page, name: string) {
+  // Me is the account control in the sidebar on desktop, and a tab on phones.
+  if (name === 'Me') return page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
   await page.getByRole('link', {name, exact: true}).first().click();
 }
 

@@ -1,7 +1,9 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   CalendarDays,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   ClipboardList,
   Lock,
   Contact,
@@ -12,6 +14,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import {AccountAvatarLink, AccountLink, useAccount} from '@/app/Account';
 import {InstallHint} from '@/app/InstallHint';
 import {OfflineBanner} from '@/app/OfflineBanner';
 import {SessionContext, useSession, type Member, type Semester, type Session, permissionChecks} from '@/app/session';
@@ -29,13 +32,15 @@ import {Leadership} from '@/features/group/Leadership';
 import {MorePage} from '@/features/me/MorePage';
 import {CommunityPage} from '@/features/community/CommunityPage';
 import {NotificationBell, NotificationCenter} from '@/features/notifications';
-import {PageHeader} from '@/components/kit';
+import {PageHeader, SkeletonRows} from '@/components/kit';
 import {MePage} from '@/features/me/MePage';
 import {MembersPage} from '@/features/me/Profile';
-import {OfficerPortal} from '@/features/officer/OfficerPortal';
 import {ProgressPage} from '@/features/progress/ProgressPage';
 import {api, ApiError} from '@/lib/api';
 import {isWithin, Link, matchPath, navigate, usePath} from '@/lib/router';
+
+// Officer-only screens load on demand, so members' phones never download them.
+const OfficerPortal = lazy(() => import('@/features/officer/OfficerPortal').then((m) => ({default: m.OfficerPortal})));
 
 const SEMESTER_KEY = 'semester';
 
@@ -147,12 +152,39 @@ const MEMBER_NAV: NavItem[] = [
   {to: '/group', label: 'My Group', Icon: Users},
   {to: '/members', label: 'Members', Icon: Contact},
   {to: '/more', label: 'More', Icon: MoreHorizontal},
-  {to: '/me', label: 'Me', Icon: UserRound},
 ];
+
+const SIDEBAR_KEY = 'sidebar-closed';
+function rememberedSidebar(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /** Sidebar (desktop), header, the current screen, and the phone tab bar. */
 function Shell({path, error}: {path: string; error: string}) {
-  const {member, isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
+  const {isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
+  const account = useAccount();
+  // Desktop only: the sidebar can be closed for more room. Remembered on this device; focus follows the toggle.
+  const [sidebarClosed, setSidebarClosed] = useState(rememberedSidebar);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const toggled = useRef(false);
+  const toggleSidebar = (closed: boolean) => {
+    toggled.current = true;
+    setSidebarClosed(closed);
+    try {
+      localStorage.setItem(SIDEBAR_KEY, closed ? '1' : '0');
+    } catch {
+      /* private mode: lasts for this visit */
+    }
+  };
+  useEffect(() => {
+    if (!toggled.current) return;
+    (sidebarClosed ? openButton : closeButton).current?.focus();
+  }, [sidebarClosed]);
 
   // "/" is the Progress page; give it its real address without adding a history entry.
   useEffect(() => {
@@ -171,8 +203,12 @@ function Shell({path, error}: {path: string; error: string}) {
   const current = (to: string) => (to === '/progress' && path === '/') || isWithin(to, path);
 
   return (
-    <div className="app-shell">
+    <div className={'app-shell' + (sidebarClosed ? ' sidebar-closed' : '')}>
       <aside className="sidebar">
+        <AccountAvatarLink account={account} className="phone-only" />
+        <button ref={closeButton} type="button" className="sidebar-toggle desktop-only" aria-label="Close sidebar" onClick={() => toggleSidebar(true)}>
+          <PanelLeftClose size={20} aria-hidden="true" />
+        </button>
         <Link className="brand" to="/progress">
           <img className="brand-mark" src="/oa-mark.png" width={46} height={46} alt="" />
           <span>
@@ -202,10 +238,7 @@ function Shell({path, error}: {path: string; error: string}) {
           </nav>
         )}
         <div className="sidebar-footer">
-          <p>
-            <strong>{member.displayName}</strong>
-            <span className="muted">{isOfficer ? 'Officer account' : 'Member account'}</span>
-          </p>
+          <AccountLink account={account} />
           <Button variant="ghost" onClick={() => void signOut()}>
             <LogOut size={17} />
             Sign out
@@ -214,6 +247,14 @@ function Shell({path, error}: {path: string; error: string}) {
       </aside>
       <main className="main">
         <header className="topbar">
+          {sidebarClosed && (
+            <div className="topbar-start desktop-only">
+              <button ref={openButton} type="button" className="sidebar-toggle" aria-label="Open navigation" onClick={() => toggleSidebar(false)}>
+                <PanelLeftOpen size={20} aria-hidden="true" />
+              </button>
+              <AccountAvatarLink account={account} />
+            </div>
+          )}
           <label className="semester-label">
             <span className="semester-word">Semester</span>
             <select value={semester} onChange={(e) => setSemester(e.target.value)}>
@@ -271,7 +312,12 @@ function Screen({path}: {path: string}) {
   if (eventId) return <EventDetail semester={semester} id={eventId} />;
   if (path === '/attendance') return <HistoryPage semester={semester} />;
   if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
-  if (isWithin('/officer', path) && isOfficer) return <OfficerPortal key={semester} semester={semester} path={path} />;
+  if (isWithin('/officer', path) && isOfficer)
+    return (
+      <Suspense fallback={<SkeletonRows count={4} label="Loading the Officer Portal" />}>
+        <OfficerPortal key={semester} semester={semester} path={path} />
+      </Suspense>
+    );
   return <NotFound />;
 }
 

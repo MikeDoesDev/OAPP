@@ -236,7 +236,7 @@ test('a photo is cropped before it is uploaded, and the old one stays until it s
 test('the member directory shows profiles with socials and opt-in phone, and never emails', async ({page}) => {
   await mock(page);
   await page.goto('/');
-  await page.getByRole('link',{name:'Me', exact: true}).click();
+  await page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
   await page.getByRole('link',{name:'Member directory'}).click();
   await expect(page.getByRole('heading', {name: 'Members', level: 1})).toBeVisible();
   await expect(page.getByText('5 active members')).toBeVisible();

@@ -25,6 +25,7 @@ import {ChallengeBoard} from '@/features/group/Challenges';
 import {GoalPhotos} from '@/features/group/GoalPhotos';
 import {AddGoalSheet, EditGoalSheet, GOAL_IDEAS, LogSheet} from '@/features/group/GoalSheets';
 import {ChallengeHistory, GroupProgress} from '@/features/group/History';
+import {JoinGroup} from '@/features/group/JoinGroup';
 import {Avatar} from '@/features/me/Profile';
 import {calendarDay, relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -91,17 +92,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
       ) : !data ? (
         !live.error && <SkeletonRows count={3} label="Loading your group" />
       ) : !data.assigned ? (
-        <EmptyState
-          icon={Users}
-          title="No group assigned yet"
-          action={
-            <Button variant="outline" asChild>
-              <Link to="/group/challenges">See this week's challenge</Link>
-            </Button>
-          }
-        >
-          Your Leadership Officer will put you in a group for this semester. Goals and group activity appear here once they do.
-        </EmptyState>
+        <JoinGroup semester={semester} placement={data.placement} refresh={live.refresh} />
       ) : view === 'activity' ? (
         <ActivityFeed feed={feed} memberId={data.memberId} refresh={live.refresh} />
       ) : (
@@ -120,7 +111,9 @@ function Goals({semester, goals, refresh}: {semester: string; goals: GroupGoal[]
   const confirm = useConfirm();
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState(false);
-  const mine = goals.filter((g) => g.mine);
+  // Open goals first, so the first card's Log button is the screen's main action; finished ones follow.
+  const mine = goals.filter((g) => g.mine).sort((a, b) => Number(!!a.completed_at) - Number(!!b.completed_at));
+  const hasOpenGoal = mine.some((g) => !g.completed_at);
   const theirs = goals.filter((g) => !g.mine);
 
   /** Runs a change and refreshes. Returns '' on success or the error message for a form to show. */
@@ -158,7 +151,7 @@ function Goals({semester, goals, refresh}: {semester: string; goals: GroupGoal[]
       <section aria-labelledby="my-goals">
         <div className="section-heading list-heading">
           <h2 id="my-goals">My goals</h2>
-          <Button onClick={() => setPanel({kind: 'add'})}>
+          <Button variant={hasOpenGoal ? 'outline' : 'default'} onClick={() => setPanel({kind: 'add'})}>
             <Plus size={18} aria-hidden="true" />
             Add a goal
           </Button>
@@ -461,7 +454,7 @@ function ActivityFeed({feed, memberId, refresh}: {feed: FeedItem[]; memberId: st
       <ol className="activity">
         {feed.map((item) => (
           <li key={item.id} className={'activity-item activity-' + item.kind.toLowerCase()}>
-            <Avatar member={{id: item.member_id, display_name: item.display_name, has_photo: item.has_photo}} size={40} />
+            <Avatar member={{id: item.member_id, display_name: item.display_name, has_photo: item.has_photo, photo_revision: item.photo_revision}} size={40} />
             <div className="activity-body">
               <p>
                 <strong>{item.member_id === memberId ? 'You' : item.display_name}</strong> {activityText(item)} <strong>{item.goal_title}</strong>

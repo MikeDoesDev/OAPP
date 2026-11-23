@@ -111,11 +111,11 @@ test('Me tab shows profile, semester, install status and appearance', async ({pa
     await expect(page.getByRole('button', {name: 'Dark mode', exact: true})).toBeHidden();
     await expect(page.getByRole('button', {name: 'Sign out'})).toBeHidden();
   }
-  await page.getByRole('link',{name:'Me', exact: true}).click();
+  await page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
 
   await expect(page.getByRole('heading', {name: 'Alex Member'})).toBeVisible();
   await expect(page.getByText('alex@example.com')).toBeVisible();
-  await expect(page.locator('.avatar')).toHaveText('AM');
+  await expect(page.getByRole('region', {name: 'Profile'}).locator('.avatar')).toHaveText('AM');
   await expect(page.locator('.role-chips')).toContainText('Leadership Officer');
 
   const semester = page.getByRole('region', {name: 'Fall 2026'});

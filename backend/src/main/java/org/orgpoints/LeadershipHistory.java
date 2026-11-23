@@ -52,7 +52,7 @@ public class LeadershipHistory {
           COALESCE(sum(x.points) FILTER (WHERE x.category='Service'),0) AS service,
           COALESCE(sum(x.points) FILTER (WHERE x.category='Brotherhood'),0) AS brotherhood,
           COALESCE(sum(x.points) FILTER (WHERE x.category='Leadership'),0) AS leadership
-        FROM group_members g JOIN members m ON m.id=g.member_id AND m.active
+        FROM group_members g JOIN member_public_identity m ON m.id=g.member_id AND m.active
         LEFT JOIN (
           SELECT member_id, category, awarded_points AS points FROM attendance WHERE semester_id=? AND NOT revoked
           UNION ALL SELECT member_id, category, delta FROM point_adjustments WHERE semester_id=?

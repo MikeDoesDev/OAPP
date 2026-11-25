@@ -9,7 +9,7 @@ import {Button} from '@/components/ui/button';
 import {officerPaths, rolloverSemester, setSemesterClosed, setSemesterDates, type RosterMember} from '@/features/officer/api';
 import type {Appointee} from '@/features/officer/types';
 import {api} from '@/lib/api';
-import {calendarDay, shortDate} from '@/lib/format';
+import {calendarDay, shortDate, dateOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -353,10 +353,10 @@ export function SemesterDates({semester, onlyWhenMissing = false}: {semester: st
       {(missing || editing) && (
         <form className="form-grid dates-form" onSubmit={save}>
           <Field label="Starts">
-            <input name="start" type="date" required defaultValue={current.starts_on ?? ''} />
+            <input name="start" type="date" required defaultValue={dateOnly(current.starts_on)} />
           </Field>
           <Field label="Ends" error={error}>
-            <input name="end" type="date" required defaultValue={current.ends_on ?? ''} />
+            <input name="end" type="date" required defaultValue={dateOnly(current.ends_on)} />
           </Field>
           <div className="button-row wide">
             <Button disabled={busy}>Save semester dates</Button>

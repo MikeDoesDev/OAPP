@@ -1,3 +1,4 @@
+import {dateOnly} from '@/lib/format';
 import {useState, type FormEvent} from 'react';
 import {CheckCircle2, Hash, Repeat, type LucideIcon} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -115,7 +116,7 @@ export function EditGoalSheet({goal, busy, onClose, onSubmit}: {
           </Field>
         )}
         <Field label="Deadline" optional>
-          <input name="due" type="date" defaultValue={goal.due_on ?? ''} />
+          <input name="due" type="date" defaultValue={dateOnly(goal.due_on)} />
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">

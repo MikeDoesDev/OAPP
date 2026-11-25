@@ -1,5 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {api} from '@/lib/api';
+import {calendarDay} from '@/lib/format';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 import {Megaphone, Plus} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
@@ -61,8 +62,9 @@ export function centralToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(now);
 }
 
-function shortDate(iso: string): string {
-  return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+/** A challenge or entry date (a plain date, possibly sent as a server timestamp) as "Nov 9". */
+function shortDate(day: string): string {
+  return calendarDay(day);
 }
 
 function amountText(format: ChallengeFormat, amount: number, unit: string): string {

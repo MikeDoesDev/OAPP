@@ -41,6 +41,7 @@ import {isWithin, Link, matchPath, navigate, usePath} from '@/lib/router';
 
 // Officer-only screens load on demand, so members' phones never download them.
 const OfficerPortal = lazy(() => import('@/features/officer/OfficerPortal').then((m) => ({default: m.OfficerPortal})));
+const SemesterCreator = lazy(() => import('@/features/officer/SemesterTab').then((m) => ({default: m.SemesterCreator})));
 
 const SEMESTER_KEY = 'semester';
 
@@ -298,6 +299,17 @@ function Screen({path}: {path: string}) {
   if (isWithin('/members', path)) return <MembersPage selected={matchPath('/members/:id', path)?.id ?? null} />;
 
   const needsSemester = ['/', '/progress', '/events', '/attendance', '/group', '/officer'].some((base) => base === path || isWithin(base, path));
+  // A brand-new server has no semester yet. Officers set one up right here; otherwise they could never reach the
+  // Officer Portal's Semester page, which itself needs a semester.
+  if (needsSemester && !semester && isOfficer)
+    return (
+      <>
+        <PageHeader title="Set up your first semester" description="Points, events and requests all belong to a semester. Create the current one to get started; you can correct its dates later." />
+        <Suspense fallback={<SkeletonRows count={2} label="Loading semester setup" />}>
+          <SemesterCreator />
+        </Suspense>
+      </>
+    );
   if (needsSemester && !semester)
     return (
       <section className="panel">

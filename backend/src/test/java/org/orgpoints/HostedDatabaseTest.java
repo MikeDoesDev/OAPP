@@ -24,6 +24,23 @@ class HostedDatabaseTest {
   }
 
   @Test
+  void passwordsWorkExactlyAsPastedFromSupabase() {
+    // Unencoded characters that a strict URL parser rejects, plus @ and : inside the password.
+    String password = "pa#ss?w/ord%z+1[2]^{x}@:end";
+    var s = HostedDatabase.settings("postgresql://postgres.abcdefghijklmnop:" + password + "@aws-1-us-east-2.pooler.supabase.com:5432/postgres", null);
+    assertEquals("jdbc:postgresql://aws-1-us-east-2.pooler.supabase.com:5432/postgres?sslmode=require", s.get("spring.datasource.url"));
+    assertEquals("postgres.abcdefghijklmnop", s.get("spring.datasource.username"));
+    assertEquals(password, s.get("spring.datasource.password"));
+  }
+
+  @Test
+  void percentEncodedPasswordsAreDecodedButAPlusStaysAPlus() {
+    var s = HostedDatabase.settings("postgres://u:p%40ss%3Aw%2Bord+x@db.example.com:6543/app", null);
+    assertEquals("p@ss:w+ord+x", s.get("spring.datasource.password"));
+    assertEquals("jdbc:postgresql://db.example.com:6543/app?sslmode=require", s.get("spring.datasource.url"));
+  }
+
+  @Test
   void localJdbcAddressesAndMissingValuesChangeNothing() {
     assertEquals(Map.of(), HostedDatabase.settings("jdbc:postgresql://localhost:5432/orgpoints", null));
     assertEquals(Map.of(), HostedDatabase.settings(null, null));

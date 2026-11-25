@@ -24,7 +24,7 @@ class CalendarFeedSecurityTest {
   @Configuration
   @EnableWebSecurity
   @EnableWebMvc
-  @Import({SecurityConfig.class, CalendarFeedController.class, NotificationController.class, ApiErrors.class})
+  @Import({SecurityConfig.class, CalendarFeedController.class, NotificationController.class, HealthController.class, ApiErrors.class})
   static class Config {
     @Bean Clock clock() { return Clock.systemUTC(); }
     @Bean Settings settings() { return mock(Settings.class); }
@@ -57,6 +57,12 @@ class CalendarFeedSecurityTest {
         .andExpect(header().string("Cache-Control", "no-store"))
         .andExpect(header().string("Referrer-Policy", "no-referrer"))
         .andExpect(content().contentTypeCompatibleWith("text/calendar"));
+  }
+
+  @Test void healthCheckIsPublicButOnlyThatExactPath() throws Exception {
+    mvc.perform(get("/api/health").servletPath("/api/health")).andExpect(status().isOk()).andExpect(content().json("{\"status\":\"UP\"}"));
+    mvc.perform(get("/api/health/details")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/healthz")).andExpect(status().isUnauthorized());
   }
 
   @Test void neighboringRoutesAndManagementStayPrivateAndWritesRequireCsrf() throws Exception {

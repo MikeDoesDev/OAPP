@@ -160,6 +160,25 @@ class CalendarSyncTest {
     assertEquals(1, audits("CALENDAR_SYNC_REMOVED"));
   }
 
+  @Test
+  void aHostThatSleptCatchesUpOnlyWhenTheLastSyncIsOverSixHoursOld() {
+    sync.catchUp(); // not set up: nothing to do
+    assertTrue(fetched.isEmpty());
+
+    google.set(calendar(meeting("gm1", "20261117", "General Meeting")));
+    sync.configure(admin, SECRET);
+    int afterSetup = fetched.size();
+    database.clock().set("2026-11-10T23:00:00Z"); // 5 hours later: still fresh
+    sync.catchUp();
+    assertEquals(afterSetup, fetched.size());
+
+    database.clock().set("2026-11-11T01:00:00Z"); // 7 hours later: the 6-hourly run was missed
+    sync.catchUp();
+    assertEquals(afterSetup + 1, fetched.size());
+    sync.catchUp(); // and it just ran, so not again
+    assertEquals(afterSetup + 1, fetched.size());
+  }
+
   /** Optional: the real calendar file (ORG_POINTS_REAL_ICS) syncs into an empty database without errors. */
   @Test
   void theRealCalendarSyncs() throws Exception {

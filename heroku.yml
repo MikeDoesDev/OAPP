@@ -1,0 +1,5 @@
+# Heroku container stack. Only a web process exists, so there is no worker to scale by accident
+# (the budget allows exactly one Basic web dyno; see docs/hosting-plan.md).
+build:
+  docker:
+    web: Dockerfile

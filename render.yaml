@@ -1,0 +1,28 @@
+# Render Blueprint: one free web service built from the Dockerfile. The database is Supabase (free), not Render's,
+# because Render's free Postgres is deleted after 30 days. Setup steps: docs/deploy-render.md.
+services:
+  - type: web
+    name: one-army-points
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      # Secrets: Render asks for each value when the Blueprint is created. They never go in this file.
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: INITIAL_OFFICER_EMAIL
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      # The free plan has a tenth of a CPU. The quick (C1-only) compiler starts Java sooner and uses less CPU;
+      # memory stays sized for 512 MB, as in the Dockerfile.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=60 -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+ExitOnOutOfMemoryError -XX:TieredStopAtLevel=1

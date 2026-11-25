@@ -46,6 +46,15 @@ public class PhotoRetention {
     }
   }
 
+  /**
+   * A free host that sleeps when idle can miss 3:30 AM entirely, so the same clean-up also runs a few minutes after
+   * every start and every 6 hours. It is safe to repeat: photos already deleted aren't counted again.
+   */
+  @Scheduled(initialDelayString = "PT3M", fixedDelayString = "PT6H")
+  public void catchUp() {
+    nightly();
+  }
+
   /** Deletes photos past the retention period. Returns how many were deleted. */
   @Transactional
   public int sweep() {

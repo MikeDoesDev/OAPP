@@ -1,0 +1,17 @@
+# Keep secrets, backups and build output out of the image and the build upload.
+.env
+.env.*
+*.dump
+*.pem
+*.key
+.git
+.github
+.claude
+**/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+frontend/tsconfig.tsbuildinfo
+backend/target
+docs
+scripts

@@ -6,7 +6,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 import {api} from '@/lib/api';
-import {formatTime} from '@/lib/format';
+import {calendarDay, formatTime} from '@/lib/format';
 import {communityApi, communityBase, type CommunitySummary, type Post, type Poll, type DocumentLink, type Reply} from './api';
 import {PostForm, PollForm, DocumentForm} from './CommunityForms';
 import './community.css';
@@ -43,6 +43,7 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
   const rows = Array.isArray(query.data) ? query.data : [];
   const [editing, setEditing] = useState<Post | DocumentLink | 'new' | null>(null);
   const [removing, setRemoving] = useState<Removal | null>(null);
+  const [reporting, setReporting] = useState<DocumentLink | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const toast = useToast();
@@ -145,13 +146,43 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
       {tab === 'polls' && (rows as Poll[]).map((poll) => <PollCard key={poll.id} poll={poll} busy={busy} act={act} />)}
       {tab === 'docs' &&
         (rows as DocumentLink[]).map((doc) => (
-          <article className="panel community-card" key={doc.id}>
+          <article className={'panel community-card' + (doc.pinned ? ' doc-pinned' : '')} key={doc.id}>
             <h2>
               <a href={/^https?:\/\//i.test(doc.url) ? doc.url : undefined} target="_blank" rel="noopener noreferrer">
                 {doc.title}
               </a>
             </h2>
-            <p className="muted">{doc.category}</p>
+            <div className="community-actions">
+              {doc.pinned && <Badge tone="brand">Essential</Badge>}
+              {doc.audience === 'officers' && <Badge tone="info">Officers only</Badge>}
+              <span className="muted small">{doc.category}</span>
+            </div>
+            {doc.description && <p>{doc.description}</p>}
+            {(doc.steward_title || doc.reviewed_on) && (
+              <p className="muted small">
+                {doc.steward_title ? `Looked after by ${doc.steward_title}` : ''}
+                {doc.steward_title && doc.reviewed_on ? ' · ' : ''}
+                {doc.reviewed_on ? `Last checked ${calendarDay(doc.reviewed_on, {month: 'short', day: 'numeric', year: 'numeric'})}` : ''}
+              </p>
+            )}
+            {summary.data?.officer && (doc.reports?.length ?? 0) > 0 && (
+              <div className="notice doc-reports" role="note">
+                <strong>{doc.reports!.length} open {doc.reports!.length === 1 ? 'report' : 'reports'}</strong>
+                <ul>
+                  {doc.reports!.map((r) => (
+                    <li key={r.id}>“{r.note}” · {r.reported_by}, {formatTime(r.created_at)}</li>
+                  ))}
+                </ul>
+                <Button variant="outline" disabled={busy} onClick={() => void act(() => communityApi.resolveReports(doc.id), 'Marked fixed')}>
+                  Mark fixed
+                </Button>
+              </div>
+            )}
+            <div className="community-actions">
+              <Button variant="ghost" onClick={() => setReporting(doc)}>
+                Report a problem<span className="sr-only"> with {doc.title}</span>
+              </Button>
+            </div>
             {summary.data?.officer && (
               <div className="community-actions">
                 <Button variant="outline" onClick={() => setEditing(doc)}>
@@ -188,6 +219,28 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
           ) : (
             <DocumentForm document={editing === 'new' ? undefined : (editing as DocumentLink)} done={saved} cancel={() => setEditing(null)} />
           )}
+        </Sheet>
+      )}
+      {reporting && (
+        <Sheet open onClose={() => setReporting(null)} title="Report a problem" description={reporting.title}>
+          <form
+            className="community-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const note = String(new FormData(e.currentTarget).get('note'));
+              if (await act(() => communityApi.reportDocument(reporting.id, note), 'Thanks. Officers will take a look.')) setReporting(null);
+            }}
+          >
+            <Field label="What's wrong?" hint="For example: the link is broken, it asks for access, or it's out of date.">
+              <textarea name="note" required maxLength={500} rows={3} />
+            </Field>
+            <div className="community-actions">
+              <Button type="button" variant="outline" onClick={() => setReporting(null)}>
+                Cancel
+              </Button>
+              <Button disabled={busy}>Send report</Button>
+            </div>
+          </form>
         </Sheet>
       )}
       {removing && (

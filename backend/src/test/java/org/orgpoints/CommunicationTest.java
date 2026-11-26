@@ -102,6 +102,36 @@ class CommunicationTest {
     service.removeDocument(officer,id,"Replaced");
     assertTrue(service.documents("").isEmpty());
   }
+  /** B7/D15: pinned essentials first, officers-only documents never reach members, and problem reports reach officers. */
+  @SuppressWarnings("unchecked")
+  @Test void resourceHubPinsHidesAndCollectsReports() {
+    UUID handbook = service.saveDocument(officer, null, new CommunicationService.DocumentInput("Officer handbook", "Officers", "https://example.com/h",
+        "How each position runs its work", false, "officers", "president", java.time.LocalDate.parse("2026-11-01")));
+    UUID constitution = service.saveDocument(officer, null, new CommunicationService.DocumentInput("Constitution", "Constitution and bylaws", "https://example.com/c",
+        "The current constitution", true, "members", "admin", null));
+    service.saveDocument(officer, null, new CommunicationService.DocumentInput("Alpha form", "Forms", "https://example.com/a"));
+
+    var forMembers = service.documents("", false);
+    assertEquals(List.of("Constitution", "Alpha form"), forMembers.stream().map(d -> d.get("title")).toList(), "pinned first; officers-only absent");
+    assertEquals("Admin", forMembers.getFirst().get("steward_title"));
+    assertFalse(forMembers.getFirst().containsKey("open_reports"), "members don't see report counts");
+    assertEquals(1, service.documents("current constitution", false).size(), "search covers descriptions");
+    assertEquals(3, service.documents("", true).size());
+
+    // A member can't report (or learn about) an officers-only document.
+    assertEquals("NOT_FOUND", assertThrows(ApiException.class, () -> service.reportDocument(member, handbook, new CommunicationService.ReportInput("x"))).code);
+    service.reportDocument(member, constitution, new CommunicationService.ReportInput("The link asks me to request access"));
+    assertEquals("ALREADY_REPORTED", assertThrows(ApiException.class, () -> service.reportDocument(member, constitution, new CommunicationService.ReportInput("again"))).code);
+    var officerView = service.documents("", true).stream().filter(d -> d.get("id").equals(constitution)).findFirst().orElseThrow();
+    assertEquals(1L, ((Number) officerView.get("open_reports")).longValue());
+    assertEquals("The link asks me to request access", ((List<Map<String, Object>>) officerView.get("reports")).getFirst().get("note"));
+
+    assertThrows(ApiException.class, () -> service.resolveReports(member, constitution));
+    assertEquals(1, service.resolveReports(officer, constitution));
+    assertEquals(0L, ((Number) service.documents("", true).stream().filter(d -> d.get("id").equals(constitution)).findFirst().orElseThrow().get("open_reports")).longValue());
+    assertThrows(ApiException.class, () -> service.saveDocument(officer, null, new CommunicationService.DocumentInput("X", "Y", "https://example.com", null, false, "everyone", null, null)));
+  }
+
   @Test void auditFailureRollsBackMutation() {
     UUID missingActor = UUID.randomUUID();
     UUID id = service.saveDocument(officer,null,new CommunicationService.DocumentInput("Rules","Org","https://example.com"));

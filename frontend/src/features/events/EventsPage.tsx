@@ -70,11 +70,12 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
       {live.error && <ErrorMessage message={live.error} />}
       {!live.data && !live.error && <SkeletonRows count={4} label="Loading events" />}
 
+      {live.data && <AttendanceCard summary={live.data.summary} events={events} />}
+
       {live.data && view === 'calendar' && <EventCalendar events={events} onChange={refresh} />}
 
       {live.data && view === 'list' && (
         <>
-          {live.data.summary && live.data.summary.mandatoryHeld > 0 && <AttendanceCard summary={live.data.summary} />}
 
           {events.length === 0 && (
             <EmptyState icon={CalendarDays} title="No events posted yet">
@@ -139,8 +140,32 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
 
 const SEGMENT_LABEL: Partial<Record<EventStatus, string>> = {ATTENDED: 'attended', LATE: 'late', EXCUSED: 'excused', MISSED: 'missed', CREDIT_REMOVED: 'credit removed'};
 
-/** Streak, recent rate and unexcused count for mandatory events, with a strip of the last ten. */
-export function AttendanceCard({summary: s}: {summary: AttendanceSummary}) {
+/**
+ * Streak, recent rate and unexcused count for mandatory events, with a strip of the last ten. Shown above both the
+ * list and the calendar. Before the semester's first mandatory event it says when the record starts, instead of
+ * disappearing.
+ */
+export function AttendanceCard({summary: s, events}: {summary: AttendanceSummary | null | undefined; events: MemberEvent[]}) {
+  if (!s || !(s.mandatoryHeld > 0)) {
+    const next = events.find((e) => e.mandatory && (e.status === 'UPCOMING' || e.status === 'OPEN'));
+    return (
+      <section className="panel attendance-card" aria-labelledby="attendance-record">
+        <h2 id="attendance-record" className="small-heading">
+          Mandatory attendance
+        </h2>
+        <p className="muted">
+          Your record starts after the first mandatory event this semester.
+          {next ? (
+            <>
+              {' '}The next one is <Link to={'/events/' + next.id}>{next.title}</Link>, {longDay(eventStart(next))}.
+            </>
+          ) : (
+            ' None are scheduled yet.'
+          )}
+        </p>
+      </section>
+    );
+  }
   const lastTen = s.lastTen ?? [];
   return (
     <section className="panel attendance-card" aria-labelledby="attendance-record">

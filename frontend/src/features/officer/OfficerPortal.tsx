@@ -10,6 +10,7 @@ import {MemberList} from '@/features/officer/MemberList';
 import {MemberPoints} from '@/features/officer/MemberPoints';
 import {PointRequestQueue, type QueueRequest} from '@/features/officer/PointRequestQueue';
 import {RolesTab} from '@/features/officer/RolesTab';
+import {ResponsibilitiesSection} from '@/features/officer/ResponsibilitiesSection';
 import {Roster} from '@/features/officer/Roster';
 import {LeadershipAppointment, SemesterCreator, SemesterDates, SemesterStatus} from '@/features/officer/SemesterTab';
 import {SettingsTab} from '@/features/officer/SettingsTab';
@@ -81,6 +82,7 @@ export function OfficerPortal({semester, path}: {semester: string; path: string}
       {tab === 'absences' && <AbsenceQueue rows={absenceRows} error={absenceQueue.error} refresh={absenceQueue.refresh} />}
       {tab === 'roster' && <Roster />}
       {tab === 'roles' && <RolesTab key={semester} semester={semester} />}
+      {tab === 'roles' && <ResponsibilitiesSection />}
       {tab === 'semester' && (
         <div className="semester-tab">
           <SemesterDates semester={semester} />

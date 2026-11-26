@@ -562,3 +562,17 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .people-filters label{display:flex;flex-direction:column;gap:4px;font-size:var(--text-sm);font-weight:650;min-width:180px}
 .people-filters select{min-height:44px}
 .link-button{display:inline;min-height:auto;padding:0;border:0;background:none;color:var(--primary);font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---------- Responsibilities (decisions D1) ---------- */
+.workspace-roles{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3)}
+.workspace-roles ul{margin:4px 0 0;padding-left:18px}
+.workspace-member{display:flex;align-items:center;gap:var(--space-3);padding:10px 0;border-top:1px solid var(--line)}
+.workspace-member:first-child{border-top:0}
+.workspace-member-text{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.permission-preview{padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2)}
+.permission-preview ul{margin:6px 0;padding-left:18px}
+.responsibility-form{margin-top:var(--space-4);max-width:520px}
+.responsibility-form h3{margin:0}
+.form-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-3)}
+.form-row .field,.form-row label{flex:1 1 220px}
+@media(max-width:760px){.form-row .button{width:100%}}

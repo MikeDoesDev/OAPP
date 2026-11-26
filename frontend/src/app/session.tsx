@@ -11,6 +11,8 @@ export type Member = {
   adminExists?: boolean;
   /** What their positions let them do (see Permission). Missing from older servers: treat an officer as allowed everything. */
   permissions?: Permission[];
+  /** Scoped roles held today (docs/decisions.md D1): 'head_cca', 'cca', 'gd_marketing', 'gd_logistics'. Never officer access. */
+  responsibilities?: string[];
 };
 
 export const PERMISSIONS = ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood',

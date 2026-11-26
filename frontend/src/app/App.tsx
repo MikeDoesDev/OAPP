@@ -34,6 +34,7 @@ import {CommunityPage} from '@/features/community/CommunityPage';
 import {NotificationBell, NotificationCenter} from '@/features/notifications';
 import {PageHeader, SkeletonRows} from '@/components/kit';
 import {MePage} from '@/features/me/MePage';
+import {WorkspacePage} from '@/features/me/Workspace';
 import {MembersPage} from '@/features/me/Profile';
 import {ProgressPage} from '@/features/progress/ProgressPage';
 import {api, ApiError} from '@/lib/api';
@@ -292,6 +293,7 @@ function Screen({path}: {path: string}) {
   const {member, isOfficer, semester} = useSession();
   const checkIn = matchPath('/check-in/:token', path);
   if (checkIn) return <CheckIn token={checkIn.token} />;
+  if (path === '/me/responsibilities') return <WorkspacePage />;
   if (isWithin('/me', path)) return <MePage />;
   if (path === '/more') return <MorePage />;
   if (['/more/bulletin', '/more/polls', '/more/docs'].includes(path)) return <CommunityPage path={path}/>;

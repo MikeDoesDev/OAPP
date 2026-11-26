@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {announceProfileChange} from '@/app/Account';
 import {useSession} from '@/app/session';
 import {Link, navigate} from '@/lib/router';
-import {BookOpen, CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
+import {BookOpen, CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun, Users} from 'lucide-react';
 import {PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
@@ -23,7 +23,7 @@ const THEMES: Array<[ThemeChoice, string, typeof Sun]> = [
 
 /** Profile, this semester at a glance, app install status, appearance and sign out. */
 export function MePage() {
-  const {semester: selected, semesterName, signOut} = useSession();
+  const {member, semester: selected, semesterName, signOut} = useSession();
   const semester = selected || null;
   const profile = useLiveQuery<MemberProfile>('/api/me/profile', ONCE);
   // /me?edit=1&field=ccYear opens the editor at that field (used by the getting-started checklist).
@@ -131,6 +131,16 @@ export function MePage() {
 
       <nav className="panel quick-links" aria-label="My records">
         {semester && <GettingStartedLink semester={semester} />}
+        {(member.responsibilities?.length ?? 0) > 0 && (
+          <Link to="/me/responsibilities">
+            <Users size={19} aria-hidden="true" />
+            <span>
+              <strong>Your responsibilities</strong>
+              <span className="muted small">The members and tools your role covers</span>
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        )}
         <Link to="/more">
           <BookOpen size={19} aria-hidden="true" />
           <span>

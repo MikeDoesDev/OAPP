@@ -73,6 +73,23 @@ public class MemberAccess {
   out.put("photoRevision",identity.get("photo_revision"));
   out.put("positions",titles);out.put("canAdmin",Positions.canAdmin(db,member));out.put("adminExists",Positions.adminExists(db));
   out.put("permissions",Positions.PERMISSIONS.stream().filter(Positions.permissions(db,member)::contains).toList());
+  // Scoped roles (D1): head_cca, cca, gd_marketing, gd_logistics. They never make someone an officer.
+  out.put("responsibilities",db.queryForList("SELECT role FROM responsibilities WHERE member_id=? AND revoked_at IS NULL AND ends_on>=(now() AT TIME ZONE 'America/Chicago')::date ORDER BY role",String.class,member.id()));
   return out;
+ }
+ /** Recording Gladiator Dash: an officer whose positions include it, or a member with the GD role (D1b). */
+ @Transactional
+ public Member gd(OidcUser user) {
+  var member=require(user);
+  if("officer".equals(member.role())&&Positions.permissions(db,member).contains("gd"))return member;
+  if(Responsibilities.holdsAny(db,member.id(),Responsibilities.GD))return member;
+  if("officer".equals(member.role()))throw Positions.notInPosition("Gladiator Dash");
+  throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Recording Gladiator Dash needs the GD role.");
+ }
+ /** Reading Gladiator Dash lists: any officer, or a member with the GD role. */
+ public Member gdReader(OidcUser user) {
+  var member=require(user);
+  if("officer".equals(member.role())||Responsibilities.holdsAny(db,member.id(),Responsibilities.GD))return member;
+  throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Officer access is required.");
  }
 }

@@ -120,7 +120,7 @@ function SettingRow({setting: s, onSaved}: {setting: Setting; onSaved: () => voi
 }
 
 /** The semester's list of Gladiator Dash qualifying activities. Retiring one keeps completions already recorded. */
-function GdActivities({semester}: {semester: string}) {
+export function GdActivities({semester}: {semester: string}) {
   const {semesterName} = useSession();
   const live = useLiveQuery<GdActivityRow[]>(gdPaths.activities(semester), ONCE);
   const toast = useToast();

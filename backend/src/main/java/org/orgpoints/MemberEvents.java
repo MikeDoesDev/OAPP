@@ -40,7 +40,8 @@ public class MemberEvents {
     boolean semesterClosed = Boolean.TRUE.equals(db.queryForObject("SELECT closed_at IS NOT NULL FROM semesters WHERE id = ?", Boolean.class, semester));
     Instant now = clock.instant();
     var rows = db.queryForList("""
-        SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.closed_at, e.mandatory, e.location, e.kind, e.all_day,
+        SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at,
+               COALESCE(e.starts_at, e.opens_at) AS starts_at, COALESCE(e.ends_at, e.closes_at) AS ends_at, e.closed, e.closed_at, e.mandatory, e.location, e.kind, e.all_day,
                e.late_after, (rq.event_id IS NOT NULL) AS restricted, a.awarded_points, a.revoked, a.late, a.recorded_at,
                ab.absence_id, ab.absence_status, ab.absence_note
         FROM events e
@@ -53,7 +54,7 @@ public class MemberEvents {
           ORDER BY r.submitted_at DESC LIMIT 1
         ) ab ON true
         WHERE e.semester_id = ?
-        ORDER BY e.opens_at, e.title""", member, member, semester);
+        ORDER BY COALESCE(e.starts_at, e.opens_at), e.title""", member, member, semester);
 
     var endedMandatory = new ArrayList<String>();
     for (var row : rows) {

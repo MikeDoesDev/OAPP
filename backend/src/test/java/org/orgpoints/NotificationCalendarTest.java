@@ -69,6 +69,11 @@ class NotificationCalendarTest {
     assertTrue(ics.contains("DTEND:20261111T190000Z\r\n"));
     assertTrue(ics.contains("LOCATION:Room\\; A\\, B\\\\C\\nEND:VEVENT\r\n"));
     assertEquals(1, ics.split("\r\nEND:VEVENT\r\n", -1).length - 1);
+    // When the event's own time differs from its check-in window, phones get the event time (D2).
+    database.db().update("UPDATE events SET starts_at='2026-11-11T18:30:00Z', ends_at='2026-11-11T20:00:00Z' WHERE id=?", event);
+    String moved = calendars.calendar(first);
+    assertTrue(moved.contains("DTSTART:20261111T183000Z\r\n"), moved);
+    assertTrue(moved.contains("DTEND:20261111T200000Z\r\n"), moved);
   }
 
   @Test void unicodeFoldingAndCancelledStatusAreCalendarSafe() {

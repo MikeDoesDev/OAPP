@@ -33,6 +33,7 @@ export function EditEventSheet({
   const wasPoints = event.kind !== 'CALENDAR';
   const [earns, setEarns] = useState(wasPoints || startWithPoints);
   const [allDay, setAllDay] = useState(!!event.all_day);
+  const [separate, setSeparate] = useState(!!event.starts_at);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const firstDay = dayKey(event.opens_at);
@@ -53,6 +54,10 @@ export function EditEventSheet({
       closesAt = new Date(String(f.get('closesAt'))).toISOString();
       if (closesAt <= opensAt) return setError('The end time must be after the start time.');
     }
+    const split = earns && !allDay && separate;
+    const startsAt = split ? new Date(String(f.get('startsAt'))).toISOString() : null;
+    const endsAt = split ? new Date(String(f.get('endsAt'))).toISOString() : null;
+    if (startsAt && endsAt && endsAt <= startsAt) return setError('The event has to end after it starts.');
     setBusy(true);
     setError('');
     try {
@@ -67,6 +72,8 @@ export function EditEventSheet({
         points: earns ? Number(f.get('points')) : null,
         mandatory: earns && f.get('mandatory') === 'on',
         lateAfter: earns && !allDay && f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null,
+        startsAt,
+        endsAt,
       });
       toast.success(earns && !wasPoints ? 'Saved. It now earns points: use Show link and QR for check-in.' : 'Event saved');
       onSaved(earns);
@@ -103,12 +110,28 @@ export function EditEventSheet({
           </>
         ) : (
           <>
-            <Field label={earns ? 'Starts (check-in opens)' : 'Starts'}>
+            <Field label={!earns ? 'Starts' : separate ? 'Check-in opens' : 'Starts (check-in opens)'}>
               <input name="opensAt" type="datetime-local" required defaultValue={toLocalInput(event.opens_at)} />
             </Field>
-            <Field label={earns ? 'Ends (check-in closes)' : 'Ends'}>
+            <Field label={!earns ? 'Ends' : separate ? 'Check-in closes' : 'Ends (check-in closes)'}>
               <input name="closesAt" type="datetime-local" required defaultValue={toLocalInput(event.closes_at)} />
             </Field>
+            {earns && (
+              <label className="checkbox-label wide">
+                <input type="checkbox" checked={separate} onChange={(e) => setSeparate(e.target.checked)} />
+                The event itself runs at a different time than check-in
+              </label>
+            )}
+            {earns && separate && (
+              <>
+                <Field label="Event starts" hint="Shown on the calendar. Check-in can open up to a day before.">
+                  <input name="startsAt" type="datetime-local" required defaultValue={toLocalInput(event.starts_at ?? event.opens_at)} />
+                </Field>
+                <Field label="Event ends">
+                  <input name="endsAt" type="datetime-local" required defaultValue={toLocalInput(event.ends_at ?? event.closes_at)} />
+                </Field>
+              </>
+            )}
             <p className="muted small wide">Enter times in your device’s local timezone. Saved times display in Central Time.</p>
           </>
         )}

@@ -8,7 +8,7 @@ import {eventPaths, type EventsResponse, type MemberEvent} from '@/features/even
 import {DateTile} from '@/features/events/EventList';
 import {progressPaths, type MyRequirement} from '@/features/progress/api';
 import {RequirementBox} from '@/features/progress/Requirements';
-import {EVENT_STATUS, EventBadges, isCalendarOnly, pointsText} from '@/features/events/status';
+import {EVENT_STATUS, EventBadges, eventEnd, eventStart, isCalendarOnly, pointsText, windowDiffers} from '@/features/events/status';
 import {longDay, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -65,16 +65,24 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
       <PageHeader title={event.title} back={back} />
       <section className={'panel event-detail' + (event.status === 'CANCELLED' ? ' cancelled' : '')} aria-label="Event details">
         <div className="event-detail-top">
-          <DateTile iso={event.opens_at} />
+          <DateTile iso={eventStart(event)} />
           <ul className="fact-list">
             <li>
               <Clock size={17} aria-hidden="true" />
               <span>
-                <strong>{longDay(event.opens_at)}</strong>
+                <strong>{longDay(eventStart(event))}</strong>
                 <br />
                 {event.all_day
                   ? 'All day'
-                  : `${isCalendarOnly(event) ? '' : 'Check-in '}${timeOnly(event.opens_at)} – ${timeOnly(event.closes_at)} Central`}
+                  : isCalendarOnly(event) || windowDiffers(event)
+                    ? `${timeOnly(eventStart(event))} – ${timeOnly(eventEnd(event))} Central`
+                    : `Check-in ${timeOnly(event.opens_at)} – ${timeOnly(event.closes_at)} Central`}
+                {!event.all_day && !isCalendarOnly(event) && windowDiffers(event) && (
+                  <>
+                    <br />
+                    Check-in {timeOnly(event.opens_at)} – {timeOnly(event.closes_at)}
+                  </>
+                )}
                 {event.late_after ? ` · late after ${timeOnly(event.late_after)}` : ''}
               </span>
             </li>
@@ -175,8 +183,8 @@ function downloadIcs(event: MemberEvent) {
     'BEGIN:VEVENT',
     `UID:${event.id}@onearmy-points`,
     `DTSTAMP:${icsTime(new Date().toISOString())}`,
-    `DTSTART:${icsTime(event.opens_at)}`,
-    `DTEND:${icsTime(event.closes_at)}`,
+    `DTSTART:${icsTime(eventStart(event))}`,
+    `DTEND:${icsTime(eventEnd(event))}`,
     `SUMMARY:${icsText(event.title)}`,
     ...(event.location ? [`LOCATION:${icsText(event.location)}`] : []),
     `DESCRIPTION:${icsText(`${event.category} · ${event.points} ${event.points === 1 ? 'point' : 'points'}${event.mandatory ? ' · Mandatory' : ''}`)}`,

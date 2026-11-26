@@ -7,6 +7,7 @@ import {AbsenceRequests} from '@/features/events/AbsenceRequests';
 import {eventPaths, type AbsenceRequest, type AttendanceSummary, type EventStatus, type EventsResponse, type MemberEvent} from '@/features/events/api';
 import {EventCalendar} from '@/features/events/EventCalendar';
 import {EventList} from '@/features/events/EventList';
+import {eventStart} from '@/features/events/status';
 import {dayKey, longDay} from '@/lib/format';
 import {Link, navigate} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -97,7 +98,7 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
               {upcoming.length === 0 && <p className="muted">Nothing else is scheduled yet. New events show up here as officers post them.</p>}
               {groupByDay(moreUpcoming ? upcoming : upcoming.slice(0, UPCOMING_FIRST)).map(([day, list]) => (
                 <div key={day} className="event-day">
-                  <h3 className="event-day-heading">{longDay(list[0].opens_at)}</h3>
+                  <h3 className="event-day-heading">{longDay(eventStart(list[0]))}</h3>
                   <EventList events={list} onChange={refresh} />
                 </div>
               ))}
@@ -185,7 +186,7 @@ export function AttendanceCard({summary: s}: {summary: AttendanceSummary}) {
 function groupByDay(events: MemberEvent[]): Array<[string, MemberEvent[]]> {
   const map = new Map<string, MemberEvent[]>();
   for (const e of events) {
-    const key = dayKey(e.opens_at);
+    const key = dayKey(eventStart(e));
     map.set(key, [...(map.get(key) ?? []), e]);
   }
   return [...map.entries()];

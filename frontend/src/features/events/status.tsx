@@ -33,12 +33,19 @@ export function EventBadges({event: e}: {event: MemberEvent}) {
   );
 }
 
+/** When the event itself starts and ends. Older responses (and the mocks) only carry the check-in window. */
+export const eventStart = (e: Pick<MemberEvent, 'starts_at' | 'opens_at'>) => e.starts_at ?? e.opens_at;
+export const eventEnd = (e: Pick<MemberEvent, 'ends_at' | 'closes_at'>) => e.ends_at ?? e.closes_at;
+/** True when check-in opens or closes at a different time from the event (docs/decisions.md D2). */
+export const windowDiffers = (e: Pick<MemberEvent, 'starts_at' | 'ends_at' | 'opens_at' | 'closes_at'>) =>
+  new Date(eventStart(e)).getTime() !== new Date(e.opens_at).getTime() || new Date(eventEnd(e)).getTime() !== new Date(e.closes_at).getTime();
+
 /** True for calendar-only events: no check-in, no points. */
 export const isCalendarOnly = (e: Pick<MemberEvent, 'kind'>) => e.kind === 'CALENDAR';
 
 /** The line under an event's title: "7:30 PM · Service · 2 points", or "All day" / a time for calendar-only events. */
 export function eventMeta(e: MemberEvent, timeOf: (iso: string) => string): string {
-  const when = e.all_day ? 'All day' : timeOf(e.opens_at);
+  const when = e.all_day ? 'All day' : timeOf(eventStart(e));
   return isCalendarOnly(e) ? when : `${when} · ${e.category} · ${pointsText(e)}`;
 }
 

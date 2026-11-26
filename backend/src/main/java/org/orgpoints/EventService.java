@@ -16,7 +16,9 @@ public class EventService {
  public record CreateEvent(@NotBlank @Size(max=160) String title,@NotNull UUID semesterId,
   @NotBlank @Pattern(regexp="Service|Brotherhood|Leadership") String category,
   @NotNull @Min(0) @Max(1000) Integer points,@NotNull Instant opensAt,@NotNull Instant closesAt,
-  @Size(max=72) String password,Boolean mandatory,@Size(max=120) String location,Instant lateAfter) {
+  @Size(max=72) String password,Boolean mandatory,@Size(max=120) String location,Instant lateAfter,
+  Instant startsAt,Instant endsAt) {
+  public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password,Boolean mandatory,String location,Instant lateAfter){this(title,semesterId,category,points,opensAt,closesAt,password,mandatory,location,lateAfter,null,null);}
   public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt){this(title,semesterId,category,points,opensAt,closesAt,null,false,null,null);}
   public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password){this(title,semesterId,category,points,opensAt,closesAt,password,false,null,null);}
   public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password,Boolean mandatory,String location){this(title,semesterId,category,points,opensAt,closesAt,password,mandatory,location,null);}
@@ -42,7 +44,30 @@ public class EventService {
   */
  public record EditEvent(@NotBlank @Size(max=160) String title,@NotNull Instant opensAt,@NotNull Instant closesAt,Boolean allDay,
   @Size(max=120) String location,@NotNull Boolean earnsPoints,@Pattern(regexp="Service|Brotherhood|Leadership") String category,
-  @Min(0) @Max(1000) Integer points,Boolean mandatory,Instant lateAfter){}
+  @Min(0) @Max(1000) Integer points,Boolean mandatory,Instant lateAfter,Instant startsAt,Instant endsAt){
+  public EditEvent(String title,Instant opensAt,Instant closesAt,Boolean allDay,String location,Boolean earnsPoints,String category,Integer points,Boolean mandatory,Instant lateAfter){
+   this(title,opensAt,closesAt,allDay,location,earnsPoints,category,points,mandatory,lateAfter,null,null);}
+ }
+ /**
+  * When the event itself happens, if that differs from its check-in window (docs/decisions.md D2). Both null means
+  * "same as the check-in window", which is how every event starts out. Check-in may open before the event and close
+  * after it, by up to a day, but the window has to overlap the event.
+  */
+ record EventTime(Instant startsAt,Instant endsAt){
+  static final EventTime SAME=new EventTime(null,null);
+  static EventTime of(Instant startsAt,Instant endsAt,Instant opensAt,Instant closesAt){
+   if(startsAt==null&&endsAt==null)return SAME;
+   if(startsAt==null||endsAt==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_EVENT_TIME","Give the event both a start and an end time.");
+   if(!endsAt.isAfter(startsAt))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_EVENT_TIME","The event has to end after it starts.");
+   if(startsAt.equals(opensAt)&&endsAt.equals(closesAt))return SAME;
+   if(!opensAt.isBefore(endsAt)||!closesAt.isAfter(startsAt))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_EVENT_TIME","Check-in has to be open at some point during the event.");
+   if(opensAt.isBefore(startsAt.minus(java.time.Duration.ofDays(1)))||closesAt.isAfter(endsAt.plus(java.time.Duration.ofDays(1))))
+    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_EVENT_TIME","Check-in can open at most a day before the event and close at most a day after it.");
+   return new EventTime(startsAt,endsAt);
+  }
+  Timestamp start(){return startsAt==null?null:Timestamp.from(startsAt);}
+  Timestamp end(){return endsAt==null?null:Timestamp.from(endsAt);}
+ }
  /**
   * Saves an officer's edit. Check-ins already recorded keep the points and category they were given (change those with
   * attendance corrections), so editing points never silently rewrites anyone's totals. An event with check-ins or
@@ -51,12 +76,13 @@ public class EventService {
   */
  @org.springframework.transaction.annotation.Transactional
  public Map<String,Object> edit(MemberAccess.Member actor,UUID id,EditEvent in,AuditLog audit){
-  var rows=db.queryForList("SELECT title,semester_id,kind,category,points,mandatory,opens_at,closes_at,all_day,location,late_after FROM events WHERE id=? FOR UPDATE",id);
+  var rows=db.queryForList("SELECT title,semester_id,kind,category,points,mandatory,opens_at,closes_at,starts_at,ends_at,all_day,location,late_after FROM events WHERE id=? FOR UPDATE",id);
   if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
   var e=rows.getFirst();
   UUID semester=(UUID)e.get("semester_id");
   Semesters.requireOpen(db,semester);
   if(!in.closesAt().isAfter(in.opensAt()))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_WINDOW","The end time must be after the start time.");
+  EventTime time=EventTime.of(in.startsAt(),in.endsAt(),in.opensAt(),in.closesAt());
   int checkIns=db.queryForObject("SELECT count(*) FROM attendance WHERE event_id=?",Integer.class,id);
   boolean points=Boolean.TRUE.equals(in.earnsPoints());
   if(points){
@@ -71,12 +97,13 @@ public class EventService {
   int value=points?in.points():0;
   boolean mandatory=points&&Boolean.TRUE.equals(in.mandatory()),allDay=Boolean.TRUE.equals(in.allDay());
   Instant late=points?in.lateAfter():null;
-  db.update("UPDATE events SET title=?,opens_at=?,closes_at=?,all_day=?,location=?,kind=?,category=?,points=?,mandatory=?,late_after=?,edited_at=now(),edited_by=? WHERE id=?",
-   title,Timestamp.from(in.opensAt()),Timestamp.from(in.closesAt()),allDay,location,kind,category,value,mandatory,late==null?null:Timestamp.from(late),actor.id(),id);
+  db.update("UPDATE events SET title=?,opens_at=?,closes_at=?,starts_at=?,ends_at=?,all_day=?,location=?,kind=?,category=?,points=?,mandatory=?,late_after=?,edited_at=now(),edited_by=? WHERE id=?",
+   title,Timestamp.from(in.opensAt()),Timestamp.from(in.closesAt()),time.start(),time.end(),allDay,location,kind,category,value,mandatory,late==null?null:Timestamp.from(late),actor.id(),id);
 
   var changes=new ArrayList<String>();
   if(!title.equals(e.get("title")))changes.add("name was \""+e.get("title")+"\"");
   if(!in.opensAt().equals(((Timestamp)e.get("opens_at")).toInstant())||!in.closesAt().equals(((Timestamp)e.get("closes_at")).toInstant())||allDay!=Boolean.TRUE.equals(e.get("all_day")))changes.add("time");
+  if(!Objects.equals(time.start(),e.get("starts_at"))||!Objects.equals(time.end(),e.get("ends_at")))changes.add("event time");
   if(!Objects.equals(location,e.get("location")))changes.add("place");
   if(!kind.equals(e.get("kind")))changes.add(points?"now earns points":"now calendar-only");
   if(points&&(!Objects.equals(category,e.get("category"))||value!=((Number)e.get("points")).intValue()))changes.add(category+", "+value+(value==1?" point":" points"));
@@ -107,10 +134,11 @@ public class EventService {
    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_SEMESTER","Choose an existing semester.");
   Semesters.requireOpen(db,input.semesterId());
   checkLateAfter(input.lateAfter(),input.opensAt(),input.closesAt());
+  EventTime time=EventTime.of(input.startsAt(),input.endsAt(),input.opensAt(),input.closesAt());
   byte[] bytes=new byte[32]; new SecureRandom().nextBytes(bytes);
   String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); UUID id=UUID.randomUUID();
-  db.update("INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,token_hash,created_by,password_hash,mandatory,location,late_after) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-   id,input.semesterId(),input.title().trim(),input.category(),input.points(),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()),Boolean.TRUE.equals(input.mandatory()),cleanLocation(input.location()),input.lateAfter()==null?null:Timestamp.from(input.lateAfter()));
+  db.update("INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,token_hash,created_by,password_hash,mandatory,location,late_after,starts_at,ends_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+   id,input.semesterId(),input.title().trim(),input.category(),input.points(),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()),Boolean.TRUE.equals(input.mandatory()),cleanLocation(input.location()),input.lateAfter()==null?null:Timestamp.from(input.lateAfter()),time.start(),time.end());
   return new Created(id,token);
  }
  static String hash(String token) {
@@ -118,7 +146,7 @@ public class EventService {
   catch(NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
  }
  public Map<String,Object> preview(String token) {
-  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,closed,mandatory,location,late_after,kind,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
+  var rows=db.queryForList("SELECT id,title,category,points,opens_at,closes_at,COALESCE(starts_at,opens_at) AS starts_at,COALESCE(ends_at,closes_at) AS ends_at,closed,mandatory,location,late_after,kind,(password_hash IS NOT NULL) AS password_required FROM events WHERE token_hash=? OR share_token=?",hash(token),token);
   if(rows.isEmpty()) throw new ApiException(HttpStatus.GONE,"CHECK_IN_UNAVAILABLE","This check-in link is unavailable.");
   return rows.getFirst();
  }

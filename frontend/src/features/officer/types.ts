@@ -7,8 +7,12 @@ export type EventRow = {
   /** Null for a calendar-only event. */
   category: string | null;
   points: number;
+  /** The check-in window. */
   opens_at: string;
   closes_at: string;
+  /** The event's own time when it differs from the window (D2); null when they're the same. */
+  starts_at?: string | null;
+  ends_at?: string | null;
   closed: boolean;
   password_required: boolean;
   kind?: 'POINTS' | 'CALENDAR';

@@ -133,5 +133,5 @@ test('officers edit a calendar-only event in full, including all-day dates', asy
   // Nov 9 through Nov 15, midnight to midnight Central (CST is UTC-6).
   await expect.poll(() => writes.find((w) => w.path === '/api/officer/events/c3/edit')?.body).toEqual({
     title: 'Blackout T-Shirt Sales', opensAt: '2026-11-09T06:00:00.000Z', closesAt: '2026-11-16T06:00:00.000Z', allDay: true, location: 'MSC Flagroom',
-    earnsPoints: false, category: null, points: null, mandatory: false, lateAfter: null});
+    earnsPoints: false, category: null, points: null, mandatory: false, lateAfter: null, startsAt: null, endsAt: null});
 });

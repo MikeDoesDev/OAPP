@@ -148,6 +148,34 @@ class AttendanceDatabaseTest {
   assertEquals("ACCEPTED",attendance.checkIn(member,link).status());
   assertEquals("ALREADY_RECORDED",attendance.checkIn(member,e.token()).status());
  }
+ /** D2: an event's own time can differ from its check-in window; members and calendars see the event time. */
+ @Test void eventTimeCanDifferFromTheCheckInWindow(){
+  Instant opens=Instant.parse("2026-11-12T00:15:00Z"),closes=Instant.parse("2026-11-12T02:30:00Z");
+  Instant starts=Instant.parse("2026-11-12T00:30:00Z"),ends=Instant.parse("2026-11-12T02:00:00Z");
+  var e=events.create(officer,new EventService.CreateEvent("Firesides",semester,"Brotherhood",1,opens,closes,null,false,"Rudder 301",null,starts,ends));
+  @SuppressWarnings("unchecked") var rows=(List<Map<String,Object>>)context.getBean(MemberEvents.class).list(member,semester).get("events");
+  var row=rows.getFirst();
+  assertEquals(starts,((java.sql.Timestamp)row.get("starts_at")).toInstant());
+  assertEquals(ends,((java.sql.Timestamp)row.get("ends_at")).toInstant());
+  assertEquals(opens,((java.sql.Timestamp)row.get("opens_at")).toInstant(),"check-in still follows the window");
+
+  // An event whose time matches its window stores nothing extra, and readers fall back to the window.
+  var same=events.create(officer,new EventService.CreateEvent("Chapter",semester,"Service",1,opens,closes,null,false,null,null,opens,closes));
+  assertNull(db.queryForObject("SELECT starts_at FROM events WHERE id=?",java.sql.Timestamp.class,same.id()));
+
+  java.util.function.Function<Instant[],String> bad=t->assertThrows(ApiException.class,()->events.create(officer,
+    new EventService.CreateEvent("Bad",semester,"Service",1,t[0],t[1],null,false,null,null,t[2],t[3]))).code;
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{opens,closes,starts,null}),"start without end");
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{opens,closes,ends,starts}),"ends before it starts");
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{opens,closes,Instant.parse("2026-11-13T00:30:00Z"),Instant.parse("2026-11-13T02:00:00Z")}),"window never overlaps the event");
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{Instant.parse("2026-11-10T00:00:00Z"),closes,starts,ends}),"opens more than a day early");
+
+  // Editing back to the window's own times clears the separate event time.
+  events.edit(officer,e.id(),new EventService.EditEvent("Firesides",opens,closes,false,"Rudder 301",true,"Brotherhood",1,false,null,opens,closes),new AuditLog(db));
+  assertNull(db.queryForObject("SELECT starts_at FROM events WHERE id=?",java.sql.Timestamp.class,e.id()));
+  events.edit(officer,e.id(),new EventService.EditEvent("Firesides",opens,closes,false,"Rudder 301",true,"Brotherhood",1,false,null,starts,ends),new AuditLog(db));
+  assertTrue(db.queryForObject("SELECT detail FROM audit_log WHERE action='EVENT_EDITED' ORDER BY created_at DESC LIMIT 1",String.class).contains("event time"));
+ }
  @Test void replacingTheCheckInLinkShutsOffEveryOldLink(){
   var e=event();String shared=(String)events.share(e.id()).get("token");
   assertEquals(shared,events.share(e.id()).get("token"),"the link stays the same until replaced");

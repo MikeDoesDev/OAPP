@@ -12,8 +12,12 @@ export type MemberEvent = {
   /** Null for a calendar-only event. */
   category: string | null;
   points: number;
+  /** The check-in window. */
   opens_at: string;
   closes_at: string;
+  /** When the event itself happens; the server fills these from the window when they're the same (D2). */
+  starts_at?: string;
+  ends_at?: string;
   mandatory: boolean;
   /** CALENDAR: on the calendar for everyone, with no check-in or points. */
   kind?: 'POINTS' | 'CALENDAR';

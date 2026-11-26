@@ -68,14 +68,29 @@
 .calendar-nav .icon-button{width:40px;padding:0;border-radius:var(--radius);color:var(--primary)}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .calendar-weekday{padding:6px 0;text-align:center;font-size:var(--text-xs);font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.calendar-day{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:84px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-align:left;overflow:hidden}
+.calendar-day{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:96px;min-width:0;padding:6px 6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-align:left;overflow:hidden}
 .calendar-day:hover{border-color:var(--line-strong);background:var(--surface-2)}
 .calendar-day.selected{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+/* The day button covers the whole cell; event links sit above it, so a click on empty space picks the day. */
+.calendar-day-button{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.calendar-day-button::before{content:"";position:absolute;inset:0;border-radius:inherit}
+.calendar-day-button:focus-visible{outline:none}
+.calendar-day:has(.calendar-day-button:focus-visible){outline:3px solid var(--focus);outline-offset:1px}
+.calendar-chips{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+.calendar-chip{display:flex;gap:4px;align-items:baseline;min-width:0;padding:2px 5px;border-radius:5px;background:var(--info-bg);color:var(--info);font-size:var(--text-xs);font-weight:650;line-height:1.3;text-decoration:none}
+.calendar-chip:hover{text-decoration:underline}
+.calendar-chip.chip-calendar{background:var(--surface-2);color:var(--muted)}
+.calendar-chip.chip-cancelled .chip-title{text-decoration:line-through}
+.chip-time{flex:none;font-variant-numeric:tabular-nums;opacity:.85}
+.chip-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.calendar-count{display:none} /* the chips' "+N more" says it; screen readers get the count from the day button */
+.calendar-chips .calendar-more{align-self:flex-start;padding:2px 5px;border:0;border-radius:5px;background:none;color:var(--primary);font:inherit;font-size:var(--text-xs);font-weight:700;cursor:pointer}
+.calendar-chips .calendar-more:hover{background:var(--surface-2)}
+.event-note-line{margin:0;color:var(--primary);font-weight:650}
 .calendar-date{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:999px;font-size:var(--text-sm);font-weight:650;font-variant-numeric:tabular-nums}
 .calendar-day.today .calendar-date{background:var(--primary);color:var(--on-primary)}
 .calendar-marks{display:flex;align-items:center;gap:5px;max-width:100%;font-size:var(--text-xs);font-weight:600;line-height:1.25}
 .calendar-first{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.calendar-more{flex:none;color:var(--muted)}
 .calendar-dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--primary)}
 .dot-upcoming{background:var(--primary)}
 .dot-open{background:var(--info);box-shadow:0 0 0 3px var(--info-bg)}
@@ -93,7 +108,7 @@
   .calendar-grid{gap:2px}
   .calendar-day{align-items:center;min-height:52px;padding:5px 0;border-color:transparent;border-radius:12px}
   .calendar-day.has-events{background:var(--surface-2)}
-  .calendar-first,.calendar-more{display:none}
+  .calendar-day-button{flex-direction:column;justify-content:center;gap:3px;min-height:44px}
   .calendar-nav .button:first-child{padding:6px 12px}
 }
 

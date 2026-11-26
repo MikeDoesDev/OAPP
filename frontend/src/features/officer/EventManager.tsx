@@ -200,6 +200,7 @@ function CreateEventSheet({semester, onClose, onCreated}: {
   const [protect, setProtect] = useState(false);
   const [restrict, setRestrict] = useState(false);
   const [opensAt, setOpensAt] = useState('');
+  const [separate, setSeparate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [timeError, setTimeError] = useState('');
@@ -211,6 +212,12 @@ function CreateEventSheet({semester, onClose, onCreated}: {
     const closes = new Date(String(f.get('closesAt')));
     if (!(closes > opens)) {
       setTimeError('Check-in must close after it opens.');
+      return;
+    }
+    const starts = separate ? new Date(String(f.get('startsAt'))) : null;
+    const ends = separate ? new Date(String(f.get('endsAt'))) : null;
+    if (starts && ends && !(ends > starts)) {
+      setTimeError('The event has to end after it starts.');
       return;
     }
     setTimeError('');
@@ -238,6 +245,8 @@ function CreateEventSheet({semester, onClose, onCreated}: {
           mandatory: f.get('mandatory') === 'on',
           location: String(f.get('location') ?? '').trim() || null,
           lateAfter: f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null,
+          startsAt: starts ? starts.toISOString() : null,
+          endsAt: ends ? ends.toISOString() : null,
         });
       let requirementError: string | null = null;
       if (requirement) {
@@ -283,6 +292,20 @@ function CreateEventSheet({semester, onClose, onCreated}: {
         <Field label="Late after" optional hint="Members who check in after this time are labeled Late. Leave blank for no late cutoff.">
           <input name="lateAfter" type="datetime-local" />
         </Field>
+        <label className="checkbox-label wide">
+          <input type="checkbox" checked={separate} onChange={(e) => setSeparate(e.target.checked)} />
+          The event itself runs at a different time than check-in
+        </label>
+        {separate && (
+          <>
+            <Field label="Event starts" hint="Shown on the calendar. Check-in can open up to a day before.">
+              <input name="startsAt" type="datetime-local" required />
+            </Field>
+            <Field label="Event ends">
+              <input name="endsAt" type="datetime-local" required />
+            </Field>
+          </>
+        )}
         <p className="muted small wide">Enter times in your device’s local timezone. Saved times display in Central Time.</p>
         <Field label="Location" optional className="wide">
           <input name="location" maxLength={120} placeholder="e.g. Rudder Plaza" />

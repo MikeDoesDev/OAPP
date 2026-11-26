@@ -57,6 +57,9 @@ export type NewEvent = {
   mandatory: boolean;
   location: string | null;
   lateAfter: string | null;
+  /** Only when the event runs at a different time than check-in. */
+  startsAt?: string | null;
+  endsAt?: string | null;
 };
 
 export const createEvent = (event: NewEvent) => api.post<{id: string; token: string}>('/api/officer/events', event);
@@ -76,6 +79,9 @@ export type EventEdit = {
   points: number | null;
   mandatory: boolean;
   lateAfter: string | null;
+  /** Null for both: the event runs exactly when check-in is open. */
+  startsAt: string | null;
+  endsAt: string | null;
 };
 /** Full edit of one event (officers). */
 export const editEvent = (id: string, edit: EventEdit) => api.post<{status: string; checkIns: number}>(`/api/officer/events/${id}/edit`, edit);

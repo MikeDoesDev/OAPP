@@ -3,7 +3,7 @@ import {ChevronRight, MapPin} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {AbsenceSheet} from '@/features/events/AbsenceSheet';
 import type {MemberEvent} from '@/features/events/api';
-import {EventBadges, eventMeta} from '@/features/events/status';
+import {EventBadges, eventMeta, eventStart} from '@/features/events/status';
 import {datePart, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 
@@ -18,8 +18,11 @@ export function DateTile({iso}: {iso: string}) {
   );
 }
 
-/** Events as rows. Tapping a row opens the event; a missed mandatory event offers the excuse form right here. */
-export function EventList({events, onChange}: {events: MemberEvent[]; onChange: () => void}) {
+/**
+ * Events as rows. Tapping a row opens the event; a missed mandatory event offers the excuse form right here.
+ * {@code note} adds a short line under the title, e.g. "Day 2 of 3" on the calendar.
+ */
+export function EventList({events, onChange, note}: {events: MemberEvent[]; onChange: () => void; note?: (e: MemberEvent) => string | undefined}) {
   const [requesting, setRequesting] = useState<string | null>(null);
   if (events.length === 0) return null;
   return (
@@ -27,9 +30,10 @@ export function EventList({events, onChange}: {events: MemberEvent[]; onChange: 
       {events.map((e) => (
         <li key={e.id} className={'event-item' + (e.status === 'CANCELLED' ? ' cancelled' : '')}>
           <Link className="event-link" to={'/events/' + e.id}>
-            <DateTile iso={e.opens_at} />
+            <DateTile iso={eventStart(e)} />
             <div className="event-body">
               <h3 className="event-title">{e.title}</h3>
+              {note?.(e) && <p className="small event-note-line">{note(e)}</p>}
               <p className="muted small">{eventMeta(e, timeOnly)}</p>
               {e.location && (
                 <p className="muted small">

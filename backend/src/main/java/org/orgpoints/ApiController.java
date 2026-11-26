@@ -41,6 +41,8 @@ public class ApiController {
   UUID id=UUID.randomUUID();db.update("INSERT INTO semesters(id,name,academic_year,starts_on,ends_on) VALUES (?,?,?,?,?)",id,input.name().trim(),input.academicYear().trim(),input.startsOn(),input.endsOn());return Map.of("id",id);
  }
  @GetMapping("/me/progress") Object progress(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return memberProgress.of(access.require(user).id(),semesterId); }
+ /** Where one category's points came from (docs/product-plan.md B4). Members see only their own. */
+ @GetMapping("/me/points/{category}") Object ledger(@AuthenticationPrincipal OidcUser user,@PathVariable String category,@RequestParam UUID semesterId) { return attendance.ledger(access.require(user).id(),semesterId,category); }
  @GetMapping("/me/attendance") Object history(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.history(access.require(user).id(),semesterId); }
  @GetMapping("/me/changes") Object changes(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.changes(access.require(user).id(),semesterId); }
  @GetMapping("/check-ins/{token}") Object preview(@AuthenticationPrincipal OidcUser user,@PathVariable String token) { access.require(user); return events.preview(token); }

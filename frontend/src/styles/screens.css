@@ -540,3 +540,19 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 }
 @media(min-width:761px){.app-shell.sidebar-closed .main{margin-inline:auto}}
 .account-avatar .avatar{box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line-strong)}
+
+/* ---------- Progress: where points came from, and what needs attention (product-plan B4, B5) ---------- */
+.pending-line{margin:2px 0 0;font-size:var(--text-sm);font-weight:650;color:var(--board-muted)}
+.progress-card .ledger-button{margin-top:var(--space-2);padding:0 4px;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ledger-list{list-style:none;margin:0;padding:0}
+.ledger-list li{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:10px 0;border-top:1px solid var(--line)}
+.ledger-list li:first-child{border-top:0}
+.ledger-list li.removed .ledger-points{color:var(--muted);text-decoration:line-through}
+.ledger-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ledger-points{flex:none;font-weight:800;font-size:var(--text-lg);font-variant-numeric:tabular-nums}
+.ledger-total{border-top:2px solid var(--line-strong)!important}
+.ledger-pending{margin-top:var(--space-4)}
+.ledger-pending h3{margin:0 0 var(--space-2);font-size:var(--text-base)}
+.needs-attention{display:flex;align-items:center;gap:var(--space-3);border-left:4px solid var(--brass)}
+.needs-attention p{flex:1;margin:0;font-weight:650}
+@media(max-width:760px){.needs-attention{flex-wrap:wrap}.needs-attention p{flex-basis:calc(100% - 40px)}.needs-attention .button{width:100%}}

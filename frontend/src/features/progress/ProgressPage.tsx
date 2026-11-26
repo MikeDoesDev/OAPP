@@ -7,6 +7,7 @@ import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {RequirementsSection} from '@/features/progress/Requirements';
+import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
 import {GladiatorDashCard} from '@/features/progress/Standing';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -15,6 +16,8 @@ import {useLiveQuery} from '@/lib/useLiveQuery';
 export function ProgressPage({semester, name}: {semester: string; name: string}) {
   const {data, error} = useLiveQuery<Progress>(progressPaths.mine(semester));
   const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
+  const events = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const eventList = Array.isArray(events.data?.events) ? events.data!.events : null;
   const daysLeft = data ? Object.values(data.categories)[0]?.pace?.daysLeft : undefined;
   return (
     <>
@@ -63,8 +66,12 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
                     {p.earned}
                     <span>of {p.required} points</span>
                   </div>
+                  {(data.pending?.[category] ?? 0) > 0 && (
+                    <p className="pending-line">+{data.pending![category]} pending, waiting for an officer</p>
+                  )}
                   <PaceBar standing={p} label={category + ' points'} />
                   <PaceDetail standing={p} />
+                  <LedgerButton semester={semester} category={category} />
                 </article>
               );
             })}
@@ -72,6 +79,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
         )}
       </section>
       {error && <ErrorMessage message={error} />}
+      {data && <NeedsAttention events={eventList} categories={data.categories} />}
       <GettingStarted semester={semester} />
       {data && (
         <>

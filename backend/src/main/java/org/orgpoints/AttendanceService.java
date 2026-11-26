@@ -68,7 +68,57 @@ public class AttendanceService {
   PacePolicy.REQUIREMENTS.forEach((name,required)->categories.put(name,PacePolicy.standing(totals.getOrDefault(name,0),required,dates.startsOn(),dates.endsOn(),today)));
   var semester=new LinkedHashMap<String,Object>();
   semester.put("startsOn",dates.startsOn());semester.put("endsOn",dates.endsOn());
-  return Map.of("categories",categories,"semester",semester);
+  return Map.of("categories",categories,"semester",semester,"pending",pending(memberId,semesterId));
+ }
+ /** Points asked for in requests an officer hasn't decided yet, by category. Not counted in "earned". */
+ public Map<String,Integer> pending(UUID memberId,UUID semesterId){
+  var out=new LinkedHashMap<String,Integer>();
+  PacePolicy.REQUIREMENTS.keySet().forEach(c->out.put(c,0));
+  db.queryForList(PENDING_SQL+" GROUP BY 1",memberId,semesterId)
+   .forEach(r->{if(r.get("category")!=null)out.put((String)r.get("category"),((Number)r.get("points")).intValue());});
+  return out;
+ }
+ private static final String PENDING_SQL="SELECT COALESCE(r.category,e.category) AS category,sum(COALESCE(r.points,e.points)) AS points FROM point_requests r LEFT JOIN events e ON e.id=r.event_id WHERE r.member_id=? AND r.semester_id=? AND r.status='PENDING'";
+
+ /**
+  * Where a category's total comes from: every check-in, removed credit and officer adjustment, newest first, plus
+  * requests still waiting. {@code total} is the sum of the counted rows, the same records progress() adds up, so the
+  * two can never disagree (docs/product-plan.md B4).
+  */
+ public Map<String,Object> ledger(UUID memberId,UUID semesterId,String category){
+  if(!PacePolicy.REQUIREMENTS.containsKey(category))throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Unknown category.");
+  if(db.queryForObject("SELECT count(*) FROM semesters WHERE id=?",Integer.class,semesterId)!=1)throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
+  var rows=new ArrayList<Map<String,Object>>();
+  for(var a:db.queryForList("""
+    SELECT a.event_id,e.title,a.awarded_points,a.recorded_at,a.revoked,a.late,a.source,
+      (SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason
+    FROM attendance a JOIN events e ON e.id=a.event_id WHERE a.member_id=? AND a.semester_id=? AND a.category=?""",memberId,semesterId,category)){
+   var row=new LinkedHashMap<String,Object>();
+   boolean revoked=Boolean.TRUE.equals(a.get("revoked"));
+   row.put("kind",revoked?"REMOVED":"OFFICER".equalsIgnoreCase(String.valueOf(a.get("source")))?"ADDED_BY_OFFICER":"CHECKED_IN");
+   row.put("title",a.get("title"));row.put("eventId",a.get("event_id"));
+   row.put("points",revoked?0:((Number)a.get("awarded_points")).intValue());
+   row.put("late",Boolean.TRUE.equals(a.get("late")));
+   row.put("at",a.get("recorded_at"));row.put("reason",a.get("reason"));
+   rows.add(row);
+  }
+  for(var j:db.queryForList("SELECT delta,reason,created_at FROM point_adjustments WHERE member_id=? AND semester_id=? AND category=?",memberId,semesterId,category)){
+   var row=new LinkedHashMap<String,Object>();
+   row.put("kind","ADJUSTMENT");row.put("title",null);row.put("eventId",null);
+   row.put("points",((Number)j.get("delta")).intValue());row.put("late",false);
+   row.put("at",j.get("created_at"));row.put("reason",j.get("reason"));
+   rows.add(row);
+  }
+  rows.sort((x,y)->((java.sql.Timestamp)y.get("at")).compareTo((java.sql.Timestamp)x.get("at")));
+  int total=rows.stream().mapToInt(r->(Integer)r.get("points")).sum();
+  var waiting=db.queryForList("""
+    SELECT r.id,r.kind,COALESCE(r.points,e.points) AS points,e.title,r.description,r.submitted_at
+    FROM point_requests r LEFT JOIN events e ON e.id=r.event_id
+    WHERE r.member_id=? AND r.semester_id=? AND r.status='PENDING' AND COALESCE(r.category,e.category)=?
+    ORDER BY r.submitted_at DESC""",memberId,semesterId,category);
+  var out=new LinkedHashMap<String,Object>();
+  out.put("category",category);out.put("total",total);out.put("rows",rows);out.put("pending",waiting);
+  return out;
  }
  /** Semester start/end (either may be null when an officer has not set dates). */
  public record SemesterDates(LocalDate startsOn,LocalDate endsOn) {}

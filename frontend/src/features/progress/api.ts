@@ -18,6 +18,8 @@ export type GdStatus = {
 
 export type Progress = {
   categories: Record<string, Standing>;
+  /** Points asked for in requests not decided yet, by category. Not part of "earned". */
+  pending?: Record<string, number>;
   semester?: {startsOn: string | null; endsOn: string | null};
   gd?: GdStatus;
 };

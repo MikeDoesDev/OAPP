@@ -148,6 +148,29 @@ class AttendanceDatabaseTest {
   assertEquals("ACCEPTED",attendance.checkIn(member,link).status());
   assertEquals("ALREADY_RECORDED",attendance.checkIn(member,e.token()).status());
  }
+ /** B4: the ledger lists every record behind a category total and adds up to exactly what progress reports. */
+ @Test void pointsLedgerReconcilesWithProgress(){
+  var a=events.create(officer,new EventService.CreateEvent("Food bank",semester,"Service",2,Instant.parse("2026-11-10T17:00:00Z"),Instant.parse("2026-11-10T19:00:00Z")));
+  var b=events.create(officer,new EventService.CreateEvent("Park cleanup",semester,"Service",3,Instant.parse("2026-11-10T17:30:00Z"),Instant.parse("2026-11-10T19:00:00Z")));
+  var c=events.create(officer,new EventService.CreateEvent("Firesides",semester,"Brotherhood",1,Instant.parse("2026-11-10T17:30:00Z"),Instant.parse("2026-11-10T19:00:00Z")));
+  attendance.checkIn(member,a.token());attendance.checkIn(member,b.token());attendance.checkIn(member,c.token());
+  db.update("UPDATE attendance SET revoked=TRUE WHERE event_id=?",b.id()); // credit removed by an officer
+  db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by) VALUES (?,?,?,?,?,?,?)",UUID.randomUUID(),member,semester,"Service",1,"Helped set up",officer.id());
+  context.getBean(PointRequestService.class).submit(member,new PointRequestService.NewRequest(semester,"OTHER",null,"Service",2,java.time.LocalDate.parse("2026-11-08"),"Blood drive",null));
+
+  var ledger=attendance.ledger(member,semester,"Service");
+  @SuppressWarnings("unchecked") var rows=(List<Map<String,Object>>)ledger.get("rows");
+  assertEquals(3,rows.size(),rows.toString());
+  assertEquals(List.of("ADJUSTMENT","CHECKED_IN","REMOVED"),rows.stream().map(r->(String)r.get("kind")).sorted().toList());
+  int earned=((PacePolicy.Standing)((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service")).earned();
+  assertEquals(3,earned);
+  assertEquals(earned,ledger.get("total"),"the ledger and the total can't disagree");
+  assertEquals(1,((List<?>)ledger.get("pending")).size());
+  assertEquals(2,((Map<?,?>)attendance.progress(member,semester).get("pending")).get("Service"),"pending points are shown apart from earned");
+  assertEquals(0,attendance.ledger(member,semester,"Leadership").get("total"));
+  assertEquals(1,attendance.ledger(member,semester,"Brotherhood").get("total"));
+  assertEquals("NOT_FOUND",assertThrows(ApiException.class,()->attendance.ledger(member,semester,"Social")).code);
+ }
  /** D2: an event's own time can differ from its check-in window; members and calendars see the event time. */
  @Test void eventTimeCanDifferFromTheCheckInWindow(){
   Instant opens=Instant.parse("2026-11-12T00:15:00Z"),closes=Instant.parse("2026-11-12T02:30:00Z");

@@ -1,7 +1,7 @@
 import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   CalendarDays,
-  MoreHorizontal,
+  BookOpen,
   PanelLeftClose,
   PanelLeftOpen,
   ClipboardList,
@@ -151,8 +151,8 @@ const MEMBER_NAV: NavItem[] = [
   {to: '/events', label: 'Events', Icon: CalendarDays},
   {to: '/attendance', label: 'My attendance', Icon: ClipboardList},
   {to: '/group', label: 'My Group', Icon: Users},
-  {to: '/members', label: 'Members', Icon: Contact},
-  {to: '/more', label: 'More', Icon: MoreHorizontal},
+  {to: '/members', label: 'People', Icon: Contact},
+  {to: '/more', label: 'Resources', Icon: BookOpen},
 ];
 
 const SIDEBAR_KEY = 'sidebar-closed';
@@ -198,8 +198,8 @@ function Shell({path, error}: {path: string; error: string}) {
     {to: '/group', label: 'Group', name: 'My Group', Icon: Users, active: isWithin('/group', path)},
     ...(isOfficer
       ? [{to: '/officer', label: 'Officer', name: 'Officer Portal', Icon: UserCog, active: isWithin('/officer', path)}]
-      : []),
-    {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path) || isWithin('/members', path) || isWithin('/more', path) || isWithin('/notifications', path)},
+      : [{to: '/members', label: 'People', name: 'People', Icon: Contact, active: isWithin('/members', path)}]),
+    {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path) || (isOfficer && isWithin('/members', path)) || isWithin('/more', path) || isWithin('/notifications', path)},
   ];
   const current = (to: string) => (to === '/progress' && path === '/') || isWithin(to, path);
 

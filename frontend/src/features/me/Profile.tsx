@@ -502,7 +502,7 @@ export function MembersPage({selected}: {selected: string | null}) {
 
   return (
     <>
-      <PageHeader title="Members" description={members.length ? `${members.length} active members` : 'Everyone on the roster.'} back={{to: '/me', label: 'Me'}}/>
+      <PageHeader title="People" description={members.length ? `${members.length} active members` : 'Everyone on the roster.'} back={{to: '/me', label: 'Me'}}/>
       {list.error && <p className="notice error" role="alert">{list.error}</p>}
       <section className="panel">
         <label className="search-label"><Search size={16} aria-hidden="true"/><span className="sr-only">Search members</span>

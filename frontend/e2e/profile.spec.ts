@@ -237,8 +237,8 @@ test('the member directory shows profiles with socials and opt-in phone, and nev
   await mock(page);
   await page.goto('/');
   await page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
-  await page.getByRole('link',{name:'Member directory'}).click();
-  await expect(page.getByRole('heading', {name: 'Members', level: 1})).toBeVisible();
+  await page.getByRole('main').getByRole('link',{name:/^People/}).click();
+  await expect(page.getByRole('heading', {name: 'People', level: 1})).toBeVisible();
   await expect(page.getByText('5 active members')).toBeVisible();
 
   const list = page.locator('.member-list > li');

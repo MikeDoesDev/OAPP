@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {announceProfileChange} from '@/app/Account';
 import {useSession} from '@/app/session';
 import {Link, navigate} from '@/lib/router';
-import {CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
+import {BookOpen, CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
 import {PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
@@ -132,10 +132,18 @@ export function MePage() {
       <nav className="panel quick-links" aria-label="My records">
         {semester && <GettingStartedLink semester={semester} />}
         <Link to="/more">
+          <BookOpen size={19} aria-hidden="true" />
+          <span>
+            <strong>Resources</strong>
+            <span className="muted small">Documents, the bulletin, polls and notifications</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        <Link to="/members">
           <Contact size={19} aria-hidden="true" />
           <span>
-            <strong>More from One Army</strong>
-            <span className="muted small">Bulletin, polls, documents, and notifications</span>
+            <strong>People</strong>
+            <span className="muted small">Find members and see how to reach them</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
@@ -160,14 +168,6 @@ export function MePage() {
           <span>
             <strong>Events and absence requests</strong>
             <span className="muted small">What's coming up and excuses you've asked for</span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
-        <Link to="/members">
-          <Contact size={19} aria-hidden="true" />
-          <span>
-            <strong>Member directory</strong>
-            <span className="muted small">Everyone in One Army</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>

@@ -130,6 +130,22 @@ public class EventService {
   if(token==null){byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);db.update("UPDATE events SET share_token=? WHERE id=?",token,id);}
   return Map.of("token",token);
  }
+ /**
+  * A new check-in link for the event. The old link and any QR code printed from it stop working at once; the
+  * one-time token from creation stops working too, so a leaked link of either kind is shut off.
+  */
+ @org.springframework.transaction.annotation.Transactional
+ public Map<String,Object> replaceShare(MemberAccess.Member actor,UUID id,AuditLog audit){
+  var rows=db.queryForList("SELECT title,semester_id,kind FROM events WHERE id=? FOR UPDATE",id);
+  if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+  var e=rows.getFirst();
+  if("CALENDAR".equals(e.get("kind")))throw new ApiException(HttpStatus.CONFLICT,"CALENDAR_ONLY","Calendar-only events have no check-in link.");
+  byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+  byte[] retired=new byte[32];new SecureRandom().nextBytes(retired);
+  db.update("UPDATE events SET share_token=?,token_hash=? WHERE id=?",token,hash(Base64.getUrlEncoder().withoutPadding().encodeToString(retired)),id);
+  audit.record(actor.id(),"CHECK_IN_LINK_REPLACED",null,(UUID)e.get("semester_id"),e.get("title")+": check-in link replaced; the old link and QR codes no longer work.");
+  return Map.of("token",token);
+ }
  public void close(UUID id) {
   if(db.update("UPDATE events SET closed=TRUE,closed_at=COALESCE(closed_at,now()) WHERE id=?",id)==0) throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
  }

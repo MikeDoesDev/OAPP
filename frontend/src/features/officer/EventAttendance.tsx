@@ -9,6 +9,8 @@ import {Button} from '@/components/ui/button';
 import {
   closeEvent,
   officerPaths,
+  qrFileName,
+  replaceEventShare,
   setEventPassword,
   shareEvent,
   type Attendance,
@@ -36,6 +38,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
   const correct = useCorrections();
   const {perms} = useSession();
   const [share, setShare] = useState('');
+  const [qrVersion, setQrVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [correction, setCorrection] = useState<Attendance | null>(null);
@@ -67,6 +70,21 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
     });
     if (!yes) return;
     const error = await run(() => closeEvent(id), 'Check-in closed');
+    if (error) toast.error(error);
+  }
+
+  async function replaceShare() {
+    const yes = await confirm({
+      title: 'Replace the check-in link?',
+      body: 'The current link and every QR code printed or downloaded from it stop working right away. Members will need the new one.',
+      confirmLabel: 'Replace link',
+      tone: 'danger',
+    });
+    if (!yes) return;
+    const error = await run(async () => {
+      setShare((await replaceEventShare(id)).token);
+      setQrVersion((v) => v + 1);
+    }, 'New link ready. The old link no longer works.');
     if (error) toast.error(error);
   }
 
@@ -151,7 +169,10 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
         {share && (
           <div className="qr-panel share-panel">
             <div className="form-stack">
-              <Field label="Check-in link" hint="This link stays the same. Check-in windows and passwords still apply.">
+              <Field
+                label="Check-in link"
+                hint={`This link stays the same. Check-in opens ${formatTime(event.opens_at)} and closes ${formatTime(event.closes_at)}; passwords still apply.`}
+              >
                 <input readOnly value={link} onFocus={(e) => e.target.select()} />
               </Field>
               <div className="button-row">
@@ -169,14 +190,19 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
                   Copy link
                 </Button>
                 <Button variant="outline" asChild>
-                  <a href={officerPaths.qr(share)} download="event-qr.png">
+                  <a href={officerPaths.qr(event.id, qrVersion)} download={qrFileName(event.title)}>
                     <Download size={16} aria-hidden="true" />
                     Download QR
                   </a>
                 </Button>
+                {manage && (
+                  <Button variant="ghost" onClick={() => void replaceShare()}>
+                    Replace link
+                  </Button>
+                )}
               </div>
             </div>
-            <img width={200} height={200} src={officerPaths.qr(share)} alt="Event check-in QR" />
+            <img width={200} height={200} src={officerPaths.qr(event.id, qrVersion)} alt="Event check-in QR" />
           </div>
         )}
       </section>

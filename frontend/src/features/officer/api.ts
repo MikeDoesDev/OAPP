@@ -6,7 +6,25 @@ import {api, withQuery} from '@/lib/api';
 export type EventAttendanceResponse = {event: EventRow; attendance: Attendance[]; validCount: number};
 export type RosterMember = {id: string; email: string; display_name: string; role: string; active: boolean};
 export type JoinRequest = {id: string; email: string; display_name: string};
-export type Invitation = {id: string; email: string | null; expires_at: string; uses: number; max_uses: number; revoked: boolean};
+export type Invitation = {
+  id: string;
+  email: string | null;
+  kind: 'personal' | 'group';
+  expires_at: string;
+  /** Personal: 1 once redeemed. Group: approved members. */
+  uses: number;
+  max_uses: number;
+  /** Group requests waiting for an officer. */
+  pending: number;
+  revoked: boolean;
+  state: 'active' | 'expired' | 'revoked' | 'exhausted';
+  /** 'legacy' links were shown once and can only be replaced; 'signed' links can be copied again. */
+  link_kind: 'legacy' | 'signed';
+  created_at: string;
+  created_by_name: string | null;
+};
+/** An invitation's link, from the roster-only copy and replace calls. */
+export type InvitationLink = {token: string; path: string};
 
 export const officerPaths = {
   events: (semesterId: string) => withQuery('/api/officer/events', {semesterId}),
@@ -18,8 +36,15 @@ export const officerPaths = {
   roster: '/api/officer/roster',
   joinRequests: '/api/officer/join-requests',
   invitations: '/api/officer/invitations',
-  qr: (token: string) => '/api/officer/qr/' + token,
+  /** The event's check-in QR (PNG). The server looks up the token, so it never appears in this address. */
+  qr: (eventId: string, version = 0) => `/api/officer/events/${eventId}/qr` + (version ? `?v=${version}` : ''),
 };
+
+/** "Firesides: Nov 19" → "firesides-nov-19-check-in.png", for the Download QR button. */
+export function qrFileName(title: string): string {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  return (slug || 'event') + '-check-in.png';
+}
 
 export type NewEvent = {
   title: string;
@@ -37,6 +62,8 @@ export type NewEvent = {
 export const createEvent = (event: NewEvent) => api.post<{id: string; token: string}>('/api/officer/events', event);
 export const closeEvent = (id: string) => api.post<unknown>(`/api/officer/events/${id}/close`, {});
 export const shareEvent = (id: string) => api.post<{token: string}>(`/api/officer/events/${id}/share`, {});
+/** A new check-in link; the old link and printed QR codes stop working. */
+export const replaceEventShare = (id: string) => api.post<{token: string}>(`/api/officer/events/${id}/share/replace`, {});
 export const setEventPassword = (id: string, password: string | null) => api.post<unknown>(`/api/officer/events/${id}/password`, {password});
 export type EventEdit = {
   title: string;

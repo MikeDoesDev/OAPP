@@ -6,7 +6,7 @@ import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
 import {Badge, DataTable, EmptyState, Field, SkeletonRows, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {createEvent, officerPaths, type EventRow} from '@/features/officer/api';
+import {createEvent, officerPaths, qrFileName, shareEvent, type EventRow} from '@/features/officer/api';
 import {readRequirement, RequirementFields, saveRequirement, type RequirementInput} from '@/features/officer/RequirementPanel';
 import {LiveStatus} from '@/features/officer/shared';
 import {shortDate, timeOnly} from '@/lib/format';
@@ -35,7 +35,7 @@ export function EventManager({semester}: {semester: string}) {
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [created, setCreated] = useState<{id: string; token: string} | null>(null);
+  const [created, setCreated] = useState<{id: string; token: string; title: string} | null>(null);
   const [copied, setCopied] = useState(false);
 
   const now = new Date();
@@ -81,7 +81,7 @@ export function EventManager({semester}: {semester: string}) {
                 {copied ? 'Link copied' : 'Copy check-in link'}
               </Button>
               <Button variant="outline" asChild>
-                <a href={officerPaths.qr(created.token)} download="event-check-in.png">
+                <a href={officerPaths.qr(created.id)} download={qrFileName(created.title)}>
                   Download QR code
                 </a>
               </Button>
@@ -90,7 +90,7 @@ export function EventManager({semester}: {semester: string}) {
               </Button>
             </div>
           </div>
-          <img src={officerPaths.qr(created.token)} width={180} height={180} alt="Event check-in QR code" />
+          <img src={officerPaths.qr(created.id)} width={180} height={180} alt="Event check-in QR code" />
         </section>
       )}
 
@@ -194,7 +194,7 @@ function CreateEventSheet({semester, onClose, onCreated}: {
   semester: string;
   onClose: () => void;
   /** requirementError is set when the event was created but its point requirement could not be saved. */
-  onCreated: (result: {id: string; token: string}, restricted: boolean, requirementError: string | null) => void;
+  onCreated: (result: {id: string; token: string; title: string}, restricted: boolean, requirementError: string | null) => void;
 }) {
   const {perms} = useSession();
   const [protect, setProtect] = useState(false);
@@ -247,7 +247,10 @@ function CreateEventSheet({semester, onClose, onCreated}: {
           requirementError = (err as Error).message;
         }
       }
-      onCreated(created, !!requirement, requirementError);
+      // Hand out the event's lasting link, the same one its page shows later. The one-time token from creation
+      // still works, so it's the fallback if this lookup fails.
+      const token = await shareEvent(created.id).then((s) => s.token, () => created.token);
+      onCreated({id: created.id, token, title: String(f.get('title'))}, !!requirement, requirementError);
     } catch (err) {
       setError((err as Error).message);
     } finally {

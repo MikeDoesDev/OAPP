@@ -72,10 +72,71 @@ class AttendanceDatabaseTest {
  @Test void groupInvitationRequiresApprovalAndDeduplicates(){
  var r=context.getBean(RosterService.class);var invite=(Map<?,?>)r.invite(officer.id(),null,7,2);String token=(String)invite.get("token");
  assertEquals("pending",((Map<?,?>)r.join(token,applicant("new@example.com"))).get("status"));
- r.join(token,applicant("new@example.com"));assertEquals(1,db.queryForObject("SELECT uses FROM invitations",Integer.class));
+ r.join(token,applicant("new@example.com"));assertEquals(0,db.queryForObject("SELECT uses FROM invitations",Integer.class),"a request alone doesn't use up the limit");
  assertEquals(0,db.queryForObject("SELECT count(*) FROM members WHERE email='new@example.com'",Integer.class));
  UUID request=db.queryForObject("SELECT id FROM join_requests",UUID.class);r.review(officer.id(),request,true);
  assertEquals("member",db.queryForObject("SELECT role FROM members WHERE email='new@example.com'",String.class));
+ assertEquals(1,db.queryForObject("SELECT uses FROM invitations",Integer.class),"approval counts toward the limit");
+ }
+ @Test void invitationLinksCanBeCopiedAgainAndReplaced(){
+  var r=context.getBean(RosterService.class);
+  var created=(Map<?,?>)r.invite(officer.id(),null,java.time.LocalDate.parse("2026-12-15"),null,30);
+  UUID id=(UUID)created.get("id");String first=(String)created.get("token");
+  assertEquals(first,((Map<?,?>)r.link(officer.id(),id)).get("token"),"copying again gives the same link");
+  assertEquals(first,((Map<?,?>)context.getBean(RosterService.class).link(officer.id(),id)).get("token"));
+  assertFalse(String.valueOf(r.invites()).contains(first),"the list never carries a link");
+  assertEquals("pending",((Map<?,?>)r.join(first,identity("a@example.com","sub-a",true))).get("status"));
+  String second=(String)((Map<?,?>)r.replace(officer.id(),id)).get("token");
+  assertNotEquals(first,second);
+  var old=assertThrows(ApiException.class,()->r.join(first,identity("b@example.com","sub-b",true)));
+  assertTrue(old.getMessage().contains("replaced"),old.getMessage());
+  assertEquals("pending",((Map<?,?>)r.join(second,identity("b@example.com","sub-b",true))).get("status"));
+  String tampered=second.substring(0,second.length()-2)+(second.endsWith("AA")?"BB":"AA");
+  assertThrows(ApiException.class,()->r.join(tampered,identity("c@example.com","sub-c",true)));
+  // The group link ends at the end of the chosen day, Central Time.
+  assertEquals(Instant.parse("2026-12-16T06:00:00Z"),db.queryForObject("SELECT expires_at FROM invitations WHERE id=?",java.sql.Timestamp.class,id).toInstant());
+  r.revoke(officer.id(),id);
+  assertThrows(ApiException.class,()->r.link(officer.id(),id),"a revoked invitation has no link to copy");
+  assertThrows(ApiException.class,()->r.join(second,identity("d@example.com","sub-d",true)));
+ }
+ @Test void legacyInvitationsKeepWorkingButCanOnlyBeReplaced(){
+  var r=context.getBean(RosterService.class);UUID id=UUID.randomUUID();
+  db.update("INSERT INTO invitations(id,token_hash,email,expires_at,max_uses,created_by) VALUES (?,?,NULL,?,5,?)",id,EventService.hash("legacy-token"),java.sql.Timestamp.from(Instant.parse("2026-12-01T00:00:00Z")),officer.id());
+  assertEquals("LEGACY_LINK",assertThrows(ApiException.class,()->r.link(officer.id(),id)).code);
+  assertEquals("pending",((Map<?,?>)r.join("legacy-token",identity("a@example.com","sub-a",true))).get("status"),"links already sent still work");
+  String fresh=(String)((Map<?,?>)r.replace(officer.id(),id)).get("token");
+  assertThrows(ApiException.class,()->r.join("legacy-token",identity("b@example.com","sub-b",true)),"replacing shuts off the old link");
+  assertEquals("pending",((Map<?,?>)r.join(fresh,identity("b@example.com","sub-b",true))).get("status"));
+  assertEquals(fresh,((Map<?,?>)r.link(officer.id(),id)).get("token"),"now it can be copied again");
+ }
+ @Test void personalInvitationsLastFourteenDaysAndAreSingleUse(){
+  var r=context.getBean(RosterService.class);
+  var created=(Map<?,?>)r.invite(officer.id(),"new@example.com",null,3,1);
+  assertEquals(Instant.parse("2026-11-24T18:00:00Z"),db.queryForObject("SELECT expires_at FROM invitations",java.sql.Timestamp.class).toInstant());
+  assertEquals("approved",((Map<?,?>)r.join((String)created.get("token"),identity("new@example.com","sub-new",true))).get("status"));
+  assertThrows(ApiException.class,()->r.link(officer.id(),(UUID)created.get("id")),"used up");
+ }
+ @Test void groupLinkLimitCountsApprovedMembersEvenWhenOfficersApproveAtOnce() throws Exception {
+  var r=context.getBean(RosterService.class);
+  String token=(String)((Map<?,?>)r.invite(officer.id(),null,java.time.LocalDate.parse("2026-12-15"),null,1)).get("token");
+  for(int n=0;n<4;n++)r.join(token,identity("p"+n+"@example.com","sub-p"+n,true));
+  var requests=db.queryForList("SELECT id FROM join_requests ORDER BY email",UUID.class);
+  r.review(officer.id(),requests.get(0),false); // a rejection doesn't use the slot
+  var pool=Executors.newFixedThreadPool(3);var start=new CountDownLatch(1);var results=new ArrayList<Future<String>>();
+  for(UUID req:requests.subList(1,4))results.add(pool.submit(()->{start.await();try{r.review(officer.id(),req,true);return "approved";}catch(ApiException e){return e.code;}}));
+  start.countDown();var outcomes=new ArrayList<String>();for(var f:results)outcomes.add(f.get(30,TimeUnit.SECONDS));pool.shutdown();
+  assertEquals(1,outcomes.stream().filter("approved"::equals).count(),outcomes.toString());
+  assertEquals(1,db.queryForObject("SELECT uses FROM invitations",Integer.class));
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM join_requests WHERE status='approved'",Integer.class));
+  assertThrows(ApiException.class,()->r.join(token,identity("late@example.com","sub-late",true)),"the link is full");
+ }
+ @Test void groupLinksCapHowManyRequestsWait(){
+  var r=context.getBean(RosterService.class);
+  String token=(String)((Map<?,?>)r.invite(officer.id(),null,java.time.LocalDate.parse("2026-12-15"),null,30)).get("token");
+  db.update("UPDATE invitations SET pending_cap=2");
+  r.join(token,identity("a@example.com","sub-a",true));r.join(token,identity("b@example.com","sub-b",true));
+  var full=assertThrows(ApiException.class,()->r.join(token,identity("c@example.com","sub-c",true)));
+  assertTrue(full.getMessage().contains("waiting"),full.getMessage());
  }
  @Test void personalInvitationRejectsWrongEmailAndRevocation(){var r=context.getBean(RosterService.class);var invite=(Map<?,?>)r.invite(officer.id(),"new@example.com",7,1);String token=(String)invite.get("token");assertThrows(ApiException.class,()->r.join(token,applicant("wrong@example.com")));r.revoke(officer.id(),db.queryForObject("SELECT id FROM invitations",UUID.class));assertThrows(ApiException.class,()->r.join(token,applicant("new@example.com")));}
  @Test void inactiveMemberCannotRejoinAndOfficersCannotBeDeactivated(){var r=context.getBean(RosterService.class);r.deactivate(officer.id(),member);String token=(String)((Map<?,?>)r.invite(officer.id(),"member@example.com",7,1)).get("token");assertThrows(ApiException.class,()->r.join(token,applicant("member@example.com")));assertThrows(ApiException.class,()->r.deactivate(officer.id(),officer.id()));}
@@ -86,6 +147,17 @@ class AttendanceDatabaseTest {
   assertEquals(e.id(),events.preview(link).get("id"));
   assertEquals("ACCEPTED",attendance.checkIn(member,link).status());
   assertEquals("ALREADY_RECORDED",attendance.checkIn(member,e.token()).status());
+ }
+ @Test void replacingTheCheckInLinkShutsOffEveryOldLink(){
+  var e=event();String shared=(String)events.share(e.id()).get("token");
+  assertEquals(shared,events.share(e.id()).get("token"),"the link stays the same until replaced");
+  String fresh=(String)events.replaceShare(officer,e.id(),new AuditLog(db)).get("token");
+  assertNotEquals(shared,fresh);
+  assertEquals(fresh,events.share(e.id()).get("token"),"copying again gives the new link");
+  assertEquals("CHECK_IN_UNAVAILABLE",assertThrows(ApiException.class,()->events.preview(shared)).code);
+  assertEquals("CHECK_IN_UNAVAILABLE",assertThrows(ApiException.class,()->events.preview(e.token())).code,"the one-time creation token is retired too");
+  assertEquals("ACCEPTED",attendance.checkIn(member,fresh).status());
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM audit_log WHERE action='CHECK_IN_LINK_REPLACED'",Integer.class));
  }
  @Test void closedEventRejectsSharedLink(){var e=event();String link=(String)events.share(e.id()).get("token");events.close(e.id());assertThrows(ApiException.class,()->attendance.checkIn(member,link));}
  @Test void concurrentCheckInsAwardExactlyOneCredit() throws Exception {
@@ -182,14 +254,15 @@ class AttendanceDatabaseTest {
  }
  @Test void everyOfficerEndpointRejectsAnOrdinaryMember(){
   var access=context.getBean(MemberAccess.class);var service=context.getBean(OfficerService.class);
-  var controller=new OfficerController(access,service,events);var user=identity("member@example.com","google-member",true);var event=event();
+  var controller=new OfficerController(access,service,events,new AuditLog(db));var user=identity("member@example.com","google-member",true);var event=event();
   var correction=new OfficerService.Correction(UUID.randomUUID(),member,semester,"Test");
   var adjustment=new OfficerService.Adjustment(UUID.randomUUID(),member,semester,"Service",1,"Test");
   var state=new OfficerService.StateChange(UUID.randomUUID(),true,"Test");
   var calls=List.<org.junit.jupiter.api.function.Executable>of(
    ()->controller.events(user,semester),()->controller.event(user,event.id()),()->controller.members(user,semester),
    ()->controller.member(user,member,semester),()->controller.password(user,event.id(),new OfficerController.PasswordRequest("secret")),
-   ()->controller.add(user,event.id(),correction),()->controller.state(user,UUID.randomUUID(),state),()->controller.adjust(user,adjustment));
+   ()->controller.add(user,event.id(),correction),()->controller.state(user,UUID.randomUUID(),state),()->controller.adjust(user,adjustment),
+   ()->controller.share(user,event.id()),()->controller.replaceShare(user,event.id()));
   for(var call:calls)assertEquals("FORBIDDEN",assertThrows(ApiException.class,call).code);
   assertEquals(0,db.queryForObject("SELECT count(*) FROM attendance",Integer.class));
   assertEquals(0,db.queryForObject("SELECT count(*) FROM point_audit",Integer.class));

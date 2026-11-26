@@ -44,3 +44,6 @@ app:
   public-url: ${PUBLIC_URL:http://localhost:8080}
   # Adds this Google account as the first officer when the database has none (a brand-new hosted database).
   initial-officer-email: ${INITIAL_OFFICER_EMAIL:}
+  # Signs invitation links. Optional: without it the server generates a key once and keeps it in the database.
+  invite-link-key: ${INVITE_LINK_KEY:}
+  invite-link-key-previous: ${INVITE_LINK_KEY_PREVIOUS:}

@@ -286,8 +286,9 @@ function PollCard({poll, busy, act}: {poll: Poll; busy: boolean; act: Act}) {
       <h2>{poll.question}</h2>
       <div className="community-actions">
         <Badge tone={poll.status === 'open' ? 'info' : 'neutral'}>{poll.status === 'open' ? 'Open' : poll.status === 'closed' ? 'Closed' : 'Opens soon'}</Badge>
-        {poll.outcome === 'passed' && <Badge tone="success">Passed</Badge>}
-        {poll.outcome === 'not_passed' && <Badge tone="danger">Did not pass</Badge>}
+        {/* A tally is not an adopted amendment: adoption is ratified outside the app (docs/decisions.md D4). */}
+        {poll.outcome === 'passed' && <Badge tone="success">Reached {poll.threshold}%</Badge>}
+        {poll.outcome === 'not_passed' && <Badge tone="danger">Below {poll.threshold}%</Badge>}
         <Badge>{poll.anonymous ? 'Anonymous results' : 'Named results'}</Badge>
       </div>
       <p className="muted small">
@@ -295,8 +296,9 @@ function PollCard({poll, busy, act}: {poll: Poll; busy: boolean; act: Act}) {
       </p>
       {poll.threshold != null && (
         <p>
-          Amendment vote: passes with {poll.threshold}% Yes of the votes cast.
+          Amendment vote: needs {poll.threshold}% Yes of the votes cast.
           {poll.outcome === 'no_votes' ? ' No votes were cast.' : ''}
+          {poll.outcome === 'passed' ? ' Tally complete: the amendment takes effect only once it is ratified.' : ''}
         </p>
       )}
       {poll.voted ? (

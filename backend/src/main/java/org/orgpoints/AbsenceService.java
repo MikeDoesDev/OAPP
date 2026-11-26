@@ -44,9 +44,10 @@ public class AbsenceService {
 
   @Transactional
   public UUID submit(UUID member, NewRequest r) {
-    var rows = db.queryForList("SELECT mandatory, closed, closed_at, opens_at, closes_at FROM events WHERE id = ?", r.eventId());
+    var rows = db.queryForList("SELECT semester_id, mandatory, closed, closed_at, opens_at, closes_at FROM events WHERE id = ?", r.eventId());
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Event not found.");
     var e = rows.getFirst();
+    Semesters.requireOpen(db, (UUID) e.get("semester_id"));
     Instant now = clock.instant();
     Instant opens = ((java.sql.Timestamp) e.get("opens_at")).toInstant();
     Instant closes = ((java.sql.Timestamp) e.get("closes_at")).toInstant();
@@ -82,6 +83,10 @@ public class AbsenceService {
     if (!d.approve() && note == null) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "ABSENCE", "Give the member a short reason for the denial.");
     }
+    // Deciding turns Missed into Excused, so a closed semester's requests stay as they are.
+    var semester = db.queryForList(
+        "SELECT e.semester_id FROM absence_requests r JOIN events e ON e.id = r.event_id WHERE r.id = ?", UUID.class, request);
+    if (!semester.isEmpty()) Semesters.requireOpen(db, semester.getFirst());
     int n = db.update("""
         UPDATE absence_requests SET status = ?, decided_by = ?, decided_at = now(), decision_note = ?
         WHERE id = ? AND status = 'PENDING'""",

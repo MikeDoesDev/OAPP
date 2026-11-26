@@ -36,6 +36,8 @@ public class MemberEvents {
   public Map<String, Object> list(UUID member, UUID semester) {
     Integer exists = db.queryForObject("SELECT count(*) FROM semesters WHERE id = ?", Integer.class, semester);
     if (exists == null || exists != 1) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Semester not found.");
+    // A closed semester's results are final, so nobody can ask to be excused from its events.
+    boolean semesterClosed = Boolean.TRUE.equals(db.queryForObject("SELECT closed_at IS NOT NULL FROM semesters WHERE id = ?", Boolean.class, semester));
     Instant now = clock.instant();
     var rows = db.queryForList("""
         SELECT e.id, e.title, e.category, e.points, e.opens_at, e.closes_at, e.closed, e.closed_at, e.mandatory, e.location, e.kind, e.all_day,
@@ -61,7 +63,7 @@ public class MemberEvents {
       String absence = (String) row.get("absence_status");
       boolean liveRequest = "PENDING".equals(absence) || "APPROVED".equals(absence);
       Instant closes = ((java.sql.Timestamp) row.get("closes_at")).toInstant();
-      boolean requestable = mandatory && !liveRequest
+      boolean requestable = mandatory && !liveRequest && !semesterClosed
           && (status.equals("UPCOMING") || status.equals("OPEN") || status.equals("MISSED"))
           && !now.isAfter(closes.plus(AbsenceService.LATE_WINDOW));
       row.put("can_request_absence", requestable);

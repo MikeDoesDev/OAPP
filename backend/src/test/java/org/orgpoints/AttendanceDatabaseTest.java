@@ -285,6 +285,62 @@ class AttendanceDatabaseTest {
   assertEquals(Boolean.FALSE, db.queryForObject("SELECT mandatory FROM events WHERE id = ?", Boolean.class, cancelled.id()));
   assertNull(db.queryForObject("SELECT location FROM events WHERE id = ?", String.class, cancelled.id()));
  }
+ /**
+  * The official check-in link is for officers to hand out. No member-facing read may contain it, or a member could
+  * check in without being at the event (docs/product-plan.md, B2).
+  */
+ @Test
+ void memberFacingReadsNeverContainTheCheckInToken() {
+  var e = events.create(officer, new EventService.CreateEvent("Chapter", semester, "Service", 2,
+      Instant.parse("2026-11-10T17:00:00Z"), Instant.parse("2026-11-10T19:00:00Z"), null, true, "Rudder 301"));
+  String shared = (String) events.share(e.id()).get("token");
+  String original = e.token();
+  attendance.checkIn(member, shared, null);
+  var audit = new AuditLog(db);
+  var requirements = new EventRequirements(db, context.getBean(Clock.class), new GladiatorDash(db, new Settings(db, audit), audit), audit);
+  var feeds = new CalendarFeedService(db, context.getBean(Clock.class));
+  String feedPath = feeds.rotate(member, semester).path();
+  String feedToken = feedPath.substring(feedPath.lastIndexOf('/') + 1, feedPath.length() - ".ics".length());
+
+  var reads = new LinkedHashMap<String, Object>();
+  reads.put("GET /api/me/events", context.getBean(MemberEvents.class).list(member, semester));
+  reads.put("GET /api/me/attendance", attendance.history(member, semester));
+  reads.put("GET /api/me/changes", attendance.changes(member, semester));
+  reads.put("progress", attendance.progress(member, semester));
+  reads.put("GET /api/me/requirements", requirements.mine(member, semester));
+  reads.put("GET /api/me/absences", context.getBean(AbsenceService.class).mine(member, semester));
+  reads.put("GET /api/me/point-requests", context.getBean(PointRequestService.class).mine(member, semester));
+  reads.put("GET /api/check-ins/{token}", events.preview(shared));
+  reads.put("calendar feed", feeds.calendar(feedToken));
+  reads.forEach((name, body) -> {
+   String text = String.valueOf(body);
+   assertFalse(text.contains(shared), name + " exposes the shared check-in link");
+   assertFalse(text.contains(original), name + " exposes the original check-in token");
+   assertFalse(text.contains("share_token") || text.contains("token_hash"), name + " names a token column");
+  });
+ }
+
+ @Test
+ void closedSemesterAbsencesCannotBeRequestedOrDecided() {
+  var absences = context.getBean(AbsenceService.class);
+  var memberEvents = context.getBean(MemberEvents.class);
+  // Clock: 2026-11-10T18:00Z. Two mandatory events last week; one request is pending when the semester closes.
+  var pending = events.create(officer, new EventService.CreateEvent("Chapter A", semester, "Service", 1,
+      Instant.parse("2026-11-03T22:00:00Z"), Instant.parse("2026-11-04T00:00:00Z"), null, true, null));
+  var other = events.create(officer, new EventService.CreateEvent("Chapter B", semester, "Service", 1,
+      Instant.parse("2026-11-05T22:00:00Z"), Instant.parse("2026-11-06T00:00:00Z"), null, true, null));
+  UUID request = absences.submit(member, new AbsenceService.NewRequest(pending.id(), "Exam"));
+  db.update("UPDATE semesters SET closed_at = now() WHERE id = ?", semester);
+
+  assertEquals("SEMESTER_CLOSED", assertThrows(ApiException.class,
+      () -> absences.decide(officer.id(), request, new AbsenceService.Decision(true, null))).code, "results are final");
+  assertEquals("SEMESTER_CLOSED", assertThrows(ApiException.class,
+      () -> absences.submit(member, new AbsenceService.NewRequest(other.id(), "Exam"))).code);
+  assertEquals("PENDING", db.queryForObject("SELECT status FROM absence_requests WHERE id = ?", String.class, request));
+  @SuppressWarnings("unchecked") var rows = (java.util.List<Map<String, Object>>) memberEvents.list(member, semester).get("events");
+  assertTrue(rows.stream().noneMatch(r -> Boolean.TRUE.equals(r.get("can_request_absence"))), "no request button in a closed semester");
+ }
+
  @Test
  void excusedAbsencesFollowTheRulesAndFeedStreaks() {
   var absences = context.getBean(AbsenceService.class);

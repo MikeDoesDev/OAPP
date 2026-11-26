@@ -62,7 +62,7 @@ times. The pilot is the only real-device evidence: browser tests use simulated p
 | Kind | Result |
 |---|---|
 | Backend, full suite (photo suites skipped as usual) | 209 tests in 27 classes: 0 failures, 2 skipped (the real-data checks, by design) |
-| Browser tests (mocked server, desktop and simulated iPhone) | Every new and touched spec passed as it was written. The full suite was still running when this was pushed. |
+| Browser tests (mocked server, desktop and simulated iPhone) | Full suite: 294 passed and 2 failed. The 2 were one older test that listed the exact server calls, and creating an event now also fetches its lasting link. Fixed; that spec now passes 10/10. 14 skipped (desktop-only or phone-only cases). |
 | Frontend typecheck and build | Passed |
 | Visual check of the new calendar (desktop and phone, light and dark) | Screenshots looked right |
 | Packaged app, hosted site, real phones | **Not run.** That's the pilot above. |

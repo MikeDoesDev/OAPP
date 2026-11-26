@@ -70,6 +70,32 @@ class GoalServiceTest {
     return list(goals.home(viewer, semester), "goals").stream().filter(g -> g.get("id").equals(goal)).findFirst().orElseThrow();
   }
 
+  /** V30: logs carry the Central day they count for, and every target a goal has had is kept with its start day. */
+  @Test
+  void goalHistoryIsRecordedForTheMonthlyView() {
+    var db = database.db();
+    UUID habit = goals.create(alex.id(), semester, new GoalService.NewGoal("Work out", "HABIT", 3, null));
+    assertEquals(List.of(Map.of("kind", "HABIT", "target", 3, "effective_from", java.sql.Date.valueOf("2026-11-10"))),
+        db.queryForList("SELECT kind, target, effective_from FROM goal_targets WHERE goal_id = ?", habit));
+
+    // 18:00 UTC on Nov 10 is Nov 10 in Central; 03:00 UTC on Nov 11 is still the evening of Nov 10 there.
+    goals.log(alex.id(), habit, new GoalService.Log(1, null));
+    database.clock().set("2026-11-11T03:00:00Z");
+    goals.log(alex.id(), habit, new GoalService.Log(1, "late run"));
+    assertEquals(List.of(java.sql.Date.valueOf("2026-11-10"), java.sql.Date.valueOf("2026-11-10")),
+        db.queryForList("SELECT logged_for FROM goal_updates WHERE goal_id = ? AND kind = 'PROGRESS' ORDER BY created_at", java.sql.Date.class, habit));
+
+    // Changing the target adds a row from that day instead of rewriting the old one; a same-day change replaces it.
+    goals.edit(alex.id(), habit, new GoalService.Edit("Work out", 4, null));
+    goals.edit(alex.id(), habit, new GoalService.Edit("Work out", 5, null));
+    goals.edit(alex.id(), habit, new GoalService.Edit("Work out more", 5, null)); // title only: no new row
+    var today = db.queryForObject("SELECT (now() AT TIME ZONE 'America/Chicago')::date", java.sql.Date.class);
+    var rows = db.queryForList("SELECT target, effective_from FROM goal_targets WHERE goal_id = ? ORDER BY effective_from", habit);
+    assertEquals(2, rows.size(), rows.toString());
+    assertEquals(3, rows.get(0).get("target"));
+    assertEquals(Map.of("target", 5, "effective_from", today), rows.get(1));
+  }
+
   @Test
   void aGoalNeedsOnlyATitle() {
     UUID done = goals.create(alex.id(), semester, new GoalService.NewGoal("  Call my grandfather ", "DONE", null, null));

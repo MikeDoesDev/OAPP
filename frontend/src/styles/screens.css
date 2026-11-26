@@ -556,3 +556,9 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .needs-attention{display:flex;align-items:center;gap:var(--space-3);border-left:4px solid var(--brass)}
 .needs-attention p{flex:1;margin:0;font-weight:650}
 @media(max-width:760px){.needs-attention{flex-wrap:wrap}.needs-attention p{flex-basis:calc(100% - 40px)}.needs-attention .button{width:100%}}
+
+/* ---------- People: search and filters (product-plan B9) ---------- */
+.people-filters{margin:var(--space-3) 0}
+.people-filters label{display:flex;flex-direction:column;gap:4px;font-size:var(--text-sm);font-weight:650;min-width:180px}
+.people-filters select{min-height:44px}
+.link-button{display:inline;min-height:auto;padding:0;border:0;background:none;color:var(--primary);font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

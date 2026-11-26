@@ -491,12 +491,20 @@ export function MembersPage({selected}: {selected: string | null}) {
   const list = useLiveQuery<DirectoryEntry[]>('/api/members', ONCE);
   const [query, setQuery] = useState('');
   const [cc, setCc] = useState<number | 'all'>('all');
+  const [position, setPosition] = useState('');
+  const [major, setMajor] = useState('');
   const members = Array.isArray(list.data) ? list.data : [];
   const classes = useMemo(() => [...new Set(members.map(m => m.cc_year).filter((y): y is number => y !== null))].sort((a, b) => a - b), [members]);
+  const positionsOf = (m: DirectoryEntry) => (m.positions ?? '').split(',').map(p => p.trim()).filter(Boolean);
+  const positions = useMemo(() => [...new Set(members.flatMap(positionsOf))].sort(), [members]);
+  const majors = useMemo(() => [...new Set(members.map(m => m.major?.trim()).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)), [members]);
   const needle = query.trim().toLocaleLowerCase();
   const shown = members.filter(m =>
     (cc === 'all' || m.cc_year === cc)
-    && (m.display_name + ' ' + (m.major ?? '')).toLocaleLowerCase().includes(needle));
+    && (!position || (position === 'any' ? positionsOf(m).length > 0 || m.role === 'officer' : positionsOf(m).includes(position)))
+    && (!major || m.major?.trim() === major)
+    && (m.display_name + ' ' + (m.major ?? '') + ' ' + (m.positions ?? '')).toLocaleLowerCase().includes(needle));
+  const filtered = needle !== '' || cc !== 'all' || position !== '' || major !== '';
 
   if (selected) return <MemberDetail id={selected}/>;
 
@@ -506,8 +514,31 @@ export function MembersPage({selected}: {selected: string | null}) {
       {list.error && <p className="notice error" role="alert">{list.error}</p>}
       <section className="panel">
         <label className="search-label"><Search size={16} aria-hidden="true"/><span className="sr-only">Search members</span>
-          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name or major"/>
+          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name, major or position"/>
         </label>
+        {(positions.length > 0 || majors.length > 0) && (
+          <div className="filter-row people-filters">
+            {positions.length > 0 && (
+              <label>
+                Position
+                <select value={position} onChange={e => setPosition(e.target.value)}>
+                  <option value="">Everyone</option>
+                  <option value="any">Any officer position</option>
+                  {positions.map(p => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </label>
+            )}
+            {majors.length > 0 && (
+              <label>
+                Major
+                <select value={major} onChange={e => setMajor(e.target.value)}>
+                  <option value="">Any major</option>
+                  {majors.map(m => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
         {classes.length > 0 && (
           <div className="chip-row" role="group" aria-label="Filter by CC class">
             <button type="button" className={cc === 'all' ? 'chip active' : 'chip'} aria-pressed={cc === 'all'} onClick={() => setCc('all')}>All</button>
@@ -517,9 +548,15 @@ export function MembersPage({selected}: {selected: string | null}) {
           </div>
         )}
         {!list.data && !list.error && <SkeletonRows count={5} label="Loading members"/>}
+        {list.data && filtered && (
+          <p className="muted small" role="status">
+            {shown.length} {shown.length === 1 ? 'person' : 'people'} match.{' '}
+            <button type="button" className="link-button" onClick={() => { setQuery(''); setCc('all'); setPosition(''); setMajor(''); }}>Clear filters</button>
+          </p>
+        )}
         {list.data && shown.length === 0 && (
           <EmptyState icon={Users} title={members.length === 0 ? 'No members yet' : 'No members match'}>
-            {members.length === 0 ? 'Members appear here once officers add them to the roster.' : 'Try a different name, major or CC class.'}
+            {members.length === 0 ? 'Members appear here once officers add them to the roster.' : 'Try a different name, or clear a filter.'}
           </EmptyState>
         )}
         <ul className="member-list">

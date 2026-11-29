@@ -80,6 +80,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
           {to: '/group', label: 'Goals', active: view === 'goals'},
           {to: '/group/activity', label: 'Activity', active: view === 'activity'},
           {to: '/group/challenges', label: 'Challenges', active: view === 'challenges'},
+          {to: '/group/month', label: 'My month', active: false},
         ]}
       />
       {live.error && <ErrorMessage message={live.error} />}

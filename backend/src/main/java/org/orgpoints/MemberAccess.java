@@ -17,7 +17,8 @@ public class MemberAccess {
   String email=user.getEmail().trim().toLowerCase(Locale.ROOT);
   // Lock roster row before first account linking; clients cannot assign their role.
   var rows=db.queryForList("SELECT * FROM members WHERE google_subject=? OR (google_subject IS NULL AND email=?) FOR UPDATE",user.getSubject(),email);
-  if(rows.size()!=1 || !Boolean.TRUE.equals(rows.getFirst().get("active")))
+  // Alumni keep signing in (D6d); AlumniGate limits what they can reach.
+  if(rows.size()!=1 || !(Boolean.TRUE.equals(rows.getFirst().get("active")) || rows.getFirst().get("alumni_since")!=null))
    throw new ApiException(HttpStatus.FORBIDDEN,"MEMBERSHIP_REQUIRED","Your account is not on the active roster. Contact an officer.");
   var row=rows.getFirst();
   if(row.get("google_subject")==null) db.update("UPDATE members SET google_subject=? WHERE id=?",user.getSubject(),row.get("id"));
@@ -74,6 +75,7 @@ public class MemberAccess {
   out.put("positions",titles);out.put("canAdmin",Positions.canAdmin(db,member));out.put("adminExists",Positions.adminExists(db));
   out.put("permissions",Positions.PERMISSIONS.stream().filter(Positions.permissions(db,member)::contains).toList());
   // Scoped roles (D1): head_cca, cca, gd_marketing, gd_logistics. They never make someone an officer.
+  out.put("alumnus",Alumni.isAlumnus(db,member.id()));
   out.put("responsibilities",db.queryForList("SELECT role FROM responsibilities WHERE member_id=? AND revoked_at IS NULL AND ends_on>=(now() AT TIME ZONE 'America/Chicago')::date ORDER BY role",String.class,member.id()));
   return out;
  }

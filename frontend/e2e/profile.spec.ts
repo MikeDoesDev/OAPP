@@ -239,7 +239,7 @@ test('the member directory shows profiles with socials and opt-in phone, and nev
   await page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
   await page.getByRole('main').getByRole('link',{name:/^People/}).click();
   await expect(page.getByRole('heading', {name: 'People', level: 1})).toBeVisible();
-  await expect(page.getByText('5 active members')).toBeVisible();
+  await expect(page.getByText('5 members', {exact: true})).toBeVisible();
 
   const list = page.locator('.member-list > li');
   await expect(list).toHaveCount(5);
@@ -247,15 +247,15 @@ test('the member directory shows profiles with socials and opt-in phone, and nev
   await expect(list.first()).toContainText('Active');
   await page.getByRole('button', {name: 'CC 26', exact: true}).click();
   await expect(list).toHaveCount(2);
-  await page.getByPlaceholder('Search by name, major or position').fill('bio');
+  await page.getByPlaceholder('Search by name, major, position, employer or city').fill('bio');
   await expect(list).toHaveCount(1);
   await expect(list.first()).toContainText('Caleb Ricks');
   await page.getByRole('button', {name: 'All', exact: true}).click();
-  await page.getByPlaceholder('Search by name, major or position').fill('chris');
+  await page.getByPlaceholder('Search by name, major, position, employer or city').fill('chris');
   await expect(list).toHaveCount(2);
   await expect(list.nth(0)).toContainText('CC 25 · Finance');
   await expect(list.nth(1)).toContainText('CC 27 · Computer Engineering');
-  await page.getByPlaceholder('Search by name, major or position').fill('');
+  await page.getByPlaceholder('Search by name, major, position, employer or city').fill('');
   await page.screenshot({path: `test-results/directory-${test.info().project.name}.png`, fullPage: true});
 
   await page.getByRole('link', {name: /Aaron Strittmatter/}).click();

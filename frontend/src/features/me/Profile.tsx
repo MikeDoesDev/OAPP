@@ -1,11 +1,14 @@
-import {useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode} from 'react';
-import {ExternalLink, Phone, Plus, Search, Users} from 'lucide-react';
+import {lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode} from 'react';
+import {ExternalLink, List, Map as MapIcon, Phone, Plus, Search, Users} from 'lucide-react';
 import {useConfirm, useToast} from '@/components/feedback';
 import {EmptyState, Field, PageHeader, Segmented, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
-import {Link} from '@/lib/router';
+import {Link, navigate} from '@/lib/router';
+
+/** Loaded only when someone opens the map, so the boundary data never slows the rest of the app. */
+const AlumniMap = lazy(() => import('@/features/me/AlumniMap'));
 import {PhotoCropper} from '@/features/me/PhotoCropper';
 
 export type Socials = Partial<Record<SocialPlatform, string>>;
@@ -42,9 +45,28 @@ export type MemberProfile = {
   photo_revision?: string | null;
   socials: Socials;
   self?: boolean;
+  /** Graduated (docs/decisions.md D6). */
+  alumnus?: boolean;
+  employer?: string | null;
+  job_title?: string | null;
+  industry?: string | null;
+  metro_id?: string | null;
+  metro_name?: string | null;
+  metro_state?: string | null;
+  mentoring?: boolean;
+  career_questions?: boolean;
+  /** Only when its owner shows it (D6c), and never in the directory list. */
+  contact_email?: string | null;
 };
 
-export type DirectoryEntry = Pick<MemberProfile, 'id' | 'display_name' | 'role' | 'positions' | 'major' | 'cc_year' | 'grad_month' | 'grad_year' | 'has_photo' | 'photo_revision' | 'status_kind' | 'status_text'>;
+export type DirectoryEntry = Pick<MemberProfile, 'id' | 'display_name' | 'role' | 'positions' | 'major' | 'cc_year' | 'grad_month' | 'grad_year' | 'has_photo' | 'photo_revision' | 'status_kind' | 'status_text'
+  | 'alumnus' | 'employer' | 'job_title' | 'industry' | 'metro_id' | 'metro_name' | 'metro_state' | 'mentoring' | 'career_questions'>;
+
+/** "Reservoir engineer, ExxonMobil · Houston" */
+export function workLine(m: Pick<MemberProfile, 'employer' | 'job_title' | 'metro_name'>): string {
+  const job = [m.job_title, m.employer].filter(Boolean).join(', ');
+  return [job, m.metro_name].filter(Boolean).join(' · ');
+}
 
 type AvatarMember = Pick<MemberProfile, 'id' | 'display_name' | 'has_photo'> & {photo_revision?: string | null};
 
@@ -106,7 +128,9 @@ export function StatusLine({kind, text}: {kind?: StatusKind | null; text?: strin
 
 /** Name, status and class line: the same summary in the directory and in the editor's preview. */
 export function MemberSummary({member, size = 44}: {member: DirectoryEntry; size?: number}) {
-  const line = [ccLabel(member.cc_year), member.major].filter(Boolean).join(' · ') || (member.role === 'officer' ? 'Officer' : 'Member');
+  const line = member.alumnus
+    ? ['Alumnus', workLine(member) || gradLabel(member.grad_month, member.grad_year)].filter(Boolean).join(' · ')
+    : [ccLabel(member.cc_year), member.major].filter(Boolean).join(' · ') || (member.role === 'officer' ? 'Officer' : 'Member');
   return (
     <>
       <Avatar member={member} size={size}/>
@@ -154,6 +178,13 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
     ['Phone', p.phone ? <a href={`tel:+${p.phone.length === 10 ? '1' + p.phone : p.phone}`}><Phone size={14} aria-hidden="true"/> {formatPhone(p.phone)}</a> : null, 'phone'],
   ];
   const shown = own ? rows : rows.filter(([, value]) => value);
+  // Work and contact (D6b-D6c). Your own are edited under "Work and how to reach you", so they're only listed for others.
+  const work: Array<[string, ReactNode]> = own ? [] : ([
+    ['Work', [p.job_title, p.employer].filter(Boolean).join(', ') || null],
+    ['Industry', p.industry ?? null],
+    ['Work city', p.metro_name ? `${p.metro_name}, ${p.metro_state}` : null],
+    ['Contact email', p.contact_email ? <a href={'mailto:' + p.contact_email}>{p.contact_email}</a> : null],
+  ] as Array<[string, ReactNode]>).filter(([, v]) => v);
   const contact: Array<[string, ReactNode, ProfileField | null]> = own
     ? [
         ['Google sign-in', p.email, null],
@@ -176,7 +207,9 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
                     {title}
                   </span>
                 ))
-              : <span className="status">{p.role === 'officer' ? 'Officer' : 'Member'}</span>}
+              : <span className="status">{p.alumnus ? 'Alumnus' : p.role === 'officer' ? 'Officer' : 'Member'}</span>}
+            {p.mentoring && <span className="status">Open to mentoring</span>}
+            {p.career_questions && <span className="status">Open to career questions</span>}
             {extraChips}
           </div>
         </div>
@@ -189,6 +222,13 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
         <ul className="me-list profile-rows" aria-label="Details">
           {shown.map(([label, value, field]) => (
             <li key={label}><span>{label}</span><span className="me-value">{value || add(field, label)}</span></li>
+          ))}
+        </ul>
+      )}
+      {work.length > 0 && (
+        <ul className="me-list profile-rows" aria-label="Work and contact">
+          {work.map(([label, value]) => (
+            <li key={label}><span>{label}</span><span className="me-value">{value}</span></li>
           ))}
         </ul>
       )}
@@ -487,38 +527,88 @@ export function PhotoControls({hasPhoto, onChange}: {hasPhoto: boolean; onChange
 }
 
 /** Member directory: search, filter by CC class, open a profile. */
+/** "24 members · 9 alumni" */
+function peopleCount(members: DirectoryEntry[]): string {
+  const alumni = members.filter(m => m.alumnus).length;
+  const current = members.length - alumni;
+  return [current ? `${current} ${current === 1 ? 'member' : 'members'}` : '', alumni ? `${alumni} ${alumni === 1 ? 'alumnus' : 'alumni'}` : ''].filter(Boolean).join(' · ');
+}
+
 export function MembersPage({selected}: {selected: string | null}) {
   const list = useLiveQuery<DirectoryEntry[]>('/api/members', ONCE);
   const [query, setQuery] = useState('');
   const [cc, setCc] = useState<number | 'all'>('all');
   const [position, setPosition] = useState('');
   const [major, setMajor] = useState('');
+  const [group, setGroup] = useState<'all' | 'members' | 'alumni'>('all');
+  const [industry, setIndustry] = useState('');
+  const [openTo, setOpenTo] = useState(false);
+  // The map is part of the address (?view=map), so a refresh or Back keeps it.
+  const [view, setView] = useState<'list' | 'map'>(() => (new URLSearchParams(window.location.search).get('view') === 'map' ? 'map' : 'list'));
+  const showView = (v: 'list' | 'map') => {
+    setView(v);
+    navigate('/members' + (v === 'map' ? '?view=map' : ''), {replace: true, keepScroll: true});
+  };
   const members = Array.isArray(list.data) ? list.data : [];
   const classes = useMemo(() => [...new Set(members.map(m => m.cc_year).filter((y): y is number => y !== null))].sort((a, b) => a - b), [members]);
   const positionsOf = (m: DirectoryEntry) => (m.positions ?? '').split(',').map(p => p.trim()).filter(Boolean);
   const positions = useMemo(() => [...new Set(members.flatMap(positionsOf))].sort(), [members]);
+  const industries = useMemo(() => [...new Set(members.map(m => m.industry).filter((v): v is string => !!v))].sort(), [members]);
+  const hasAlumni = members.some(m => m.alumnus);
   const majors = useMemo(() => [...new Set(members.map(m => m.major?.trim()).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)), [members]);
   const needle = query.trim().toLocaleLowerCase();
   const shown = members.filter(m =>
     (cc === 'all' || m.cc_year === cc)
     && (!position || (position === 'any' ? positionsOf(m).length > 0 || m.role === 'officer' : positionsOf(m).includes(position)))
     && (!major || m.major?.trim() === major)
-    && (m.display_name + ' ' + (m.major ?? '') + ' ' + (m.positions ?? '')).toLocaleLowerCase().includes(needle));
-  const filtered = needle !== '' || cc !== 'all' || position !== '' || major !== '';
+    && (group === 'all' || (group === 'alumni') === !!m.alumnus)
+    && (!industry || m.industry === industry)
+    && (!openTo || !!m.mentoring || !!m.career_questions)
+    && (m.display_name + ' ' + (m.major ?? '') + ' ' + (m.positions ?? '') + ' ' + (m.employer ?? '') + ' ' + (m.job_title ?? '') + ' ' + (m.metro_name ?? '')).toLocaleLowerCase().includes(needle));
+  const filtered = needle !== '' || cc !== 'all' || position !== '' || major !== '' || group !== 'all' || industry !== '' || openTo;
 
   if (selected) return <MemberDetail id={selected}/>;
 
   return (
     <>
-      <PageHeader title="People" description={members.length ? `${members.length} active members` : 'Everyone on the roster.'} back={{to: '/me', label: 'Me'}}/>
+      <PageHeader title="People" description={members.length ? peopleCount(members) : 'Everyone on the roster.'} back={{to: '/me', label: 'Me'}}/>
       {list.error && <p className="notice error" role="alert">{list.error}</p>}
       <section className="panel">
         <label className="search-label"><Search size={16} aria-hidden="true"/><span className="sr-only">Search members</span>
-          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name, major or position"/>
+          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name, major, position, employer or city"/>
         </label>
-        {(positions.length > 0 || majors.length > 0) && (
+        {hasAlumni && (
+          <div className="view-switch">
+            <Segmented
+              label="Show"
+              value={view}
+              onChange={(v) => showView(v as 'list' | 'map')}
+              options={[{value: 'list', label: 'List', Icon: List}, {value: 'map', label: 'Alumni map', Icon: MapIcon}]}
+            />
+          </div>
+        )}
+        {(positions.length > 0 || majors.length > 0 || hasAlumni) && (
           <div className="filter-row people-filters">
-            {positions.length > 0 && (
+            {hasAlumni && view === 'list' && (
+              <label>
+                Who
+                <select value={group} onChange={e => setGroup(e.target.value as typeof group)}>
+                  <option value="all">Everyone</option>
+                  <option value="members">Current members</option>
+                  <option value="alumni">Alumni</option>
+                </select>
+              </label>
+            )}
+            {industries.length > 0 && (
+              <label>
+                Industry
+                <select value={industry} onChange={e => setIndustry(e.target.value)}>
+                  <option value="">Any industry</option>
+                  {industries.map(i => <option key={i} value={i}>{i}</option>)}
+                </select>
+              </label>
+            )}
+            {positions.length > 0 && view === 'list' && (
               <label>
                 Position
                 <select value={position} onChange={e => setPosition(e.target.value)}>
@@ -528,7 +618,7 @@ export function MembersPage({selected}: {selected: string | null}) {
                 </select>
               </label>
             )}
-            {majors.length > 0 && (
+            {majors.length > 0 && view === 'list' && (
               <label>
                 Major
                 <select value={major} onChange={e => setMajor(e.target.value)}>
@@ -537,9 +627,20 @@ export function MembersPage({selected}: {selected: string | null}) {
                 </select>
               </label>
             )}
+            {view === 'list' && members.some(m => m.mentoring || m.career_questions) && (
+              <label className="checkbox-label">
+                <input type="checkbox" checked={openTo} onChange={e => setOpenTo(e.target.checked)}/>
+                Open to mentoring or career questions
+              </label>
+            )}
           </div>
         )}
-        {classes.length > 0 && (
+        {view === 'map' && hasAlumni && (
+          <Suspense fallback={<SkeletonRows count={3} label="Loading the alumni map"/>}>
+            <AlumniMap industry={industry}/>
+          </Suspense>
+        )}
+        {classes.length > 0 && view === 'list' && (
           <div className="chip-row" role="group" aria-label="Filter by CC class">
             <button type="button" className={cc === 'all' ? 'chip active' : 'chip'} aria-pressed={cc === 'all'} onClick={() => setCc('all')}>All</button>
             {classes.map(y => (
@@ -548,27 +649,28 @@ export function MembersPage({selected}: {selected: string | null}) {
           </div>
         )}
         {!list.data && !list.error && <SkeletonRows count={5} label="Loading members"/>}
-        {list.data && filtered && (
+        {view === 'list' && list.data && filtered && (
           <p className="muted small" role="status">
             {shown.length} {shown.length === 1 ? 'person' : 'people'} match.{' '}
-            <button type="button" className="link-button" onClick={() => { setQuery(''); setCc('all'); setPosition(''); setMajor(''); }}>Clear filters</button>
+            <button type="button" className="link-button" onClick={() => { setQuery(''); setCc('all'); setPosition(''); setMajor(''); setGroup('all'); setIndustry(''); setOpenTo(false); }}>Clear filters</button>
           </p>
         )}
-        {list.data && shown.length === 0 && (
+        {view === 'list' && list.data && shown.length === 0 && (
           <EmptyState icon={Users} title={members.length === 0 ? 'No members yet' : 'No members match'}>
             {members.length === 0 ? 'Members appear here once officers add them to the roster.' : 'Try a different name, or clear a filter.'}
           </EmptyState>
         )}
-        <ul className="member-list">
+        {view === 'list' && <ul className="member-list">
           {shown.map(m => (
             <li key={m.id}>
               <Link className="member-row" to={'/members/' + m.id}>
                 <MemberSummary member={m}/>
                 {(m.positions || m.role === 'officer') && <span className="status">{m.positions ?? 'Officer'}</span>}
+                {m.alumnus && <span className="status">Alumnus</span>}
               </Link>
             </li>
           ))}
-        </ul>
+        </ul>}
       </section>
     </>
   );

@@ -11,6 +11,8 @@ export type Member = {
   adminExists?: boolean;
   /** What their positions let them do (see Permission). Missing from older servers: treat an officer as allowed everything. */
   permissions?: Permission[];
+  /** Graduated (docs/decisions.md D6d): only People and their own profile; the server refuses everything else. */
+  alumnus?: boolean;
   /** Scoped roles held today (docs/decisions.md D1): 'head_cca', 'cca', 'gd_marketing', 'gd_logistics'. Never officer access. */
   responsibilities?: string[];
 };

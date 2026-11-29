@@ -9,6 +9,7 @@ import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
 import {IosInstallSteps, useInstall} from '@/app/InstallHint';
 import {PaceBadge, type Standing} from '@/features/progress/Pace';
 import {useTheme, type ThemeChoice} from '@/lib/theme';
+import {WorkProfile} from '@/features/me/WorkProfile';
 import {Avatar, PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
 import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
@@ -141,14 +142,14 @@ export function MePage() {
             <ChevronRight size={18} aria-hidden="true" />
           </Link>
         )}
-        <Link to="/more">
+        {!member.alumnus && (<Link to="/more">
           <BookOpen size={19} aria-hidden="true" />
           <span>
             <strong>Resources</strong>
             <span className="muted small">Documents, the bulletin, polls and notifications</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
-        </Link>
+        </Link>)}
         <Link to="/members">
           <Contact size={19} aria-hidden="true" />
           <span>
@@ -157,6 +158,7 @@ export function MePage() {
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
+        {!member.alumnus && (<>
         <Link to="/attendance">
           <ClipboardList size={19} aria-hidden="true" />
           <span>
@@ -181,11 +183,16 @@ export function MePage() {
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
+        </>)}
       </nav>
 
-      <section className="panel">
-        <NotificationPreferences />
-      </section>
+      <WorkProfile />
+
+      {!member.alumnus && (
+        <section className="panel">
+          <NotificationPreferences />
+        </section>
+      )}
       {semester && (
         <section className="panel">
           <CalendarFeedSettings key={semester} semester={semester} />

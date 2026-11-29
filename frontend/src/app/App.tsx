@@ -29,6 +29,7 @@ import {EventDetail} from '@/features/events/EventDetail';
 import {EventsPage} from '@/features/events/EventsPage';
 import {HistoryPage} from '@/features/events/HistoryPage';
 import {Leadership} from '@/features/group/Leadership';
+import {MyMonthPage} from '@/features/group/MyMonth';
 import {MorePage} from '@/features/me/MorePage';
 import {CommunityPage} from '@/features/community/CommunityPage';
 import {NotificationBell, NotificationCenter} from '@/features/notifications';
@@ -70,7 +71,9 @@ function MemberApp({path}: {path: string}) {
 
   useEffect(() => {
     let live = true;
-    Promise.all([api.get<Member>('/api/me'), api.get<Semester[]>('/api/semesters')])
+    api
+      .get<Member>('/api/me')
+      .then(async (m) => [m, m.alumnus ? [] : await api.get<Semester[]>('/api/semesters')] as const)
       .then(([m, list]) => {
         if (!live) return;
         const remembered = rememberedSemester();
@@ -167,7 +170,8 @@ function rememberedSidebar(): boolean {
 
 /** Sidebar (desktop), header, the current screen, and the phone tab bar. */
 function Shell({path, error}: {path: string; error: string}) {
-  const {isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
+  const {member, isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
+  const alumnus = !!member.alumnus;
   const account = useAccount();
   // Desktop only: the sidebar can be closed for more room. Remembered on this device; focus follows the toggle.
   const [sidebarClosed, setSidebarClosed] = useState(rememberedSidebar);
@@ -190,8 +194,8 @@ function Shell({path, error}: {path: string; error: string}) {
 
   // "/" is the Progress page; give it its real address without adding a history entry.
   useEffect(() => {
-    if (path === '/') navigate('/progress', {replace: true, keepScroll: true});
-  }, [path]);
+    if (path === '/') navigate(alumnus ? '/members' : '/progress', {replace: true, keepScroll: true});
+  }, [path, alumnus]);
 
   const tabs: Tab[] = [
     {to: '/progress', label: 'Progress', name: 'My progress', Icon: ShieldCheck, active: path === '/' || isWithin('/progress', path)},
@@ -201,6 +205,10 @@ function Shell({path, error}: {path: string; error: string}) {
       ? [{to: '/officer', label: 'Officer', name: 'Officer Portal', Icon: UserCog, active: isWithin('/officer', path)}]
       : [{to: '/members', label: 'People', name: 'People', Icon: Contact, active: isWithin('/members', path)}]),
     {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path) || (isOfficer && isWithin('/members', path)) || isWithin('/more', path) || isWithin('/notifications', path)},
+  ];
+  const alumniTabs: Tab[] = [
+    {to: '/members', label: 'People', name: 'People', Icon: Contact, active: isWithin('/members', path)},
+    {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path)},
   ];
   const current = (to: string) => (to === '/progress' && path === '/') || isWithin(to, path);
 
@@ -220,7 +228,7 @@ function Shell({path, error}: {path: string; error: string}) {
           </span>
         </Link>
         <nav aria-label="Main navigation">
-          {MEMBER_NAV.map(({to, label, Icon}) => (
+          {(alumnus ? MEMBER_NAV.filter((n) => n.to === '/members') : MEMBER_NAV).map(({to, label, Icon}) => (
             <Link key={to} to={to} className={current(to) ? 'nav-link active' : 'nav-link'} aria-current={current(to) ? 'page' : undefined}>
               <Icon size={19} aria-hidden="true" />
               {label}
@@ -283,7 +291,7 @@ function Shell({path, error}: {path: string; error: string}) {
         <Screen path={path} />
         <footer className="page-footer">Times shown in Central Time. Attendance credit is confirmed by the server.</footer>
       </main>
-      <TabBar tabs={tabs} />
+      <TabBar tabs={alumnus ? alumniTabs : tabs} />
     </div>
   );
 }
@@ -293,6 +301,7 @@ function Screen({path}: {path: string}) {
   const {member, isOfficer, semester} = useSession();
   const checkIn = matchPath('/check-in/:token', path);
   if (checkIn) return <CheckIn token={checkIn.token} />;
+  if (member.alumnus && !isWithin('/members', path) && !isWithin('/me', path)) return <AlumniOnly />;
   if (path === '/me/responsibilities') return <WorkspacePage />;
   if (isWithin('/me', path)) return <MePage />;
   if (path === '/more') return <MorePage />;
@@ -325,6 +334,7 @@ function Screen({path}: {path: string}) {
   const eventId = matchPath('/events/:id', path)?.id;
   if (eventId) return <EventDetail semester={semester} id={eventId} />;
   if (path === '/attendance') return <HistoryPage semester={semester} />;
+  if (path === '/group/month') return <MyMonthPage />;
   if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
   if (isWithin('/officer', path) && isOfficer)
     return (
@@ -344,5 +354,20 @@ function NotFound() {
         <Link to="/progress">Go to my progress</Link>
       </Button>
     </section>
+  );
+}
+
+/** What alumni see on a screen that's for current members (D6d). The server refuses these anyway. */
+function AlumniOnly() {
+  return (
+    <>
+      <PageHeader title="For current members" />
+      <section className="panel">
+        <p>As an alumnus you can find people in the directory and on the alumni map, and keep your own profile up to date.</p>
+        <p>
+          <Link to="/members">Go to People</Link> · <Link to="/me">Your profile</Link>
+        </p>
+      </section>
+    </>
   );
 }

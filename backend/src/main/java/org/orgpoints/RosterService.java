@@ -43,7 +43,10 @@ public class RosterService {
   * A new invitation with a signed link. A personal one (email given) is single use, approved automatically and lasts
   * 14 days. A group link runs to the end of {@code endsOn} (Central Time) and its limit counts approved members.
   */
- @Transactional public Object invite(UUID actor,String email,LocalDate endsOn,Integer days,int limit){
+ @Transactional public Object invite(UUID actor,String email,LocalDate endsOn,Integer days,int limit){return invite(actor,email,endsOn,days,limit,false);}
+
+ /** {@code asAlumnus}: a personal invitation that brings someone in as an alumnus (the existing alumni list, D6e). */
+ @Transactional public Object invite(UUID actor,String email,LocalDate endsOn,Integer days,int limit,boolean asAlumnus){
   String target=email==null||email.isBlank()?null:email.trim().toLowerCase(Locale.ROOT);
   Instant now=clock.instant(), expires;
   if(target!=null) expires=now.plus(PERSONAL_LIFETIME);
@@ -51,9 +54,10 @@ public class RosterService {
   else expires=now.plus(Duration.ofDays(days==null?14:days));
   if(!expires.isAfter(now))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_END","Pick an end date after today.");
   if(expires.isAfter(now.plus(GROUP_MAX_LIFETIME).plus(Duration.ofDays(1))))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_END","A group link can run for at most 180 days.");
+  if(asAlumnus&&target==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_INVITE","Alumni are invited one at a time, by email.");
   UUID id=UUID.randomUUID();
-  db.update("INSERT INTO invitations(id,token_hash,email,expires_at,max_uses,created_by,link_kind,version) VALUES (?,?,?,?,?,?,'signed',1)",
-    id,unusableHash(),target,Timestamp.from(expires),target==null?limit:1,actor);
+  db.update("INSERT INTO invitations(id,token_hash,email,expires_at,max_uses,created_by,link_kind,version,as_alumnus) VALUES (?,?,?,?,?,?,'signed',1,?)",
+    id,unusableHash(),target,Timestamp.from(expires),target==null?limit:1,actor,asAlumnus);
   audit(actor,"INVITE",target==null?"group":target);
   String token=links.token(id,1);
   return Map.of("id",id,"token",token,"path","/join/"+token);
@@ -97,7 +101,8 @@ public class RosterService {
   }
   String name=user.getFullName();if(name==null||name.isBlank())name=email;name=name.substring(0,Math.min(name.length(),160));
   String status=group?"pending":"approved";
-  if(!group)enroll(email,subject,name);
+  if(!group&&Boolean.TRUE.equals(i.get("as_alumnus")))enrollAlumnus(email,subject,name);
+  else if(!group)enroll(email,subject,name);
   db.update("INSERT INTO join_requests(id,invitation_id,email,subject,display_name,status) VALUES (?,?,?,?,?,?)",UUID.randomUUID(),i.get("id"),email,subject,name,status);
   // The limit counts members who got in: a personal invitation now, a group link when an officer approves.
   if(!group)db.update("UPDATE invitations SET uses=uses+1 WHERE id=?",i.get("id"));
@@ -109,6 +114,16 @@ public class RosterService {
   var members=db.queryForList("SELECT * FROM members WHERE email=? OR google_subject=? FOR UPDATE",email,subject);
   if(!members.isEmpty()){var m=members.getFirst();if(members.size()!=1||!Boolean.TRUE.equals(m.get("active"))||!email.equals(m.get("email"))||(m.get("google_subject")!=null&&!subject.equals(m.get("google_subject"))))throw fail("Existing membership requires officer review. Invitation cannot restore or replace access.");return;}
   db.update("INSERT INTO members(id,email,display_name,google_subject) VALUES (?,?,?,?)",UUID.randomUUID(),email,name,subject);
+ }
+
+ /** A new account that starts as an alumnus: it can sign in to the directory, the map and its own profile only. */
+ private void enrollAlumnus(String email,String subject,String name){
+  db.queryForList("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",email);
+  var members=db.queryForList("SELECT * FROM members WHERE email=? OR google_subject=? FOR UPDATE",email,subject);
+  if(!members.isEmpty())throw fail("This person already has an account. An officer can make them an alumnus instead.");
+  UUID id=UUID.randomUUID();
+  db.update("INSERT INTO members(id,email,display_name,google_subject,active,alumni_since) VALUES (?,?,?,?,FALSE,?)",id,email,name,subject,java.sql.Date.valueOf(LocalDate.now(clock.withZone(CENTRAL))));
+  db.update("INSERT INTO membership_history(id,member_id,change,created_at) VALUES (?,?,'JOINED_AS_ALUMNUS',?)",UUID.randomUUID(),id,Timestamp.from(clock.instant()));
  }
 
  @Transactional public Object review(UUID actor,UUID id,boolean approve){

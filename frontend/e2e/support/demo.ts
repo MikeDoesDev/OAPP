@@ -189,6 +189,10 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/leadership/s/results': [{id: 'c0', title: 'No phone mornings', ends_on: '2026-11-08',
       standings: [{name: 'Group B', completed: 3, participants: 3, score: 100}, {name: 'Group A', completed: 2, participants: 3, score: 87}]}],
     '/api/leadership/s/group-progress': {visible: false, members: []},
+    '/api/me/work': {work: null, industries: ['Banking and finance', 'Energy: oil and gas', 'Software and technology'],
+      metros: [{id: 'houston', name: 'Houston', state: 'TX'}, {id: 'dallas', name: 'Dallas–Fort Worth', state: 'TX'}, {id: 'austin', name: 'Austin', state: 'TX'}]},
+    '/api/alumni/map': [],
+    '/api/officer/graduates': [],
     '/api/officer/invitations': [
       {id: 'i1', email: null, kind: 'group', expires_at: daysAhead(5), uses: 3, max_uses: 50, pending: 2, revoked: false, state: 'active', link_kind: 'signed', created_at: daysAgo(9), created_by_name: 'Sam Officer'},
       {id: 'i2', email: null, kind: 'group', expires_at: daysAhead(20), uses: 12, max_uses: 50, pending: 0, revoked: false, state: 'active', link_kind: 'legacy', created_at: daysAgo(40), created_by_name: 'Sam Officer'},

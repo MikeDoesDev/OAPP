@@ -8,6 +8,7 @@ import {Badge, DataTable, Field, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {officerPaths, type Invitation, type InvitationLink, type JoinRequest, type RosterMember} from '@/features/officer/api';
 import {RosterImportPanel} from '@/features/officer/RosterImport';
+import {GraduatesSection} from '@/features/officer/Graduates';
 import {api} from '@/lib/api';
 import {addDays, calendarDay, formatTime, todayCentral} from '@/lib/format';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -256,6 +257,8 @@ export function Roster() {
         />
       </Section>
 
+      <GraduatesSection />
+
       {panel === 'add' && (
         <AddMemberSheet
           busy={busy}
@@ -308,14 +311,15 @@ function AddMemberSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () =
   );
 }
 
-function InviteSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () => void; onSubmit: (body: {email: string | null; endsOn: string | null; limit: number}) => void}) {
+function InviteSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () => void; onSubmit: (body: {email: string | null; endsOn: string | null; limit: number; asAlumnus?: boolean}) => void}) {
   const [email, setEmail] = useState('');
+  const [asAlumnus, setAsAlumnus] = useState(false);
   const today = todayCentral();
   const personal = email.trim() !== '';
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    onSubmit(personal ? {email: email.trim(), endsOn: null, limit: 1} : {email: null, endsOn: String(f.get('endsOn')), limit: Number(f.get('limit'))});
+    onSubmit(personal ? {email: email.trim(), endsOn: null, limit: 1, asAlumnus} : {email: null, endsOn: String(f.get('endsOn')), limit: Number(f.get('limit'))});
   }
   return (
     <Sheet open onClose={onClose} title="Create invitation" description="You can copy the link again later from the Invitations list.">
@@ -324,7 +328,13 @@ function InviteSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () => v
           <input name="email" type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
         </Field>
         {personal ? (
-          <p className="muted small">This invitation works until {calendarDay(addDays(today, 14), {month: 'long', day: 'numeric'})}.</p>
+          <>
+            <p className="muted small">This invitation works until {calendarDay(addDays(today, 14), {month: 'long', day: 'numeric'})}.</p>
+            <label className="checkbox-label">
+              <input type="checkbox" checked={asAlumnus} onChange={(e) => setAsAlumnus(e.target.checked)} />
+              Invite as an alumnus (directory, map and their own profile only)
+            </label>
+          </>
         ) : (
           <>
             <Field label="Link works until" hint="The last day people can use it (Central Time). You can revoke it sooner.">

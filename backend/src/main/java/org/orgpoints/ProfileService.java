@@ -127,21 +127,28 @@ public class ProfileService {
       p.status_kind, p.status_text,
       CASE WHEN m.id = ? OR EXISTS (SELECT 1 FROM members viewer WHERE viewer.id = ? AND viewer.active AND viewer.role = 'officer')
            THEN m.display_name END AS roster_name,
-      (SELECT string_agg(ps.title, ', ' ORDER BY ps.sort) FROM member_positions mp JOIN positions ps ON ps.key = mp.position_key WHERE mp.member_id = m.id) AS positions""";
+      (SELECT string_agg(ps.title, ', ' ORDER BY ps.sort) FROM member_positions mp JOIN positions ps ON ps.key = mp.position_key WHERE mp.member_id = m.id) AS positions,
+      (m.alumni_since IS NOT NULL AND NOT m.active) AS alumnus, w.employer, w.job_title, w.industry, w.metro_id, mt.name AS metro_name, mt.state AS metro_state,
+      COALESCE(w.mentoring, false) AS mentoring, COALESCE(w.career_questions, false) AS career_questions""";
 
   private static final String PROFILE_FROM = """
       FROM members m JOIN member_public_identity i ON i.id = m.id
-      LEFT JOIN member_profiles p ON p.member_id = m.id""";
+      LEFT JOIN member_profiles p ON p.member_id = m.id
+      LEFT JOIN member_work w ON w.member_id = m.id LEFT JOIN metros mt ON mt.id = w.metro_id""";
+  /** Active members, and alumni (who stay in the directory, D6). Deactivated members are neither. */
+  private static final String LISTED = "(m.active OR m.alumni_since IS NOT NULL)";
 
   /** A member's profile as {@code viewer} may see it. */
   public Map<String, Object> profile(UUID viewer, UUID member) {
     boolean self = viewer.equals(member);
-    String ownerColumns = self ? ", m.email, p.personal_email, p.school_work_email" : "";
+    // Contact email (D6c): shown to members and alumni unless its owner hides it; always to the owner.
+    String ownerColumns = (self ? ", m.email, p.personal_email, p.school_work_email" : "")
+        + ", CASE WHEN " + self + " OR COALESCE(w.contact_email_visible, true) THEN w.contact_email END AS contact_email, w.confirmed_at AS work_confirmed_at";
     var rows = db.queryForList("""
         SELECT %s, p.preferred_name, p.bio, p.birthday_month, p.birthday_day,
                COALESCE(p.phone_visible, false) AS phone_visible,
                CASE WHEN ? OR p.phone_visible THEN p.phone END AS phone %s
-        %s WHERE m.id = ? AND m.active""".formatted(DIRECTORY_COLUMNS, ownerColumns, PROFILE_FROM), viewer, viewer, self, member);
+        %s WHERE m.id = ? AND %s""".formatted(DIRECTORY_COLUMNS, ownerColumns, PROFILE_FROM, LISTED), viewer, viewer, self, member);
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Member not found.");
     var row = rows.getFirst();
     row.remove("roster_name", null);
@@ -160,7 +167,7 @@ public class ProfileService {
 
   public List<Map<String, Object>> directory(UUID viewer) {
     var rows = db.queryForList("""
-        SELECT %s %s WHERE m.active ORDER BY lower(i.display_name), i.id""".formatted(DIRECTORY_COLUMNS, PROFILE_FROM), viewer, viewer);
+        SELECT %s %s WHERE %s ORDER BY lower(i.display_name), i.id""".formatted(DIRECTORY_COLUMNS, PROFILE_FROM, LISTED), viewer, viewer);
     rows.forEach(row -> row.remove("roster_name", null));
     return rows;
   }
@@ -180,7 +187,7 @@ public class ProfileService {
 
   public byte[] photo(UUID member) {
     var rows = db.queryForList("""
-        SELECT ph.image FROM member_photos ph JOIN members m ON m.id = ph.member_id WHERE ph.member_id = ? AND m.active""", member);
+        SELECT ph.image FROM member_photos ph JOIN members m ON m.id = ph.member_id WHERE ph.member_id = ? AND (m.active OR m.alumni_since IS NOT NULL)""", member);
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "No photo.");
     return (byte[]) rows.getFirst().get("image");
   }

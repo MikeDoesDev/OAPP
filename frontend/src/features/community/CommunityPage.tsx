@@ -9,6 +9,8 @@ import {api} from '@/lib/api';
 import {calendarDay, formatTime} from '@/lib/format';
 import {communityApi, communityBase, type CommunitySummary, type Post, type Poll, type DocumentLink, type Reply} from './api';
 import {PostForm, PollForm, DocumentForm} from './CommunityForms';
+import {CopyForSlack} from '@/lib/slack';
+import {SlackLinksSettings} from './SlackLinksSettings';
 import './community.css';
 
 type Removal = {kind: 'posts' | 'replies' | 'documents'; id: string};
@@ -179,6 +181,7 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
               </div>
             )}
             <div className="community-actions">
+              <CopyForSlack text={`*${doc.title}*${doc.description ? ` · ${doc.description}` : ''}\n${doc.url}`} />
               <Button variant="ghost" onClick={() => setReporting(doc)}>
                 Report a problem<span className="sr-only"> with {doc.title}</span>
               </Button>
@@ -221,6 +224,7 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
           )}
         </Sheet>
       )}
+      {tab === 'docs' && summary.data?.officer && <SlackLinksSettings />}
       {reporting && (
         <Sheet open onClose={() => setReporting(null)} title="Report a problem" description={reporting.title}>
           <form

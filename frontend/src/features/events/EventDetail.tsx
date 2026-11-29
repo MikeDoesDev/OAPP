@@ -12,12 +12,14 @@ import {EVENT_STATUS, EventBadges, eventEnd, eventStart, isCalendarOnly, pointsT
 import {longDay, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CopyForSlack, DiscussInSlack, useSlackLinks} from '@/lib/slack';
 
 const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
 
 /** One event for a member: when and where, what it's worth, their status, and what they can do about it. */
 export function EventDetail({semester, id}: {semester: string; id: string}) {
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const slack = useSlackLinks();
   const [requesting, setRequesting] = useState(false);
   const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
   const event = live.data?.events.find((e) => e.id === id);
@@ -153,6 +155,8 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
               Add to calendar
             </Button>
           )}
+          <CopyForSlack text={slackText(event)} />
+          <DiscussInSlack links={slack} topic={event.category} />
         </div>
       </section>
 
@@ -174,7 +178,15 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
 const icsTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const icsText = (value: string) => value.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
 
+/** "*Firesides* · Thursday, December 3, 6:30 PM–8:00 PM CT · Rudder 301" plus the event's page. Never a check-in link. */
+function slackText(event: MemberEvent): string {
+  const when = event.all_day ? `${longDay(eventStart(event))}, all day` : `${longDay(eventStart(event))}, ${timeOnly(eventStart(event))}–${timeOnly(eventEnd(event))} CT`;
+  const bits = [`*${event.title}*`, when, event.location, isCalendarOnly(event) ? null : `${event.category} · ${pointsText(event)}`].filter(Boolean);
+  return bits.join(' · ') + '\n' + window.location.origin + '/events/' + event.id;
+}
+
 /** Saves a one-event calendar file that Apple, Google and Outlook calendars can open. Built on the device; nothing is sent anywhere. */
+
 function downloadIcs(event: MemberEvent) {
   const lines = [
     'BEGIN:VCALENDAR',

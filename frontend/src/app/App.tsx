@@ -26,7 +26,7 @@ import {Join} from '@/features/auth/Join';
 import {SignIn} from '@/features/auth/SignIn';
 import {CheckIn} from '@/features/events/CheckIn';
 import {EventDetail} from '@/features/events/EventDetail';
-import {EventsPage} from '@/features/events/EventsPage';
+import {EventsPage, eventsHome} from '@/features/events/EventsPage';
 import {HistoryPage} from '@/features/events/HistoryPage';
 import {Leadership} from '@/features/group/Leadership';
 import {MyMonthPage} from '@/features/group/MyMonth';
@@ -199,7 +199,7 @@ function Shell({path, error}: {path: string; error: string}) {
 
   const tabs: Tab[] = [
     {to: '/progress', label: 'Progress', name: 'My progress', Icon: ShieldCheck, active: path === '/' || isWithin('/progress', path)},
-    {to: '/events', label: 'Events', name: 'Events', Icon: CalendarDays, active: isWithin('/events', path) || isWithin('/attendance', path)},
+    {to: eventsHome(), label: 'Events', name: 'Events', Icon: CalendarDays, active: isWithin('/events', path) || isWithin('/attendance', path)},
     {to: '/group', label: 'Group', name: 'My Group', Icon: Users, active: isWithin('/group', path)},
     ...(isOfficer
       ? [{to: '/officer', label: 'Officer', name: 'Officer Portal', Icon: UserCog, active: isWithin('/officer', path)}]
@@ -229,7 +229,7 @@ function Shell({path, error}: {path: string; error: string}) {
         </Link>
         <nav aria-label="Main navigation">
           {(alumnus ? MEMBER_NAV.filter((n) => n.to === '/members') : MEMBER_NAV).map(({to, label, Icon}) => (
-            <Link key={to} to={to} className={current(to) ? 'nav-link active' : 'nav-link'} aria-current={current(to) ? 'page' : undefined}>
+            <Link key={to} to={to === '/events' ? eventsHome() : to} className={current(to) ? 'nav-link active' : 'nav-link'} aria-current={current(to) ? 'page' : undefined}>
               <Icon size={19} aria-hidden="true" />
               {label}
             </Link>

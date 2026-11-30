@@ -115,11 +115,15 @@ for (const theme of ['light', 'dark'] as const) {
 
     await nav(page, 'Events');
     await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
+    await scan(page, 'events: week', findings);
+    await page.getByRole('radio', {name: 'Day', exact: true}).click();
+    await scan(page, 'events: day', findings);
+    await page.getByRole('radio', {name: 'List'}).click();
     await scan(page, 'events', findings);
     await page.getByRole('button', {name: 'Request excused absence'}).first().click();
     await scan(page, 'events: excuse form', findings);
     await page.keyboard.press('Escape');
-    await page.getByRole('radio', {name: 'Calendar'}).click();
+    await page.getByRole('radio', {name: 'Month'}).click();
     await scan(page, 'events: calendar', findings);
     await page.getByRole('radio', {name: 'List'}).click();
     await page.getByRole('listitem').getByRole('link').first().click();

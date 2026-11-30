@@ -38,7 +38,7 @@ test('visual tour', async ({page}) => {
   await page.goto('/progress');
   await nav('Events');
   await shot('events');
-  await page.getByRole('radio', {name: 'Calendar'}).click();
+  await page.getByRole('radio', {name: 'Month'}).click();
   await shot('events-calendar');
   await page.goto('/events/u1');
   await page.getByRole('heading', {name: 'Firesides', level: 1}).waitFor();

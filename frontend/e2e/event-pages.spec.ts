@@ -19,7 +19,7 @@ test('tapping an event opens its page with time, place, points and status', asyn
   await expectNoSidewaysScroll(page);
 
   await page.getByRole('link', {name: 'Events'}).first().click();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/events(\/calendar\?mode=week)?$/);
 });
 
 test('a missed mandatory event offers an excuse request and a point request', async ({page}) => {
@@ -61,8 +61,8 @@ test('an event from another semester explains itself instead of showing a blank 
 test('the month calendar shows event days and lists the chosen day', async ({page}) => {
   await mockApi(page, {role: 'member'});
   await page.goto('/events');
-  await page.getByRole('radio', {name: 'Calendar'}).click();
-  await expect(page).toHaveURL(/\/events\/calendar$/);
+  await page.getByRole('radio', {name: 'Month'}).click();
+  await expect(page).toHaveURL(/\/events\/calendar(\?day=[0-9-]+)?$/);
   const calendar = page.getByRole('region', {name: /\w+ \d{4}/}).first();
   // Today is selected to start with, and today's demo event is listed under the grid.
   await expect(calendar.getByRole('listitem').filter({hasText: 'Ring Dunk Support'})).toBeVisible();
@@ -77,7 +77,7 @@ test('the month calendar shows event days and lists the chosen day', async ({pag
   await expectNoSidewaysScroll(page);
 
   await page.reload();
-  await expect(page.getByRole('radio', {name: 'Calendar'})).toBeChecked();
+  await expect(page.getByRole('radio', {name: 'Month'})).toBeChecked();
 });
 
 test('a semester with no events explains what will appear', async ({page}) => {

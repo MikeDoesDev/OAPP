@@ -41,8 +41,8 @@ async function mock(page: Page, opts: {role?: string; posts?: Request[]} = {}) {
 
 test('members see happening now, upcoming and past events with their status', async ({page}) => {
   await mock(page);
-  await page.goto('/');
-  await page.getByRole('link',{name:'Events', exact: true}).click();
+  // The Events tab opens the week grid now; the list (with Happening now) is the List view at /events.
+  await page.goto('/events');
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
   await expect(page.getByText(/Attended 1 of 2 mandatory events/)).toBeVisible();
 

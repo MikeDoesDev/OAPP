@@ -8,19 +8,19 @@ test('every screen has its own address, and Back stays inside the app', async ({
   await expect(page.getByRole('heading', {name: 'Keep showing up, Alex.'})).toBeVisible();
 
   await page.getByRole('link', {name: 'Events', exact: true}).first().click();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/events(\/calendar\?mode=week)?$/);
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
 
   await page.getByRole('link', {name: 'My Group', exact: true}).first().click();
   await expect(page).toHaveURL(/\/group$/);
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/events(\/calendar\?mode=week)?$/);
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/progress$/);
   await page.goForward();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/events(\/calendar\?mode=week)?$/);
 });
 
 test('deep links open the right screen after a reload', async ({page}) => {

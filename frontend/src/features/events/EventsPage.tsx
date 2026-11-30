@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {CalendarDays, CalendarRange, ClipboardList, Flame, List, QrCode} from 'lucide-react';
+import {CalendarDays, ClipboardList, Flame, QrCode} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, PageHeader, Segmented, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
@@ -7,8 +7,9 @@ import {AbsenceRequests} from '@/features/events/AbsenceRequests';
 import {eventPaths, type AbsenceRequest, type AttendanceSummary, type EventStatus, type EventsResponse, type MemberEvent} from '@/features/events/api';
 import {EventCalendar} from '@/features/events/EventCalendar';
 import {EventList} from '@/features/events/EventList';
+import {TimeGrid, type GridMode} from '@/features/events/TimeGrid';
 import {eventStart} from '@/features/events/status';
-import {dayKey, longDay} from '@/lib/format';
+import {dayKey, longDay, todayCentral} from '@/lib/format';
 import {Link, navigate} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -18,8 +19,55 @@ const PAST_FIRST = 15;
 
 const PAST_FILTERS: Array<[PastFilter, string]> = [['all', 'All'], ['attended', 'Attended'], ['missed', 'Missed'], ['mandatory', 'Mandatory']];
 
-/** Member Events page: attendance record, what's happening now, upcoming and past events, as a list or a month calendar. */
-export function EventsPage({semester, view}: {semester: string; view: 'list' | 'calendar'}) {
+export type EventsView = 'list' | GridMode | 'month';
+const VIEW_KEY = 'events-view';
+const VIEWS: EventsView[] = ['list', 'day', '3day', 'week', 'month'];
+
+/** The address for a view, e.g. /events/calendar?mode=week&day=2026-12-03. Month without a mode stays /events/calendar. */
+export function eventsAddress(view: EventsView, day?: string | null): string {
+  if (view === 'list') return '/events';
+  const q = new URLSearchParams();
+  if (view !== 'month') q.set('mode', view);
+  if (day) q.set('day', day);
+  return '/events/calendar' + (q.toString() ? '?' + q.toString() : '');
+}
+
+/** Where the Events tab goes: the last view chosen on this device, Week to start (mobile-ux-plan item 3, decision U1). */
+export function eventsHome(): string {
+  try {
+    const saved = localStorage.getItem(VIEW_KEY) as EventsView | null;
+    return eventsAddress(saved && VIEWS.includes(saved) ? saved : 'week');
+  } catch {
+    return eventsAddress('week');
+  }
+}
+
+function viewFromAddress(view: 'list' | 'calendar'): EventsView {
+  if (view === 'list') return 'list';
+  const mode = new URLSearchParams(window.location.search).get('mode');
+  return mode === 'day' || mode === '3day' || mode === 'week' ? mode : 'month';
+}
+
+/**
+ * Member Events page: attendance record, what's happening now, upcoming and past events. Shown as a list, a day,
+ * 3-day or week time grid, or the month grid (docs/mobile-ux-plan.md item 3).
+ */
+export function EventsPage({semester, view: route}: {semester: string; view: 'list' | 'calendar'}) {
+  const [view, setView] = useState<EventsView>(() => viewFromAddress(route));
+  const [anchor, setAnchor] = useState(() => {
+    const day = new URLSearchParams(window.location.search).get('day');
+    return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : todayCentral();
+  });
+  const show = (next: EventsView, day = anchor) => {
+    setView(next);
+    setAnchor(day);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      /* private mode: remembered for this visit only */
+    }
+    navigate(eventsAddress(next, next === 'list' ? null : day), {replace: true, keepScroll: true});
+  };
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
   const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester));
   const [filter, setFilter] = useState<PastFilter>('all');
@@ -60,10 +108,13 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
         <Segmented
           label="Show events as"
           value={view}
-          onChange={(v) => navigate(v === 'calendar' ? '/events/calendar' : '/events', {keepScroll: true})}
+          onChange={(v) => show(v as EventsView)}
           options={[
-            {value: 'list', label: 'List', Icon: List},
-            {value: 'calendar', label: 'Calendar', Icon: CalendarRange},
+            {value: 'list', label: 'List'},
+            {value: 'day', label: 'Day'},
+            {value: '3day', label: '3 Days'},
+            {value: 'week', label: 'Week'},
+            {value: 'month', label: 'Month'},
           ]}
         />
       </div>
@@ -72,7 +123,10 @@ export function EventsPage({semester, view}: {semester: string; view: 'list' | '
 
       {live.data && <AttendanceCard summary={live.data.summary} events={events} />}
 
-      {live.data && view === 'calendar' && <EventCalendar events={events} onChange={refresh} />}
+      {live.data && view === 'month' && <EventCalendar events={events} onChange={refresh} />}
+      {live.data && (view === 'day' || view === '3day' || view === 'week') && (
+        <TimeGrid events={events} mode={view} anchor={anchor} onAnchor={(d) => show(view, d)} onDay={(d) => show('day', d)} />
+      )}
 
       {live.data && view === 'list' && (
         <>

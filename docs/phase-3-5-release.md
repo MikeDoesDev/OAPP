@@ -52,6 +52,6 @@ picked from a fixed list.
 | Backend: `AlumniTest` (4), `GoalMonthTest` (4) new; `AttendanceDatabaseTest` 37/37, `ProfileIdentityTest` 10/10, `MemberExperienceJourneyTest` 2/2 | Passed |
 | Backend full suite (photo suites skipped as usual) | 198 tests in 28 classes: 0 failures, 2 skipped (by design). One class (`CalendarEventsTest`) timed out reaching its test database while the computer slept; rerun alone, 8/8 passed. |
 | Browser: alumni (10), my-month (2), slack (6) new; profile, people-search, people-resources-nav, resource-hub, event-pages | Passed |
-| Browser full suite | See the commit that records it |
+| Browser full suite (desktop and simulated iPhone, run on the Phases 3–5 code, which includes Phase 2) | 336 passed, 0 failed, 16 skipped (desktop-only or phone-only cases) |
 | Alumni map screenshots (desktop and phone) | Checked |
 | Real phones, hosted site | Not run |

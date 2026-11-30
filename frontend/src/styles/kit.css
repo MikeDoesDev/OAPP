@@ -145,3 +145,32 @@
 @media(prefers-reduced-motion:reduce){
   .modal[open],.modal-sheet[open],.toast,.skeleton{animation:none}
 }
+
+/* ---------- Pressed state (mobile-ux-plan item 8) ----------
+   The grey tap flash is off (it flashes whole cards), so every tappable control answers the touch itself:
+   a quick press-in and darken. Under reduced motion it only darkens. */
+:where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,.quick-link-button,
+  .group-roster-open,.gd-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){
+  transform:scale(.97);filter:brightness(.92)}
+:where(.button,.portal-tab,.segment,.chip,.tab,.member-row,a.stat-tile,.reaction){transition-property:background,border-color,color,transform,filter;transition-duration:.15s,.15s,.15s,.08s,.08s}
+@media(prefers-reduced-motion:reduce){
+  :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,.quick-link-button,
+    .group-roster-open,.gd-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){transform:none}
+}
+
+/* ---------- Phone tap targets (mobile-ux-plan item 9) ----------
+   44 px on every control people tap with a thumb. Where the visual should stay small (a name in a sentence, a phone
+   number), only the hit area grows. Month-grid days are already whole-cell targets. */
+@media(max-width:760px){
+  .brand{min-width:44px;min-height:44px}
+  .semester-label select{min-height:44px}
+  .segment,.chip,.social-link,.sub-tabs .portal-tab{min-height:44px}
+  .button,.calendar-nav .button,.event-actions .button,.table-wrap .button,.entry-log li .button-ghost,
+  .entry-log li.row-with-action .button,.offline-banner .button{min-height:44px}
+  .calendar-head .calendar-nav .button{min-width:44px;min-height:44px}
+  .back-link{min-width:44px}
+  label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;align-items:center;gap:10px;min-height:44px}
+  .activity-name,.me-value>a{position:relative}
+  .activity-name::after,.me-value>a::after{content:"";position:absolute;inset:-12px -6px}
+  .activity-avatar{display:inline-flex;padding:2px}
+}

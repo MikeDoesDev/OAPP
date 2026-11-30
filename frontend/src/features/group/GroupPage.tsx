@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Archive, Check, Heart, MessageCircle, MoreHorizontal, Pencil, Plus, RotateCcw, Target, Trophy, Users} from 'lucide-react';
+import {Archive, CalendarDays, Check, Heart, MessageCircle, MoreHorizontal, Pencil, Plus, RotateCcw, Target, Trophy, Users} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Badge, EmptyState, Field, PageHeader, Section, SkeletonRows, TabLinks} from '@/components/kit';
@@ -81,7 +81,6 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
           {to: '/group', label: 'Goals', active: view === 'goals'},
           {to: '/group/activity', label: 'Activity', active: view === 'activity'},
           {to: '/group/challenges', label: 'Challenges', active: view === 'challenges'},
-          {to: '/group/month', label: 'My month', active: false},
         ]}
       />
       {live.error && <ErrorMessage message={live.error} />}
@@ -153,10 +152,19 @@ function Goals({semester, goals, refresh}: {semester: string; goals: GroupGoal[]
       <section aria-labelledby="my-goals">
         <div className="section-heading list-heading">
           <h2 id="my-goals">My goals</h2>
-          <Button variant={hasOpenGoal ? 'outline' : 'default'} onClick={() => setPanel({kind: 'add'})}>
-            <Plus size={18} aria-hidden="true" />
-            Add a goal
-          </Button>
+          <span className="button-row">
+            {/* Was a fourth tab; on phones it wrapped to a second row (mobile-ux-plan item 7). */}
+            <Button asChild variant="ghost">
+              <Link to="/group/month">
+                <CalendarDays size={18} aria-hidden="true" />
+                My month
+              </Link>
+            </Button>
+            <Button variant={hasOpenGoal ? 'outline' : 'default'} onClick={() => setPanel({kind: 'add'})}>
+              <Plus size={18} aria-hidden="true" />
+              Add a goal
+            </Button>
+          </span>
         </div>
         {mine.length === 0 && (
           <EmptyState icon={Target} title="Set your first goal">

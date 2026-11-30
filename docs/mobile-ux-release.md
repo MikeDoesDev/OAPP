@@ -10,7 +10,7 @@ decisions U1–U8 in that plan. Nothing here is pushed or deployed yet.
 | **1. Stay signed in** | "Keep me signed in on this device" on the sign-in screen, ticked by default. A kept sign-in lasts 30 days and renews each day it's used, so closing the phone app no longer signs you out. Unticked, it's the old short session for shared computers. | Sign in with the box ticked, close the browser fully, reopen: still signed in. Officers change the length under **Officer Portal → Admin → Settings → Sign-in** (7, 30 or 90 days). |
 | **2. Progress cards and green for done** | "Where these came from" is gone. **Each category card is the button** and opens its breakdown. Done is green everywhere (bars, requirement bars, Gladiator Dash, Complete badges), always with the word too. | Tap any category card on Progress. |
 | **3. Events views** | **Day, 3 Days, Week and Month**, plus the list. **Week is the default**, and the app remembers your last choice. Hours run down the side, the current time is a red line, all-day events sit at the top, and you can swipe or use the arrows. | Open Events. Try each view, swipe, tap an event block. |
-| **4. Group feed** | **My Group → Activity** has a "Say something to your group" box. Posts sit alongside goal activity, newest first, and appear for the rest of the group within about 15 seconds. Five reactions (👍 ❤️ 🔥 💪 😂); tap one to add or remove yours. A short line under the post says who reacted. Authors edit or delete their own posts. | Post, react, edit and delete on Activity. A second signed-in member of the same group sees the post. |
+| **4. Group feed** | **My Group → Activity** has a "Say something to your group" box. Posts sit alongside goal activity, newest first, and appear for the rest of the group within about 15 seconds. Five reactions (👍 ❤️ 🔥 💪 😂); tap one to add or remove yours. A short line under the post says who reacted. Authors edit or delete their own posts. **New posts put a small yellow dot on the Group tab** (and in the sidebar), with a count on Activity; opening Activity clears it on every device. | Post, react, edit and delete on Activity. A second signed-in member of the same group sees the post, and a dot on their Group tab until they open Activity. |
 | **5. Tappable means tappable** | Leadership Portal groups open a sheet with each member's profile and "Move to…". Challenge standings are a plain ranked list (they no longer look like buttons). The Gladiator Dash card opens what each part means; its pending marks no longer look like checkboxes. Names in group activity open profiles. | Leadership Portal → Groups; Progress → Gladiator Dash. |
 | **7. Group tabs fit** | Goals · Activity · Challenges fit one row on a phone. **My month** moved into the "My goals" header. | Open My Group on a phone-sized window. |
 | **8. Pressed states** | Every button, tab, chip, row and card presses in slightly and darkens when tapped (darkens only, with Reduce Motion on). | Tap things on a phone. |
@@ -38,17 +38,16 @@ decisions U1–U8 in that plan. Nothing here is pushed or deployed yet.
 | Version | What it adds |
 |---|---|
 | V36 | `group_posts` and `group_post_reactions` (the five reactions are enforced by the database) |
+| V37 | `group_post_reads`: when each member last opened Activity, for the unread dot |
 
 Item 1 adds no tables: kept sign-ins use the session table that already exists. One new setting,
 `session.kept_days`, uses its default (30 days) until an officer changes it.
 
-V36 is additive. Before deploying, back up **Supabase** (the backup header must say `dbname: postgres`), and note
+V36 and V37 are additive. Before deploying, back up **Supabase** (the backup header must say `dbname: postgres`), and note
 that V32–V35 from Phases 2–5 go out at the same time.
 
 ## Not in this release
 
-- **Unread dot on the Group tab** for new posts (plan item 4). Posts show within 15 s while the screen is open;
-  the dot needs a "last seen" per member and is next.
 - **Photos in posts** (U3: not at first).
 - **Items 12–15:** a skeleton for slow first opens, search on Events, install/permission timing, and checks at 200%
   text and with VoiceOver.
@@ -59,10 +58,11 @@ that V32–V35 from Phases 2–5 go out at the same time.
 
 | Kind | Result |
 |---|---|
-| Backend: `KeepSignedInTest`, `GroupPostsTest` (2) new | Passed |
+| Backend: `KeepSignedInTest`, `GroupPostsTest` (3, including unread) new | Passed |
 | Backend full suite (photo suites skipped as usual) | 203 tests in 30 classes: 0 failures, 2 skipped (by design) |
-| Browser new: keep-signed-in, points-ledger, tappable, calendar-views, group-feed (4), tap-targets, short-screens (2) | Passed |
+| Browser new: keep-signed-in, points-ledger, tappable, calendar-views, group-feed (5, including the unread dot), tap-targets, short-screens (2) | Passed |
 | Accessibility sweeps (every screen, light and dark, desktop and phone, including folded sections opened) | Passed: 0 violations, including colour contrast |
 | Browser full suite (desktop and simulated iPhone) | 363 passed, 0 failed, 17 skipped (desktop-only or phone-only cases), run on the final sunset-palette code |
+| After the unread dot (added after the full runs): `GroupPostsTest` 3/3; browser group-feed, group, app-shell, routing, account-nav, notifications, alumni, tap-targets and both accessibility sweeps | Passed (the desktop sweep needed a rerun alone: the known Officer Portal timeout under load) |
 | Palette screenshots (blue vs sunset; light and dark, phone and desktop) | Checked, in `docs/design/palette-review/` |
 | Real phones, hosted site | Not run |

@@ -26,6 +26,18 @@ public class GroupPostsController {
     return Map.of("id", posts.post(access.require(user).id(), semester, input.body()));
   }
 
+  /** For the dot on the Group tab. */
+  @GetMapping("/{semester}/posts/unread")
+  Object unread(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
+    return Map.of("unread", posts.unread(access.require(user).id(), semester));
+  }
+
+  @PostMapping("/{semester}/posts/seen")
+  Object seen(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
+    posts.markSeen(access.require(user).id(), semester);
+    return Map.of("status", "SAVED");
+  }
+
   @PostMapping("/posts/{id}")
   Object edit(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody Body input) {
     posts.edit(access.require(user).id(), id, input.body());

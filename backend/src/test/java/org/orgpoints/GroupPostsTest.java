@@ -61,6 +61,31 @@ class GroupPostsTest {
     assertEquals("INVALID_POST", code(() -> posts.react(ben.id(), id, "🍕", true)));
   }
 
+  @Test void unreadCountsOthersPostsSinceYouLastLooked() {
+    assertEquals(0, posts.unread(ben.id(), semester));
+    posts.post(alex.id(), semester, "First");
+    database.clock().set("2026-11-10T18:01:00Z");
+    posts.post(alex.id(), semester, "Second");
+    assertEquals(2, posts.unread(ben.id(), semester), "nothing seen yet: every post from others counts");
+    assertEquals(0, posts.unread(alex.id(), semester), "your own posts are never unread");
+    assertEquals(0, posts.unread(outsider.id(), semester), "another group's posts don't count");
+    assertEquals(0, posts.unread(officer.id(), semester), "no group: zero, not an error");
+
+    database.clock().set("2026-11-10T18:02:00Z");
+    posts.markSeen(ben.id(), semester);
+    assertEquals(0, posts.unread(ben.id(), semester));
+    database.clock().set("2026-11-10T18:03:00Z");
+    UUID third = posts.post(alex.id(), semester, "Third");
+    assertEquals(1, posts.unread(ben.id(), semester));
+    posts.delete(alex.id(), third);
+    assertEquals(0, posts.unread(ben.id(), semester), "a deleted post stops counting");
+
+    database.clock().set("2026-11-10T17:00:00Z");
+    posts.markSeen(ben.id(), semester); // an older clock never moves "seen" backwards
+    assertEquals(0, posts.unread(ben.id(), semester));
+    assertEquals("GROUP_ACCESS", code(() -> posts.markSeen(officer.id(), semester)));
+  }
+
   @Test void onlyTheAuthorEditsOrDeletes() {
     UUID id = posts.post(alex.id(), semester, "First");
     assertEquals("NOT_YOURS", code(() -> posts.edit(ben.id(), id, "hijack")));

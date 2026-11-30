@@ -30,6 +30,7 @@ import {EventsPage, eventsHome} from '@/features/events/EventsPage';
 import {HistoryPage} from '@/features/events/HistoryPage';
 import {Leadership} from '@/features/group/Leadership';
 import {MyMonthPage} from '@/features/group/MyMonth';
+import {GroupUnreadProvider, unreadLabel, useGroupUnread} from '@/features/group/unread';
 import {MorePage} from '@/features/me/MorePage';
 import {CommunityPage} from '@/features/community/CommunityPage';
 import {NotificationBell, NotificationCenter} from '@/features/notifications';
@@ -143,7 +144,9 @@ function MemberApp({path}: {path: string}) {
   if (!session) return <SignIn error={error} next={path} />;
   return (
     <SessionContext.Provider value={session}>
-      <Shell path={path} error={error} />
+      <GroupUnreadProvider semester={session.semester || null} enabled={!session.member.alumnus}>
+        <Shell path={path} error={error} />
+      </GroupUnreadProvider>
     </SessionContext.Provider>
   );
 }
@@ -173,6 +176,9 @@ function Shell({path, error}: {path: string; error: string}) {
   const {member, isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
   const alumnus = !!member.alumnus;
   const account = useAccount();
+  // New group posts since you last opened Activity. Not shown while you're reading them.
+  const unreadPosts = useGroupUnread().count;
+  const groupUnread = isWithin('/group/activity', path) ? 0 : unreadPosts;
   // Desktop only: the sidebar can be closed for more room. Remembered on this device; focus follows the toggle.
   const [sidebarClosed, setSidebarClosed] = useState(rememberedSidebar);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -200,7 +206,7 @@ function Shell({path, error}: {path: string; error: string}) {
   const tabs: Tab[] = [
     {to: '/progress', label: 'Progress', name: 'My progress', Icon: ShieldCheck, active: path === '/' || isWithin('/progress', path)},
     {to: eventsHome(), label: 'Events', name: 'Events', Icon: CalendarDays, active: isWithin('/events', path) || isWithin('/attendance', path)},
-    {to: '/group', label: 'Group', name: 'My Group', Icon: Users, active: isWithin('/group', path)},
+    {to: '/group', label: 'Group', name: 'My Group', Icon: Users, active: isWithin('/group', path), dot: groupUnread},
     ...(isOfficer
       ? [{to: '/officer', label: 'Officer', name: 'Officer Portal', Icon: UserCog, active: isWithin('/officer', path)}]
       : [{to: '/members', label: 'People', name: 'People', Icon: Contact, active: isWithin('/members', path)}]),
@@ -229,9 +235,16 @@ function Shell({path, error}: {path: string; error: string}) {
         </Link>
         <nav aria-label="Main navigation">
           {(alumnus ? MEMBER_NAV.filter((n) => n.to === '/members') : MEMBER_NAV).map(({to, label, Icon}) => (
-            <Link key={to} to={to === '/events' ? eventsHome() : to} className={current(to) ? 'nav-link active' : 'nav-link'} aria-current={current(to) ? 'page' : undefined}>
+            <Link
+              key={to}
+              to={to === '/events' ? eventsHome() : to}
+              className={current(to) ? 'nav-link active' : 'nav-link'}
+              aria-current={current(to) ? 'page' : undefined}
+              aria-label={to === '/group' && groupUnread > 0 ? `${label}, ${unreadLabel(groupUnread)}` : undefined}
+            >
               <Icon size={19} aria-hidden="true" />
               {label}
+              {to === '/group' && groupUnread > 0 && <span className="nav-dot" aria-hidden="true" />}
             </Link>
           ))}
         </nav>

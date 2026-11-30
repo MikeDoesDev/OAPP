@@ -31,6 +31,7 @@ import {calendarDay, relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 import {PostComposer, PostItem, postPaths, type GroupPost} from '@/features/group/GroupPosts';
+import {useGroupUnread, useMarkPostsSeen} from '@/features/group/unread';
 
 export type GroupView = 'goals' | 'activity' | 'challenges';
 
@@ -41,6 +42,7 @@ export type GroupView = 'goals' | 'activity' | 'challenges';
  */
 export function GroupPage({semester, view, manager}: {semester: string; view: GroupView; manager: boolean}) {
   const live = useLiveQuery<GroupHome>(groupPaths.home(semester));
+  const unread = useGroupUnread().count;
   const data = live.data && typeof live.data.assigned === 'boolean' ? live.data : null;
   const feed = Array.isArray(data?.feed) ? data!.feed! : [];
 
@@ -79,7 +81,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
         label="Group sections"
         tabs={[
           {to: '/group', label: 'Goals', active: view === 'goals'},
-          {to: '/group/activity', label: 'Activity', active: view === 'activity'},
+          {to: '/group/activity', label: 'Activity', active: view === 'activity', count: view === 'activity' ? 0 : unread},
           {to: '/group/challenges', label: 'Challenges', active: view === 'challenges'},
         ]}
       />
@@ -435,6 +437,8 @@ function activityText(item: FeedItem): string {
 function ActivityFeed({semester, feed, memberId, refresh}: {semester: string; feed: FeedItem[]; memberId: string; refresh: () => void}) {
   const postsLive = useLiveQuery<GroupPost[]>(postPaths.list(semester));
   const posts = Array.isArray(postsLive.data) ? postsLive.data : [];
+  // Opening Activity (and each newer post while it's open) clears the dot on the Group tab.
+  useMarkPostsSeen(Array.isArray(postsLive.data) ? posts[0]?.id ?? 'none' : undefined);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 

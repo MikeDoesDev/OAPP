@@ -95,6 +95,31 @@ public class GroupPosts {
     db.update("UPDATE group_posts SET deleted_at=? WHERE id=?", Timestamp.from(clock.instant()), post);
   }
 
+  /**
+   * How many posts from others arrived in the member's group since they last opened Activity (V37). Zero, not an
+   * error, for someone without a group, since the app asks on every screen.
+   */
+  public int unread(UUID member, UUID semester) {
+    var groups = db.queryForList("SELECT group_id FROM group_members WHERE member_id=? AND semester_id=?", UUID.class, member, semester);
+    if (groups.isEmpty()) return 0;
+    Integer n = db.queryForObject("""
+        SELECT count(*) FROM group_posts p
+        WHERE p.group_id=? AND p.semester_id=? AND p.deleted_at IS NULL AND p.member_id<>?
+          AND p.created_at > coalesce((SELECT seen_at FROM group_post_reads WHERE member_id=? AND semester_id=?), '-infinity'::timestamptz)""",
+        Integer.class, groups.getFirst(), semester, member, member, semester);
+    return n == null ? 0 : n;
+  }
+
+  /** The member has seen their group's posts up to now. Never moves backwards. */
+  @Transactional
+  public void markSeen(UUID member, UUID semester) {
+    groupOf(member, semester);
+    db.update("""
+        INSERT INTO group_post_reads(member_id,semester_id,seen_at) VALUES (?,?,?)
+        ON CONFLICT (member_id,semester_id) DO UPDATE SET seen_at=GREATEST(group_post_reads.seen_at, EXCLUDED.seen_at)""",
+        member, semester, Timestamp.from(clock.instant()));
+  }
+
   /** Adds or removes one reaction. Adding twice is the same as adding once. */
   @Transactional
   public void react(UUID member, UUID post, String emoji, boolean on) {

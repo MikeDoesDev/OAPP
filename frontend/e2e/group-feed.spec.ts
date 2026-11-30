@@ -71,3 +71,31 @@ test('the feed fits a phone and passes an accessibility scan', async ({page}) =>
   const results = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(results.violations.map(v => v.id)).toEqual([]);
 });
+
+test('a quiet dot on the Group tab shows new posts, and opening Activity clears it', async ({page}) => {
+  let unread = 2;
+  const writes: Write[] = [];
+  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}}, onWrite: (path, body) => {
+    writes.push({path, body});
+    if (path === '/api/group/s/posts/seen') unread = 0;
+    return {status: 'SAVED'};
+  }});
+  await page.route('**/api/group/s/posts/unread', (r) => r.fulfill({json: {unread}}));
+  await page.goto('/progress');
+
+  const mobile = test.info().project.name === 'mobile';
+  const nav = mobile ? page.locator('.tabbar') : page.getByRole('navigation', {name: 'Main navigation'});
+  const groupLink = nav.getByRole('link', {name: /My Group, 2 new posts/});
+  await expect(groupLink).toBeVisible();
+  await expect(groupLink.locator(mobile ? '.tab-dot' : '.nav-dot')).toBeVisible();
+
+  // Inside the group, the Activity section carries the count.
+  await groupLink.click();
+  await expect(page.getByRole('navigation', {name: 'Group sections'}).getByRole('link', {name: /Activity/})).toContainText('2');
+
+  await page.getByRole('navigation', {name: 'Group sections'}).getByRole('link', {name: /Activity/}).click();
+  await expect.poll(() => writes.some((w) => w.path === '/api/group/s/posts/seen')).toBe(true);
+  await page.getByRole('navigation', {name: 'Group sections'}).getByRole('link', {name: 'Goals'}).click();
+  await expect(nav.getByRole('link', {name: 'My Group', exact: true})).toBeVisible();
+  await expect(page.locator('.tab-dot, .nav-dot')).toHaveCount(0);
+});

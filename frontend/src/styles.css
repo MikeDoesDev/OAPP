@@ -2,46 +2,66 @@
 
 /* ==========================================================================
    One Army Points — design system
-   Brand: One Army navy (#030048, sampled from the official OA mark) and white.
+   Palette (docs/mobile-ux-plan.md item 6, 30 Nov 2026): a six-step blue gradient,
+   deep #03195b, royal #0b2cb1, electric #1951fc, sky #3781fc, light sky #5b9bfd,
+   ice #cbe9fd. Blue means "in progress", green means "done", amber means "waiting",
+   red means a problem. Sky is for shapes only (3.7:1 on white), never small text.
    Type: Archivo (self-hosted variable font). Condensed widths for headings and
-   numbers, normal width for reading text. Brass is the single accent, used only
-   for "on pace" markers and completed requirements.
+   numbers, normal width for reading text.
    ========================================================================== */
 
 :root{
-  --navy:#030048;
-  --navy-hover:#1a1773;
-  --navy-tint:#e9e8f7;
-  --ink:#121233;
-  --muted:#545a74;
-  --bg:#eef0f6;
+  --deep:#03195b;
+  --royal:#0b2cb1;
+  --electric:#1951fc;
+  --sky:#3781fc;
+  --sky-light:#5b9bfd;
+  --ice:#cbe9fd;
+  --navy:var(--deep);
+  --navy-hover:var(--royal);
+  --navy-tint:#e4f1fd;
+  --ink:#0d1533;
+  --muted:#4f5a7a;
+  --bg:#f2f8fe;
   --surface:#ffffff;
-  --surface-2:#f5f6fa;
-  --line:#dcdfea;
-  --line-strong:#b4b9cc;
-  --brass:#c9982f;
-  --brass-ink:#7a5a12;
-  /* Done (mobile-ux-plan item 2): green, never the brass "on pace" color. 5.0:1 on white; the board needs a brighter one. */
+  --surface-2:#eef5fd;
+  --line:#d6e2f2;
+  --line-strong:#a9bad6;
+  /* Shapes only: progress accents, the current step, the map. */
+  --accent:var(--sky);
+  /* "Waiting" and "needs attention" edges: amber, 3.2:1 on white, never text. */
+  --attention:#d97706;
+  /* The "on pace" marker on the scoreboard (was brass). */
+  --pace-mark:var(--ice);
+  --seg-attended:var(--done);
+  --seg-excused:var(--attention);
+  --seg-missed:#c92a3a;
+  --seg-removed:#8c95a0;
+  /* Done (mobile-ux-plan item 2): green, never the blue "in progress" colors. 5.0:1 on white; the board needs a brighter one. */
   --done:#15803d;
   --done-on-board:#4ade80;
   --done-ink:#052e16;
   --success:#17663f;  --success-bg:#e2f3e8;
   --warning:#7a4b00;  --warning-bg:#fff1cc;
   --danger:#a3202e;   --danger-bg:#fde6e8;
-  --info:#1d3f8f;     --info-bg:#e3ecff;
-  --primary:var(--navy);
+  --info:var(--royal); --info-bg:#e3f2fe;
+  --primary:var(--royal);
   --on-primary:#ffffff;
+  --button-bg:var(--electric);
+  --button-hover:var(--royal);
+  --on-button:#ffffff;
   --border:var(--line);
-  --focus:#4a6fd1;
+  --focus:var(--electric);
   --radius-lg:18px;
   --radius:12px;
   --radius-sm:8px;
   --font:'Archivo Variable','Segoe UI',system-ui,-apple-system,sans-serif;
-  /* The scoreboard stays navy in both themes */
-  --board:#030048;
+  /* The scoreboard stays deep blue in both themes, with a soft deep-to-royal gradient: the one bold moment. */
+  --board:var(--deep);
+  --board-2:var(--royal);
   --board-line:rgba(255,255,255,.14);
   --board-text:#ffffff;
-  --board-muted:#c4c6ee;
+  --board-muted:#c4d4f5;
   color-scheme:light;
   font-family:var(--font);
   font-synthesis:none;
@@ -51,28 +71,32 @@
   -webkit-text-size-adjust:100%;
 }
 [data-theme="dark"]{
-  --navy-tint:#262a5c;
-  --ink:#e8eaf6;
-  --muted:#a9aecb;
-  --bg:#0c0e22;
-  --surface:#151933;
-  --surface-2:#1c2141;
-  --line:#2c3256;
-  --line-strong:#454c78;
-  --brass:#e2b54f;
-  --brass-ink:#f0cd7c;
+  --navy-tint:#1a2a5c;
+  --ink:#e8eefc;
+  --muted:#a7b3d4;
+  --bg:#0a0f1f;
+  --surface:#121a33;
+  --surface-2:#19234a;
+  --line:#26335e;
+  --line-strong:#3d4f85;
+  --accent:var(--sky-light);
+  --attention:#f59e0b;
+  --seg-missed:#ff8a96;
   --done:#4ade80;
   --done-on-board:#4ade80;
   --done-ink:#052e16;
   --success:#93e2b5;  --success-bg:#16392b;
   --warning:#ffd98a;  --warning-bg:#3f3216;
   --danger:#ffb8bf;   --danger-bg:#46202a;
-  --info:#c3d4ff;     --info-bg:#1f2f5c;
-  --primary:#c9c7ff;
-  --navy-hover:#e0dfff;
-  --on-primary:#0d0b33;
-  --focus:#9fb4ff;
-  --board:#14125a;
+  --info:var(--ice); --info-bg:var(--royal);
+  --primary:var(--ice);
+  --navy-hover:#e6f4fe;
+  --on-primary:var(--deep);
+  --button-bg:var(--sky-light);
+  --button-hover:#82b8fd;
+  --on-button:var(--deep);
+  --focus:var(--sky-light);
+  --board:var(--deep);
   color-scheme:dark;
 }
 
@@ -100,8 +124,8 @@ p>svg{display:inline-block;vertical-align:-2px;margin-right:4px}
 
 /* ---------- Buttons ---------- */
 .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border:1px solid transparent;border-radius:var(--radius);font-weight:650;font-size:.92rem;line-height:1.2;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
-.button-primary{background:var(--primary);color:var(--on-primary)}
-.button-primary:hover{background:var(--navy-hover)}
+.button-primary{background:var(--button-bg);color:var(--on-button)}
+.button-primary:hover{background:var(--button-hover)}
 .button-outline{background:var(--surface);border-color:var(--line-strong);color:var(--primary)}
 .button-outline:hover{background:var(--surface-2);border-color:var(--primary)}
 .button-ghost{background:transparent;color:var(--primary);padding-inline:12px}
@@ -207,7 +231,7 @@ tbody tr:hover td{background:var(--surface-2)}
 @keyframes confetti-fall{to{transform:translateY(105vh) rotate(700deg);opacity:0}}
 
 /* ---------- Progress: the scoreboard ---------- */
-.scoreboard{background:var(--board);color:var(--board-text);border-radius:24px;padding:30px 32px 24px;margin-bottom:20px;position:relative;overflow:hidden}
+.scoreboard{background:linear-gradient(135deg,var(--board) 0%,var(--board) 40%,var(--board-2) 150%);color:var(--board-text);border-radius:24px;padding:30px 32px 24px;margin-bottom:20px;position:relative;overflow:hidden}
 /* Faint rank chevrons in the corner: One Army's one decorative flourish. */
 .scoreboard::after{content:"";position:absolute;right:-30px;top:-46px;width:220px;height:220px;pointer-events:none;opacity:.07;
   background:repeating-linear-gradient(135deg,transparent 0 22px,#fff 22px 34px);clip-path:polygon(0 0,100% 0,100% 100%)}
@@ -229,7 +253,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .point-number span{font-size:.9rem;font-stretch:100%;font-weight:550;letter-spacing:0;color:var(--board-muted)}
 .progress-card p{font-size:.86rem;margin:12px 0 0;color:var(--board-muted);line-height:1.45}
 .progress-card .muted{color:var(--board-muted)}
-/* One pip per required point; a brass tick marks where an even pace would be today. */
+/* One pip per required point; an ice tick marks where an even pace would be today. */
 .pace-bar{position:relative}
 .pips{display:flex;gap:5px}
 .pip{flex:1;height:12px;border-radius:3px;background:rgba(255,255,255,.16)}
@@ -238,7 +262,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .bar{display:block;height:12px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
 .bar>span{display:block;height:100%;background:#fff}
 .pace-bar.complete .bar>span{background:var(--done-on-board)}
-.pace-tick{position:absolute;top:-5px;width:3px;height:22px;margin-left:-1.5px;background:var(--brass);border-radius:2px;box-shadow:0 0 0 2px var(--board)}
+.pace-tick{position:absolute;top:-5px;width:3px;height:22px;margin-left:-1.5px;background:var(--pace-mark);border-radius:2px;box-shadow:0 0 0 2px var(--board)}
 
 /* Gladiator Dash (not connected yet) */
 .gd-panel{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
@@ -258,7 +282,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .pace-flag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:650}
 .pace-flag.warning{background:var(--warning-bg);color:var(--warning)}
 .pace-flag.danger{background:var(--danger-bg);color:var(--danger)}
-.semester-dates.needs-attention{border-color:var(--brass);box-shadow:inset 4px 0 0 var(--brass)}
+.semester-dates.needs-attention{border-color:var(--attention);box-shadow:inset 4px 0 0 var(--attention)}
 
 /* ---------- Forms ---------- */
 .event-form{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;margin-top:20px}
@@ -332,10 +356,10 @@ tbody tr:hover td{background:var(--surface-2)}
 [data-theme="dark"] .stat-number .flame{color:#ff9a5c}
 .history-bar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;height:10px;margin-bottom:10px}
 .seg{border-radius:3px;background:var(--line)}
-.seg-attended{background:#2f9e5b}
-.seg-excused{background:#d4a017}
-.seg-missed{background:#c92a3a}
-.seg-credit_removed{background:#8c95a0}
+.seg-attended{background:var(--seg-attended)}
+.seg-excused{background:var(--seg-excused)}
+.seg-missed{background:var(--seg-missed)}
+.seg-credit_removed{background:var(--seg-removed)}
 .request-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
 .absence-form{margin-top:8px}
 

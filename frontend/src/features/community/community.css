@@ -11,6 +11,6 @@
 .community-card a {display:inline-flex;align-items:center;min-height:44px}
 
 /* Resource hub (product-plan B7): essentials stand out a little; open problem reports are visible to officers. */
-.doc-pinned{border-left:4px solid var(--brass)}
+.doc-pinned{border-left:4px solid var(--accent)}
 .doc-reports{margin:var(--space-2) 0}
 .doc-reports ul{margin:6px 0 10px;padding-left:18px}

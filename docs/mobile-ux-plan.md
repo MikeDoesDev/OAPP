@@ -56,7 +56,7 @@ Your palette (30 Nov) is a six-step blue gradient:
 | Royal | `#0b2cb1` |
 | Electric | `#1951fc` |
 | Sky | `#3781fc` |
-| *(fifth step)* | A lighter sky. The image labels it `#3781fc` again, probably a typo; I'll pick a value between sky and ice. |
+| Light sky | `#5b9bfd`. The image labels the fifth step `#3781fc` again, probably a typo. This value is light enough that deep text on it reaches 5.8:1, so it carries the dark-mode buttons. Change it if you know the real one. |
 | Ice | `#cbe9fd` |
 
 Item 6 applies it. Contrast is checked against WCAG AA (4.5:1 for normal text).
@@ -65,7 +65,7 @@ Item 6 applies it. Contrast is checked against WCAG AA (4.5:1 for normal text).
 |---|---|---|---|
 | Page background | White and a very pale ice tint | Near-black navy (`#0a0f1f`) | — |
 | Scoreboard and headers | Deep, with a soft deep→royal gradient as the one bold moment | Same | White text 16:1 |
-| Main buttons | Electric, white text | Sky, deep text | 5.8:1 / 4.6:1 |
+| Main buttons | Electric, white text | Light sky `#5b9bfd`, deep text (sky itself is 4.4:1, just under AA) | 5.8:1 / 5.8:1 |
 | Links and pressed states | Royal | Ice | 10.4:1 / 15:1 |
 | Selected chips and badges | Ice background, deep text | Royal background, ice text | 12.8:1 / 8.3:1 |
 | Accents, charts, map dots | Sky (shapes only, never small text: 3.7:1 on white) | Sky | — |
@@ -251,4 +251,4 @@ asking.
 | U5 | How long people stay signed in on their own phone | 30 days, renewed on use |
 | U6 | Simple usage counts on our own server | Yes, no personal data |
 | U7 | Color palette | Your blue gradient (30 Nov), mapped as in "Colors"; brass retired |
-| U8 | The fifth swatch's real value (labeled `#3781fc` twice) | A lighter sky between `#3781fc` and `#cbe9fd` |
+| U8 | The fifth swatch's real value (labeled `#3781fc` twice) | Used `#5b9bfd` (light sky) for now; it carries dark-mode buttons. Open: swap in the real value if you have it. |

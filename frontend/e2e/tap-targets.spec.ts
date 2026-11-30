@@ -7,7 +7,7 @@ import {mockApi} from './support/demo';
  * phone number (an invisible margin), and checkboxes (their label is the target).
  */
 const screens = ['/', '/progress', '/events', '/events/calendar', '/group', '/group/activity', '/group/challenges', '/group/month',
-  '/me', '/people', '/resources', '/more', '/attendance'];
+  '/me', '/members', '/members/x0', '/more', '/more/docs', '/more/bulletin', '/attendance', '/notifications'];
 
 test('every tap target on the main screens is at least 44 px on a phone', async ({page}) => {
   test.setTimeout(180_000);

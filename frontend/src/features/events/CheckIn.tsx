@@ -128,7 +128,7 @@ export function CheckIn({token}: {token: string}) {
       {celebrate && (
         <div className="confetti" aria-hidden="true">
           {Array.from({length: 40}, (_, i) => (
-            <i key={i} style={{left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.08}s`, background: ['#e2b54f', '#ffffff', '#8f8cf0'][i % 3]}} />
+            <i key={i} style={{left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.08}s`, background: ['#3781fc', '#ffffff', '#cbe9fd'][i % 3]}} />
           ))}
         </div>
       )}

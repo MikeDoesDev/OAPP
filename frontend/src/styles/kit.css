@@ -7,7 +7,7 @@
 :root{
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;
   --text-xs:.76rem;--text-sm:.875rem;--text-base:1rem;--text-lg:1.125rem;--text-xl:1.35rem;
-  --shadow-pop:0 18px 50px rgba(3,0,72,.22);
+  --shadow-pop:0 18px 50px rgba(3,25,91,.22);
   --scrim:rgba(6,8,30,.55);
 }
 [data-theme="dark"]{--shadow-pop:0 18px 50px rgba(0,0,0,.55);--scrim:rgba(0,0,0,.66)}

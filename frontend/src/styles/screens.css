@@ -712,3 +712,47 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .event-search{margin:0 0 16px}
 .event-search .search-label{max-width:520px}
 .event-search p{margin:6px 0 0}
+
+/* ---------- 200% text on a phone (mobile-ux-plan item 15) ----------
+   Phones enlarge text by zooming the page: at 200% a 375 px phone lays out at about 188 px. Below 340 px, every
+   row stacks instead of squeezing, and nothing needs a sideways scroll. */
+@media(max-width:340px){
+  .scoreboard{padding-inline:16px}
+  .progress-card,.progress-card+.progress-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"num" "top" "bar" "detail"}
+  .progress-card .point-number{flex-direction:row;align-items:baseline;gap:8px;margin-bottom:8px}
+  .card-top,.req-head,.calendar-nav,.group-avatars,.chance-list a,.me-list li,.member-row{flex-wrap:wrap}
+  .status{white-space:normal}
+  .tab-label{display:none} /* icons only; each tab keeps its full name for screen readers */
+  .tab-icon{width:100%;max-width:56px}
+  .member-list{grid-template-columns:minmax(0,1fr)}
+  .people-filters label{min-width:0}
+  .people-filters select,.semester-label select{max-width:100%}
+  .me-list li{justify-content:flex-start;padding-block:8px}
+  .me-value{text-align:left;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+  .social-link{max-width:100%;overflow-wrap:anywhere}
+  .req-link{padding-right:32px}
+  .view-switch .segmented{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:340px){
+  /* Requirement bars: name and count on one line, the bar under them. */
+  .req-bars li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label count" "bar bar";row-gap:4px}
+  .req-bars li>:first-child{grid-area:label}
+  .req-bars li>.req-bar{grid-area:bar}
+  .req-bars li>.req-count{grid-area:count}
+  /* Event rows: the date tile sits above the details instead of beside them. */
+  .event-link{flex-wrap:wrap}
+  .event-body{flex-basis:100%}
+  .event-chevron{display:none}
+}
+@media(max-width:340px){
+  /* Me: photo above the name; social links one per line; switches wrap their words. */
+  .profile-head{flex-direction:column;align-items:flex-start}
+  .profile-identity{min-width:0;max-width:100%}
+  .social-link{display:flex;width:100%;flex-wrap:wrap}
+  .segment{white-space:normal;min-width:0;text-align:center;line-height:1.15;overflow-wrap:anywhere}
+}
+@media(max-width:340px){
+  .goal-list{grid-template-columns:minmax(0,1fr)}
+  .goal-head{flex-wrap:wrap}
+  .goal-actions .button{white-space:normal;max-width:100%}
+}

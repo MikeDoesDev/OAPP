@@ -49,8 +49,7 @@ that V32–V35 from Phases 2–5 go out at the same time.
 ## Not in this release
 
 - **Photos in posts** (U3: not at first).
-- **Items 12–15:** a skeleton for slow first opens, search on Events, install/permission timing, and checks at 200%
-  text and with VoiceOver.
+- **Items 12–15 are built** (commits after the release notes): never a blank screen (app outline, "waking up the server" note, offline shell via a small service worker), Events search, People remembers filters, install suggestion only on a later visit, and layouts that fit at 200% text. **Not yet:** a full test run over items 12–15, and a VoiceOver pass on a real iPhone.
 - **Officer screens** weren't part of the 44 px sweep; most officer work happens on a laptop.
 - **Real phones on the hosted site:** not run. The phone pilot checklist in `docs/phase-1-release.md` covers it.
 

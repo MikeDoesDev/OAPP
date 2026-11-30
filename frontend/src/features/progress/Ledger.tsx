@@ -95,15 +95,18 @@ export function LedgerSheet({semester, category, onClose}: {semester: string; ca
   );
 }
 
-/** A button on each category card that opens its ledger. */
-export function LedgerButton({semester, category}: {semester: string; category: string}) {
+/**
+ * Makes a whole category card the button that opens its breakdown (mobile-ux-plan item 2). The button covers the
+ * card, so a tap anywhere on it works; a chevron shows it opens.
+ */
+export function LedgerButton({semester, category, earned, required}: {semester: string; category: string; earned: number; required: number}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="ghost" className="ledger-button" onClick={() => setOpen(true)}>
-        Where these came from
-        <span className="sr-only"> ({category})</span>
-      </Button>
+      <button type="button" className="card-open" onClick={() => setOpen(true)}>
+        <span className="sr-only">{category}: {earned} of {required} points. See where they came from</span>
+        <ChevronRight className="card-open-chevron" size={20} aria-hidden="true" />
+      </button>
       {open && <LedgerSheet semester={semester} category={category} onClose={() => setOpen(false)} />}
     </>
   );

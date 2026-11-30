@@ -21,6 +21,10 @@
   --line-strong:#b4b9cc;
   --brass:#c9982f;
   --brass-ink:#7a5a12;
+  /* Done (mobile-ux-plan item 2): green, never the brass "on pace" color. 5.0:1 on white; the board needs a brighter one. */
+  --done:#15803d;
+  --done-on-board:#4ade80;
+  --done-ink:#052e16;
   --success:#17663f;  --success-bg:#e2f3e8;
   --warning:#7a4b00;  --warning-bg:#fff1cc;
   --danger:#a3202e;   --danger-bg:#fde6e8;
@@ -57,6 +61,9 @@
   --line-strong:#454c78;
   --brass:#e2b54f;
   --brass-ink:#f0cd7c;
+  --done:#4ade80;
+  --done-on-board:#4ade80;
+  --done-ink:#052e16;
   --success:#93e2b5;  --success-bg:#16392b;
   --warning:#ffd98a;  --warning-bg:#3f3216;
   --danger:#ffb8bf;   --danger-bg:#46202a;
@@ -227,10 +234,10 @@ tbody tr:hover td{background:var(--surface-2)}
 .pips{display:flex;gap:5px}
 .pip{flex:1;height:12px;border-radius:3px;background:rgba(255,255,255,.16)}
 .pip.filled{background:#fff}
-.pace-bar.complete .pip.filled{background:var(--brass)}
+.pace-bar.complete .pip.filled{background:var(--done-on-board)}
 .bar{display:block;height:12px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
 .bar>span{display:block;height:100%;background:#fff}
-.pace-bar.complete .bar>span{background:var(--brass)}
+.pace-bar.complete .bar>span{background:var(--done-on-board)}
 .pace-tick{position:absolute;top:-5px;width:3px;height:22px;margin-left:-1.5px;background:var(--brass);border-radius:2px;box-shadow:0 0 0 2px var(--board)}
 
 /* Gladiator Dash (not connected yet) */

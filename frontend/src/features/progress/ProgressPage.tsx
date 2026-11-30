@@ -71,7 +71,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
                   )}
                   <PaceBar standing={p} label={category + ' points'} />
                   <PaceDetail standing={p} />
-                  <LedgerButton semester={semester} category={category} />
+                  <LedgerButton semester={semester} category={category} earned={p.earned} required={p.required} />
                 </article>
               );
             })}

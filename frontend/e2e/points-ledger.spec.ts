@@ -26,7 +26,7 @@ test('a member traces a category total back to every record', async ({page}) => 
   await mockApi(page, {role: 'member', overrides: {'/api/me/progress': progress, '/api/me/points/Service': ledger, '/api/me/events': {events: [], summary: {}}}});
   await page.goto('/progress');
   await expect(page.getByText('+2 pending, waiting for an officer')).toBeVisible();
-  await page.getByRole('button', {name: 'Where these came from (Service)'}).click();
+  await page.getByRole('button', {name: 'Service: 3 of 6 points. See where they came from'}).click();
   const sheet = page.getByRole('dialog', {name: 'Service points'});
   await expect(sheet.getByText('3 points counted this semester')).toBeVisible();
   const list = sheet.getByRole('list', {name: 'Where your Service points came from'});

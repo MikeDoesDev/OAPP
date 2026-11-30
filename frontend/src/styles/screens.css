@@ -29,8 +29,8 @@
 .board-status:empty{display:none}
 .board-success{display:flex;align-items:center;gap:14px;margin:0 0 4px;font-size:1rem;line-height:1.4;color:var(--board-muted)}
 .board-success strong{color:var(--board-text)}
-.board-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--brass);color:#1c1503}
-.check-in-board.done .board-award-number{color:var(--brass)}
+.board-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--done-on-board);color:var(--done-ink)}
+.check-in-board.done .board-award-number{color:var(--done-on-board)}
 .board-error{margin:0 0 14px;padding:12px 14px;border-radius:var(--radius);background:rgba(255,120,135,.2);color:#ffd9dd;font-size:.92rem;font-weight:600}
 .board-actions{display:grid;justify-items:center;gap:10px;margin-top:20px}
 .board-link{color:var(--board-muted);font-size:.92rem;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
@@ -153,7 +153,7 @@
 .check-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .check-row:first-child{border-top:0;padding-top:4px}
 .check-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line-strong);color:var(--line-strong)}
-.check-row.done .check-mark{background:var(--brass);border-color:var(--brass);color:#1c1503}
+.check-row.done .check-mark{background:var(--done);border-color:var(--done);color:#fff}
 .check-text{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 .gd-card p:last-child,.eligibility p:last-child{margin-bottom:0}
 .eligibility .section-heading{margin-bottom:6px}
@@ -241,8 +241,8 @@
 .goal-done h3{color:var(--muted)}
 .goal .goal-progress{font-size:1.35rem;margin:12px 0 8px}
 .goal progress{height:10px;margin-bottom:0}
-.goal-done progress::-webkit-progress-value{background:var(--brass)}
-.goal-done progress::-moz-progress-bar{background:var(--brass)}
+.goal-done progress::-webkit-progress-value{background:var(--done)}
+.goal-done progress::-moz-progress-bar{background:var(--done)}
 .goal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--space-4)}
 .goal-actions .log-button{min-height:48px;padding-inline:22px;font-size:1rem}
 .goal-menu{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
@@ -288,13 +288,13 @@
 .req-label{font-weight:600}
 .req-bar{display:block;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
 .req-bar>span{display:block;height:100%;border-radius:999px;background:var(--primary)}
-.req-bars li.met .req-bar>span{background:var(--brass)}
+.req-bars li.met .req-bar>span{background:var(--done)}
 .req-count{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:650}
 .req-bars li.met .req-count{color:var(--success)}
 .req-gd{grid-column:2/4;color:var(--muted);font-weight:600}
 .req-bars li.met .req-gd{color:var(--success)}
 .req-box{display:grid;gap:10px;margin-top:var(--space-6);padding:var(--space-4) var(--space-5);border:1px solid var(--line-strong);border-radius:var(--radius)}
-.req-box.met{border-color:var(--brass)}
+.req-box.met{border-color:var(--done)}
 .req-box p{margin:0}
 .req-summary{display:flex;align-items:center;gap:8px;margin:0 0 6px}
 .req-summary svg{flex:none;color:var(--primary)}
@@ -487,7 +487,7 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .gs-head .text-action svg.flip{transform:rotate(180deg)}
 .gs-meter{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .gs-segment{height:6px;border-radius:999px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
-.gs-segment.done{background:var(--brass);box-shadow:none}
+.gs-segment.done{background:var(--done);box-shadow:none}
 .gs-segment.waiting{background:linear-gradient(90deg,var(--brass) 50%,var(--surface-2) 50%);box-shadow:inset 0 0 0 1px var(--line)}
 .gs-steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .gs-step{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--line)}
@@ -543,7 +543,13 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 
 /* ---------- Progress: where points came from, and what needs attention (product-plan B4, B5) ---------- */
 .pending-line{margin:2px 0 0;font-size:var(--text-sm);font-weight:650;color:var(--board-muted)}
-.progress-card .ledger-button{margin-top:var(--space-2);padding:0 4px;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* The whole category card opens its breakdown (mobile-ux-plan item 2). */
+.progress-card{position:relative}
+.card-open{position:absolute;inset:0;z-index:1;display:flex;align-items:flex-start;justify-content:flex-end;padding:22px 2px 0 0;border:0;border-radius:12px;background:transparent;color:var(--board-muted);cursor:pointer}
+.card-open:hover,.card-open:active{background:rgba(255,255,255,.06)}
+.card-open:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.card-open-chevron{opacity:.8}
+.progress-card .card-top{padding-right:24px}
 .ledger-list{list-style:none;margin:0;padding:0}
 .ledger-list li{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:10px 0;border-top:1px solid var(--line)}
 .ledger-list li:first-child{border-top:0}
@@ -614,7 +620,7 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .habit-weeks li{display:flex;align-items:flex-end;gap:8px}
 .habit-bar{position:relative;display:block;width:18px;height:56px;border-radius:4px;background:var(--surface-2);overflow:visible}
 .habit-fill{position:absolute;left:0;right:0;bottom:0;border-radius:4px;background:var(--primary)}
-.habit-weeks li.on-target .habit-fill{background:var(--brass)}
+.habit-weeks li.on-target .habit-fill{background:var(--done)}
 .habit-weeks li.in-progress .habit-fill{opacity:.55}
 .habit-tick{position:absolute;left:-3px;right:-3px;height:2px;background:var(--ink)}
 .habit-label{display:flex;flex-direction:column}

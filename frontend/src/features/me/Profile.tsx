@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
 import {Link, navigate} from '@/lib/router';
+import {useStored} from '@/lib/stored';
 
 /** Loaded only when someone opens the map, so the boundary data never slows the rest of the app. */
 const AlumniMap = lazy(() => import('@/features/me/AlumniMap'));
@@ -537,12 +538,14 @@ function peopleCount(members: DirectoryEntry[]): string {
 export function MembersPage({selected}: {selected: string | null}) {
   const list = useLiveQuery<DirectoryEntry[]>('/api/members', ONCE);
   const [query, setQuery] = useState('');
-  const [cc, setCc] = useState<number | 'all'>('all');
-  const [position, setPosition] = useState('');
-  const [major, setMajor] = useState('');
-  const [group, setGroup] = useState<'all' | 'members' | 'alumni'>('all');
-  const [industry, setIndustry] = useState('');
-  const [openTo, setOpenTo] = useState(false);
+  // Filters are remembered on this device (mobile-ux-plan item 13); the search text isn't, so an old search never
+  // hides people by surprise.
+  const [cc, setCc] = useStored<number | 'all'>('people.cc', 'all');
+  const [position, setPosition] = useStored<string>('people.position', '');
+  const [major, setMajor] = useStored<string>('people.major', '');
+  const [group, setGroup] = useStored<'all' | 'members' | 'alumni'>('people.who', 'all');
+  const [industry, setIndustry] = useStored<string>('people.industry', '');
+  const [openTo, setOpenTo] = useStored<boolean>('people.open-to', false);
   // The map is part of the address (?view=map), so a refresh or Back keeps it.
   const [view, setView] = useState<'list' | 'map'>(() => (new URLSearchParams(window.location.search).get('view') === 'map' ? 'map' : 'list'));
   const showView = (v: 'list' | 'map') => {
@@ -556,6 +559,15 @@ export function MembersPage({selected}: {selected: string | null}) {
   const industries = useMemo(() => [...new Set(members.map(m => m.industry).filter((v): v is string => !!v))].sort(), [members]);
   const hasAlumni = members.some(m => m.alumnus);
   const majors = useMemo(() => [...new Set(members.map(m => m.major?.trim()).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)), [members]);
+  // A remembered choice that no longer exists (a position nobody holds now, a class that graduated) is dropped.
+  const loaded = members.length > 0;
+  useEffect(() => {
+    if (!loaded) return;
+    if (cc !== 'all' && !classes.includes(cc)) setCc('all');
+    if (position && position !== 'any' && !positions.includes(position)) setPosition('');
+    if (major && !majors.includes(major)) setMajor('');
+    if (industry && !industries.includes(industry)) setIndustry('');
+  }, [loaded, classes, positions, majors, industries, cc, position, major, industry, setCc, setPosition, setMajor, setIndustry]);
   const needle = query.trim().toLocaleLowerCase();
   const shown = members.filter(m =>
     (cc === 'all' || m.cc_year === cc)

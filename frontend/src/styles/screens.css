@@ -707,3 +707,8 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 @media (prefers-reduced-motion:reduce){.reaction:active{transform:none}}
 .gd-summary{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
 .reaction-names{margin:6px 0 0!important}
+
+/* Events search (mobile-ux-plan item 13) */
+.event-search{margin:0 0 16px}
+.event-search .search-label{max-width:520px}
+.event-search p{margin:6px 0 0}

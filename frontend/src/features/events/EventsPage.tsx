@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {CalendarDays, ClipboardList, Flame, QrCode} from 'lucide-react';
+import {CalendarDays, ClipboardList, Flame, QrCode, Search} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, PageHeader, Segmented, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
@@ -71,10 +71,15 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
   const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester));
   const [filter, setFilter] = useState<PastFilter>('all');
+  // Search as you type (mobile-ux-plan item 13): title, category or place. While searching, every match shows.
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLocaleLowerCase();
+  const searching = needle !== '';
   const events = live.data?.events ?? [];
-  const now = events.filter((e) => e.status === 'OPEN' || e.status === 'HAPPENING');
-  const upcoming = events.filter((e) => e.status === 'UPCOMING');
-  const allPast = events.filter((e) => e.status !== 'OPEN' && e.status !== 'UPCOMING' && e.status !== 'HAPPENING').reverse();
+  const matching = searching ? events.filter((e) => matchesEvent(e, needle)) : events;
+  const now = matching.filter((e) => e.status === 'OPEN' || e.status === 'HAPPENING');
+  const upcoming = matching.filter((e) => e.status === 'UPCOMING');
+  const allPast = matching.filter((e) => e.status !== 'OPEN' && e.status !== 'UPCOMING' && e.status !== 'HAPPENING').reverse();
   // A full org calendar has a couple of hundred entries: show the next few weeks and the recent past first.
   const [moreUpcoming, setMoreUpcoming] = useState(false);
   const [morePast, setMorePast] = useState(false);
@@ -130,6 +135,20 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
 
       {live.data && view === 'list' && (
         <>
+          {events.length > 0 && (
+            <div className="event-search">
+              <label className="search-label">
+                <Search size={16} aria-hidden="true" />
+                <span className="sr-only">Search events</span>
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search events by name, category or place" />
+              </label>
+              {searching && (
+                <p className="muted small" role="status">
+                  {matching.length === 0 ? 'No events match.' : `${matching.length} ${matching.length === 1 ? 'event matches' : 'events match'}.`}
+                </p>
+              )}
+            </div>
+          )}
 
           {events.length === 0 && (
             <EmptyState icon={CalendarDays} title="No events posted yet">
@@ -147,17 +166,17 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
             </section>
           )}
 
-          {events.length > 0 && (
+          {events.length > 0 && (!searching || upcoming.length > 0) && (
             <section className="panel" aria-labelledby="events-upcoming">
               <h2 id="events-upcoming">Upcoming</h2>
               {upcoming.length === 0 && <p className="muted">Nothing else is scheduled yet. New events show up here as officers post them.</p>}
-              {groupByDay(moreUpcoming ? upcoming : upcoming.slice(0, UPCOMING_FIRST)).map(([day, list]) => (
+              {groupByDay(moreUpcoming || searching ? upcoming : upcoming.slice(0, UPCOMING_FIRST)).map(([day, list]) => (
                 <div key={day} className="event-day">
                   <h3 className="event-day-heading">{longDay(eventStart(list[0]))}</h3>
                   <EventList events={list} onChange={refresh} />
                 </div>
               ))}
-              {!moreUpcoming && upcoming.length > UPCOMING_FIRST && (
+              {!moreUpcoming && !searching && upcoming.length > UPCOMING_FIRST && (
                 <Button variant="outline" className="show-more" onClick={() => setMoreUpcoming(true)}>
                   Show {upcoming.length - UPCOMING_FIRST} more upcoming
                 </Button>
@@ -176,8 +195,8 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
                 ))}
               </div>
               {past.length === 0 && <p className="muted">No past events match this filter.</p>}
-              <EventList events={morePast ? past : past.slice(0, PAST_FIRST)} onChange={refresh} />
-              {!morePast && past.length > PAST_FIRST && (
+              <EventList events={morePast || searching ? past : past.slice(0, PAST_FIRST)} onChange={refresh} />
+              {!morePast && !searching && past.length > PAST_FIRST && (
                 <Button variant="outline" className="show-more" onClick={() => setMorePast(true)}>
                   Show {past.length - PAST_FIRST} earlier events
                 </Button>
@@ -269,4 +288,9 @@ function groupByDay(events: MemberEvent[]): Array<[string, MemberEvent[]]> {
     map.set(key, [...(map.get(key) ?? []), e]);
   }
   return [...map.entries()];
+}
+
+/** An event matches when its title, category or place contains the search text. */
+function matchesEvent(e: MemberEvent, needle: string): boolean {
+  return [e.title, e.category ?? '', e.location ?? ''].join(' ').toLocaleLowerCase().includes(needle);
 }

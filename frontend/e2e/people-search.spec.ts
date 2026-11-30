@@ -36,3 +36,29 @@ test('people can be found by position, major and name', async ({page}) => {
   await expect(page.getByRole('heading', {name: 'No members match'})).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
+
+test('People remembers your filters on this device, but not the search text', async ({page}) => {
+  // docs/mobile-ux-plan.md item 13.
+  await mockApi(page, {role: 'member', overrides: {'/api/members': people}});
+  await page.goto('/members');
+  const list = page.locator('.member-list');
+  await page.getByLabel('Major').selectOption('Finance');
+  await page.getByRole('searchbox').fill('cal');
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.getByLabel('Major')).toHaveValue('Finance');
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+
+  // A remembered choice that no longer exists is dropped rather than hiding everyone.
+  await page.evaluate(() => localStorage.setItem('people.major', JSON.stringify('Underwater Basket Weaving')));
+  await page.reload();
+  await expect(list.getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByLabel('Major')).toHaveValue('');
+
+  await page.getByLabel('Major').selectOption('Finance');
+  await page.getByRole('button', {name: 'Clear filters'}).click();
+  await page.reload();
+  await expect(list.getByRole('listitem')).toHaveCount(4);
+});

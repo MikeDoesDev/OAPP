@@ -55,6 +55,7 @@ test('members see their streak and can request an excused absence', async ({page
   page.on('dialog', d => d.accept());
   await page.goto('/');
   await page.getByRole('link',{name:'Events', exact: true}).click();
+  await page.getByRole('radio', {name: 'List'}).click(); // Events opens on Week (mobile-ux-plan U1)
 
   const card = page.getByRole('region', {name: 'Mandatory attendance'});
   await expect(card).toContainText('2');

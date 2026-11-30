@@ -2,66 +2,69 @@
 
 /* ==========================================================================
    One Army Points — design system
-   Palette (docs/mobile-ux-plan.md item 6, 30 Nov 2026): a six-step blue gradient,
-   deep #03195b, royal #0b2cb1, electric #1951fc, sky #3781fc, light sky #5b9bfd,
-   ice #cbe9fd. Blue means "in progress", green means "done", amber means "waiting",
-   red means a problem. Sky is for shapes only (3.7:1 on white), never small text.
+   Palette (docs/mobile-ux-plan.md item 6, sunset, 30 Nov 2026): Delft Blue #353b56
+   (structure: scoreboard, active tab, links), Taupe Gray #7d7585 (lines, icons),
+   Earth Yellow #fbb45e (the main button, "on pace"), Persian Orange #c99379
+   ("needs attention" edges, shapes only), Licorice #251211 (text, dark mode).
+   Warm neutrals carry the page. Done is sage green, never yellow. Demo and
+   contrast table: docs/design/sunset-demo/index.html.
    Type: Archivo (self-hosted variable font). Condensed widths for headings and
    numbers, normal width for reading text.
    ========================================================================== */
 
 :root{
-  --deep:#03195b;
-  --royal:#0b2cb1;
-  --electric:#1951fc;
-  --sky:#3781fc;
-  --sky-light:#5b9bfd;
-  --ice:#cbe9fd;
-  --navy:var(--deep);
-  --navy-hover:var(--royal);
-  --navy-tint:#e4f1fd;
-  --ink:#0d1533;
-  --muted:#4f5a7a;
-  --bg:#f2f8fe;
+  --delft:#353b56;
+  --taupe:#7d7585;
+  --earth:#fbb45e;
+  --persian:#c99379;
+  --licorice:#251211;
+  --navy:var(--delft);
+  --navy-hover:#4a5275;
+  --navy-tint:#ebe8f0;
+  --ink:var(--licorice);
+  /* Taupe itself is 4.4:1 on white, so small text uses a deeper taupe (6.5:1). */
+  --muted:#5f5868;
+  --bg:#f7f3ef;
   --surface:#ffffff;
-  --surface-2:#eef5fd;
-  --line:#d6e2f2;
-  --line-strong:#a9bad6;
-  /* Shapes only: progress accents, the current step, the map. */
-  --accent:var(--sky);
-  /* "Waiting" and "needs attention" edges: amber, 3.2:1 on white, never text. */
-  --attention:#d97706;
-  /* The "on pace" marker on the scoreboard (was brass). */
-  --pace-mark:var(--ice);
+  --surface-2:#f4eee9;
+  --line:#e7dfd8;
+  --line-strong:#cfc5cc;
+  /* Shapes only: the current step, your avatar ring, pinned documents, the map. */
+  --accent:var(--earth);
+  /* "Waiting" and "needs attention" edges: Persian Orange, a shape, never text (2.7:1 on white). */
+  --attention:var(--persian);
+  /* The "on pace" marker on the scoreboard. */
+  --pace-mark:var(--earth);
   --seg-attended:var(--done);
-  --seg-excused:var(--attention);
+  --seg-excused:var(--earth);
   --seg-missed:#c92a3a;
-  --seg-removed:#8c95a0;
-  /* Done (mobile-ux-plan item 2): green, never the blue "in progress" colors. 5.0:1 on white; the board needs a brighter one. */
-  --done:#15803d;
-  --done-on-board:#4ade80;
-  --done-ink:#052e16;
-  --success:#17663f;  --success-bg:#e2f3e8;
-  --warning:#7a4b00;  --warning-bg:#fff1cc;
-  --danger:#a3202e;   --danger-bg:#fde6e8;
-  --info:var(--royal); --info-bg:#e3f2fe;
-  --primary:var(--royal);
+  --seg-removed:var(--taupe);
+  /* Done (mobile-ux-plan item 2): sage green, never yellow. 4.9:1 on white; the board needs a lighter one. */
+  --done:#3f7d4e;
+  --done-on-board:#8fd19e;
+  --done-ink:#12301b;
+  --success:#2f6b3f;  --success-bg:#e5f1e7;
+  --warning:#8a5236;  --warning-bg:#f8ebe4;
+  --danger:#a3202e;   --danger-bg:#fbe5e7;
+  --info:var(--delft); --info-bg:#ebe8f0;
+  --primary:var(--delft);
   --on-primary:#ffffff;
-  --button-bg:var(--electric);
-  --button-hover:var(--royal);
-  --on-button:#ffffff;
+  /* The main button: Earth Yellow with licorice text, 10:1 in both themes. */
+  --button-bg:var(--earth);
+  --button-hover:#f9a33f;
+  --on-button:var(--licorice);
   --border:var(--line);
-  --focus:var(--electric);
+  --focus:var(--delft);
   --radius-lg:18px;
   --radius:12px;
   --radius-sm:8px;
   --font:'Archivo Variable','Segoe UI',system-ui,-apple-system,sans-serif;
-  /* The scoreboard stays deep blue in both themes, with a soft deep-to-royal gradient: the one bold moment. */
-  --board:var(--deep);
-  --board-2:var(--royal);
+  /* The scoreboard is Delft Blue in both themes, with a soft gradient toward taupe: the one bold moment. */
+  --board:var(--delft);
+  --board-2:#4b4660;
   --board-line:rgba(255,255,255,.14);
   --board-text:#ffffff;
-  --board-muted:#c4d4f5;
+  --board-muted:#d8d2dc;
   color-scheme:light;
   font-family:var(--font);
   font-synthesis:none;
@@ -71,32 +74,29 @@
   -webkit-text-size-adjust:100%;
 }
 [data-theme="dark"]{
-  --navy-tint:#1a2a5c;
-  --ink:#e8eefc;
-  --muted:#a7b3d4;
-  --bg:#0a0f1f;
-  --surface:#121a33;
-  --surface-2:#19234a;
-  --line:#26335e;
-  --line-strong:#3d4f85;
-  --accent:var(--sky-light);
-  --attention:#f59e0b;
+  --navy-tint:#33303f;
+  --ink:#f3ece6;
+  --muted:#b9b0bf;
+  --bg:#1b1315;
+  --surface:#261c1f;
+  --surface-2:#2f2428;
+  --line:#3d3035;
+  --line-strong:#56474d;
   --seg-missed:#ff8a96;
-  --done:#4ade80;
-  --done-on-board:#4ade80;
-  --done-ink:#052e16;
-  --success:#93e2b5;  --success-bg:#16392b;
-  --warning:#ffd98a;  --warning-bg:#3f3216;
+  --done:#8fd19e;
+  --done-on-board:#8fd19e;
+  --done-ink:#12301b;
+  --success:#a6dcb2;  --success-bg:#1f3326;
+  --warning:#e0b9a6;  --warning-bg:#3a2822;
   --danger:#ffb8bf;   --danger-bg:#46202a;
-  --info:var(--ice); --info-bg:var(--royal);
-  --primary:var(--ice);
-  --navy-hover:#e6f4fe;
-  --on-primary:var(--deep);
-  --button-bg:var(--sky-light);
-  --button-hover:#82b8fd;
-  --on-button:var(--deep);
-  --focus:var(--sky-light);
-  --board:var(--deep);
+  --info:#d8d2dc; --info-bg:var(--delft);
+  --primary:#aab0d0;
+  --navy-hover:#c3c8e2;
+  --on-primary:#252a40;
+  --button-hover:#fcc27e;
+  --focus:#aab0d0;
+  --board:var(--delft);
+  --board-2:#2c2a3d;
   color-scheme:dark;
 }
 

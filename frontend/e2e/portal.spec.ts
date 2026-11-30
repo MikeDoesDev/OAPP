@@ -50,7 +50,7 @@ test('signed-out check-in preserves destination in sign-in link',async({page})=>
 test('theme preference persists after reload',async({page})=>{
  // Desktop uses the header toggle; phones use Me > Appearance (the header toggle moves there).
  const mobile=test.info().project.name==='mobile';
- const choose=async(theme:'Dark'|'Light')=>{if(mobile){await page.getByRole('link',{name:'Me',exact:true}).click();await page.getByRole('radio',{name:theme}).click()}else{await page.getByRole('button',{name:theme+' mode',exact:true}).click()}};
+ const choose=async(theme:'Dark'|'Light')=>{if(mobile){await page.getByRole('link',{name:'Me',exact:true}).click();await page.getByRole('region',{name:'Settings'}).locator('summary').click();await page.getByRole('radio',{name:theme}).click()}else{await page.getByRole('button',{name:theme+' mode',exact:true}).click()}};
  await fixture(page);await page.goto('/');await choose('Dark');
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.reload();
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');

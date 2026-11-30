@@ -154,6 +154,12 @@ export function PostItem({post, onChange}: {post: GroupPost; onChange: () => voi
             </span>
           )}
         </div>
+        {post.reactions.length > 0 && (
+          // Who reacted, readable on a phone (no hover there). Screen readers get it from each reaction's label.
+          <p className="muted small reaction-names" aria-hidden="true">
+            {post.reactions.map((r) => `${r.emoji} ${r.names.map((n) => n.split(' ')[0]).join(', ')}`).join(' · ')}
+          </p>
+        )}
       </div>
     </li>
   );

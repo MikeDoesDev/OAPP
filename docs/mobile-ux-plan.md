@@ -48,38 +48,25 @@ server. It's separate from staying signed in.
 
 ### Colors
 
-Your palette (30 Nov) is a six-step blue gradient:
+**Changed 30 Nov:** a blue gradient (folded below) went in first. After seeing it, you chose a warmer, more neutral
+**sunset palette**, which replaced it. Demo and full contrast table: `docs/design/sunset-demo/index.html`.
 
-| Name | Hex |
-|---|---|
-| Deep | `#03195b` |
-| Royal | `#0b2cb1` |
-| Electric | `#1951fc` |
-| Sky | `#3781fc` |
-| Light sky | `#5b9bfd`. The image labels the fifth step `#3781fc` again, probably a typo. This value is light enough that deep text on it reaches 5.8:1, so it carries the dark-mode buttons. Change it if you know the real one. |
-| Ice | `#cbe9fd` |
+| Name | Hex | Use |
+|---|---|---|
+| Delft Blue | `#353b56` | Scoreboard, selected tabs, links (white text 11:1) |
+| Taupe Gray | `#7d7585` | Lines and icons. It's 4.4:1 on white, so small text uses a deeper `#5f5868` (6.5:1) |
+| Earth Yellow | `#fbb45e` | The main button (licorice text, 10:1) and the "on pace" tick |
+| Persian Orange | `#c99379` | "Needs attention" and "waiting" edges, shapes only (2.7:1); its text uses `#8a5236` |
+| Licorice | `#251211` | Text in light mode; the base of dark mode |
 
-Item 6 applies it. Contrast is checked against WCAG AA (4.5:1 for normal text).
+**Background:** a warm cream (`#f7f3ef`) with white cards; dark mode uses a licorice brown (`#1b1315`).
+**Done** stays sage green (`#3f7d4e`; `#8fd19e` on the scoreboard and in dark mode): never yellow.
+**Kept:** the OA logo, and red for problems.
 
-| Use | Light mode | Dark mode | Contrast |
-|---|---|---|---|
-| Page background | White and a very pale ice tint | Near-black navy (`#0a0f1f`) | — |
-| Scoreboard and headers | Deep, with a soft deep→royal gradient as the one bold moment | Same | White text 16:1 |
-| Main buttons | Electric, white text | Light sky `#5b9bfd`, deep text (sky itself is 4.4:1, just under AA) | 5.8:1 / 5.8:1 |
-| Links and pressed states | Royal | Ice | 10.4:1 / 15:1 |
-| Selected chips and badges | Ice background, deep text | Royal background, ice text | 12.8:1 / 8.3:1 |
-| Accents, charts, map dots | Sky (shapes only, never small text: 3.7:1 on white) | Sky | — |
-| **Done** (item 2) | Green `#15803d` | Green `#4ade80`, also on the scoreboard | 5.0:1 / 9.3:1 on deep |
+<details><summary>The earlier blue palette (replaced)</summary>
 
-**Brass goes away.** "On pace" becomes an ice marker, so blue means "in progress" and green means "done".
-
-**Kept from today:**
-- **Logo:** the OA logo stays as it is.
-- **Problem colors:** red for problems and amber for "pending" stay. They're status colors with words, not
-  decoration.
-
-**Not adopted everywhere:** the glossy glass look in the reference. It's used only as the subtle gradient on the
-scoreboard, because glass effects on every card hurt readability and speed on mid-range phones.
+Deep `#03195b`, royal `#0b2cb1`, electric `#1951fc`, sky `#3781fc`, light sky `#5b9bfd`, ice `#cbe9fd`.
+</details>
 
 ---
 
@@ -175,7 +162,7 @@ details. Anything that isn't tappable stops looking like it is.
 - A short check list in the definition of done.
 - A test that walks the main screens and flags cards and names that aren't links.
 
-### 6. The new blue palette (S–M)
+### 6. The new palette (S–M; now the sunset palette, see "Colors")
 - Move the last few hard-coded colors (calendar dots, attendance strip, map) into theme tokens.
 - Apply the mapping from "Colors" above in the one tokens file, light and dark.
 - Check every pairing against 4.5:1 (an automated contrast check already runs in light and dark).
@@ -233,7 +220,7 @@ scripts), we'll use two things:
 3. **Item 3:** calendar views.
 4. **Item 4:** the group feed and reactions.
 5. **Items 7–11:** tabs, pressed states, tap targets, shorter Progress and Me.
-6. **Item 6:** the new blue palette. It can move earlier if you'd rather see it first; it doesn't depend on the
+6. **Item 6:** the new palette (sunset). It can move earlier if you'd rather see it first; it doesn't depend on the
    others.
 7. **Items 12–15:** speed, search, install, accessibility checks.
 
@@ -250,5 +237,5 @@ asking.
 | U4 | Group posts notify members | In-app dot only |
 | U5 | How long people stay signed in on their own phone | 30 days, renewed on use |
 | U6 | Simple usage counts on our own server | Yes, no personal data |
-| U7 | Color palette | Your blue gradient (30 Nov), mapped as in "Colors"; brass retired |
-| U8 | The fifth swatch's real value (labeled `#3781fc` twice) | Used `#5b9bfd` (light sky) for now; it carries dark-mode buttons. Open: swap in the real value if you have it. |
+| U7 | Color palette | Sunset palette (30 Nov), mapped as in "Colors"; it replaced the blue gradient; brass retired |
+| U8 | The blue palette's fifth swatch | No longer applies: the sunset palette replaced the blue |

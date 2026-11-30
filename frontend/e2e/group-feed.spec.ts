@@ -38,6 +38,7 @@ test('a reaction toggles yours, says who reacted, and more can be added', async 
   const first = page.locator('ol.activity > li').first();
   const flex = first.getByRole('button', {name: /reacted 💪: Carlos Reyes, Ben Hardy/});
   await expect(flex).toHaveAttribute('aria-pressed', 'false');
+  await expect(first.locator('.reaction-names')).toHaveText('💪 Carlos, Ben'); // visible on a phone, where there's no hover
   await flex.click();
   await expect.poll(() => writes.find(w => w.path === '/api/group/posts/p1/react')?.body).toEqual({emoji: '💪', on: true});
 

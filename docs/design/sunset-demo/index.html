@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunset palette demo</title>
+<style>
+@font-face{font-family:'Archivo Variable';src:url(archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}
+
+/* ---------- Sunset palette (Andrew, 30 Nov 2026) ----------
+   Delft Blue #353b56 · Taupe Gray #7d7585 · Earth Yellow #fbb45e · Persian Orange #c99379 · Licorice #251211
+   Roles: Delft carries structure (scoreboard, active tab, links). Earth Yellow is the one call to action and the
+   "on pace" tick. Persian Orange marks "needs attention" (shapes only: 2.7:1 on white). Taupe is lines and icons;
+   small text uses a deeper taupe (taupe itself is 4.4:1 on white). Licorice is the ink, and the dark background.
+   Done stays green (Andrew asked for done to never be yellow), in a muted sage that sits with the warm neutrals. */
+.light{
+  --bg:#f7f3ef; --surface:#ffffff; --surface-2:#f4eee9; --line:#e7dfd8; --line-strong:#cfc5cc;
+  --ink:#251211; --muted:#5f5868; --icon:#7d7585;
+  --primary:#353b56; --on-primary:#ffffff; --tint:#ebe8f0;
+  --cta:#fbb45e; --on-cta:#251211;
+  --attention:#c99379; --attention-ink:#8a5236; --attention-bg:#f8ebe4;
+  --done:#3f7d4e; --done-bg:#e5f1e7;
+  --risk:#a3202e; --risk-bg:#fbe5e7;
+  --board:#353b56; --board-2:#4b4660; --board-text:#ffffff; --board-muted:#d8d2dc; --board-line:rgba(255,255,255,.14);
+  --pip:rgba(255,255,255,.18); --pip-on:#ffffff; --done-board:#8fd19e; --pace:#fbb45e;
+}
+.dark{
+  --bg:#1b1315; --surface:#261c1f; --surface-2:#2f2428; --line:#3d3035; --line-strong:#56474d;
+  --ink:#f3ece6; --muted:#b9b0bf; --icon:#9d94a5;
+  --primary:#aab0d0; --on-primary:#252a40; --tint:#33303f;
+  --cta:#fbb45e; --on-cta:#251211;
+  --attention:#c99379; --attention-ink:#e0b9a6; --attention-bg:#3a2822;
+  --done:#8fd19e; --done-bg:#1f3326;
+  --risk:#ffb8bf; --risk-bg:#46202a;
+  --board:#353b56; --board-2:#2c2a3d; --board-text:#ffffff; --board-muted:#d8d2dc; --board-line:rgba(255,255,255,.14);
+  --pip:rgba(255,255,255,.16); --pip-on:#ffffff; --done-board:#8fd19e; --pace:#fbb45e;
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:#e9e4df;color:#251211;font-family:'Archivo Variable','Segoe UI',system-ui,sans-serif;line-height:1.5}
+.page{max-width:1320px;margin:0 auto;padding:32px 20px 48px}
+.page>h1{font-size:2.3rem;font-stretch:72%;font-weight:780;line-height:1;margin:0 0 8px}
+.page>p{margin:0 0 20px;color:#5f5868;max-width:760px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
+.sw{display:flex;flex-direction:column;justify-content:flex-end;width:150px;height:92px;padding:10px 12px;border-radius:12px;font-size:.78rem;font-weight:650}
+.sw b{font-size:.92rem}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col h2{margin:0 0 10px;font-size:1rem;font-weight:700}
+.col h2 span{font-weight:500;color:#5f5868}
+.shot{width:390px;border-radius:28px;box-shadow:0 18px 50px rgba(37,18,17,.18);display:block}
+
+/* ---------- The phone ---------- */
+.phone{width:390px;height:844px;border-radius:28px;overflow:hidden;position:relative;background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(37,18,17,.18)}
+.screen{height:100%;overflow:hidden;padding:0 16px 90px}
+.top{display:flex;align-items:center;gap:10px;height:60px}
+.avatar{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--primary);color:var(--on-primary);font-weight:750;font-size:.85rem;box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--cta)}
+.mark{width:38px;height:38px;border-radius:9px}
+.sem{margin-left:auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);font-weight:650;font-size:.92rem}
+.bell{position:relative;width:44px;height:44px;display:grid;place-items:center;color:var(--ink)}
+.bell i{position:absolute;top:6px;right:4px;min-width:18px;height:18px;border-radius:999px;background:var(--cta);color:var(--on-cta);font-style:normal;font-size:.66rem;font-weight:800;display:grid;place-items:center}
+
+.board{position:relative;overflow:hidden;border-radius:24px;padding:24px 18px 10px;color:var(--board-text);background:linear-gradient(150deg,var(--board) 0%,var(--board) 45%,var(--board-2) 140%)}
+.board::after{content:"";position:absolute;right:-30px;top:-46px;width:180px;height:180px;opacity:.07;background:repeating-linear-gradient(135deg,transparent 0 22px,#fff 22px 34px);clip-path:polygon(0 0,100% 0,100% 100%)}
+.board h1{margin:0 0 6px;font-size:1.9rem;font-stretch:72%;font-weight:780;line-height:1.02}
+.due{display:flex;align-items:center;gap:8px;margin:0;color:var(--board-muted);font-weight:600;font-size:.9rem}
+.cat{display:grid;grid-template-columns:84px 1fr 16px;gap:4px 10px;padding:16px 0;border-top:1px solid var(--board-line)}
+.cat:first-of-type{margin-top:16px}
+.num{grid-row:span 3;font-size:3rem;font-stretch:68%;font-weight:800;line-height:.95}
+.num small{display:block;font-size:.72rem;font-stretch:100%;font-weight:550;color:var(--board-muted);margin-top:4px}
+.cat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cat-top h2{margin:0;font-size:1.05rem;font-weight:650}
+.chev{grid-row:1;grid-column:3;color:var(--board-muted);align-self:center}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700}
+.board .pill.risk{background:rgba(255,150,150,.18);color:#ffc7cd}
+.board .pill.ok{background:rgba(251,180,94,.18);color:#fdd3a0}
+.board .pill.done{background:rgba(143,209,158,.18);color:#bfe9c8}
+.pips{position:relative;display:flex;gap:4px;grid-column:2/4}
+.pip{flex:1;height:10px;border-radius:3px;background:var(--pip)}
+.pip.on{background:var(--pip-on)}
+.pip.done{background:var(--done-board)}
+.tick{position:absolute;top:-5px;width:3px;height:20px;margin-left:-1.5px;border-radius:2px;background:var(--pace);box-shadow:0 0 0 2px var(--board)}
+.cat p{grid-column:2/4;margin:4px 0 0;font-size:.8rem;color:var(--board-muted);line-height:1.4}
+
+.card{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.attn{border-left:5px solid var(--attention)}
+.attn-head{display:flex;align-items:center;gap:10px;font-weight:650;line-height:1.3}
+.attn-head svg{flex:none;color:var(--attention-ink)}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--cta);color:var(--on-cta);font:inherit;font-weight:750}
+.fold{display:flex;align-items:center;gap:12px}
+.fold div{flex:1;display:grid}
+.fold strong{font-size:1rem}
+.fold span{font-size:.84rem;color:var(--muted)}
+.fold svg{color:var(--icon)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;background:var(--attention-bg);color:var(--attention-ink)}
+.badge.done{background:var(--done-bg);color:var(--done)}
+
+.tabbar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px 14px;background:var(--surface);border-top:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;color:var(--muted);font-size:.72rem;font-weight:650}
+.tab .ic{display:grid;place-items:center;width:52px;height:30px;border-radius:999px}
+.tab.on{color:var(--primary)}
+.tab.on .ic{background:var(--tint)}
+.dark .tab.on{color:var(--primary)}
+
+.notes{margin-top:32px;max-width:900px;font-size:.92rem;color:#3d3035}
+.notes table{border-collapse:collapse;width:100%;margin-top:8px;background:#fff;border-radius:12px;overflow:hidden}
+.notes th,.notes td{text-align:left;padding:8px 12px;border-bottom:1px solid #eee5df;vertical-align:top}
+.notes th{background:#f4eee9}
+@media(max-width:860px){.shot,.phone{width:100%;max-width:390px}}
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Sunset palette: Progress home page</h1>
+  <p>The demo you approved on 30 Nov; the app now uses this palette (see palette-review for every screen). Same layout,
+    recoloured: warm neutrals instead of blue everywhere, Delft Blue for structure, and Earth Yellow kept for the one
+    thing to tap. Done stays green.</p>
+
+  <div class="swatches">
+    <div class="sw" style="background:#353b56;color:#fff"><b>Delft Blue</b>#353b56 · structure</div>
+    <div class="sw" style="background:#7d7585;color:#fff"><b>Taupe Gray</b>#7d7585 · lines, icons</div>
+    <div class="sw" style="background:#fbb45e;color:#251211"><b>Earth Yellow</b>#fbb45e · main button, on pace</div>
+    <div class="sw" style="background:#c99379;color:#251211"><b>Persian Orange</b>#c99379 · needs attention</div>
+    <div class="sw" style="background:#251211;color:#f3ece6"><b>Licorice</b>#251211 · text, dark mode</div>
+    <div class="sw" style="background:#3f7d4e;color:#fff"><b>Sage green</b>#3f7d4e · done (kept)</div>
+  </div>
+
+  <div class="row">
+    <div class="col"><h2>Today <span>· blue</span></h2><img class="shot" src="current-light.png" alt="The current Progress page in blue"></div>
+    <div class="col"><h2>Sunset <span>· light</span></h2><div class="phone light" id="light"></div></div>
+    <div class="col"><h2>Sunset <span>· dark</span></h2><div class="phone dark" id="dark"></div></div>
+  </div>
+
+  <section class="notes">
+    <h2>How each colour is used, and contrast (WCAG AA needs 4.5:1 for text)</h2>
+    <table>
+      <tr><th>Use</th><th>Light</th><th>Dark</th></tr>
+      <tr><td>Page and cards</td><td>Warm cream <code>#f7f3ef</code>, white cards</td><td>Licorice-brown <code>#1b1315</code>, cards <code>#261c1f</code></td></tr>
+      <tr><td>Text</td><td>Licorice on white, 17.9:1</td><td>Cream on dark, 15.4:1</td></tr>
+      <tr><td>Secondary text</td><td>Deeper taupe <code>#5f5868</code>, 6.5:1 (taupe itself is 4.4:1, so it's lines and icons only)</td><td>Light taupe <code>#b9b0bf</code>, 7.5:1</td></tr>
+      <tr><td>Scoreboard, active tab, links</td><td>Delft Blue; white text 11:1</td><td>Same board; links light delft <code>#aab0d0</code>, 7.4:1</td></tr>
+      <tr><td>Main button, "on pace" tick</td><td colspan="2">Earth Yellow with licorice text, 10:1 (in both themes)</td></tr>
+      <tr><td>Needs attention</td><td colspan="2">Persian Orange edge (shape only: 2.7:1 on white); its text uses a deeper <code>#8a5236</code> (5.1:1) or, in dark, <code>#e0b9a6</code></td></tr>
+      <tr><td>Done</td><td>Sage <code>#3f7d4e</code>, 4.9:1</td><td>Light sage <code>#8fd19e</code>, 6.2:1 on the board</td></tr>
+    </table>
+  </section>
+</main>
+
+<template id="screen">
+  <div class="screen">
+    <div class="top">
+      <span class="avatar">AM</span>
+      <img class="mark" src="oa-mark.png" alt="One Army">
+      <span class="sem">Fall 2026 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></span>
+      <span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i>2</i></span>
+    </div>
+
+    <section class="board">
+      <h1>Keep showing up, Alex.</h1>
+      <p class="due"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Semester ends Dec 13 · 30 days left</p>
+
+      <div class="cat">
+        <div class="num">2<small>of 6 points</small></div>
+        <div class="cat-top"><h2>Service</h2><span class="pill risk">At risk</span></div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg>
+        <div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="tick" style="left:70%"></span></div>
+        <p>4 more points needed · about 0.8 a week catches you up</p>
+      </div>
+      <div class="cat">
+        <div class="num">3<small>of 3 points</small></div>
+        <div class="cat-top"><h2>Brotherhood</h2><span class="pill done">✓ Complete</span></div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg>
+        <div class="pips"><span class="pip done"></span><span class="pip done"></span><span class="pip done"></span></div>
+        <p>Requirement met. Thank you for showing up.</p>
+      </div>
+      <div class="cat">
+        <div class="num">3<small>of 4 points</small></div>
+        <div class="cat-top"><h2>Leadership</h2><span class="pill ok">On track</span></div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg>
+        <div class="pips"><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip"></span><span class="tick" style="left:70%"></span></div>
+        <p>1 more point needed · due Dec 13</p>
+      </div>
+    </section>
+
+    <section class="card attn">
+      <div class="attn-head"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4"/></svg>Check-in is open for Ring Dunk Support</div>
+      <button class="cta" type="button">Open event <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m9 18 6-6-6-6"/></svg></button>
+    </section>
+
+    <section class="card fold">
+      <div><strong>Gladiator Dash</strong><span>Calls 3 of 5 · Blitz done · Activities 1 of 3</span></div>
+      <span class="badge">In progress</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg>
+    </section>
+
+    <section class="card fold">
+      <div><strong>Next chances to earn points</strong><span>+2 Leadership Workshop II, Dec 9</span></div>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+    </section>
+  </div>
+
+  <nav class="tabbar">
+    <span class="tab on"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg></span>Progress</span>
+    <span class="tab"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>Events</span>
+    <span class="tab"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Group</span>
+    <span class="tab"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M7 21v-1a5 5 0 0 1 10 0v1"/></svg></span>People</span>
+    <span class="tab"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Me</span>
+  </nav>
+</template>
+<script>
+  const t = document.getElementById('screen');
+  for (const id of ['light', 'dark']) document.getElementById(id).append(t.content.cloneNode(true));
+</script>
+</body>
+</html>

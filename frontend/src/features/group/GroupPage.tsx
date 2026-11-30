@@ -30,6 +30,7 @@ import {Avatar} from '@/features/me/Profile';
 import {calendarDay, relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
+import {PostComposer, PostItem, postPaths, type GroupPost} from '@/features/group/GroupPosts';
 
 export type GroupView = 'goals' | 'activity' | 'challenges';
 
@@ -95,7 +96,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
       ) : !data.assigned ? (
         <JoinGroup semester={semester} placement={data.placement} refresh={live.refresh} />
       ) : view === 'activity' ? (
-        <ActivityFeed feed={feed} memberId={data.memberId} refresh={live.refresh} />
+        <ActivityFeed semester={semester} feed={feed} memberId={data.memberId} refresh={live.refresh} />
       ) : (
         <Goals semester={semester} goals={Array.isArray(data.goals) ? data.goals : []} refresh={live.refresh} />
       )}
@@ -419,7 +420,13 @@ function activityText(item: FeedItem): string {
   }
 }
 
-function ActivityFeed({feed, memberId, refresh}: {feed: FeedItem[]; memberId: string; refresh: () => void}) {
+/**
+ * The group's shared space: posts from members (mobile-ux-plan item 4) and goal activity, newest first. Refreshes
+ * itself every few seconds while open, so new posts appear without reloading.
+ */
+function ActivityFeed({semester, feed, memberId, refresh}: {semester: string; feed: FeedItem[]; memberId: string; refresh: () => void}) {
+  const postsLive = useLiveQuery<GroupPost[]>(postPaths.list(semester));
+  const posts = Array.isArray(postsLive.data) ? postsLive.data : [];
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -435,8 +442,18 @@ function ActivityFeed({feed, memberId, refresh}: {feed: FeedItem[]; memberId: st
     }
   }
 
-  if (feed.length === 0)
+  type Entry = {kind: 'post'; at: string; post: GroupPost} | {kind: 'activity'; at: string; item: FeedItem};
+  const entries: Entry[] = [
+    ...posts.map((post): Entry => ({kind: 'post', at: post.created_at, post})),
+    ...feed.map((item): Entry => ({kind: 'activity', at: item.created_at, item})),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
+  if (entries.length === 0)
     return (
+      <>
+      <Section title="Group activity">
+        <PostComposer semester={semester} onPosted={postsLive.refresh} />
+      </Section>
       <EmptyState
         icon={Trophy}
         title="No activity yet"
@@ -446,14 +463,18 @@ function ActivityFeed({feed, memberId, refresh}: {feed: FeedItem[]; memberId: st
           </Button>
         }
       >
-        When someone in your group sets a goal, logs progress or leaves a comment, it shows up here.
+        When someone in your group posts, sets a goal, logs progress or leaves a comment, it shows up here.
       </EmptyState>
+      </>
     );
 
   return (
     <Section title="Group activity">
+      <PostComposer semester={semester} onPosted={postsLive.refresh} />
       <ol className="activity">
-        {feed.map((item) => (
+        {entries.map((entry) => entry.kind === 'post' ? (
+          <PostItem key={'p' + entry.post.id} post={entry.post} onChange={postsLive.refresh} />
+        ) : ((item) => (
           <li key={item.id} className={'activity-item activity-' + item.kind.toLowerCase()}>
             <Link to={'/members/' + item.member_id} className="activity-avatar" aria-hidden="true" tabIndex={-1}>
               <Avatar member={{id: item.member_id, display_name: item.display_name, has_photo: item.has_photo, photo_revision: item.photo_revision}} size={40} />
@@ -482,7 +503,7 @@ function ActivityFeed({feed, memberId, refresh}: {feed: FeedItem[]; memberId: st
               <span aria-hidden="true">{item.cheers}</span>
             </button>
           </li>
-        ))}
+        ))(entry.item))}
       </ol>
     </Section>
   );

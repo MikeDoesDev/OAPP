@@ -691,3 +691,17 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
   .mode-week .tg-dow{font-size:.62rem}
   .view-switch .segmented{width:100%}
 }
+
+/* ---------- Group posts and reactions (mobile-ux-plan item 4) ---------- */
+.post-composer{display:grid;gap:8px;margin:0 0 16px;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.post-composer textarea,.post-edit textarea{width:100%;min-height:64px;resize:vertical;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
+.post-composer-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.post-edit{display:grid;gap:8px;margin:6px 0}
+.post-body{margin:4px 0 2px!important;white-space:pre-wrap}
+.reactions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.reaction{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
+.reaction.mine{border-color:var(--info);background:var(--info-bg);font-weight:600}
+.reaction:active{transform:scale(.96)}
+.reaction-picker{display:inline-flex;flex-wrap:wrap;gap:6px}
+.post-own-actions{margin-left:auto;display:inline-flex;gap:4px}
+@media (prefers-reduced-motion:reduce){.reaction:active{transform:none}}

@@ -91,6 +91,11 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {id: 'f3', kind: 'CREATED', body: null, delta: null, created_at: daysAgo(2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
         goal_id: 'g2', goal_title: 'Run a half marathon', goal_kind: 'DONE', goal_target: 1, goal_progress: 0, cheers: 0, cheered: false}]},
     '/api/group/s/archived': [],
+    '/api/group/s/posts': [
+      {id: 'p1', member_id: 'x0', display_name: 'Ben Hardy', has_photo: false, body: 'Lift at 6 tomorrow? Rec center, back side.', created_at: daysAgo(0.05), edited_at: null, mine: false,
+        reactions: [{emoji: '💪', count: 2, mine: false, names: ['Carlos Reyes', 'Ben Hardy']}]},
+      {id: 'p2', member_id: 'm', display_name: 'Alex Member', has_photo: false, body: 'Study room 204 is open till 10 if anyone needs it.', created_at: daysAgo(1), edited_at: daysAgo(0.9), mine: true,
+        reactions: [{emoji: '👍', count: 1, mine: false, names: ['Ben Hardy']}]}],
     '/api/leadership/s/my-group': {assigned: true, memberId: 'm', group: {name: 'Group A'}, members: [{display_name: 'Alex Member'}, {display_name: 'Ben Hardy'}, {display_name: 'Carlos Reyes'}],
       goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', target: 3, progress: 1, due_on: '2026-12-01'},
         {id: 'g2', member_id: 'x0', display_name: 'Ben Hardy', title: 'Run a half marathon', target: 1, progress: 0, due_on: '2026-12-10'}], updates: []},

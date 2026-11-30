@@ -19,7 +19,7 @@ guards that the later phases depend on. The branch is `feature/phase-0-audit`, b
 | Kind | What ran | Result |
 |---|---|---|
 | Backend (embedded Postgres) | `AttendanceDatabaseTest`, including the 2 new tests | 29 of 29 passed |
-| Backend, full suite (photo suites skipped as usual) | All 27 test classes | 199 tests, 0 failures, 2 skipped (the real-data checks, skipped by design) |
+| Backend, full suite (photo suites skipped as usual) | 25 test classes | 175 tests, 0 failures, 2 skipped (the real-data checks, by design). An earlier count of 199 wrongly included 24 old photo-suite results. |
 | Browser (mocked API, desktop and phone) | `amendment-tally.spec.ts` (new), `community.spec.ts`, `completion-a11y.spec.ts` (axe, light and dark) | 12 of 12 passed |
 | Frontend build | `npm run build` | Passed |
 

@@ -36,7 +36,7 @@ Both are additive. Before deploying, back up Supabase (not your local database) 
 | Kind | Result |
 |---|---|
 | Backend: new `ResponsibilitiesTest` (4) and resource hub test in `CommunicationTest` | Passed |
-| Backend full suite | 214 tests in 28 classes: 0 failures, 2 skipped (the real-data checks, by design) |
+| Backend full suite | 190 tests in 26 classes: 0 failures, 2 skipped (the real-data checks, by design). An earlier count of 214 wrongly included 24 old photo-suite results. |
 | Browser: people-resources-nav, people-search, resource-hub, responsibilities (new), plus positions, profile, community, account-nav, app-shell, routing | Passed |
 | Browser full suite | See the commit that records it |
 | Real phones, hosted site | Not run |

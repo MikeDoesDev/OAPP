@@ -100,7 +100,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/leadership/challenges/c1/logs': [],
     '/api/leadership/goals/g1/photos': [],
     '/api/leadership/goals/g2/photos': [],
-    '/api/leadership/s/groups': [{id: 'g', name: 'Group A', display_name: 'Alex Member'}],
+    '/api/leadership/s/groups': [{id: 'g', name: 'Group A', member_id: 'm', display_name: 'Alex Member'}, {id: 'g2', name: 'Group B', member_id: 'x1', display_name: 'Ben Hardy'}],
     '/api/leadership/s/roster': [{id: 'm', display_name: 'Alex Member'}],
     '/api/leadership/s/officers': [],
     '/api/officer/roster': [{id: 'm', display_name: 'Alex Member', email: 'alex@example.com', role: 'officer', active: true},

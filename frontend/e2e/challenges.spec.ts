@@ -69,7 +69,7 @@ test('member logs rounds and sees group history with removals', async ({page}) =
 
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
   await expect(card.getByText('12 / 20 rounds')).toBeVisible();
-  await expect(card.getByRole('cell', {name: 'Group A'})).toBeVisible();
+  await expect(card.getByRole('list', {name: /Group standings/}).getByText('Group A')).toBeVisible();
 
   await card.getByRole('button', {name: 'Log an entry'}).click();
   await card.getByLabel('Rounds completed').fill('8');

@@ -455,10 +455,13 @@ function ActivityFeed({feed, memberId, refresh}: {feed: FeedItem[]; memberId: st
       <ol className="activity">
         {feed.map((item) => (
           <li key={item.id} className={'activity-item activity-' + item.kind.toLowerCase()}>
-            <Avatar member={{id: item.member_id, display_name: item.display_name, has_photo: item.has_photo, photo_revision: item.photo_revision}} size={40} />
+            <Link to={'/members/' + item.member_id} className="activity-avatar" aria-hidden="true" tabIndex={-1}>
+              <Avatar member={{id: item.member_id, display_name: item.display_name, has_photo: item.has_photo, photo_revision: item.photo_revision}} size={40} />
+            </Link>
             <div className="activity-body">
               <p>
-                <strong>{item.member_id === memberId ? 'You' : item.display_name}</strong> {activityText(item)} <strong>{item.goal_title}</strong>
+                <Link to={'/members/' + item.member_id} className="activity-name"><strong>{item.member_id === memberId ? 'You' : item.display_name}</strong></Link>{' '}
+                {activityText(item)} <strong>{item.goal_title}</strong>
                 {item.kind === 'COMPLETED' && <Trophy size={15} aria-hidden="true" className="activity-trophy" />}
               </p>
               {item.body && <p className="activity-note">{item.body}</p>}

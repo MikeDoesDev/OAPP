@@ -240,18 +240,17 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
 
       <h4>Group standings</h4>
       {standings.error && <p className="notice error" role="alert">{standings.error}</p>}
-      <DataTable
-        label={'Group standings for ' + c.title}
-        rows={Array.isArray(standings.data) ? standings.data : []}
-        rowKey={s => s.name}
-        empty={standings.data ? <p className="muted small">No groups were in this challenge.</p> : null}
-        columns={[
-          {header: 'Group', primary: true, cell: s => s.name},
-          {header: 'Score', numeric: true, cell: s => `${Number(s.score)}%`},
-          {header: 'Reached target', numeric: true, cell: s => s.completed},
-          {header: 'Members', numeric: true, cell: s => s.participants},
-        ]}
-      />
+      {/* A plain ranked list: standings are scores, not something to open (mobile-ux-plan item 5). */}
+      {standings.data && (Array.isArray(standings.data) ? standings.data : []).length === 0 && <p className="muted small">No groups were in this challenge.</p>}
+      <ol className="standings" aria-label={'Group standings for ' + c.title}>
+        {(Array.isArray(standings.data) ? standings.data : []).map(s => (
+          <li key={s.name}>
+            <span className="standing-name">{s.name}</span>
+            <span className="standing-score">{Number(s.score)}%</span>
+            <span className="muted small standing-detail">{s.completed} of {s.participants} reached the target</span>
+          </li>
+        ))}
+      </ol>
 
       {c.participating && (
         <details>

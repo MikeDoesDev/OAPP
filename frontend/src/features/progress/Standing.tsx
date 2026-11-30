@@ -1,14 +1,15 @@
-import type {ReactNode} from 'react';
-import {Check, Circle} from 'lucide-react';
+import {useState, type ReactNode} from 'react';
+import {Check, ChevronRight, CircleDashed} from 'lucide-react';
+import {Sheet} from '@/components/Dialog';
 import {Badge} from '@/components/kit';
 import type {GdStatus} from '@/features/progress/api';
 
-/** One line of a checklist: a brass check when done, an empty ring when not. Never color alone. */
+/** One line of a checklist: a green check when done, a dashed ring (pending, not a checkbox) when not. Never color alone. */
 function CheckRow({done, title, detail}: {done: boolean; title: string; detail: ReactNode}) {
   return (
     <li className={done ? 'check-row done' : 'check-row'}>
       <span className="check-mark" aria-hidden="true">
-        {done ? <Check size={15} /> : <Circle size={15} />}
+        {done ? <Check size={15} /> : <CircleDashed size={15} />}
       </span>
       <span className="check-text">
         <strong>{title}</strong>
@@ -28,8 +29,41 @@ export function GladiatorDashCard({gd, action, own = true}: {gd: GdStatus; actio
   const activitiesLeft = Math.max(0, gd.activitiesRequired - gd.activitiesDone);
   const doneNames = gd.activities.filter((a) => a.done).map((a) => a.name);
   const openNames = gd.activities.filter((a) => !a.done && a.active).map((a) => a.name);
+  const [open, setOpen] = useState(false);
   return (
-    <section className="panel gd-card" aria-labelledby="gd-title">
+    <section className={'panel gd-card' + (own ? ' gd-card-opens' : '')} aria-labelledby="gd-title">
+      {own && (
+        // On your own Progress page the whole card opens the details (mobile-ux-plan item 5).
+        <button type="button" className="card-open gd-open" onClick={() => setOpen(true)}>
+          <span className="sr-only">Gladiator Dash: {gd.complete ? 'complete' : 'in progress'}. See what each part means</span>
+          <ChevronRight size={20} aria-hidden="true" />
+        </button>
+      )}
+      {open && (
+        <Sheet open onClose={() => setOpen(false)} title="Gladiator Dash" description="Separate from event points. Officers record each part.">
+          <dl className="gd-details">
+            <dt>Calls · {gd.calls} of {gd.callsRequired}</dt>
+            <dd>{callsLeft === 0 ? 'All calls made.' : `${callsLeft} more ${callsLeft === 1 ? 'call' : 'calls'} to go. Tell an officer after each one so they can record it.`}</dd>
+            <dt>Sponsorship Blitz · {gd.blitz ? 'done' : 'not yet'}</dt>
+            <dd>Everyone takes part in the Blitz. An officer marks it once you have.</dd>
+            <dt>Qualifying activities · {gd.activitiesDone} of {gd.activitiesRequired}</dt>
+            <dd>
+              {gd.activities.filter((a) => a.active || a.done).length === 0 ? (
+                "Officers haven't posted this semester's activity list yet."
+              ) : (
+                <ul className="gd-activity-list">
+                  {gd.activities.filter((a) => a.active || a.done).map((a) => (
+                    <li key={a.id}>
+                      {a.done ? <Badge tone="success" icon={Check}>Done</Badge> : <Badge>Available</Badge>} {a.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </dd>
+          </dl>
+          <p className="muted small">Something missing? Tell an officer; they record Gladiator Dash.</p>
+        </Sheet>
+      )}
       <div className="section-heading">
         <h2 id="gd-title">Gladiator Dash</h2>
         <span className="button-row">

@@ -56,6 +56,7 @@ test('phones get a bottom tab bar; desktop keeps the sidebar', async ({page}) =>
 test('iPhone shows Add to Home Screen steps and remembers dismissal', async ({page}) => {
   test.skip(test.info().project.name !== 'mobile', 'iPhone user agent only');
   await signedIn(page);
+  await page.addInitScript(() => { try { localStorage.setItem('first-opened', '2026-01-01'); } catch { /* ignore */ } }); // a later visit
   await page.goto('/');
   const hint = page.getByRole('region', {name: 'Install the app'});
   await expect(hint).toContainText('Add to Home Screen');
@@ -80,6 +81,7 @@ test('installed app never shows the suggestion', async ({page}) => {
 test('Chrome install prompt becomes a one-tap Install button', async ({page}) => {
   test.skip(test.info().project.name !== 'desktop', 'non-iOS browser');
   await signedIn(page);
+  await page.addInitScript(() => { try { localStorage.setItem('first-opened', '2026-01-01'); } catch { /* ignore */ } }); // a later visit
   await page.goto('/');
   await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible();
   await expect(page.getByRole('region', {name: 'Install the app'})).toHaveCount(0);
@@ -117,4 +119,20 @@ test('a slow server shows the app outline, then says why it is slow', async ({pa
   await expect(page.locator('.starting-outline')).toBeVisible();
   await expect(page.getByText('Waking up the server.')).toBeVisible({timeout: 8000});
   await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible({timeout: 10000});
+});
+
+test('the install suggestion waits until a later visit', async ({page}) => {
+  // docs/mobile-ux-plan.md item 14: show value first; ask only once someone has come back.
+  test.skip(test.info().project.name !== 'mobile', 'iPhone user agent only');
+  await signedIn(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Install the app'})).toHaveCount(0);
+  await page.reload(); // the same day is still the first visit
+  await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Install the app'})).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.setItem('first-opened', '2026-01-01'));
+  await page.reload();
+  await expect(page.getByRole('region', {name: 'Install the app'})).toContainText('Add to Home Screen');
 });

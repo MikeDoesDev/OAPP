@@ -102,7 +102,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.setTimeout(120000);
     const mobile = test.info().project.name === 'mobile';
     const findings: Finding[] = [];
-    await page.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('install-hint-dismissed', '0'); } catch { /* ignore */ } }, theme);
+    await page.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('install-hint-dismissed', '0'); localStorage.setItem('first-opened', '2026-01-01'); } catch { /* ignore */ } }, theme);
 
     await mock(page, false);
     await page.goto('/');

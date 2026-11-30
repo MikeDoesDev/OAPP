@@ -62,6 +62,38 @@ export function App() {
   return join ? <Join token={join.token} /> : <MemberApp path={path} />;
 }
 
+/**
+ * What shows while the app finds out who you are (mobile-ux-plan item 12): the outline of the app, never a blank
+ * screen. On the free host the server sleeps after a quiet stretch, so after a few seconds it says why it's slow.
+ */
+function Starting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <main className="starting">
+      <div className="starting-outline" aria-hidden="true">
+        <i className="s1" />
+        <i className="s2" />
+        <i className="s3" />
+        <i className="s4" />
+      </div>
+      <p role="status" className={slow ? 'starting-note' : 'sr-only'}>
+        {slow ? (
+          <>
+            <strong>Waking up the server.</strong> After a quiet stretch this can take up to a minute. You don't need to
+            refresh.
+          </>
+        ) : (
+          'Loading your membership…'
+        )}
+      </p>
+    </main>
+  );
+}
+
 /** Loads who is signed in, then shows either the sign-in page or the app shell. */
 function MemberApp({path}: {path: string}) {
   const [member, setMember] = useState<Member | null>(null);
@@ -135,12 +167,7 @@ function MemberApp({path}: {path: string}) {
     [member, semesters, semester, setSemester, reloadSemesters, signOut],
   );
 
-  if (loading)
-    return (
-      <main className="entry">
-        <p role="status">Loading your membership…</p>
-      </main>
-    );
+  if (loading) return <Starting />;
   if (!session) return <SignIn error={error} next={path} />;
   return (
     <SessionContext.Provider value={session}>

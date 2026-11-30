@@ -65,6 +65,13 @@ class CalendarFeedSecurityTest {
     mvc.perform(get("/api/healthz")).andExpect(status().isUnauthorized());
   }
 
+  /** Browsers fetch the service worker before anyone signs in (mobile-ux-plan item 12); it holds no member data. */
+  @Test void serviceWorkerFileIsPublic() throws Exception {
+    mvc.perform(get("/sw.js").servletPath("/sw.js"))
+        .andExpect(result -> org.junit.jupiter.api.Assertions.assertNotEquals(401, result.getResponse().getStatus(), "/sw.js must not need sign-in"));
+    mvc.perform(get("/sw.js.map")).andExpect(status().isUnauthorized());
+  }
+
   @Test void neighboringRoutesAndManagementStayPrivateAndWritesRequireCsrf() throws Exception {
     for (String path : new String[]{"/api/me/calendar-feed", "/api/me/notifications", "/api/me/notifications/preferences",
         "/api/calendar/feeds", "/api/calendar/feeds/short.ics", "/api/calendar/feeds/" + "a".repeat(43) + ".ics/extra"}) {

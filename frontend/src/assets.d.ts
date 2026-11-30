@@ -3,3 +3,8 @@ declare module '*?url' {
   const url: string;
   export default url;
 }
+
+/** Vite sets this at build time: true in the production build, false on the dev server (and in browser tests). */
+interface ImportMeta {
+  readonly env: {readonly PROD: boolean};
+}

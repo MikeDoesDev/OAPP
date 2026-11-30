@@ -1,7 +1,7 @@
 import {useState, type FormEvent} from 'react';
 import {useToast} from '@/components/feedback';
 import {ErrorMessage} from '@/components/ErrorMessage';
-import {Field, Section, SkeletonRows} from '@/components/kit';
+import {Field, Fold, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {shortDate} from '@/lib/format';
@@ -24,7 +24,7 @@ type WorkResponse = {work: Work | null; industries: string[]; metros: Array<{id:
  * Where you work and how people can reach you (docs/decisions.md D6b-D6c). Members and alumni see it in the
  * directory; the work city puts alumni on the map. Saving confirms it's current.
  */
-export function WorkProfile() {
+export function WorkProfile({open = false}: {open?: boolean}) {
   const live = useLiveQuery<WorkResponse>('/api/me/work', ONCE);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -61,8 +61,12 @@ export function WorkProfile() {
     }
   }
 
+  const metro = metros.find((m) => m.id === w?.metro_id);
+  const summary = w && (w.job_title || w.employer || metro)
+    ? [[w.job_title, w.employer].filter(Boolean).join(', '), metro ? `${metro.name}, ${metro.state}` : ''].filter(Boolean).join(' · ')
+    : 'Not filled in yet';
   return (
-    <Section title="Work and how to reach you">
+    <Fold title="Work and how to reach you" summary={summary} defaultOpen={open}>
       <p className="muted small">
         Members and alumni see this in the directory. Your work city puts you on the alumni map once you graduate. Leave anything blank.
         {w?.confirmed_at ? ` Last confirmed ${shortDate(w.confirmed_at)}.` : ''}
@@ -108,6 +112,6 @@ export function WorkProfile() {
           <Button disabled={busy}>Save work details</Button>
         </form>
       )}
-    </Section>
+    </Fold>
   );
 }

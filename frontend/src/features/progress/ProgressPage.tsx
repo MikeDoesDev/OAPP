@@ -1,7 +1,6 @@
 import {CalendarDays, Check, ChevronRight, ClipboardList} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
-import {Skeleton} from '@/components/kit';
-import {Button} from '@/components/ui/button';
+import {Fold, Skeleton} from '@/components/kit';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
 import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
@@ -86,19 +85,16 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
           <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />
           {data.gd && <GladiatorDashCard gd={data.gd} />}
           <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
-          <section className="panel missing-points" aria-labelledby="missing-points">
-            <div className="row-with-action">
-              <p>
-                <strong id="missing-points">Missing points?</strong> Requests and your full record are in My attendance.
-              </p>
-              <Button variant="outline" asChild>
-                <Link to="/attendance">
-                  <ClipboardList size={17} aria-hidden="true" />
-                  My attendance
-                </Link>
-              </Button>
-            </div>
-          </section>
+          <nav className="panel quick-links" aria-label="More about your points">
+            <Link to="/attendance">
+              <ClipboardList size={19} aria-hidden="true" />
+              <span>
+                <strong>My attendance</strong>
+                <span className="muted small">Missing points? Request them here, and see your full record</span>
+              </span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+          </nav>
         </>
       )}
     </>
@@ -114,9 +110,16 @@ function NextChances({semester, needed}: {semester: string; needed: string[]}) {
   const events = Array.isArray(live.data?.events) ? live.data!.events : null;
   if (needed.length === 0 || !events) return null;
   const chances = events.filter((e) => (e.status === 'UPCOMING' || e.status === 'OPEN') && e.category !== null && needed.includes(e.category)).slice(0, 3);
+  const first = chances[0];
   return (
-    <section className="panel" aria-labelledby="next-chances">
-      <h2 id="next-chances">Next chances to earn points</h2>
+    <Fold
+      title="Next chances to earn points"
+      summary={
+        first
+          ? `+${first.points} ${first.title}, ${shortDate(first.opens_at)}${chances.length > 1 ? `, and ${chances.length - 1} more` : ''}`
+          : `No ${needed.join(' or ')} events posted yet`
+      }
+    >
       {chances.length === 0 ? (
         <p className="muted">
           No upcoming {needed.join(' or ')} events are posted yet. Check <Link to="/events">Events</Link> again soon.
@@ -140,6 +143,6 @@ function NextChances({semester, needed}: {semester: string; needed: string[]}) {
           ))}
         </ul>
       )}
-    </section>
+    </Fold>
   );
 }

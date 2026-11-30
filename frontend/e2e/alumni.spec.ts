@@ -70,6 +70,8 @@ test('members save their work details with contact email shown by default', asyn
   let body: unknown = null;
   await mockApi(page, {role: 'member', onWrite: (path, b) => { if (path === '/api/me/work') body = b; return undefined; }});
   await page.goto('/me');
+  // Folded for current members (mobile-ux-plan item 11); alumni see it open.
+  await page.getByRole('region', {name: 'Work and how to reach you'}).locator('summary').click();
   const form = page.getByRole('form', {name: 'Work and contact'});
   await form.getByLabel('Employer (optional)').fill('ExxonMobil');
   await form.getByLabel('Work city (optional)').selectOption('houston');

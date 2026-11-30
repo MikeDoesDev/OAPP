@@ -71,6 +71,12 @@ export function GladiatorDashCard({gd, action, own = true}: {gd: GdStatus; actio
           {action}
         </span>
       </div>
+      {own ? (
+        // On Progress the card is one line; the sheet has each part (mobile-ux-plan item 10).
+        <p className="gd-summary">
+          Calls {gd.calls} of {gd.callsRequired} · Blitz {gd.blitz ? 'done' : 'not yet'} · Activities {gd.activitiesDone} of {gd.activitiesRequired}
+        </p>
+      ) : (
       <ul className="check-list">
         <CheckRow
           done={gd.calls >= gd.callsRequired}
@@ -91,7 +97,7 @@ export function GladiatorDashCard({gd, action, own = true}: {gd: GdStatus; actio
           }
         />
       </ul>
-      {own && <p className="muted small">Officers record Gladiator Dash. It is separate from event points. If something is missing, tell an officer.</p>}
+      )}
     </section>
   );
 }

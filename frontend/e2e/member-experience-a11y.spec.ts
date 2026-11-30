@@ -36,6 +36,7 @@ async function open(page: Page, overrides: Record<string, unknown>) {
 
 async function scan(page: Page, screen: string, findings: Finding[]) {
   await page.waitForTimeout(250);
+  await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('.fold details').forEach((d) => { d.open = true; }));
   const result = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   for (const v of result.violations) {
     findings.push({screen, id: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 4).map((n) => n.target.join(' '))});

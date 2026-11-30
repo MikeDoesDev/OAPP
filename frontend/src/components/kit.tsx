@@ -1,5 +1,5 @@
 import {cloneElement, isValidElement, useId, type ReactElement, type ReactNode} from 'react';
-import {ArrowLeft, type LucideIcon} from 'lucide-react';
+import {ArrowLeft, ChevronDown, type LucideIcon} from 'lucide-react';
 import {Link} from '@/lib/router';
 
 /* Small building blocks shared by every screen. Layout and color come from styles.css tokens. */
@@ -246,6 +246,28 @@ export function Section({title, action, children, id, className}: {title?: strin
         </div>
       )}
       {children}
+    </section>
+  );
+}
+
+/**
+ * A section that shows one line until it's opened (mobile-ux-plan item 10: one main thing per screen, the rest on
+ * request). The summary says the useful part, so most people never need to open it.
+ */
+export function Fold({title, summary, children, className, defaultOpen = false}: {title: string; summary: ReactNode; children: ReactNode; className?: string; defaultOpen?: boolean}) {
+  const headingId = useId();
+  return (
+    <section className={'panel fold' + (className ? ' ' + className : '')} aria-labelledby={headingId}>
+      <details open={defaultOpen}>
+        <summary>
+          <span className="fold-text">
+            <h2 id={headingId}>{title}</h2>
+            <span className="muted small">{summary}</span>
+          </span>
+          <ChevronDown className="fold-chevron" size={20} aria-hidden="true" />
+        </summary>
+        <div className="fold-body">{children}</div>
+      </details>
     </section>
   );
 }

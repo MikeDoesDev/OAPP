@@ -1,5 +1,5 @@
 import {Check, ChevronRight, Lock} from 'lucide-react';
-import {Badge} from '@/components/kit';
+import {Badge, Fold} from '@/components/kit';
 import type {MyRequirement, RequirementStanding} from '@/features/progress/api';
 import {calendarDay, datePart} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -58,9 +58,18 @@ function StatusBadge({r}: {r: MyRequirement}) {
  */
 export function RequirementsSection({items}: {items: MyRequirement[]}) {
   if (items.length === 0) return null;
+  const met = items.filter((r) => r.standing.qualifies).length;
+  const next = items.find((r) => !r.standing.qualifies);
   return (
-    <section className="panel" aria-labelledby="requirements-title">
-      <h2 id="requirements-title">Requirements</h2>
+    <Fold
+      title="Requirements"
+      summary={
+        <>
+          {met} of {items.length} met
+          {next ? ` · next: ${next.title}, ${datePart(next.opensAt, {month: 'short', day: 'numeric'})}` : ''}
+        </>
+      }
+    >
       <p className="muted small">Some events are open only to members who reach a point bar by a deadline.</p>
       <ul className="req-list">
         {items.map((r) => (
@@ -80,7 +89,7 @@ export function RequirementsSection({items}: {items: MyRequirement[]}) {
           </li>
         ))}
       </ul>
-    </section>
+    </Fold>
   );
 }
 

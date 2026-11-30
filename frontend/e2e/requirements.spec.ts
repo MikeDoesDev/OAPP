@@ -6,6 +6,10 @@ test('members see the bar for restricted events on Progress and on the event pag
   await mockApi(page, {role: 'member'});
   await page.goto('/progress');
   const section = page.getByRole('region', {name: 'Requirements'});
+  // Folded to one line on Progress (mobile-ux-plan item 10); the line names what's next.
+  await expect(section.locator('summary')).toContainText('next: Semi Formal');
+  await expect(section.getByRole('link', {name: /Semi Formal/})).toBeHidden();
+  await section.locator('summary').click();
   await expect(section).toContainText('Semi Formal');
   await expect(section).toContainText('Not yet');
   await expect(section).toContainText('You need 4 more Service and 1 more Leadership by Dec 1.');

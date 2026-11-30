@@ -174,3 +174,18 @@
   .activity-name::after,.me-value>a::after{content:"";position:absolute;inset:-12px -6px}
   .activity-avatar{display:inline-flex;padding:2px}
 }
+
+/* ---------- Fold: a section that is one line until opened (mobile-ux-plan item 10) ---------- */
+.fold{padding-block:4px}
+.fold summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold-text{display:grid;flex:1;min-width:0}
+.fold-text h2{margin:0;font-size:1.05rem}
+.fold-chevron{flex:none;color:var(--muted);transition:transform .15s}
+.fold details[open] .fold-chevron{transform:rotate(180deg)}
+.fold details[open] .fold-text .muted{display:none}
+.fold summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
+.fold-body{padding:4px 0 12px}
+.fold-part{padding-block:16px;border-top:1px solid var(--line)}
+.fold-part:first-child{border-top:0;padding-top:4px}
+.fold-part h2{font-size:1.05rem}

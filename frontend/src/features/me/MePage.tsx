@@ -3,7 +3,7 @@ import {announceProfileChange} from '@/app/Account';
 import {useSession} from '@/app/session';
 import {Link, navigate} from '@/lib/router';
 import {BookOpen, CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun, Users} from 'lucide-react';
-import {PageHeader, Skeleton} from '@/components/kit';
+import {Fold, PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
 import {IosInstallSteps, useInstall} from '@/app/InstallHint';
@@ -186,19 +186,25 @@ export function MePage() {
         </>)}
       </nav>
 
-      <WorkProfile />
+      <WorkProfile open={member.alumnus} />
 
+      {/* Settings are one line until opened (mobile-ux-plan item 11): Profile · Work · Settings · Account. */}
+      <Fold
+        title="Settings"
+        className="me-settings"
+        summary={[!member.alumnus && 'Notifications', semester && 'calendar sync', 'install', 'appearance'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}
+      >
       {!member.alumnus && (
-        <section className="panel">
+        <div className="fold-part">
           <NotificationPreferences />
-        </section>
+        </div>
       )}
       {semester && (
-        <section className="panel">
+        <div className="fold-part">
           <CalendarFeedSettings key={semester} semester={semester} />
-        </section>
+        </div>
       )}
-      <section className="panel" aria-labelledby="me-app">
+      <div className="fold-part" role="group" aria-labelledby="me-app">
         <h2 id="me-app">App</h2>
         <ul className="me-list">
           <li>
@@ -244,7 +250,8 @@ export function MePage() {
             </button>
           ))}
         </div>
-      </section>
+      </div>
+      </Fold>
 
       <section className="panel" aria-labelledby="me-account">
         <h2 id="me-account">Account</h2>

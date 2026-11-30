@@ -83,6 +83,8 @@ type Finding = {screen: string; id: string; impact: string | null | undefined; h
 
 async function scan(page: Page, screen: string, findings: Finding[]) {
   await page.waitForTimeout(250); // let polling-driven content settle
+  // Folded sections (mobile-ux-plan items 10-11) are scanned open, so what's inside is checked too.
+  await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('.fold details').forEach((d) => { d.open = true; }));
   const result = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   for (const v of result.violations) {
     findings.push({screen, id: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 4).map(n => n.target.join(' '))});

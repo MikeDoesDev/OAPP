@@ -1,18 +1,41 @@
-import {Bell, BookOpen, MessageSquare, Vote} from 'lucide-react';
+import {Bell, BookOpen, ChevronRight, MessageSquare, UserCog, Vote} from 'lucide-react';
+import {useSession} from '@/app/session';
 import {PageHeader} from '@/components/kit';
+import {useOfficerWaiting} from '@/features/officer/waiting';
 import {Link} from '@/lib/router';
 
+/** The More tab (spec decision 23): Officer Portal first for officers, then resources and notifications. */
 export function MorePage() {
+  const {isOfficer, semester} = useSession();
+  const waiting = useOfficerWaiting(semester || null, isOfficer);
   return (
     <>
-      <PageHeader title="Resources" description="Documents, the bulletin, polls and your updates." back={{to: '/me', label: 'Me'}} />
-      <nav className="panel quick-links" aria-label="Resources">
+      <PageHeader title="More" description="Officer tools, documents, the bulletin, polls and your updates." />
+      <nav className="panel quick-links" aria-label="More">
+        {isOfficer && (
+          <Link to="/officer">
+            <UserCog aria-hidden="true" />
+            <span>
+              <strong>Officer Portal</strong>
+              <span className="muted small">
+                {waiting > 0 ? `${waiting} ${waiting === 1 ? 'decision' : 'decisions'} waiting` : 'Events, requests, members and settings'}
+              </span>
+            </span>
+            {waiting > 0 && (
+              <span className="count" aria-hidden="true">
+                {waiting}
+              </span>
+            )}
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        )}
         <Link to="/more/docs">
           <BookOpen aria-hidden="true" />
           <span>
             <strong>Documents</strong>
             <span className="muted small">Constitution, forms and useful links</span>
           </span>
+          <ChevronRight size={18} aria-hidden="true" />
         </Link>
         <Link to="/more/bulletin">
           <MessageSquare aria-hidden="true" />
@@ -20,6 +43,7 @@ export function MorePage() {
             <strong>Bulletin</strong>
             <span className="muted small">Announcements, replies, and updates</span>
           </span>
+          <ChevronRight size={18} aria-hidden="true" />
         </Link>
         <Link to="/more/polls">
           <Vote aria-hidden="true" />
@@ -27,6 +51,7 @@ export function MorePage() {
             <strong>Polls</strong>
             <span className="muted small">Have your say in organization decisions</span>
           </span>
+          <ChevronRight size={18} aria-hidden="true" />
         </Link>
         <Link to="/notifications">
           <Bell aria-hidden="true" />
@@ -34,6 +59,7 @@ export function MorePage() {
             <strong>Notifications</strong>
             <span className="muted small">Your requests and upcoming events</span>
           </span>
+          <ChevronRight size={18} aria-hidden="true" />
         </Link>
       </nav>
     </>

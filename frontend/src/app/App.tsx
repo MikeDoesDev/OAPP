@@ -1,10 +1,9 @@
 import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   CalendarDays,
-  BookOpen,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  ClipboardList,
   Lock,
   Contact,
   LogOut,
@@ -30,6 +29,8 @@ import {EventsPage, eventsHome} from '@/features/events/EventsPage';
 import {Leadership} from '@/features/group/Leadership';
 import {MyMonthPage} from '@/features/group/MyMonth';
 import {GroupUnreadProvider, unreadLabel, useGroupUnread} from '@/features/group/unread';
+import {useOfficerWaiting} from '@/features/officer/waiting';
+import {useScrollFade} from '@/app/useScrollFade';
 import {MorePage} from '@/features/me/MorePage';
 import {CommunityPage} from '@/features/community/CommunityPage';
 import {NotificationBell, NotificationCenter} from '@/features/notifications';
@@ -182,10 +183,9 @@ type NavItem = {to: string; label: string; Icon: LucideIcon};
 const MEMBER_NAV: NavItem[] = [
   {to: '/progress', label: 'My progress', Icon: ShieldCheck},
   {to: '/events', label: 'Events', Icon: CalendarDays},
-  {to: '/attendance', label: 'My attendance', Icon: ClipboardList},
   {to: '/group', label: 'My Group', Icon: Users},
   {to: '/members', label: 'People', Icon: Contact},
-  {to: '/more', label: 'Resources', Icon: BookOpen},
+  {to: '/more', label: 'More', Icon: Menu},
 ];
 
 const SIDEBAR_KEY = 'sidebar-closed';
@@ -229,14 +229,16 @@ function Shell({path, error}: {path: string; error: string}) {
     if (path === '/') navigate(alumnus ? '/members' : '/progress', {replace: true, keepScroll: true});
   }, [path, alumnus]);
 
+  // Phone tab bar (spec decision 23): the same five for members and officers. Officer Portal is first in More,
+  // and More carries the officer's waiting count. Me opens from your photo in the top bar.
+  const waiting = useOfficerWaiting(semester || null, isOfficer);
+  useScrollFade();
   const tabs: Tab[] = [
     {to: '/progress', label: 'Progress', name: 'My progress', Icon: ShieldCheck, active: path === '/' || isWithin('/progress', path)},
-    {to: eventsHome(), label: 'Events', name: 'Events', Icon: CalendarDays, active: isWithin('/events', path) || isWithin('/attendance', path)},
+    {to: eventsHome(), label: 'Events', name: 'Events', Icon: CalendarDays, active: isWithin('/events', path)},
     {to: '/group', label: 'Group', name: 'My Group', Icon: Users, active: isWithin('/group', path), dot: groupUnread},
-    ...(isOfficer
-      ? [{to: '/officer', label: 'Officer', name: 'Officer Portal', Icon: UserCog, active: isWithin('/officer', path)}]
-      : [{to: '/members', label: 'People', name: 'People', Icon: Contact, active: isWithin('/members', path)}]),
-    {to: '/me', label: 'Me', name: 'Me', Icon: UserRound, active: isWithin('/me', path) || (isOfficer && isWithin('/members', path)) || isWithin('/more', path) || isWithin('/notifications', path)},
+    {to: '/members', label: 'People', name: 'People', Icon: Contact, active: isWithin('/members', path)},
+    {to: '/more', label: 'More', name: 'More', Icon: Menu, active: isWithin('/more', path) || isWithin('/officer', path) || isWithin('/notifications', path), badge: waiting},
   ];
   const alumniTabs: Tab[] = [
     {to: '/members', label: 'People', name: 'People', Icon: Contact, active: isWithin('/members', path)},

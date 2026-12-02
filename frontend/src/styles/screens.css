@@ -769,3 +769,24 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .seg-excused{background:var(--seg-removed)}
 .my-record{margin-top:32px}
 .my-record-title{font-size:1.35rem;margin-bottom:4px}
+
+/* ---------- Phone top bar: photo left, semester centre, OA logo right; fades on scroll (Phase 1) ---------- */
+@media(max-width:760px){
+  .sidebar .brand{display:none}
+  .topbar{left:68px;right:12px;justify-content:space-between}
+  .topbar .semester-label{margin-inline:auto}
+  .notification-logo{display:block!important;width:36px;height:36px;border-radius:9px}
+  .notification-bell{padding:0;min-width:44px;position:relative}
+  .sidebar,.topbar .semester-label{transition:background-color .15s,border-color .15s,opacity .15s}
+  html[data-topbar="faded"] .sidebar{background:transparent;border-bottom-color:transparent}
+  html[data-topbar="faded"] .topbar .semester-label{opacity:0;pointer-events:none}
+  /* The unread count sits on the logo's corner. */
+  .notification-bell .notification-count{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:.66rem;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--surface)}
+  /* Floating over content once the bar fades, so they need their own edge. */
+  html[data-topbar="faded"] .account-avatar .avatar,html[data-topbar="faded"] .notification-logo{box-shadow:0 2px 10px rgba(37,18,17,.28)}
+}
+[data-theme="dark"] .notification-bell .notification-count{color:#2a0a10}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){
+  .sidebar,.topbar .semester-label{transition:none}
+}
+.quick-links a>span.count{flex:none;display:inline-flex}

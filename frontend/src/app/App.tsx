@@ -27,7 +27,6 @@ import {SignIn} from '@/features/auth/SignIn';
 import {CheckIn} from '@/features/events/CheckIn';
 import {EventDetail} from '@/features/events/EventDetail';
 import {EventsPage, eventsHome} from '@/features/events/EventsPage';
-import {HistoryPage} from '@/features/events/HistoryPage';
 import {Leadership} from '@/features/group/Leadership';
 import {MyMonthPage} from '@/features/group/MyMonth';
 import {GroupUnreadProvider, unreadLabel, useGroupUnread} from '@/features/group/unread';
@@ -336,6 +335,14 @@ function Shell({path, error}: {path: string; error: string}) {
   );
 }
 
+/** My attendance moved onto Progress (Phase 1); old links still land on it. */
+function ToMyRecord() {
+  useEffect(() => {
+    navigate('/progress#my-record', {replace: true});
+  }, []);
+  return null;
+}
+
 /** Picks the screen for the current URL. */
 function Screen({path}: {path: string}) {
   const {member, isOfficer, semester} = useSession();
@@ -373,7 +380,7 @@ function Screen({path}: {path: string}) {
   if (path === '/events' || path === '/events/calendar') return <EventsPage semester={semester} view={path === '/events' ? 'list' : 'calendar'} />;
   const eventId = matchPath('/events/:id', path)?.id;
   if (eventId) return <EventDetail semester={semester} id={eventId} />;
-  if (path === '/attendance') return <HistoryPage semester={semester} />;
+  if (path === '/attendance') return <ToMyRecord />;
   if (path === '/group/month') return <MyMonthPage />;
   if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
   if (isWithin('/officer', path) && isOfficer)

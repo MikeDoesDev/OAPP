@@ -1,10 +1,13 @@
-import {CalendarDays, Check, ChevronRight, ClipboardList} from 'lucide-react';
+import {useEffect} from 'react';
+import {CalendarDays, Check, ChevronRight} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Fold, Skeleton} from '@/components/kit';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
+import {MyRecord} from '@/features/events/HistoryPage';
 import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
+import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
 import {RequirementsSection} from '@/features/progress/Requirements';
 import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
 import {GladiatorDashCard} from '@/features/progress/Standing';
@@ -18,6 +21,12 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
   const events = useLiveQuery<EventsResponse>(eventPaths.list(semester));
   const eventList = Array.isArray(events.data?.events) ? events.data!.events : null;
   const daysLeft = data ? Object.values(data.categories)[0]?.pace?.daysLeft : undefined;
+  // /attendance (old links, notifications) lands here scrolled to My record.
+  useEffect(() => {
+    if (window.location.hash !== '#my-record') return;
+    const timer = window.setTimeout(() => document.getElementById('my-record')?.scrollIntoView({block: 'start'}), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <>
       <section className="scoreboard" aria-labelledby="progress-title">
@@ -76,6 +85,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
             })}
           </div>
         )}
+        {data && <AttendanceStrip summary={events.data?.summary} />}
       </section>
       {error && <ErrorMessage message={error} />}
       {data && <NeedsAttention events={eventList} categories={data.categories} />}
@@ -85,16 +95,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
           <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />
           {data.gd && <GladiatorDashCard gd={data.gd} />}
           <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
-          <nav className="panel quick-links" aria-label="More about your points">
-            <Link to="/attendance">
-              <ClipboardList size={19} aria-hidden="true" />
-              <span>
-                <strong>My attendance</strong>
-                <span className="muted small">Missing points? Request them here, and see your full record</span>
-              </span>
-              <ChevronRight size={18} aria-hidden="true" />
-            </Link>
-          </nav>
+          <MyRecord semester={semester} />
         </>
       )}
     </>

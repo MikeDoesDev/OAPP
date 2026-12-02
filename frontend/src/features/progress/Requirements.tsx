@@ -1,5 +1,5 @@
 import {Check, ChevronRight, Lock} from 'lucide-react';
-import {Badge, Fold} from '@/components/kit';
+import {Badge} from '@/components/kit';
 import type {MyRequirement, RequirementStanding} from '@/features/progress/api';
 import {calendarDay, datePart} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -53,26 +53,18 @@ function StatusBadge({r}: {r: MyRequirement}) {
 }
 
 /**
- * Progress: every restricted event this semester with where the member stands. Hidden when there are none,
- * so a semester without restricted events looks exactly as before.
+ * Upcoming events with a point or attendance requirement (spec decision 7): a plain card, one link per event,
+ * each with Met or Not yet. Past events drop off; the card hides when there are none.
  */
 export function RequirementsSection({items}: {items: MyRequirement[]}) {
-  if (items.length === 0) return null;
-  const met = items.filter((r) => r.standing.qualifies).length;
-  const next = items.find((r) => !r.standing.qualifies);
+  const now = Date.now();
+  const upcoming = items.filter((r) => Date.parse(r.opensAt) > now);
+  if (upcoming.length === 0) return null;
   return (
-    <Fold
-      title="Requirements"
-      summary={
-        <>
-          {met} of {items.length} met
-          {next ? ` · next: ${next.title}, ${datePart(next.opensAt, {month: 'short', day: 'numeric'})}` : ''}
-        </>
-      }
-    >
-      <p className="muted small">Some events are open only to members who reach a point bar by a deadline.</p>
+    <section className="panel" aria-labelledby="requirements-title">
+      <h2 id="requirements-title">Requirements</h2>
       <ul className="req-list">
-        {items.map((r) => (
+        {upcoming.map((r) => (
           <li key={r.eventId}>
             <Link to={'/events/' + r.eventId} className="req-link">
               <span className="req-head">
@@ -89,7 +81,7 @@ export function RequirementsSection({items}: {items: MyRequirement[]}) {
           </li>
         ))}
       </ul>
-    </Fold>
+    </section>
   );
 }
 

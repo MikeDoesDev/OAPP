@@ -756,3 +756,16 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
   .goal-head{flex-wrap:wrap}
   .goal-actions .button{white-space:normal;max-width:100%}
 }
+
+/* ---------- Attendance strip on the scoreboard (Phase 1, spec decisions 2-6) ---------- */
+.attendance-strip{margin-top:4px;padding-top:14px;border-top:1px solid var(--board-line)}
+.attendance-strip-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 10px;color:var(--board-muted);font-size:.9rem}
+.attendance-strip-line strong{color:var(--board-text);font-variant-numeric:tabular-nums}
+.attendance-strip-line svg{color:var(--pace-mark)}
+.attendance-strip .history-bar .seg{min-height:10px}
+.attendance-high{background:rgba(143,209,158,.18)!important;color:#bfe9c8!important}
+.attendance-strip-empty{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--board-line);color:var(--board-muted);font-size:.9rem}
+.seg-waiting{background:var(--earth)}
+.seg-excused{background:var(--seg-removed)}
+.my-record{margin-top:32px}
+.my-record-title{font-size:1.35rem;margin-bottom:4px}

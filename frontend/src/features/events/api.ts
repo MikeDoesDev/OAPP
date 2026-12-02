@@ -33,6 +33,9 @@ export type MemberEvent = {
   restricted?: boolean;
 };
 
+/** A square in the attendance bar: WAITING = an excuse or point request an officer hasn't decided yet. */
+export type RecordStatus = EventStatus | 'WAITING';
+
 export type AttendanceSummary = {
   mandatoryHeld: number;
   mandatoryAttended: number;
@@ -40,7 +43,14 @@ export type AttendanceSummary = {
   unexcused: number;
   streak: number;
   ratePercent: number | null;
-  lastTen: EventStatus[];
+  /** The last 8 mandatory events, oldest first. */
+  recent: RecordStatus[];
+  /** Held events with check-in this semester, minus excused and waiting ones. */
+  semesterCounted: number;
+  semesterAttended: number;
+  semesterPercent: number | null;
+  highAttendance: boolean;
+  highPercent: number;
 };
 
 export type EventsResponse = {events: MemberEvent[]; summary: AttendanceSummary};

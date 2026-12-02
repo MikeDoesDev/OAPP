@@ -1,16 +1,16 @@
 import {useState} from 'react';
-import {CalendarDays, ClipboardList, Flame, QrCode, Search} from 'lucide-react';
+import {CalendarDays, QrCode, Search} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, PageHeader, Segmented, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {AbsenceRequests} from '@/features/events/AbsenceRequests';
-import {eventPaths, type AbsenceRequest, type AttendanceSummary, type EventStatus, type EventsResponse, type MemberEvent} from '@/features/events/api';
+import {eventPaths, type AbsenceRequest, type EventsResponse, type MemberEvent} from '@/features/events/api';
 import {EventCalendar} from '@/features/events/EventCalendar';
 import {EventList} from '@/features/events/EventList';
 import {TimeGrid, type GridMode} from '@/features/events/TimeGrid';
 import {eventStart} from '@/features/events/status';
 import {dayKey, longDay, todayCentral} from '@/lib/format';
-import {Link, navigate} from '@/lib/router';
+import {navigate} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 type PastFilter = 'all' | 'attended' | 'missed' | 'mandatory';
@@ -100,14 +100,6 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
       <PageHeader
         title="Events"
         description="What's coming up, and how you did at past events."
-        actions={
-          <Button variant="outline" asChild>
-            <Link to="/attendance">
-              <ClipboardList size={17} aria-hidden="true" />
-              My attendance
-            </Link>
-          </Button>
-        }
       />
       <div className="view-switch">
         <Segmented
@@ -126,7 +118,6 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
       {live.error && <ErrorMessage message={live.error} />}
       {!live.data && !live.error && <SkeletonRows count={4} label="Loading events" />}
 
-      {live.data && <AttendanceCard summary={live.data.summary} events={events} />}
 
       {live.data && view === 'month' && <EventCalendar events={events} onChange={refresh} />}
       {live.data && (view === 'day' || view === '3day' || view === 'week') && (
@@ -208,76 +199,6 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
 
       <AbsenceRequests requests={Array.isArray(requests.data) ? requests.data : null} error={requests.error} onChange={refresh} />
     </>
-  );
-}
-
-const SEGMENT_LABEL: Partial<Record<EventStatus, string>> = {ATTENDED: 'attended', LATE: 'late', EXCUSED: 'excused', MISSED: 'missed', CREDIT_REMOVED: 'credit removed'};
-
-/**
- * Streak, recent rate and unexcused count for mandatory events, with a strip of the last ten. Shown above both the
- * list and the calendar. Before the semester's first mandatory event it says when the record starts, instead of
- * disappearing.
- */
-export function AttendanceCard({summary: s, events}: {summary: AttendanceSummary | null | undefined; events: MemberEvent[]}) {
-  if (!s || !(s.mandatoryHeld > 0)) {
-    const next = events.find((e) => e.mandatory && (e.status === 'UPCOMING' || e.status === 'OPEN'));
-    return (
-      <section className="panel attendance-card" aria-labelledby="attendance-record">
-        <h2 id="attendance-record" className="small-heading">
-          Mandatory attendance
-        </h2>
-        <p className="muted">
-          Your record starts after the first mandatory event this semester.
-          {next ? (
-            <>
-              {' '}The next one is <Link to={'/events/' + next.id}>{next.title}</Link>, {longDay(eventStart(next))}.
-            </>
-          ) : (
-            ' None are scheduled yet.'
-          )}
-        </p>
-      </section>
-    );
-  }
-  const lastTen = s.lastTen ?? [];
-  return (
-    <section className="panel attendance-card" aria-labelledby="attendance-record">
-      <h2 id="attendance-record" className="small-heading">
-        Mandatory attendance
-      </h2>
-      <div className="attendance-stats">
-        <div>
-          <p className="stat-number">
-            <Flame size={26} aria-hidden="true" className="flame" />
-            {s.streak}
-          </p>
-          <p className="muted small">{s.streak === 1 ? 'event' : 'events'} in a row</p>
-        </div>
-        <div>
-          <p className="stat-number">{s.ratePercent === null ? '–' : `${s.ratePercent}%`}</p>
-          <p className="muted small">
-            of the last {Math.min(10, s.mandatoryHeld)} attended{s.excused > 0 ? ' (excused not counted)' : ''}
-          </p>
-        </div>
-        <div>
-          <p className={'stat-number' + (s.unexcused > 0 ? ' danger-text' : '')}>{s.unexcused}</p>
-          <p className="muted small">unexcused {s.unexcused === 1 ? 'absence' : 'absences'}</p>
-        </div>
-      </div>
-      <div
-        className="history-bar"
-        role="img"
-        aria-label={'Last ' + lastTen.length + ' mandatory events, oldest first: ' + lastTen.map((x) => SEGMENT_LABEL[x] ?? x.toLowerCase()).join(', ')}
-      >
-        {lastTen.map((x, i) => (
-          <span key={i} className={'seg seg-' + x.toLowerCase()} />
-        ))}
-      </div>
-      <p className="muted small">
-        <CalendarDays size={14} aria-hidden="true" /> Attended {s.mandatoryAttended} of {s.mandatoryHeld} mandatory events this semester
-        {s.excused > 0 ? `, ${s.excused} excused` : ''}. Excused absences don't add points.
-      </p>
-    </section>
   );
 }
 

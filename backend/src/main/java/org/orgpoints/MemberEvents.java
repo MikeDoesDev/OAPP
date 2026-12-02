@@ -25,10 +25,12 @@ import org.springframework.stereotype.Service;
 public class MemberEvents {
   private final JdbcTemplate db;
   private final Clock clock;
+  private final Settings settings;
 
-  public MemberEvents(JdbcTemplate db, Clock clock) {
+  public MemberEvents(JdbcTemplate db, Clock clock, Settings settings) {
     this.db = db;
     this.clock = clock;
+    this.settings = settings;
   }
 
   public record Details(@NotNull Boolean mandatory, @Size(max = 120) String location) {}
@@ -56,6 +58,11 @@ public class MemberEvents {
         WHERE e.semester_id = ?
         ORDER BY COALESCE(e.starts_at, e.opens_at), e.title""", member, member, semester);
 
+    // Missed events with a point request still waiting show yellow (WAITING), not red, until an officer decides.
+    var waitingRequests = new java.util.HashSet<>(db.queryForList(
+        "SELECT event_id FROM point_requests WHERE member_id = ? AND semester_id = ? AND kind = 'EVENT' AND status = 'PENDING'",
+        UUID.class, member, semester));
+    var endedAll = new ArrayList<String>();
     var endedMandatory = new ArrayList<String>();
     for (var row : rows) {
       String status = status(row, now);
@@ -71,8 +78,13 @@ public class MemberEvents {
       row.remove("closed");
       row.remove("closed_at");
       boolean ended = !status.equals("UPCOMING") && !status.equals("OPEN") && !status.equals("CANCELLED");
+      boolean checkInEvent = !"CALENDAR".equals(row.get("kind"));
+      boolean waiting = (status.equals("MISSED") || status.equals("NOT_ATTENDED"))
+          && ("PENDING".equals(absence) || waitingRequests.contains((UUID) row.get("id")));
       // For the attendance record, arriving late still counts as attending.
-      if (mandatory && ended) endedMandatory.add(status.equals("LATE") ? "ATTENDED" : status);
+      String forRecord = waiting ? "WAITING" : status.equals("LATE") ? "ATTENDED" : status;
+      if (checkInEvent && ended) endedAll.add(forRecord);
+      if (mandatory && ended) endedMandatory.add(forRecord);
     }
     var stats = AttendanceStats.of(endedMandatory);
     var summary = new LinkedHashMap<String, Object>();
@@ -82,7 +94,14 @@ public class MemberEvents {
     summary.put("unexcused", stats.unexcused());
     summary.put("streak", stats.streak());
     summary.put("ratePercent", stats.ratePercent());
-    summary.put("lastTen", stats.lastTen());
+    summary.put("recent", stats.recent());
+    int highPercent = settings.number(Settings.ATTENDANCE_HIGH_PERCENT);
+    var semesterStats = AttendanceStats.semester(endedAll, highPercent);
+    summary.put("semesterCounted", semesterStats.counted());
+    summary.put("semesterAttended", semesterStats.attended());
+    summary.put("semesterPercent", semesterStats.percent());
+    summary.put("highAttendance", semesterStats.high());
+    summary.put("highPercent", highPercent);
     var result = new LinkedHashMap<String, Object>();
     result.put("events", rows);
     result.put("summary", summary);

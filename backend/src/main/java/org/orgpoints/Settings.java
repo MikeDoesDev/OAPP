@@ -65,6 +65,7 @@ public class Settings {
   /** For members who chose "Keep me signed in on this device" (docs/mobile-ux-plan.md, item 1). */
   public static final String SESSION_KEPT_DAYS = "session.kept_days";
   public static final String STORAGE_LIMIT_MB = "storage.limit_mb";
+  public static final String ATTENDANCE_HIGH_PERCENT = "attendance.high_percent";
 
   static final List<Definition> DEFINITIONS = List.of(
       Definition.number(GD_CALLS, "Points rules", "Gladiator Dash: calls required",
@@ -106,6 +107,15 @@ public class Settings {
           new Option("7", "7 days"),
           new Option("30", "30 days"),
           new Option("90", "90 days")),
+      Definition.choice(ATTENDANCE_HIGH_PERCENT, "Attendance", "High attendance starts at",
+          "Members at or above this share of the semester's events see a High attendance badge on Progress. "
+              + "Only they see it; nobody is ranked.",
+          "80",
+          new Option("70", "70% of events"),
+          new Option("75", "75% of events"),
+          new Option("80", "80% of events"),
+          new Option("85", "85% of events"),
+          new Option("90", "90% of events")),
       Definition.number(STORAGE_LIMIT_MB, "Storage", "Database size limit (MB)",
           "The size your database plan allows. The storage meter warns as the database approaches it.", 1024, 100, 1048576));
 

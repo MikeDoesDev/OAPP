@@ -28,7 +28,8 @@ class AttendanceDatabaseTest {
   @Bean RosterService roster(JdbcTemplate db,Clock clock){return new RosterService(db,clock);}
   @Bean EventService events(JdbcTemplate db){return new EventService(db);}
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}
-  @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock){return new MemberEvents(db,clock);}
+  @Bean Settings settings(JdbcTemplate db){return new Settings(db,new AuditLog(db));}
+  @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock,Settings settings){return new MemberEvents(db,clock,settings);}
   @Bean AbsenceService absences(JdbcTemplate db,Clock clock){return new AbsenceService(db,clock);}
   @Bean RosterImport rosterImport(JdbcTemplate db){return new RosterImport(db);}
   @Bean ProfileService profiles(JdbcTemplate db){return new ProfileService(db,new PhotoProcessor());}
@@ -360,6 +361,31 @@ class AttendanceDatabaseTest {
  }
  static java.util.List<Integer> totals(PacePolicy.Standing s) { return java.util.List.of(s.earned(), s.required(), s.remaining()); }
  @Test
+ void summaryMarksWaitingRequestsAndCountsTheWholeSemester() {
+  // Clock: 2026-11-10T18:00Z. All three events ended a week earlier.
+  Instant open = Instant.parse("2026-11-03T17:00:00Z"), close = Instant.parse("2026-11-03T19:00:00Z");
+  java.util.function.Function<String, EventService.Created> mandatory = t -> events.create(officer,
+      new EventService.CreateEvent(t, semester, "Service", 1, open, close, null, true, null));
+  var went = mandatory.apply("Went");
+  var asked = mandatory.apply("Asked for points");
+  var optional = events.create(officer, new EventService.CreateEvent("Optional social", semester, "Brotherhood", 1, open, close, null, false, null));
+  db.update("INSERT INTO attendance(id, event_id, member_id, semester_id, category, awarded_points, recorded_at) VALUES (gen_random_uuid(), ?, ?, ?, 'Service', 1, ?)",
+      went.id(), member, semester, java.sql.Timestamp.from(open.plusSeconds(60)));
+  db.update("INSERT INTO point_requests(id, member_id, semester_id, kind, event_id, description) VALUES (gen_random_uuid(), ?, ?, 'EVENT', ?, 'Forgot to scan')",
+      member, semester, asked.id());
+
+  var summary = (Map<?, ?>) context.getBean(MemberEvents.class).list(member, semester).get("summary");
+  // Same start time, so events are ordered by title: "Asked for points" before "Went".
+  assertEquals(List.of("WAITING", "ATTENDED"), summary.get("recent"), "a waiting point request shows yellow, not red");
+  assertEquals(1, summary.get("streak"), "the latest attended counts; the waiting one before it is skipped");
+  assertEquals(2, summary.get("semesterCounted"), "went + the skipped optional; the waiting one is left out");
+  assertEquals(1, summary.get("semesterAttended"));
+  assertEquals(50, summary.get("semesterPercent"));
+  assertEquals(false, summary.get("highAttendance"));
+  assertEquals(80, summary.get("highPercent"));
+  assertNotNull(optional);
+ }
+ @Test
  void memberEventsShowEachStatusWithoutCheckInSecrets() {
   // Clock: 2026-11-10T18:00Z. "Now" window is 17:00-19:00Z.
   Instant nowOpen = Instant.parse("2026-11-10T17:00:00Z"), nowClose = Instant.parse("2026-11-10T19:00:00Z");
@@ -524,7 +550,7 @@ class AttendanceDatabaseTest {
   assertEquals(1, summary.get("unexcused"));
   assertEquals(1, summary.get("streak"), "today attended; excused last week is skipped; month-ago miss ends it");
   assertEquals(50, summary.get("ratePercent"), "1 attended of 2 countable");
-  assertEquals(List.of("MISSED", "EXCUSED", "ATTENDED"), summary.get("lastTen"));
+  assertEquals(List.of("MISSED", "EXCUSED", "ATTENDED"), summary.get("recent"));
   assertEquals("Family emergency", absences.mine(member, semester).stream()
       .filter(r -> second.equals(r.get("id"))).findFirst().orElseThrow().get("reason"));
  }

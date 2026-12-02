@@ -1,25 +1,32 @@
 package org.orgpoints;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mandatory-event attendance summary for one member, from their ended mandatory events (oldest first).
+ * Attendance summary for one member (docs/superpowers/specs/2026-12-02-progress-events-gd-design.md, Phase 1).
  *
  * <ul>
- *   <li>Streak: consecutive ATTENDED events counting back from the most recent. EXCUSED events are skipped
- *       (they neither break nor extend it); anything else (MISSED, CREDIT_REMOVED) ends it.</li>
- *   <li>Rate: attended out of the last {@value #WINDOW} mandatory events, excluding excused ones.</li>
- *   <li>lastTen: those statuses oldest to newest, for a small visual history.</li>
+ *   <li>Streak: consecutive ATTENDED mandatory events counting back from the latest. EXCUSED and WAITING events are
+ *       skipped (they neither break nor extend it); anything else (MISSED, CREDIT_REMOVED) ends it.</li>
+ *   <li>Rate and recent: the last {@value #WINDOW} mandatory events (oldest first) and the share attended,
+ *       excluding excused and waiting ones.</li>
+ *   <li>Semester: every held event with check-in this semester; late counts as attended; excused and waiting are
+ *       left out of the count.</li>
  * </ul>
  */
 public final class AttendanceStats {
   private AttendanceStats() {}
 
-  static final int WINDOW = 10;
+  static final int WINDOW = 8;
 
   public record Summary(int held, int attended, int excused, int unexcused, int streak,
-                        Integer ratePercent, List<String> lastTen) {}
+                        Integer ratePercent, List<String> recent) {}
+
+  public record Semester(int counted, int attended, Integer percent, boolean high) {}
+
+  private static boolean skipped(String s) { return s.equals("EXCUSED") || s.equals("WAITING"); }
+
+  private static boolean attended(String s) { return s.equals("ATTENDED") || s.equals("LATE"); }
 
   public static Summary of(List<String> endedMandatoryOldestFirst) {
     List<String> all = endedMandatoryOldestFirst;
@@ -32,19 +39,28 @@ public final class AttendanceStats {
         default -> { }
       }
     }
-
     int streak = 0;
     for (int i = all.size() - 1; i >= 0; i--) {
       String s = all.get(i);
       if (s.equals("ATTENDED")) streak++;
-      else if (!s.equals("EXCUSED")) break;
+      else if (!skipped(s)) break;
     }
-
-    List<String> lastTen = new ArrayList<>(all.subList(Math.max(0, all.size() - WINDOW), all.size()));
-    long countable = lastTen.stream().filter(s -> !s.equals("EXCUSED")).count();
-    long attendedRecent = lastTen.stream().filter(s -> s.equals("ATTENDED")).count();
+    List<String> recent = List.copyOf(all.subList(Math.max(0, all.size() - WINDOW), all.size()));
+    long countable = recent.stream().filter(s -> !skipped(s)).count();
+    long attendedRecent = recent.stream().filter(s -> s.equals("ATTENDED")).count();
     Integer rate = countable == 0 ? null : (int) Math.round(100.0 * attendedRecent / countable);
+    return new Summary(all.size(), attended, excused, unexcused, streak, rate, recent);
+  }
 
-    return new Summary(all.size(), attended, excused, unexcused, streak, rate, List.copyOf(lastTen));
+  /** Every held event with check-in this semester (any order). {@code highPercent}: the High attendance bar. */
+  public static Semester semester(List<String> endedEvents, int highPercent) {
+    int counted = 0, attended = 0;
+    for (String s : endedEvents) {
+      if (skipped(s)) continue;
+      counted++;
+      if (attended(s)) attended++;
+    }
+    Integer percent = counted == 0 ? null : (int) Math.round(100.0 * attended / counted);
+    return new Semester(counted, attended, percent, percent != null && percent >= highPercent);
   }
 }

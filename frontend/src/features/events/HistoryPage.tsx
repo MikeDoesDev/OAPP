@@ -15,7 +15,8 @@ const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
 
 /** Newest month first; within a month, newest record first. */
 function groupByMonth(rows: AttendanceRecord[]): Array<[string, AttendanceRecord[]]> {
-  const sorted = [...rows].sort((a, b) => b.recorded_at.localeCompare(a.recorded_at));
+  // My record shares the Progress page now, so one incomplete row must never break the whole page.
+  const sorted = rows.filter((r) => typeof r?.recorded_at === 'string').sort((a, b) => b.recorded_at.localeCompare(a.recorded_at));
   const map = new Map<string, AttendanceRecord[]>();
   for (const r of sorted) {
     const key = monthLabel(r.recorded_at);

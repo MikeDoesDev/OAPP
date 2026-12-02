@@ -1,5 +1,6 @@
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {openMe, openOfficerPortal} from './support/nav';
 
 // Accessibility scan of every screen against WCAG 2.1 A/AA, in light and dark themes.
 // Synthetic data only. Fails on any violation and prints a readable summary.
@@ -28,7 +29,7 @@ function data(path: string): unknown {
       Leadership: {earned: 3, required: 4, remaining: 1, pace: pace('BEHIND')}}},
     '/api/me/attendance': [{id: 'a1', title: 'Fall Kickoff', category: 'Service', awarded_points: 2, recorded_at: daysAgo(20), revoked: false, source: 'member'}],
     '/api/me/changes': [],
-    '/api/me/events': {summary: {mandatoryHeld: 3, mandatoryAttended: 2, excused: 0, unexcused: 1, streak: 1, ratePercent: 67, lastTen: ['ATTENDED', 'MISSED', 'ATTENDED']},
+    '/api/me/events': {summary: {mandatoryHeld: 3, mandatoryAttended: 2, excused: 0, unexcused: 1, streak: 1, ratePercent: 67, recent: ['ATTENDED', 'MISSED', 'ATTENDED']},
       events: [ev('p1', 'Chapter Meeting', daysAgo(5), 'MISSED', {mandatory: true, can_request_absence: true}), ev('n1', 'Ring Dunk', daysAgo(0), 'OPEN'),
         ev('u1', 'Firesides', daysAhead(4), 'UPCOMING', {mandatory: true, absence_status: 'PENDING'})]},
     '/api/me/absences': [{id: 'r1', title: 'Firesides', opens_at: daysAhead(4), reason: 'Exam', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, decided_by_name: null}],
@@ -92,8 +93,9 @@ async function scan(page: Page, screen: string, findings: Finding[]) {
 }
 
 async function nav(page: Page, name: string) {
-  // Me is the account control in the sidebar on desktop, and a tab on phones.
-  if (name === 'Me') return page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
+  // Me is your photo (phones) or your name (desktop sidebar); the Officer Portal is in More on phones.
+  if (name === 'Me') return openMe(page);
+  if (name === 'Officer Portal') return openOfficerPortal(page);
   await page.getByRole('link', {name, exact: true}).first().click();
 }
 
@@ -132,8 +134,10 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page, 'event detail', findings);
     await page.getByRole('link', {name: 'Events'}).first().click();
 
-    await page.getByRole('link',{name:'My attendance'}).last().click();
-    await scan(page, 'my attendance', findings);
+    // My attendance is now the My record section of Progress (Phase 1); its old address still lands there.
+    await page.goto('/attendance');
+    await expect(page.getByRole('region', {name: 'My record'})).toBeVisible();
+    await scan(page, 'my record', findings);
     await page.getByRole('button', {name: 'Request points'}).click();
     await scan(page, 'my attendance: request points form', findings);
     await page.keyboard.press('Escape');

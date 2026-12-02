@@ -66,7 +66,7 @@ test('reviewing points is an explicit choice on My attendance, separate from pen
   await expect(list).toContainText('Awaiting placement.');
 
   await list.getByRole('link', {name: 'Review my points'}).click();
-  await expect(page).toHaveURL(/\/attendance$/);
+  await expect(page).toHaveURL(/\/progress#my-record$/); // My attendance is My record on Progress now
   const review = page.getByRole('region', {name: 'Checked your record?'});
   await expect(review).toContainText("It doesn't change or request any points.");
   await review.getByRole('button', {name: "I've reviewed my points"}).click();

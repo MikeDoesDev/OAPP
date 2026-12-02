@@ -1,32 +1,33 @@
 import {test, expect} from '@playwright/test';
 import {mockApi} from './support/demo';
 
-/** docs/decisions.md D10: members get a People tab; officers keep Officer and find People at the top of Me. */
-test('on a phone, members get a People tab', async ({page, isMobile}) => {
+/** Phase 1 navigation (spec decision 23): the same five tabs for everyone; Officer Portal first in More. */
+test('on a phone, members get Progress, Events, Group, People and More', async ({page, isMobile}) => {
   test.skip(!isMobile, 'phone tab bar');
   await mockApi(page, {role: 'member'});
   await page.goto('/progress');
   const tabs = page.locator('.tabbar');
-  await expect(tabs.getByRole('link')).toHaveText(['Progress', 'Events', 'Group', 'People', 'Me']);
+  await expect(tabs.locator('.tab-label')).toHaveText(['Progress', 'Events', 'Group', 'People', 'More']);
   await tabs.getByRole('link', {name: 'People'}).click();
   await expect(page.getByRole('heading', {name: 'People', level: 1})).toBeVisible();
   await expect(tabs.getByRole('link', {name: 'People'})).toHaveAttribute('aria-current', 'page');
 });
 
-test('on a phone, officers keep five tabs and reach People from Me', async ({page, isMobile}) => {
+test('on a phone, officers keep People in the tab bar and find the portal first in More', async ({page, isMobile}) => {
   test.skip(!isMobile, 'phone tab bar');
   await mockApi(page, {role: 'officer'});
-  await page.goto('/me');
-  await expect(page.locator('.tabbar').getByRole('link')).toHaveText(['Progress', 'Events', 'Group', 'Officer', 'Me']);
-  const links = page.getByRole('navigation', {name: 'My records'}).getByRole('link');
-  await expect(links.filter({hasText: 'Resources'})).toBeVisible();
-  await links.filter({hasText: 'People'}).click();
-  await expect(page.getByRole('heading', {name: 'People', level: 1})).toBeVisible();
+  await page.goto('/more');
+  await expect(page.locator('.tabbar').getByRole('link', {name: 'People'})).toBeVisible();
+  const links = page.getByRole('navigation', {name: 'More'}).getByRole('link');
+  await expect(links.first()).toContainText('Officer Portal');
+  await expect(links.first()).toContainText('decisions waiting');
 });
 
-test('Resources puts documents first', async ({page}) => {
+test('More lists documents before the bulletin and polls', async ({page}) => {
   await mockApi(page, {role: 'member'});
   await page.goto('/more');
-  await expect(page.getByRole('heading', {name: 'Resources', level: 1})).toBeVisible();
-  await expect(page.getByRole('navigation', {name: 'Resources'}).getByRole('link').first()).toContainText('Documents');
+  await expect(page.getByRole('heading', {name: 'More', level: 1})).toBeVisible();
+  const links = page.getByRole('navigation', {name: 'More'}).getByRole('link');
+  await expect(links.first()).toContainText('Documents');
+  await expect(links).toHaveCount(4);
 });

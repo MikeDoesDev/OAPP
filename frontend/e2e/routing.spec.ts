@@ -43,10 +43,9 @@ test('deep links open the right screen after a reload', async ({page}) => {
 test('navigation highlights the current section', async ({page}) => {
   const mobile = test.info().project.name === 'mobile';
   await mockApi(page);
-  await page.goto('/attendance');
+  await page.goto('/attendance'); // now My record on Progress
   const nav = page.getByRole('navigation', {name: mobile ? 'App sections' : 'Main navigation'});
-  // On phones My attendance lives under the Events tab.
-  await expect(nav.getByRole('link', {name: mobile ? 'Events' : 'My attendance'})).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', {name: mobile ? 'My progress' : 'My progress'})).toHaveAttribute('aria-current', 'page');
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
 });
 

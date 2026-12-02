@@ -1,5 +1,6 @@
 import {expectNoSidewaysScroll} from './support/layout';
 import {test, expect, type Page, type Request} from '@playwright/test';
+import {openOfficerPortal} from './support/nav';
 
 const ev = (id: string, title: string, opens: string, status: string, extra: Record<string, unknown> = {}) => ({
   id, title, category: 'Service', points: 1, opens_at: opens, closes_at: opens, mandatory: true, location: null,
@@ -8,7 +9,7 @@ const ev = (id: string, title: string, opens: string, status: string, extra: Rec
 
 const events = {
   summary: {mandatoryHeld: 5, mandatoryAttended: 3, excused: 1, unexcused: 1, streak: 2, ratePercent: 75,
-    lastTen: ['ATTENDED', 'MISSED', 'ATTENDED', 'EXCUSED', 'ATTENDED']},
+    recent: ['ATTENDED', 'MISSED', 'ATTENDED', 'EXCUSED', 'ATTENDED']},
   events: [
     ev('m1', 'Chapter Meeting', '2026-11-04T00:30:00Z', 'MISSED', {can_request_absence: true}),
     ev('e1', 'Firesides', '2026-10-28T00:30:00Z', 'EXCUSED', {absence_status: 'APPROVED'}),
@@ -54,16 +55,13 @@ test('members see their streak and can request an excused absence', async ({page
   await mock(page, {posts});
   page.on('dialog', d => d.accept());
   await page.goto('/');
+  // The streak lives in the Progress scoreboard now (Phase 1).
+  const strip = page.getByRole('group', {name: 'Attendance this semester'});
+  await expect(strip).toContainText('2 in a row');
+  await expect(strip.getByRole('img')).toHaveAttribute('aria-label', /attended, missed, attended, excused, attended/);
+  await expect(strip.locator('.seg')).toHaveCount(5);
   await page.getByRole('link',{name:'Events', exact: true}).click();
   await page.getByRole('radio', {name: 'List'}).click(); // Events opens on Week (mobile-ux-plan U1)
-
-  const card = page.getByRole('region', {name: 'Mandatory attendance'});
-  await expect(card).toContainText('2');
-  await expect(card).toContainText('events in a row');
-  await expect(card).toContainText('75%');
-  await expect(card).toContainText('1unexcused absence');
-  await expect(card.getByRole('img')).toHaveAttribute('aria-label', /attended, missed, attended, excused, attended/);
-  await expect(card.locator('.seg')).toHaveCount(5);
 
   const upcoming = page.getByRole('region', {name: 'Upcoming'});
   await expect(upcoming.getByRole('listitem').filter({hasText: 'General Meeting'})).toContainText('Excuse pending');
@@ -97,7 +95,7 @@ test('officers approve or deny with a reason from the Absences tab', async ({pag
   const posts: Request[] = [];
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
-  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await openOfficerPortal(page);
   await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:/^Requests/}).click();
   await page.getByRole('link', {name: 'Absences 2'}).click();
 

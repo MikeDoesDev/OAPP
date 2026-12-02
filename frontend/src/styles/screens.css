@@ -790,3 +790,8 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
   .sidebar,.topbar .semester-label{transition:none}
 }
 .quick-links a>span.count{flex:none;display:inline-flex}
+@media(max-width:340px){
+  /* My record now sits on Progress, so its recap stacks at 200% text too. */
+  .recap{grid-template-columns:minmax(0,1fr);padding-inline:14px}
+  .recap .stat-number{font-size:1.6rem}
+}

@@ -1,35 +1,34 @@
 import {test, expect} from '@playwright/test';
 import {mockApi} from './support/demo';
 
-/** The Mandatory attendance card stays visible: above the list and the calendar, and before the first mandatory event. */
-test('the attendance record shows above the calendar too', async ({page}) => {
-  await mockApi(page, {role: 'member'});
-  await page.goto('/events/calendar');
-  const card = page.getByRole('region', {name: 'Mandatory attendance'});
-  await expect(card).toBeVisible();
-  await expect(card.getByText(/of the last \d+ attended/)).toBeVisible();
-  await page.getByRole('radio', {name: 'List'}).click();
-  await expect(page.getByRole('region', {name: 'Mandatory attendance'})).toBeVisible();
+/** The attendance record lives in the Progress scoreboard now (Phase 1, spec decisions 2–6). */
+const summary = (extra: Record<string, unknown>) => ({
+  mandatoryHeld: 0, mandatoryAttended: 0, excused: 0, unexcused: 0, streak: 0, ratePercent: null,
+  recent: [], semesterCounted: 0, semesterAttended: 0, semesterPercent: null, highAttendance: false, highPercent: 80, ...extra,
 });
 
-test('before the first mandatory event, the card says when the record starts', async ({page}) => {
-  const soon = new Date(Date.now() + 3 * 86400000).toISOString();
-  const later = new Date(Date.now() + 3 * 86400000 + 7200000).toISOString();
-  const events = [
-    {id: 'opt', title: 'Social', category: 'Brotherhood', points: 1, mandatory: false, kind: 'POINTS', status: 'UPCOMING', opens_at: soon, closes_at: later, location: null, can_request_absence: false},
-    {id: 'man', title: 'Chapter meeting', category: 'Service', points: 1, mandatory: true, kind: 'POINTS', status: 'UPCOMING', opens_at: soon, closes_at: later, location: null, can_request_absence: false},
-  ];
-  const summary = {mandatoryHeld: 0, mandatoryAttended: 0, excused: 0, unexcused: 0, streak: 0, ratePercent: null, lastTen: []};
-  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events, summary}}});
-  await page.goto('/events');
-  const card = page.getByRole('region', {name: 'Mandatory attendance'});
-  await expect(card.getByText(/Your record starts after the first mandatory event this semester/)).toBeVisible();
-  await card.getByRole('link', {name: 'Chapter meeting'}).click();
-  await expect(page).toHaveURL(/\/events\/man$/);
+test('each square says what happened: attended, missed, waiting for an officer, excused', async ({page}) => {
+  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events: [], summary: summary({
+    streak: 1, recent: ['ATTENDED', 'MISSED', 'WAITING', 'EXCUSED', 'ATTENDED'], semesterCounted: 6, semesterAttended: 4, semesterPercent: 67})}}});
+  await page.goto('/progress');
+  const strip = page.getByRole('group', {name: 'Attendance this semester'});
+  await expect(strip).toContainText('1 in a row');
+  await expect(strip).toContainText('67% of events this semester');
+  await expect(strip).not.toContainText('High attendance');
+  await expect(strip.getByRole('img')).toHaveAttribute('aria-label', 'Last 5 mandatory events, oldest first: attended, missed, waiting for an officer, excused, attended');
+  await expect(strip.locator('.seg-waiting')).toHaveCount(1);
 });
 
-test('with no mandatory events scheduled, the card says so', async ({page}) => {
-  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events: [], summary: null}}});
-  await page.goto('/events');
-  await expect(page.getByRole('region', {name: 'Mandatory attendance'}).getByText(/None are scheduled yet/)).toBeVisible();
+test('at or above the threshold, the strip says High attendance', async ({page}) => {
+  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events: [], summary: summary({
+    streak: 3, recent: ['ATTENDED', 'ATTENDED', 'ATTENDED'], semesterCounted: 5, semesterAttended: 4, semesterPercent: 80, highAttendance: true})}}});
+  await page.goto('/progress');
+  await expect(page.getByRole('group', {name: 'Attendance this semester'})).toContainText('High attendance');
+});
+
+test('before the first event, the scoreboard says when attendance starts showing', async ({page}) => {
+  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events: [], summary: summary({})}}});
+  await page.goto('/progress');
+  await expect(page.getByText('Your attendance shows here after the first event this semester.')).toBeVisible();
+  await expect(page.getByRole('group', {name: 'Attendance this semester'})).toHaveCount(0);
 });

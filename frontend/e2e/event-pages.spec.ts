@@ -28,7 +28,7 @@ test('a missed mandatory event offers an excuse request and a point request', as
     role: 'member',
     overrides: {
       '/api/me/events': {
-        summary: {mandatoryHeld: 1, mandatoryAttended: 0, excused: 0, unexcused: 1, streak: 0, ratePercent: 0, lastTen: ['MISSED']},
+        summary: {mandatoryHeld: 1, mandatoryAttended: 0, excused: 0, unexcused: 1, streak: 0, ratePercent: 0, recent: ['MISSED']},
         events: [ev('p2', 'Chapter Meeting', daysAgo(2), 'MISSED', {mandatory: true, can_request_absence: true})],
       },
     },
@@ -81,7 +81,7 @@ test('the month calendar shows event days and lists the chosen day', async ({pag
 });
 
 test('a semester with no events explains what will appear', async ({page}) => {
-  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events: [], summary: {mandatoryHeld: 0, mandatoryAttended: 0, excused: 0, unexcused: 0, streak: 0, ratePercent: null, lastTen: []}}, '/api/me/absences': []}});
+  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events: [], summary: {mandatoryHeld: 0, mandatoryAttended: 0, excused: 0, unexcused: 0, streak: 0, ratePercent: null, recent: []}}, '/api/me/absences': []}});
   await page.goto('/events');
   await expect(page.getByRole('heading', {name: 'No events posted yet'})).toBeVisible();
   await expect(page.getByRole('region', {name: 'Past'})).toHaveCount(0);

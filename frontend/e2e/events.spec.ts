@@ -1,4 +1,5 @@
 import {test, expect, type Page, type Request} from '@playwright/test';
+import {openOfficerPortal} from './support/nav';
 
 const event = (id: string, title: string, opens: string, status: string, extra: Record<string, unknown> = {}) => ({
   id, title, category: 'Service', points: 2, opens_at: opens, closes_at: opens.replace('T23', 'T23').replace(/T(\d\d)/, (_, h) => `T${String(Math.min(23, +h + 2)).padStart(2, '0')}`),
@@ -6,7 +7,7 @@ const event = (id: string, title: string, opens: string, status: string, extra: 
 });
 
 const response = {
-  summary: {mandatoryHeld: 2, mandatoryAttended: 1, excused: 0, unexcused: 1, streak: 0, ratePercent: 50, lastTen: ['ATTENDED', 'MISSED']},
+  summary: {mandatoryHeld: 2, mandatoryAttended: 1, excused: 0, unexcused: 1, streak: 0, ratePercent: 50, recent: ['ATTENDED', 'MISSED']},
   events: [
     event('p1', 'Fall Kickoff', '2026-09-03T00:30:00Z', 'ATTENDED', {mandatory: true, awarded_points: 2}),
     event('p2', 'Chapter Meeting', '2026-10-15T00:30:00Z', 'MISSED', {mandatory: true}),
@@ -44,7 +45,6 @@ test('members see happening now, upcoming and past events with their status', as
   // The Events tab opens the week grid now; the list (with Happening now) is the List view at /events.
   await page.goto('/events');
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
-  await expect(page.getByText(/Attended 1 of 2 mandatory events/)).toBeVisible();
 
   const now = page.getByRole('region', {name: 'Happening now'});
   await expect(now.getByRole('listitem')).toHaveCount(1);
@@ -77,18 +77,15 @@ test('members see happening now, upcoming and past events with their status', as
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
 
-  await page.getByRole('link',{name:'My attendance'}).last().click();
-  await expect(page.getByRole('heading', {name: 'My attendance', level: 1})).toBeVisible();
-  if (test.info().project.name === 'mobile') {
-    await expect(page.getByRole('navigation', {name: 'App sections'}).getByRole('link',{name:'Events'})).toHaveAttribute('aria-current', 'page');
-  }
+  // My attendance is the My record section of Progress now (Phase 1); Events no longer links to it.
+  await expect(page.getByRole('link', {name: 'My attendance'})).toHaveCount(0);
 });
 
 test('officers create mandatory events with a location and edit them later', async ({page}) => {
   const posts: Request[] = [];
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
-  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await openOfficerPortal(page);
   await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();
   await page.getByRole('button', {name: 'Create event', exact: true}).click();
   await page.getByLabel('Event name').fill('Firesides');

@@ -24,7 +24,8 @@ export function TabBar({tabs}: {tabs: Tab[]}) {
           key={to}
           to={to}
           className={active ? 'tab active' : 'tab'}
-          aria-label={badge ? `${name}, ${badge} new` : dot ? `${name}, ${dot} new ${dot === 1 ? 'post' : 'posts'}` : name}
+          // With a count, the name comes from the visible label plus hidden words, so it always contains what's shown.
+          aria-label={badge ? undefined : dot ? `${name}, ${dot} new ${dot === 1 ? 'post' : 'posts'}` : name}
           aria-current={active ? 'page' : undefined}
         >
           <span className="tab-icon">
@@ -32,7 +33,10 @@ export function TabBar({tabs}: {tabs: Tab[]}) {
             {badge ? <span className="tab-badge" aria-hidden="true">{badge > 9 ? '9+' : badge}</span> : null}
             {!badge && dot ? <span className="tab-dot" aria-hidden="true" /> : null}
           </span>
-          <span className="tab-label">{label}</span>
+          <span className="tab-label">
+            {label}
+            {badge ? <span className="sr-only">, {badge} waiting</span> : null}
+          </span>
         </Link>
       ))}
     </nav>

@@ -1,4 +1,5 @@
 import {test, expect, type Page, type Request} from '@playwright/test';
+import {openOfficerPortal} from './support/nav';
 
 // Dates relative to now so the "last 14 days" rule holds whenever the tests run.
 const daysAgo = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
@@ -10,7 +11,7 @@ const ev = (id: string, title: string, at: string, status: string) => ({
 });
 
 const memberEvents = {
-  summary: {mandatoryHeld: 0, mandatoryAttended: 0, excused: 0, unexcused: 0, streak: 0, ratePercent: null, lastTen: []},
+  summary: {mandatoryHeld: 0, mandatoryAttended: 0, excused: 0, unexcused: 0, streak: 0, ratePercent: null, recent: []},
   events: [
     ev('old', 'Old Workday', daysAgo(30), 'NOT_ATTENDED'),
     ev('w1', 'Ring Dunk Service', daysAgo(3), 'NOT_ATTENDED'),
@@ -114,7 +115,7 @@ test('officers review requests, adjust points and deny with a reason', async ({p
   const posts: Request[] = [];
   await mock(page, {role: 'officer', posts});
   await page.goto('/');
-  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await openOfficerPortal(page);
   await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:/^Requests/}).click();
   await expect(page.getByRole('link', {name: 'Point requests 2'})).toHaveAttribute('aria-current', 'page');
 

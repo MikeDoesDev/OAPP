@@ -1,4 +1,5 @@
 import {test, expect, type Page, type Request} from '@playwright/test';
+import {openMe} from './support/nav';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -236,7 +237,7 @@ test('a photo is cropped before it is uploaded, and the old one stays until it s
 test('the member directory shows profiles with socials and opt-in phone, and never emails', async ({page}) => {
   await mock(page);
   await page.goto('/');
-  await page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
+  await openMe(page);
   await page.getByRole('main').getByRole('link',{name:/^People/}).click();
   await expect(page.getByRole('heading', {name: 'People', level: 1})).toBeVisible();
   await expect(page.getByText('5 members', {exact: true})).toBeVisible();

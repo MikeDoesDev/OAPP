@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {mockApi} from './support/demo';
 
 /** docs/mobile-ux-plan.md items 10-11: Progress and Me lead with the main thing; the rest is one line until opened. */
-test('Progress leads with the scoreboard and folds the rest into one-line summaries', async ({page}) => {
+test('Progress leads with the scoreboard; Next chances folds; My record closes the page', async ({page}) => {
   await mockApi(page, {role: 'member'});
   await page.goto('/progress');
   await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible();
@@ -17,7 +17,7 @@ test('Progress leads with the scoreboard and folds the rest into one-line summar
   await expect(page.locator('.gd-summary')).toContainText(/Calls \d+ of \d+ · Blitz .* · Activities \d+ of \d+/);
   await expect(page.locator('.gd-card .check-list')).toHaveCount(0);
 
-  await expect(page.getByRole('navigation', {name: 'More about your points'}).getByRole('link', {name: /My attendance/})).toHaveAttribute('href', '/attendance');
+  await expect(page.getByRole('region', {name: 'My record'})).toBeVisible(); // My attendance moved here (Phase 1)
 });
 
 test('Me is Profile, Work, Settings and Account, with Work and Settings folded', async ({page}) => {

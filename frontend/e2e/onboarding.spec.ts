@@ -126,7 +126,7 @@ test('a failed load offers Retry', async ({page}) => {
 
 test('a check-in link goes straight to the event, with no checklist in the way', async ({page}) => {
   await server(page, summary([profileTodo, pointsTodo, groupTodo]));
-  await page.goto('/check-in/demo-token');
-  await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+  await page.goto('/check-in/demo'); // the demo data's open check-in (its window moves with the clock)
+  await expect(page.getByRole('heading', {level: 1, name: 'Ring Dunk Support'})).toBeVisible();
   await expect(page.getByText(/Getting started/)).toHaveCount(0);
 });

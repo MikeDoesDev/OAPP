@@ -795,3 +795,11 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
   .recap{grid-template-columns:minmax(0,1fr);padding-inline:14px}
   .recap .stat-number{font-size:1.6rem}
 }
+
+/* ---------- Bulk Edit events (Phase 2) ---------- */
+.select-all{margin:4px 0 12px;min-height:44px}
+.row-check{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}.row-check input{width:22px;height:22px}
+.bulk-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px 10px 16px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);box-shadow:var(--shadow-pop);font-weight:650}
+@media(min-width:761px){.bulk-bar{bottom:16px}}
+/* Officer tools on the member event page (Phase 2) */
+.officer-tools h2{margin:0 0 var(--space-3)}

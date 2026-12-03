@@ -69,7 +69,8 @@ export type AbsenceRequest = {
 export type AttendanceRecord = {
   id: string;
   title: string;
-  category: string;
+  /** Null for a typeless check-in event (a chapter meeting, Phase 2). */
+  category: string | null;
   awarded_points: number;
   recorded_at: string;
   revoked: boolean;

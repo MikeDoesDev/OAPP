@@ -5,6 +5,8 @@ import {EmptyState, PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {AbsenceSheet} from '@/features/events/AbsenceSheet';
 import {eventPaths, type EventsResponse, type MemberEvent} from '@/features/events/api';
+import {OfficerEventTools} from '@/features/events/OfficerEventTools';
+import {typeLine} from '@/features/events/types';
 import {DateTile} from '@/features/events/EventList';
 import {progressPaths, type MyRequirement} from '@/features/progress/api';
 import {RequirementBox} from '@/features/progress/Requirements';
@@ -111,7 +113,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
               ) : (
               <span>
                 <strong>
-                  {event.category} · {pointsText(event)}
+                  {typeLine(event.category, pointsText(event))}
                 </strong>
                 <br />
                 {event.mandatory ? 'Mandatory: missing it without an excuse counts as an absence.' : 'Optional event.'}
@@ -160,6 +162,8 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
         </div>
       </section>
 
+      <OfficerEventTools event={event} onChanged={live.refresh} />
+
       {requesting && (
         <AbsenceSheet
           event={event}
@@ -181,7 +185,7 @@ const icsText = (value: string) => value.replace(/\\/g, '\\\\').replace(/([,;])/
 /** "*Firesides* · Thursday, December 3, 6:30 PM–8:00 PM CT · Rudder 301" plus the event's page. Never a check-in link. */
 function slackText(event: MemberEvent): string {
   const when = event.all_day ? `${longDay(eventStart(event))}, all day` : `${longDay(eventStart(event))}, ${timeOnly(eventStart(event))}–${timeOnly(eventEnd(event))} CT`;
-  const bits = [`*${event.title}*`, when, event.location, isCalendarOnly(event) ? null : `${event.category} · ${pointsText(event)}`].filter(Boolean);
+  const bits = [`*${event.title}*`, when, event.location, isCalendarOnly(event) ? null : typeLine(event.category, pointsText(event))].filter(Boolean);
   return bits.join(' · ') + '\n' + window.location.origin + '/events/' + event.id;
 }
 
@@ -199,7 +203,7 @@ function downloadIcs(event: MemberEvent) {
     `DTEND:${icsTime(eventEnd(event))}`,
     `SUMMARY:${icsText(event.title)}`,
     ...(event.location ? [`LOCATION:${icsText(event.location)}`] : []),
-    `DESCRIPTION:${icsText(`${event.category} · ${event.points} ${event.points === 1 ? 'point' : 'points'}${event.mandatory ? ' · Mandatory' : ''}`)}`,
+    `DESCRIPTION:${icsText(`${typeLine(event.category, `${event.points} ${event.points === 1 ? 'point' : 'points'}`)}${event.mandatory ? ' · Mandatory' : ''}`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ];

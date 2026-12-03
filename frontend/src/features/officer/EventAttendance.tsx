@@ -1,6 +1,7 @@
+import {isPointType, typeLine} from '@/features/events/types';
 import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
-import {Download, KeyRound, Lock, MapPin, Pencil, QrCode, UserPlus} from 'lucide-react';
+import {Download, KeyRound, Lock, MapPin, Pencil, UserPlus} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Sheet} from '@/components/Dialog';
 import {useConfirm, useToast} from '@/components/feedback';
@@ -9,10 +10,7 @@ import {Button} from '@/components/ui/button';
 import {
   closeEvent,
   officerPaths,
-  qrFileName,
-  replaceEventShare,
   setEventPassword,
-  shareEvent,
   type Attendance,
   type EventAttendanceResponse,
   type EventRow,
@@ -22,6 +20,7 @@ import {eventPhase} from '@/features/officer/EventManager';
 import {RequirementPanel} from '@/features/officer/RequirementPanel';
 import {CalendarEventPage} from '@/features/officer/CalendarEventPage';
 import {EditEventSheet} from '@/features/officer/EditEventSheet';
+import {SharePanel} from '@/features/officer/SharePanel';
 import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
 import {formatTime, timeOnly} from '@/lib/format';
 import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
@@ -37,8 +36,6 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
   const toast = useToast();
   const correct = useCorrections();
   const {perms} = useSession();
-  const [share, setShare] = useState('');
-  const [qrVersion, setQrVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [correction, setCorrection] = useState<Attendance | null>(null);
@@ -73,26 +70,6 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
     if (error) toast.error(error);
   }
 
-  async function replaceShare() {
-    const yes = await confirm({
-      title: 'Replace the check-in link?',
-      body: 'The current link and every QR code printed or downloaded from it stop working right away. Members will need the new one.',
-      confirmLabel: 'Replace link',
-      tone: 'danger',
-    });
-    if (!yes) return;
-    const error = await run(async () => {
-      setShare((await replaceEventShare(id)).token);
-      setQrVersion((v) => v + 1);
-    }, 'New link ready. The old link no longer works.');
-    if (error) toast.error(error);
-  }
-
-  async function showShare() {
-    const error = await run(async () => setShare((await shareEvent(id)).token), 'Check-in link ready');
-    if (error) toast.error(error);
-  }
-
   if (!data)
     return (
       <>
@@ -106,14 +83,13 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
   const manage = perms.canEvent(event);
   if (event.kind === 'CALENDAR') return <CalendarEventPage event={event} onChanged={live.refresh} />;
   const phase = eventPhase(event);
-  const link = share ? location.origin + '/check-in/' + share : '';
 
   return (
     <>
       <PageHeader
         title={event.title}
         back={back}
-        description={`${event.category} · ${event.points} ${event.points === 1 ? 'point' : 'points'} each`}
+        description={typeLine(event.category, `${event.points} ${event.points === 1 ? 'point' : 'points'} each`)}
         actions={
           !event.closed && manage && (
             <Button variant="outline" disabled={busy} onClick={() => void close()}>
@@ -149,61 +125,18 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
           </div>
         </div>
         {manage ? (
-        <div className="button-row">
-          <Button disabled={busy} onClick={() => void showShare()}>
-            <QrCode size={17} aria-hidden="true" />
-            Show link and QR
-          </Button>
-          <Button variant="outline" onClick={() => setPanel('details')}>
-            <Pencil size={16} aria-hidden="true" />
-            Edit event
-          </Button>
-          <Button variant="outline" onClick={() => setPanel('password')}>
-            <KeyRound size={16} aria-hidden="true" />
-            Change event password
-          </Button>
-        </div>
+          <SharePanel event={event} manage>
+            <Button variant="outline" onClick={() => setPanel('details')}>
+              <Pencil size={16} aria-hidden="true" />
+              Edit event
+            </Button>
+            <Button variant="outline" onClick={() => setPanel('password')}>
+              <KeyRound size={16} aria-hidden="true" />
+              Change event password
+            </Button>
+          </SharePanel>
         ) : (
-          <p className="muted small">Your position doesn't include running {event.category} events, so you can see this event but not change it.</p>
-        )}
-        {share && (
-          <div className="qr-panel share-panel">
-            <div className="form-stack">
-              <Field
-                label="Check-in link"
-                hint={`This link stays the same. Check-in opens ${formatTime(event.opens_at)} and closes ${formatTime(event.closes_at)}; passwords still apply.`}
-              >
-                <input readOnly value={link} onFocus={(e) => e.target.select()} />
-              </Field>
-              <div className="button-row">
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(link);
-                      toast.success('Link copied');
-                    } catch {
-                      toast.error('Could not copy. Select the link and copy it by hand.');
-                    }
-                  }}
-                >
-                  Copy link
-                </Button>
-                <Button variant="outline" asChild>
-                  <a href={officerPaths.qr(event.id, qrVersion)} download={qrFileName(event.title)}>
-                    <Download size={16} aria-hidden="true" />
-                    Download QR
-                  </a>
-                </Button>
-                {manage && (
-                  <Button variant="ghost" onClick={() => void replaceShare()}>
-                    Replace link
-                  </Button>
-                )}
-              </div>
-            </div>
-            <img width={200} height={200} src={officerPaths.qr(event.id, qrVersion)} alt="Event check-in QR" />
-          </div>
+          <p className="muted small">Your position doesn't include running {event.category ?? 'these'} events, so you can see this event but not change it.</p>
         )}
       </section>
 
@@ -368,7 +301,8 @@ function AddAttendanceSheet({event, members, onClose, submit}: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const member = members?.find((m) => m.id === memberId);
-  const before = member ? Number(member[categoryKey(event.category ?? 'Service')]) : null;
+  // Only the point types move a total; a Gladiator Dash or typeless check-in changes no points.
+  const before = member && isPointType(event.category) ? Number(member[categoryKey(event.category!)]) : null;
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

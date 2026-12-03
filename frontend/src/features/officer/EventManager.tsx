@@ -1,12 +1,13 @@
 import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
-import {CalendarPlus, Plus} from 'lucide-react';
+import {CalendarPlus, ListChecks, Plus} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
 import {Badge, DataTable, EmptyState, Field, SkeletonRows, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {EVENT_TYPES, isPointType} from '@/features/events/types';
+import {BulkTypeSheet} from '@/features/officer/BulkTypeSheet';
 import {createEvent, officerPaths, qrFileName, shareEvent, type EventRow} from '@/features/officer/api';
 import {readRequirement, RequirementFields, saveRequirement, type RequirementInput} from '@/features/officer/RequirementPanel';
 import {LiveStatus} from '@/features/officer/shared';
@@ -28,7 +29,10 @@ export function eventPhase(e: EventRow, now = new Date()): {label: string; tone:
   return {label: 'Open', tone: 'info'};
 }
 
-/** Officer event list: create an event with its QR code, search, and open live attendance. */
+/**
+ * Officer event list: create an event with its QR code, search, open live attendance, and Edit events (select many by
+ * search, then set their type and points in one go).
+ */
 export function EventManager({semester}: {semester: string}) {
   const {perms} = useSession();
   const live = useLiveQuery<EventRow[]>(officerPaths.events(semester), LIVE);
@@ -38,6 +42,20 @@ export function EventManager({semester}: {semester: string}) {
   const [filter, setFilter] = useState<Filter>('all');
   const [created, setCreated] = useState<{id: string; token: string; title: string} | null>(null);
   const [copied, setCopied] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
 
   const now = new Date();
   const isPast = (e: EventRow) => e.closed || new Date(e.closes_at) <= now;
@@ -49,6 +67,16 @@ export function EventManager({semester}: {semester: string}) {
       : filter === 'points' ? e.kind !== 'CALENDAR'
       : filter === 'calendar' ? e.kind === 'CALENDAR'
       : filter === 'past' ? isPast(e) : !isPast(e));
+  // Selections survive a new search, so officers can gather events from several searches.
+  const shownEditable = rows.filter((e) => perms.canEvent(e));
+  const allShownSelected = shownEditable.length > 0 && shownEditable.every((e) => selected.has(e.id));
+  function selectShown(on: boolean) {
+    setSelected((s) => {
+      const next = new Set(s);
+      shownEditable.forEach((e) => (on ? next.add(e.id) : next.delete(e.id)));
+      return next;
+    });
+  }
 
   async function copyLink() {
     try {
@@ -65,10 +93,26 @@ export function EventManager({semester}: {semester: string}) {
       <div className="section-heading">
         <h2>Events</h2>
         {perms.canRunEvents && (
-          <Button onClick={() => setCreating(true)}>
-            <Plus size={18} aria-hidden="true" />
-            Create event
-          </Button>
+          <div className="button-row">
+            {selecting ? (
+              <Button variant="outline" onClick={stopSelecting}>
+                Cancel
+              </Button>
+            ) : (
+              all.length > 0 && (
+                <Button variant="outline" onClick={() => setSelecting(true)}>
+                  <ListChecks size={18} aria-hidden="true" />
+                  Edit events
+                </Button>
+              )
+            )}
+            {!selecting && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus size={18} aria-hidden="true" />
+                Create event
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -99,7 +143,7 @@ export function EventManager({semester}: {semester: string}) {
         <div className="filter-row">
           <label>
             Search events
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Event name" />
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Event name, e.g. Still Creek" />
           </label>
           <label>
             Show events
@@ -128,6 +172,12 @@ export function EventManager({semester}: {semester: string}) {
             Each event gets its own QR code. Members scan it during the check-in window to earn the points.
           </EmptyState>
         )}
+        {selecting && live.data && all.length > 0 && (
+          <label className="checkbox-label select-all">
+            <input type="checkbox" checked={allShownSelected} disabled={shownEditable.length === 0} onChange={(e) => selectShown(e.target.checked)} />
+            Select all shown ({shownEditable.length})
+          </label>
+        )}
         {live.data && all.length > 0 && (
           <DataTable
             label="Events"
@@ -135,6 +185,21 @@ export function EventManager({semester}: {semester: string}) {
             rowKey={(e) => e.id}
             empty={<p className="muted">No events match this filter.</p>}
             columns={[
+              ...(selecting
+                ? [
+                    {
+                      header: 'Select',
+                      cell: (e: EventRow) =>
+                        perms.canEvent(e) ? (
+                          <label className="row-check">
+                            <input type="checkbox" aria-label={'Select ' + e.title} checked={selected.has(e.id)} onChange={() => toggle(e.id)} />
+                          </label>
+                        ) : (
+                          <span className="muted small">Locked</span>
+                        ),
+                    },
+                  ]
+                : []),
               {
                 header: 'Event',
                 primary: true,
@@ -172,6 +237,25 @@ export function EventManager({semester}: {semester: string}) {
           />
         )}
       </section>
+
+      {selecting && selected.size > 0 && (
+        <div className="bulk-bar" role="region" aria-label="Selected events">
+          <span aria-live="polite">{selected.size} selected</span>
+          <Button onClick={() => setBulkOpen(true)}>Edit events</Button>
+        </div>
+      )}
+      {bulkOpen && (
+        <BulkTypeSheet
+          ids={[...selected]}
+          checkedIn={all.filter((e) => selected.has(e.id) && (e.attendee_count ?? 0) > 0).length}
+          onClose={() => setBulkOpen(false)}
+          onSaved={() => {
+            setBulkOpen(false);
+            stopSelecting();
+            live.refresh();
+          }}
+        />
+      )}
 
       {creating && (
         <CreateEventSheet

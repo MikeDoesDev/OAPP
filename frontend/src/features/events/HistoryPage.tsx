@@ -92,7 +92,7 @@ export function MyRecord({semester}: {semester: string}) {
                     <div className="timeline-body">
                       <p className="event-title">{r.title}</p>
                       <p className="muted small">
-                        {r.category} · {timeOnly(r.recorded_at)} · {r.source === 'officer' ? 'Added by an officer' : 'Checked in'}
+                        {r.category ?? 'Attendance'} · {timeOnly(r.recorded_at)} · {r.source === 'officer' ? 'Added by an officer' : 'Checked in'}
                       </p>
                       {r.reason && <p className="muted small">{r.reason}</p>}
                     </div>

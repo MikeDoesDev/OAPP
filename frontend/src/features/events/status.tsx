@@ -1,3 +1,4 @@
+import {typeLine} from '@/features/events/types';
 import {Lock} from 'lucide-react';
 import {Badge, type Tone} from '@/components/kit';
 import type {EventStatus, MemberEvent} from '@/features/events/api';
@@ -46,7 +47,7 @@ export const isCalendarOnly = (e: Pick<MemberEvent, 'kind'>) => e.kind === 'CALE
 /** The line under an event's title: "7:30 PM · Service · 2 points", or "All day" / a time for calendar-only events. */
 export function eventMeta(e: MemberEvent, timeOf: (iso: string) => string): string {
   const when = e.all_day ? 'All day' : timeOf(eventStart(e));
-  return isCalendarOnly(e) ? when : `${when} · ${e.category} · ${pointsText(e)}`;
+  return isCalendarOnly(e) ? when : `${when} · ${typeLine(e.category, pointsText(e))}`;
 }
 
 /** "+2 points" once earned, otherwise what the event is worth. */

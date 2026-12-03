@@ -119,7 +119,7 @@ test('the Brotherhood chair runs Brotherhood events and decides Brotherhood requ
   await page.goto('/officer/events');
   await page.getByRole('button', {name: 'Create event', exact: true}).click();
   const create = page.getByRole('dialog', {name: 'Create an event'});
-  await expect(create.getByLabel('Category').locator('option')).toHaveText(['Brotherhood']);
+  await expect(create.getByLabel('Type').locator('option')).toHaveText(['Brotherhood']);
   await create.getByRole('button', {name: 'Cancel'}).click();
 
   await page.goto('/officer/events/e2');
@@ -178,7 +178,7 @@ test('the Leadership position runs Leadership events and reaches challenges from
 
   await page.goto('/officer/events');
   await page.getByRole('button', {name: 'Create event', exact: true}).click();
-  await expect(page.getByRole('dialog', {name: 'Create an event'}).getByLabel('Category').locator('option')).toHaveText(['Leadership']);
+  await expect(page.getByRole('dialog', {name: 'Create an event'}).getByLabel('Type').locator('option')).toHaveText(['Leadership']);
 });
 
 test('the Leadership card in Settings has the groups and challenges switch', async ({page}) => {

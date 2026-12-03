@@ -25,7 +25,13 @@ export type Permission = (typeof PERMISSIONS)[number];
 export function permissionChecks(member: Member) {
   const perms: readonly string[] = member.role === 'officer' ? (member.permissions ?? PERMISSIONS) : [];
   const can = (p: Permission) => perms.includes(p);
-  const canEventCategory = (category: string | null | undefined) => can('events_all') || (!!category && perms.includes('events_' + category.toLowerCase()));
+  /** Same rule as the server (Positions.canEventCategory): Gladiator Dash and Blitz need gd; typeless meetings need events_all. */
+  const canEventCategory = (category: string | null | undefined) => {
+    if (can('events_all')) return true;
+    if (!category) return false;
+    if (category === 'Gladiator Dash' || category === 'Sponsorship Blitz') return can('gd');
+    return perms.includes('events_' + category.toLowerCase());
+  };
   return {
     can,
     canEventCategory,

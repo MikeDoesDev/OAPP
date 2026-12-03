@@ -5,14 +5,16 @@ import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
 import {Field} from '@/components/kit';
 import {Button} from '@/components/ui/button';
+import {EVENT_TYPES, isPointType} from '@/features/events/types';
 import {editEvent, type EventRow} from '@/features/officer/api';
 import {toLocalInput} from '@/features/officer/types';
 import {addDays, centralMidnight, dayKey} from '@/lib/format';
 
 /**
- * One form for everything about an event: name, time (or all day), place, and whether it earns points (category,
- * points, mandatory, late time). Used on calendar-only events ("Assign points" opens it with points switched on) and
- * on points events. Members who already checked in keep the points they got.
+ * One form for everything about an event: name, time (or all day), place, its type (and points for Service,
+ * Brotherhood and Leadership), mandatory, and late time. A type or Mandatory gives the event check-in; neither makes it
+ * calendar-only. Used on calendar-only events ("Assign points" opens it with the first type chosen) and on check-in
+ * events. Members who already checked in keep the points they got.
  */
 export function EditEventSheet({
   event,
@@ -29,9 +31,13 @@ export function EditEventSheet({
 }) {
   const toast = useToast();
   const {perms} = useSession();
-  const categories = (['Service', 'Brotherhood', 'Leadership'] as const).filter((c) => perms.canEventCategory(c) || c === event.category);
+  const types = EVENT_TYPES.filter((t) => perms.canEventCategory(t) || t === event.category);
   const wasPoints = event.kind !== 'CALENDAR';
-  const [earns, setEarns] = useState(wasPoints || startWithPoints);
+  const [type, setType] = useState<string>(wasPoints ? (event.category ?? '') : startWithPoints ? (types[0] ?? '') : '');
+  const [mandatory, setMandatory] = useState(!!event.mandatory);
+  /** Has check-in: a type, or mandatory (spec decision 20: mandatory works with or without points). */
+  const earns = type !== '' || mandatory;
+  const mustKeepCheckIn = wasPoints && checkIns > 0;
   const [allDay, setAllDay] = useState(!!event.all_day);
   const [separate, setSeparate] = useState(!!event.starts_at);
   const [busy, setBusy] = useState(false);
@@ -58,6 +64,7 @@ export function EditEventSheet({
     const startsAt = split ? new Date(String(f.get('startsAt'))).toISOString() : null;
     const endsAt = split ? new Date(String(f.get('endsAt'))).toISOString() : null;
     if (startsAt && endsAt && endsAt <= startsAt) return setError('The event has to end after it starts.');
+    if (mustKeepCheckIn && !earns) return setError('Members have checked in, so keep a type or Mandatory. Close check-in to stop new ones.');
     setBusy(true);
     setError('');
     try {
@@ -67,15 +74,15 @@ export function EditEventSheet({
         closesAt,
         allDay,
         location: String(f.get('location') ?? '').trim() || null,
-        earnsPoints: earns,
-        category: earns ? String(f.get('category')) : null,
-        points: earns ? Number(f.get('points')) : null,
-        mandatory: earns && f.get('mandatory') === 'on',
+        earnsPoints: type !== '',
+        category: type || null,
+        points: isPointType(type) ? Number(f.get('points')) : null,
+        mandatory,
         lateAfter: earns && !allDay && f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null,
         startsAt,
         endsAt,
       });
-      toast.success(earns && !wasPoints ? 'Saved. It now earns points: use Show link and QR for check-in.' : 'Event saved');
+      toast.success(earns && !wasPoints ? 'Saved. It now has check-in: use Show link and QR.' : 'Event saved');
       onSaved(earns);
     } catch (err) {
       setError((err as Error).message);
@@ -139,51 +146,43 @@ export function EditEventSheet({
           <input name="location" maxLength={120} defaultValue={event.location ?? ''} placeholder="e.g. Rudder 301" />
         </Field>
 
+        <Field label="Type" className="wide" hint="Service, Brotherhood and Leadership earn points. Gladiator Dash and Sponsorship Blitz count toward Gladiator Dash, with no points.">
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="">None</option>
+            {types.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </Field>
+        {isPointType(type) && (
+          <Field label="Points">
+            <input name="points" type="number" min={0} max={1000} step={1} required defaultValue={wasPoints && event.points ? event.points : 1} />
+          </Field>
+        )}
         <label className="checkbox-label wide">
-          <input type="checkbox" checked={earns} disabled={wasPoints && checkIns > 0} onChange={(e) => setEarns(e.target.checked)} />
+          <input type="checkbox" checked={mandatory} onChange={(e) => setMandatory(e.target.checked)} />
           <span>
-            Earns points
-            <span className="small muted check-hint">
-              {wasPoints && checkIns > 0
-                ? 'Members have checked in, so this event keeps its points. Close check-in to stop new ones.'
-                : 'Gives the event a check-in link and QR code. Nothing is shared until you open Show link and QR.'}
-            </span>
+            Mandatory event
+            <span className="small muted check-hint">Members who don't check in see it as missed. Works with or without points.</span>
           </span>
         </label>
-        {earns && (
-          <fieldset className="wide requirement-fields">
-            <legend>Points</legend>
-            <div className="form-grid">
-              <Field label="Category">
-                <select name="category" defaultValue={event.category ?? categories[0]}>
-                  {categories.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Points">
-                <input name="points" type="number" min={0} max={1000} step={1} required defaultValue={wasPoints ? event.points : 1} />
-              </Field>
-              {!allDay && (
-                <Field label="Late after" optional className="wide" hint="Check-ins after this time are labeled Late. Leave blank for no late cutoff.">
-                  <input name="lateAfter" type="datetime-local" defaultValue={toLocalInput(event.late_after)} />
-                </Field>
-              )}
-              <label className="checkbox-label wide">
-                <input type="checkbox" name="mandatory" defaultChecked={event.mandatory} />
-                <span>
-                  Mandatory event
-                  <span className="small muted check-hint">Members who don't check in see it as missed.</span>
-                </span>
-              </label>
-              {checkIns > 0 && (
-                <p className="muted small wide">
-                  {checkIns} {checkIns === 1 ? 'member has' : 'members have'} already checked in. They keep the points they got; adjust theirs from
-                  Members if needed.
-                </p>
-              )}
-            </div>
-          </fieldset>
+        {earns && !allDay && (
+          <Field label="Late after" optional className="wide" hint="Check-ins after this time are labeled Late. Leave blank for no late cutoff.">
+            <input name="lateAfter" type="datetime-local" defaultValue={toLocalInput(event.late_after)} />
+          </Field>
+        )}
+        {!earns && (
+          <p className="muted small wide">
+            {mustKeepCheckIn
+              ? 'Members have checked in, so this event keeps its check-in: choose a type or Mandatory. Close check-in to stop new ones.'
+              : 'With no type and not mandatory, it’s on the calendar only: no check-in and no points.'}
+          </p>
+        )}
+        {checkIns > 0 && (
+          <p className="muted small wide">
+            {checkIns} {checkIns === 1 ? 'member has' : 'members have'} already checked in. They keep what they got; adjust theirs from Members if
+            needed.
+          </p>
         )}
         {error && (
           <div className="wide">

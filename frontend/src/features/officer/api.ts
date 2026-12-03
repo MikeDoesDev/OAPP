@@ -49,7 +49,8 @@ export function qrFileName(title: string): string {
 export type NewEvent = {
   title: string;
   semesterId: string;
-  category: string;
+  /** The event's type; null for a typeless (attendance-only) event. */
+  category: string | null;
   points: number;
   opensAt: string;
   closesAt: string;
@@ -85,6 +86,9 @@ export type EventEdit = {
 };
 /** Full edit of one event (officers). */
 export const editEvent = (id: string, edit: EventEdit) => api.post<{status: string; checkIns: number}>(`/api/officer/events/${id}/edit`, edit);
+/** Bulk "Edit events": one type (and points for point types) on many events. */
+export const bulkType = (body: {eventIds: string[]; type: string; points: number | null}) =>
+  api.post<{updated: number; withCheckIns: number}>('/api/officer/events/bulk-type', body);
 export const setEventDetails = (id: string, details: {mandatory: boolean; location: string | null}) =>
   api.post<unknown>(`/api/officer/events/${id}/details`, details);
 

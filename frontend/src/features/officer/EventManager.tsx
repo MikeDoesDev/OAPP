@@ -6,6 +6,7 @@ import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
 import {Badge, DataTable, EmptyState, Field, SkeletonRows, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
+import {EVENT_TYPES, isPointType} from '@/features/events/types';
 import {createEvent, officerPaths, qrFileName, shareEvent, type EventRow} from '@/features/officer/api';
 import {readRequirement, RequirementFields, saveRequirement, type RequirementInput} from '@/features/officer/RequirementPanel';
 import {LiveStatus} from '@/features/officer/shared';
@@ -145,7 +146,7 @@ export function EventManager({semester}: {semester: string}) {
                 ),
               },
               {header: 'When', cell: (e) => `${shortDate(e.opens_at)}, ${timeOnly(e.opens_at)}`},
-              {header: 'Category', cell: (e) => e.category ?? 'Calendar only'},
+              {header: 'Type', cell: (e) => (e.kind === 'CALENDAR' ? 'Calendar only' : (e.category ?? 'None'))},
               {header: 'Points', numeric: true, cell: (e) => (e.kind === 'CALENDAR' ? '–' : e.points)},
               {header: 'Attendees', numeric: true, cell: (e) => (e.kind === 'CALENDAR' ? '–' : (e.attendee_count ?? 0))},
               {
@@ -197,6 +198,10 @@ function CreateEventSheet({semester, onClose, onCreated}: {
   onCreated: (result: {id: string; token: string; title: string}, restricted: boolean, requirementError: string | null) => void;
 }) {
   const {perms} = useSession();
+  const types = EVENT_TYPES.filter((t) => perms.canEventCategory(t));
+  /** A typeless (attendance-only) event, like a chapter meeting, is President/VP territory (events_all). */
+  const allowNone = perms.canEventCategory(null);
+  const [type, setType] = useState<string>(types[0] ?? '');
   const [protect, setProtect] = useState(false);
   const [restrict, setRestrict] = useState(false);
   const [opensAt, setOpensAt] = useState('');
@@ -237,8 +242,8 @@ function CreateEventSheet({semester, onClose, onCreated}: {
       const created = await createEvent({
           title: String(f.get('title')),
           semesterId: semester,
-          category: String(f.get('category')),
-          points: Number(f.get('points')),
+          category: type || null,
+          points: isPointType(type) ? Number(f.get('points')) : 0,
           opensAt: opens.toISOString(),
           closesAt: closes.toISOString(),
           password: protect ? String(f.get('password')) : null,
@@ -268,21 +273,26 @@ function CreateEventSheet({semester, onClose, onCreated}: {
   }
 
   return (
-    <Sheet open onClose={onClose} title="Create an event" description="Members earn the points by scanning the event's QR code during the check-in window.">
+    <Sheet open onClose={onClose} title="Create an event" description="Members check in by scanning the event's QR code during the check-in window.">
       <form className="form-grid" onSubmit={submit}>
         <Field label="Event name" className="wide">
           <input name="title" required maxLength={160} />
         </Field>
-        <Field label="Category">
-          <select name="category">
-            {(['Service', 'Brotherhood', 'Leadership'] as const).filter((c) => perms.canEventCategory(c)).map((c) => (
-              <option key={c}>{c}</option>
+        <Field label="Type" hint="Service, Brotherhood and Leadership earn points. Gladiator Dash and Sponsorship Blitz have none.">
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            {allowNone && <option value="">None (attendance only)</option>}
+            {types.map((t) => (
+              <option key={t}>{t}</option>
             ))}
           </select>
         </Field>
-        <Field label="Points">
-          <input name="points" type="number" min={0} max={1000} step={1} defaultValue={1} required />
-        </Field>
+        {isPointType(type) ? (
+          <Field label="Points">
+            <input name="points" type="number" min={0} max={1000} step={1} defaultValue={1} required />
+          </Field>
+        ) : (
+          <p className="muted small">No points. Check-ins still count toward attendance.</p>
+        )}
         <Field label="Check-in opens">
           <input name="opensAt" type="datetime-local" required value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
         </Field>
@@ -314,7 +324,7 @@ function CreateEventSheet({semester, onClose, onCreated}: {
           <input type="checkbox" name="mandatory" />
           <span>
             Mandatory event
-            <span className="small muted check-hint">Members who don't attend see it as missed.</span>
+            <span className="small muted check-hint">Members who don't attend see it as missed. Works with or without points.</span>
           </span>
         </label>
         <label className="checkbox-label wide">

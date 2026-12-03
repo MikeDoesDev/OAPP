@@ -98,9 +98,9 @@ test('officers filter calendar-only events and make one a points event', async (
 
   await page.getByRole('button', {name: 'Assign points'}).click();
   const sheet = page.getByRole('dialog', {name: 'Assign points'});
-  await expect(sheet.getByLabel(/Earns points/)).toBeChecked();
+  await expect(sheet.getByLabel('Type')).not.toHaveValue(''); // Assign points starts with a type chosen
   await sheet.getByLabel('Event name').fill('Songfest Rehearsal');
-  await sheet.getByLabel('Category').selectOption('Brotherhood');
+  await sheet.getByLabel('Type').selectOption('Brotherhood');
   await sheet.getByLabel('Points', {exact: true}).fill('3');
   await sheet.getByLabel(/Mandatory event/).check();
   await sheet.getByRole('button', {name: 'Save event'}).click();
@@ -126,7 +126,8 @@ test('officers edit a calendar-only event in full, including all-day dates', asy
   await expect(sheet.getByLabel('All day')).toBeChecked();
   await expect(sheet.getByLabel('Day', {exact: true})).toHaveValue('2026-11-09');
   await expect(sheet.getByLabel('Last day (optional)')).toHaveValue('2026-11-13');
-  await expect(sheet.getByLabel(/Earns points/)).not.toBeChecked();
+  await expect(sheet.getByLabel('Type')).toHaveValue('');
+  await expect(sheet.getByLabel(/Mandatory event/)).not.toBeChecked();
   await sheet.getByLabel('Last day (optional)').fill('2026-11-15');
   await sheet.getByLabel('Place (optional)').fill('MSC Flagroom');
   await sheet.getByRole('button', {name: 'Save event'}).click();

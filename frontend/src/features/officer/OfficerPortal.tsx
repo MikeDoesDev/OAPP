@@ -1,22 +1,22 @@
+import {useEffect} from 'react';
 import {useSession} from '@/app/session';
 import {PageHeader, TabLinks} from '@/components/kit';
-import {AbsenceQueue} from '@/features/officer/AbsenceQueue';
-import {officerPaths, type AbsenceRow} from '@/features/officer/api';
 import {AuditTab} from '@/features/officer/AuditTab';
 import {DashboardTab} from '@/features/officer/DashboardTab';
 import {EventAttendance} from '@/features/officer/EventAttendance';
 import {EventManager} from '@/features/officer/EventManager';
 import {MemberList} from '@/features/officer/MemberList';
 import {MemberPoints} from '@/features/officer/MemberPoints';
-import {PointRequestQueue, type QueueRequest} from '@/features/officer/PointRequestQueue';
+import {RequestsScreen} from '@/features/officer/RequestsScreen';
+import {useRequestQueues, type RequestArea} from '@/features/officer/requests';
 import {RolesTab} from '@/features/officer/RolesTab';
+import {ResponsibilitiesSection} from '@/features/officer/ResponsibilitiesSection';
 import {Roster} from '@/features/officer/Roster';
 import {LeadershipAppointment, SemesterCreator, SemesterDates, SemesterStatus} from '@/features/officer/SemesterTab';
 import {SettingsTab} from '@/features/officer/SettingsTab';
-import {matchPath} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {matchPath, navigate} from '@/lib/router';
 
-type OfficerTab = 'dashboard' | 'events' | 'members' | 'requests' | 'absences' | 'roster' | 'roles' | 'semester' | 'settings' | 'audit';
+type OfficerTab = 'dashboard' | 'events' | 'members' | 'requests' | 'roster' | 'roles' | 'semester' | 'settings' | 'audit';
 
 /**
  * The portal's five sections. A section with more than one screen shows a second row of links.
@@ -26,7 +26,7 @@ const SECTIONS: Array<{label: string; screens: Array<[OfficerTab, string]>}> = [
   {label: 'Overview', screens: [['dashboard', 'Overview']]},
   {label: 'Events', screens: [['events', 'Events']]},
   {label: 'Member points', screens: [['members', 'Member points']]},
-  {label: 'Requests', screens: [['requests', 'Point requests'], ['absences', 'Absences']]},
+  {label: 'Requests', screens: [['requests', 'Requests']]},
   {label: 'Admin', screens: [['roster', 'Roster'], ['roles', 'Roles'], ['semester', 'Semester'], ['settings', 'Settings'], ['audit', 'Audit history']]},
 ];
 
@@ -35,20 +35,24 @@ const ADMIN_ONLY: OfficerTab[] = ['settings', 'audit'];
 
 /** Officer Portal. The screen and the open event or member come from the URL, e.g. /officer/members/:id. */
 export function OfficerPortal({semester, path}: {semester: string; path: string}) {
-  const {canAdmin} = useSession();
-  // Both queues load here so the tabs can show how many decisions are waiting.
-  const absenceQueue = useLiveQuery<AbsenceRow[]>(officerPaths.absences(semester));
-  const requestQueue = useLiveQuery<QueueRequest[]>(officerPaths.pointRequests(semester));
-  const absenceRows = Array.isArray(absenceQueue.data) ? absenceQueue.data : null;
-  const requestRows = Array.isArray(requestQueue.data) ? requestQueue.data : null;
-  const waiting: Partial<Record<OfficerTab, number>> = {
-    absences: (absenceRows ?? []).filter((r) => r.status === 'PENDING').length,
-    requests: (requestRows ?? []).filter((r) => r.status === 'PENDING').length,
-  };
+  const {canAdmin, perms, isOfficer} = useSession();
+  // The queues load here so the Requests tab can show how many decisions are waiting (only areas this officer decides).
+  const queues = useRequestQueues(semester, perms, isOfficer);
+  const waiting: Partial<Record<OfficerTab, number>> = {requests: queues.counts.all};
 
-  const sections = canAdmin ? SECTIONS : SECTIONS.map((s) => ({...s, screens: s.screens.filter(([id]) => !ADMIN_ONLY.includes(id))}));
-  const requested = path.split('/')[2] as OfficerTab | undefined;
-  const tab: OfficerTab = requested && ALL_TABS.includes(requested) && (canAdmin || !ADMIN_ONLY.includes(requested)) ? requested : 'dashboard';
+  // Admin-only screens, and Requests for officers who decide nothing (spec decision 15).
+  const hidden: OfficerTab[] = [...(canAdmin ? [] : ADMIN_ONLY), ...(queues.areas.length === 0 ? (['requests'] as OfficerTab[]) : [])];
+  const sections = SECTIONS.map((s) => ({...s, screens: s.screens.filter(([id]) => !hidden.includes(id))})).filter((s) => s.screens.length > 0);
+  const parts = path.split('/');
+  const requested = parts[2] as OfficerTab | 'absences' | undefined;
+  // The old Absences address (/officer/absences) is now the Absences tab of Requests.
+  useEffect(() => {
+    if (requested === 'absences') navigate('/officer/requests/absences', {replace: true, keepScroll: true});
+  }, [requested]);
+  const asTab: OfficerTab | undefined = requested === 'absences' ? 'requests' : requested;
+  const tab: OfficerTab = asTab && ALL_TABS.includes(asTab) && !hidden.includes(asTab) ? asTab : 'dashboard';
+  const wanted = (requested === 'absences' ? 'absences' : parts[3]) as RequestArea | undefined;
+  const area: RequestArea = wanted && queues.areas.includes(wanted) ? wanted : 'all';
   const section = sections.find((s) => s.screens.some(([id]) => id === tab))!;
   const eventId = matchPath('/officer/events/:id', path)?.id;
   const memberId = matchPath('/officer/members/:id', path)?.id;
@@ -77,10 +81,10 @@ export function OfficerPortal({semester, path}: {semester: string; path: string}
       {tab === 'dashboard' && <DashboardTab key={semester} semester={semester} />}
       {tab === 'events' && <EventManager key={semester} semester={semester} />}
       {tab === 'members' && <MemberList key={semester} semester={semester} />}
-      {tab === 'requests' && <PointRequestQueue rows={requestRows} error={requestQueue.error} refresh={requestQueue.refresh} />}
-      {tab === 'absences' && <AbsenceQueue rows={absenceRows} error={absenceQueue.error} refresh={absenceQueue.refresh} />}
+      {tab === 'requests' && <RequestsScreen area={area} queues={queues} />}
       {tab === 'roster' && <Roster />}
       {tab === 'roles' && <RolesTab key={semester} semester={semester} />}
+      {tab === 'roles' && <ResponsibilitiesSection />}
       {tab === 'semester' && (
         <div className="semester-tab">
           <SemesterDates semester={semester} />

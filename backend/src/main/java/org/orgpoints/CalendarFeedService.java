@@ -82,17 +82,17 @@ public class CalendarFeedService {
     if (feeds.isEmpty()) throw unavailable();
     StringBuilder out = new StringBuilder();
     for (String line : new String[]{"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//One Army//Member Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"}) line(out, line);
-    for (Map<String,Object> event : db.queryForList("SELECT id,title,location,opens_at,closes_at,closed,closed_at,all_day FROM events WHERE semester_id=? ORDER BY opens_at,id", feeds.getFirst().get("semester_id"))) {
+    for (Map<String,Object> event : db.queryForList("SELECT id,title,location,opens_at,closes_at,COALESCE(starts_at,opens_at) AS starts_at,COALESCE(ends_at,closes_at) AS ends_at,closed,closed_at,all_day FROM events WHERE semester_id=? ORDER BY COALESCE(starts_at,opens_at),id", feeds.getFirst().get("semester_id"))) {
       line(out, "BEGIN:VEVENT");
       line(out, "UID:" + event.get("id") + "@onearmy");
       line(out, "DTSTAMP:" + DATE.format(clock.instant()));
       if (Boolean.TRUE.equals(event.get("all_day"))) {
         // All-day entries (imported from the org Google Calendar) are dates, so phones show them as all-day, not midnight to midnight.
-        line(out, "DTSTART;VALUE=DATE:" + DAY.format(((Timestamp) event.get("opens_at")).toInstant()));
-        line(out, "DTEND;VALUE=DATE:" + DAY.format(((Timestamp) event.get("closes_at")).toInstant()));
+        line(out, "DTSTART;VALUE=DATE:" + DAY.format(((Timestamp) event.get("starts_at")).toInstant()));
+        line(out, "DTEND;VALUE=DATE:" + DAY.format(((Timestamp) event.get("ends_at")).toInstant()));
       } else {
-        line(out, "DTSTART:" + DATE.format(((Timestamp) event.get("opens_at")).toInstant()));
-        line(out, "DTEND:" + DATE.format(((Timestamp) event.get("closes_at")).toInstant()));
+        line(out, "DTSTART:" + DATE.format(((Timestamp) event.get("starts_at")).toInstant()));
+        line(out, "DTEND:" + DATE.format(((Timestamp) event.get("ends_at")).toInstant()));
       }
       line(out, "SUMMARY:" + escape((String) event.get("title")));
       line(out, "LOCATION:" + escape((String) event.get("location")));

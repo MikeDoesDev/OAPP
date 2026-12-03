@@ -1,5 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {api} from '@/lib/api';
+import {calendarDay} from '@/lib/format';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 import {Megaphone, Plus} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
@@ -61,8 +62,9 @@ export function centralToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(now);
 }
 
-function shortDate(iso: string): string {
-  return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+/** A challenge or entry date (a plain date, possibly sent as a server timestamp) as "Nov 9". */
+function shortDate(day: string): string {
+  return calendarDay(day);
 }
 
 function amountText(format: ChallengeFormat, amount: number, unit: string): string {
@@ -238,18 +240,17 @@ function ChallengeCard({challenge: c, memberId, manager, onChange}: {
 
       <h4>Group standings</h4>
       {standings.error && <p className="notice error" role="alert">{standings.error}</p>}
-      <DataTable
-        label={'Group standings for ' + c.title}
-        rows={Array.isArray(standings.data) ? standings.data : []}
-        rowKey={s => s.name}
-        empty={standings.data ? <p className="muted small">No groups were in this challenge.</p> : null}
-        columns={[
-          {header: 'Group', primary: true, cell: s => s.name},
-          {header: 'Score', numeric: true, cell: s => `${Number(s.score)}%`},
-          {header: 'Reached target', numeric: true, cell: s => s.completed},
-          {header: 'Members', numeric: true, cell: s => s.participants},
-        ]}
-      />
+      {/* A plain ranked list: standings are scores, not something to open (mobile-ux-plan item 5). */}
+      {standings.data && (Array.isArray(standings.data) ? standings.data : []).length === 0 && <p className="muted small">No groups were in this challenge.</p>}
+      <ol className="standings" aria-label={'Group standings for ' + c.title}>
+        {(Array.isArray(standings.data) ? standings.data : []).map(s => (
+          <li key={s.name}>
+            <span className="standing-name">{s.name}</span>
+            <span className="standing-score">{Number(s.score)}%</span>
+            <span className="muted small standing-detail">{s.completed} of {s.participants} reached the target</span>
+          </li>
+        ))}
+      </ol>
 
       {c.participating && (
         <details>

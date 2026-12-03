@@ -10,3 +10,4 @@ target/
 playwright-report/
 test-results/
 test-results-notifications/
+test-results-offline/

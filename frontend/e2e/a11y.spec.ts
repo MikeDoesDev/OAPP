@@ -1,5 +1,6 @@
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {openMe, openOfficerPortal} from './support/nav';
 
 // Accessibility scan of every screen against WCAG 2.1 A/AA, in light and dark themes.
 // Synthetic data only. Fails on any violation and prints a readable summary.
@@ -28,7 +29,7 @@ function data(path: string): unknown {
       Leadership: {earned: 3, required: 4, remaining: 1, pace: pace('BEHIND')}}},
     '/api/me/attendance': [{id: 'a1', title: 'Fall Kickoff', category: 'Service', awarded_points: 2, recorded_at: daysAgo(20), revoked: false, source: 'member'}],
     '/api/me/changes': [],
-    '/api/me/events': {summary: {mandatoryHeld: 3, mandatoryAttended: 2, excused: 0, unexcused: 1, streak: 1, ratePercent: 67, lastTen: ['ATTENDED', 'MISSED', 'ATTENDED']},
+    '/api/me/events': {summary: {mandatoryHeld: 3, mandatoryAttended: 2, excused: 0, unexcused: 1, streak: 1, ratePercent: 67, recent: ['ATTENDED', 'MISSED', 'ATTENDED']},
       events: [ev('p1', 'Chapter Meeting', daysAgo(5), 'MISSED', {mandatory: true, can_request_absence: true}), ev('n1', 'Ring Dunk', daysAgo(0), 'OPEN'),
         ev('u1', 'Firesides', daysAhead(4), 'UPCOMING', {mandatory: true, absence_status: 'PENDING'})]},
     '/api/me/absences': [{id: 'r1', title: 'Firesides', opens_at: daysAhead(4), reason: 'Exam', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, decided_by_name: null}],
@@ -83,6 +84,12 @@ type Finding = {screen: string; id: string; impact: string | null | undefined; h
 
 async function scan(page: Page, screen: string, findings: Finding[]) {
   await page.waitForTimeout(250); // let polling-driven content settle
+  // Let fades finish (e.g. the phone top bar fading as My record scrolls into view), so nothing is checked half-faded.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getTiming().iterations !== Infinity) // skip looping shimmers and spinners
+    .map((a) => a.finished.catch(() => undefined))));
+  // Folded sections (mobile-ux-plan items 10-11) are scanned open, so what's inside is checked too.
+  await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('.fold details').forEach((d) => { d.open = true; }));
   const result = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   for (const v of result.violations) {
     findings.push({screen, id: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 4).map(n => n.target.join(' '))});
@@ -90,8 +97,9 @@ async function scan(page: Page, screen: string, findings: Finding[]) {
 }
 
 async function nav(page: Page, name: string) {
-  // Me is the account control in the sidebar on desktop, and a tab on phones.
-  if (name === 'Me') return page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
+  // Me is your photo (phones) or your name (desktop sidebar); the Officer Portal is in More on phones.
+  if (name === 'Me') return openMe(page);
+  if (name === 'Officer Portal') return openOfficerPortal(page);
   await page.getByRole('link', {name, exact: true}).first().click();
 }
 
@@ -100,7 +108,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.setTimeout(120000);
     const mobile = test.info().project.name === 'mobile';
     const findings: Finding[] = [];
-    await page.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('install-hint-dismissed', '0'); } catch { /* ignore */ } }, theme);
+    await page.addInitScript(t => { try { localStorage.setItem('theme', t); localStorage.setItem('install-hint-dismissed', '0'); localStorage.setItem('first-opened', '2026-01-01'); } catch { /* ignore */ } }, theme);
 
     await mock(page, false);
     await page.goto('/');
@@ -115,19 +123,25 @@ for (const theme of ['light', 'dark'] as const) {
 
     await nav(page, 'Events');
     await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
+    await scan(page, 'events: week', findings);
+    await page.getByRole('radio', {name: 'Day', exact: true}).click();
+    await scan(page, 'events: day', findings);
+    await page.getByRole('radio', {name: 'List'}).click();
     await scan(page, 'events', findings);
     await page.getByRole('button', {name: 'Request excused absence'}).first().click();
     await scan(page, 'events: excuse form', findings);
     await page.keyboard.press('Escape');
-    await page.getByRole('radio', {name: 'Calendar'}).click();
+    await page.getByRole('radio', {name: 'Month'}).click();
     await scan(page, 'events: calendar', findings);
     await page.getByRole('radio', {name: 'List'}).click();
     await page.getByRole('listitem').getByRole('link').first().click();
     await scan(page, 'event detail', findings);
     await page.getByRole('link', {name: 'Events'}).first().click();
 
-    await page.getByRole('link',{name:'My attendance'}).last().click();
-    await scan(page, 'my attendance', findings);
+    // My attendance is now the My record section of Progress (Phase 1); its old address still lands there.
+    await page.goto('/attendance');
+    await expect(page.getByRole('region', {name: 'My record'})).toBeVisible();
+    await scan(page, 'my record', findings);
     await page.getByRole('button', {name: 'Request points'}).click();
     await scan(page, 'my attendance: request points form', findings);
     await page.keyboard.press('Escape');
@@ -153,7 +167,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', {name: 'Edit profile'}).click();
     await scan(page, 'me: edit profile', findings);
     await page.getByRole('button', {name: 'Cancel'}).click();
-    await page.getByRole('link',{name:'Member directory'}).click();
+    await page.getByRole('main').getByRole('link',{name:/^People/}).click();
     await scan(page, 'members', findings);
     await page.getByRole('link', {name: /Ben Hardy/}).click();
     await scan(page, 'member profile', findings);

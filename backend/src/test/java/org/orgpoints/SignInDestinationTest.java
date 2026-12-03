@@ -15,6 +15,17 @@ class SignInDestinationTest {
   }
 
   @Test
+  void keepsSignedInvitationLinks() {
+    String signed = "/join/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab.2." + "A".repeat(42) + "_";
+    assertEquals(signed, SignInDestination.safe(signed));
+    String real = "/join/" + new InviteLinks(null, "test-key", "").token(java.util.UUID.randomUUID(), 1);
+    assertEquals(real, SignInDestination.safe(real), "the links InviteLinks makes survive sign-in");
+    for (String value : new String[] {"/join/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab.0." + "A".repeat(43), "/join/../api/me",
+        "/join/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab..", "/join/a.b.c", "/join/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab.1." + "A".repeat(43) + "/x"})
+      assertEquals("/", SignInDestination.safe(value), value);
+  }
+
+  @Test
   void keepsAppScreens() {
     for (String value : new String[] {"/progress", "/events", "/events/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab", "/officer/requests",
         "/officer/members/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab", "/group/portal", "/me"})

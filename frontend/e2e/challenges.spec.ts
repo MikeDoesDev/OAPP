@@ -1,4 +1,5 @@
 import {test, expect, type Page, type Request} from '@playwright/test';
+import {openOfficerPortal} from './support/nav';
 
 // Synthetic fixtures only. Dates are relative so the "active" challenge stays valid.
 const day = (offset: number) => {
@@ -69,7 +70,7 @@ test('member logs rounds and sees group history with removals', async ({page}) =
 
   const card = page.getByRole('article', {name: 'Nickels and dimes'});
   await expect(card.getByText('12 / 20 rounds')).toBeVisible();
-  await expect(card.getByRole('cell', {name: 'Group A'})).toBeVisible();
+  await expect(card.getByRole('list', {name: /Group standings/}).getByText('Group A')).toBeVisible();
 
   await card.getByRole('button', {name: 'Log an entry'}).click();
   await card.getByLabel('Rounds completed').fill('8');
@@ -144,7 +145,7 @@ test('officer lists and revokes Leadership Officers', async ({page}) => {
   await mockApi(page, {role: 'officer', posts});
   page.on('dialog', d => d.accept());
   await page.goto('/');
-  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await openOfficerPortal(page);
 
   await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Admin'}).click();
   await page.getByRole('link',{name:'Semester', exact: true}).click();

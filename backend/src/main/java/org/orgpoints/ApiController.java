@@ -41,6 +41,8 @@ public class ApiController {
   UUID id=UUID.randomUUID();db.update("INSERT INTO semesters(id,name,academic_year,starts_on,ends_on) VALUES (?,?,?,?,?)",id,input.name().trim(),input.academicYear().trim(),input.startsOn(),input.endsOn());return Map.of("id",id);
  }
  @GetMapping("/me/progress") Object progress(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return memberProgress.of(access.require(user).id(),semesterId); }
+ /** Where one category's points came from (docs/product-plan.md B4). Members see only their own. */
+ @GetMapping("/me/points/{category}") Object ledger(@AuthenticationPrincipal OidcUser user,@PathVariable String category,@RequestParam UUID semesterId) { return attendance.ledger(access.require(user).id(),semesterId,category); }
  @GetMapping("/me/attendance") Object history(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.history(access.require(user).id(),semesterId); }
  @GetMapping("/me/changes") Object changes(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.changes(access.require(user).id(),semesterId); }
  @GetMapping("/check-ins/{token}") Object preview(@AuthenticationPrincipal OidcUser user,@PathVariable String token) { access.require(user); return events.preview(token); }
@@ -59,11 +61,21 @@ public class ApiController {
  /** Officers mark an event mandatory/optional and set its location. */
  @PostMapping("/officer/events/{id}/details") Object eventDetails(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody MemberEvents.Details details) { access.event(user,id); memberEvents.updateDetails(id,details); return Map.of("status","UPDATED"); }
  @PostMapping("/officer/events/{id}/close") Object close(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id) { access.event(user,id); events.close(id); return Map.of("status","CLOSED"); }
- // Raw token is returned only when created. Client retains it to request a QR image.
- @GetMapping(value="/officer/qr/{token}",produces=MediaType.IMAGE_PNG_VALUE)
- byte[] qr(@AuthenticationPrincipal OidcUser user,@PathVariable String token) throws Exception {
-  access.officer(user); events.preview(token);
+ /**
+  * The event's check-in QR code. Same rule as the link itself: only officers who can run this event's category.
+  * The token never travels in this address; the server looks it up (docs/product-plan.md, B2).
+  */
+ @GetMapping(value="/officer/events/{id}/qr",produces=MediaType.IMAGE_PNG_VALUE)
+ ResponseEntity<byte[]> qr(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id) throws Exception {
+  access.event(user,id);
+  String token=(String)events.share(id).get("token");
   var matrix=new MultiFormatWriter().encode(publicUrl+"/check-in/"+token,BarcodeFormat.QR_CODE,360,360);
-  var output=new ByteArrayOutputStream(); MatrixToImageWriter.writeToStream(matrix,"PNG",output); return output.toByteArray();
+  var output=new ByteArrayOutputStream(); MatrixToImageWriter.writeToStream(matrix,"PNG",output);
+  return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG).body(output.toByteArray());
+ }
+ /** Retired: it carried the token in the address and only checked for an officer. */
+ @GetMapping("/officer/qr/{token}")
+ Object retiredQr(@PathVariable String token) {
+  throw new ApiException(HttpStatus.GONE,"QR_MOVED","This QR address was retired. Open the event in Officer Portal to show its QR code.");
  }
 }

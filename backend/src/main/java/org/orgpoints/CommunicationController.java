@@ -70,7 +70,15 @@ public class CommunicationController {
   }
   @GetMapping("/documents")
   public Object documents(@AuthenticationPrincipal OidcUser user, @RequestParam(defaultValue="") String search) {
-    access.require(user); return service.documents(search);
+    return service.documents(search, "officer".equals(access.require(user).role()));
+  }
+  @PostMapping("/documents/{id}/report")
+  public Object reportDocument(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestBody CommunicationService.ReportInput input) {
+    service.reportDocument(access.require(user), id, input); return SAVED;
+  }
+  @PostMapping("/documents/{id}/reports/resolve")
+  public Object resolveReports(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    return Map.of("resolved", service.resolveReports(access.can(user, "posts", "bulletin posts, polls and documents"), id));
   }
   @PostMapping("/documents")
   public Object createDocument(@AuthenticationPrincipal OidcUser user, @RequestBody CommunicationService.DocumentInput input) {

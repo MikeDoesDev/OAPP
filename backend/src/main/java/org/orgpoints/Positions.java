@@ -184,9 +184,15 @@ public class Positions {
     if (!permissions(db, member).contains(permission)) throw notInPosition(what);
   }
 
-  /** May run events in this category: events_all, or the category's own switch (Brotherhood, Service). */
+  /**
+   * May run events of this type: events_all; a point type's own switch (Service, Brotherhood, Leadership); Gladiator
+   * Dash and Sponsorship Blitz with the gd switch (spec decision 14). Typeless check-in events (meetings): events_all.
+   */
   static boolean canEventCategory(java.util.Set<String> perms, String category) {
-    return perms.contains("events_all") || (category != null && perms.contains("events_" + category.toLowerCase()));
+    if (perms.contains("events_all")) return true;
+    if (category == null) return false;
+    if (category.equals("Gladiator Dash") || category.equals("Sponsorship Blitz")) return perms.contains("gd");
+    return perms.contains("events_" + category.toLowerCase());
   }
 
   static void requireEventCategory(JdbcTemplate db, MemberAccess.Member member, String category) {
@@ -222,6 +228,23 @@ public class Positions {
     String category = rows.getFirst();
     if (category != null && perms.contains("requests_" + category.toLowerCase())) return;
     throw notInPosition(category == null ? "deciding point requests" : "deciding " + category + " point requests");
+  }
+
+  /** May decide requests in this area: requests_all; a point type's own switch; Gladiator Dash and Blitz with gd. */
+  static boolean canDecideArea(java.util.Set<String> perms, String category) {
+    if (perms.contains("requests_all")) return true;
+    if (category == null) return false;
+    if (category.equals("Gladiator Dash") || category.equals("Sponsorship Blitz")) return perms.contains("gd");
+    return perms.contains("requests_" + category.toLowerCase());
+  }
+
+  /** May decide this excused absence: by the event's area (spec decision 16). No type: requests_all only. */
+  static void requireAbsence(JdbcTemplate db, MemberAccess.Member member, UUID request) {
+    var rows = db.queryForList("SELECT e.category FROM absence_requests r JOIN events e ON e.id = r.event_id WHERE r.id = ?", String.class, request);
+    if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Absence request not found.");
+    String category = rows.getFirst();
+    if (canDecideArea(permissions(db, member), category)) return;
+    throw notInPosition(category == null ? "deciding absences for meetings" : "deciding " + category + " absences");
   }
 
   /** Each position (Admin first) with its switches, for the Settings screen. */
@@ -261,10 +284,11 @@ public class Positions {
       Map.entry("events_all", "run events in every category"), Map.entry("events_brotherhood", "run Brotherhood events"),
       Map.entry("events_service", "run Service events"), Map.entry("events_leadership", "run Leadership events"),
       Map.entry("requests_all", "decide every point request and excused absence"),
-      Map.entry("requests_brotherhood", "decide Brotherhood point requests"), Map.entry("requests_service", "decide Service point requests"),
-      Map.entry("requests_leadership", "decide Leadership point requests"),
+      Map.entry("requests_brotherhood", "decide Brotherhood point requests and absences"),
+      Map.entry("requests_service", "decide Service point requests and absences"),
+      Map.entry("requests_leadership", "decide Leadership point requests and absences"),
       Map.entry("challenges", "run groups and challenges (Leadership Officer)"),
-      Map.entry("points_correct", "correct points (adjustments and removed credit)"), Map.entry("gd", "record Gladiator Dash"),
+      Map.entry("points_correct", "correct points (adjustments and removed credit)"), Map.entry("gd", "record Gladiator Dash, review GD requests and decide absences for Gladiator Dash events"),
       Map.entry("posts", "post to the bulletin, polls and documents"), Map.entry("roster", "manage the roster and Leadership Officers"),
       Map.entry("semesters", "set up semesters"), Map.entry("positions", "assign positions other than Admin"));
 

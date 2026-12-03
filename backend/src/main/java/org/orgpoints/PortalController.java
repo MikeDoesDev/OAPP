@@ -25,8 +25,10 @@ public class PortalController {
   }
 
   @GetMapping("/sign-in")
-  String signIn(@RequestParam(required = false) String next, HttpSession session) {
+  String signIn(@RequestParam(required = false) String next, @RequestParam(required = false) String keep, HttpSession session) {
     session.setAttribute("checkInDestination", SignInDestination.safe(next));
+    // "Keep me signed in on this device": on unless the sign-in screen says otherwise (keep=0).
+    session.setAttribute(KeepSignedIn.CHOICE, !"0".equals(keep));
     return "redirect:/oauth2/authorization/google";
   }
 }

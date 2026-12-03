@@ -1,4 +1,5 @@
 import {test, expect, type Page, type Request} from '@playwright/test';
+import {openOfficerPortal} from './support/nav';
 
 type Handler = (path: string, method: string) => {status?: number; json: unknown} | undefined;
 
@@ -37,7 +38,7 @@ test('officers import a roster from a pasted spreadsheet after previewing it', a
       alreadyOnRoster: [], problems: [{line: 4, name: 'Bad Line', email: 'nope@tamu', note: 'Not a valid email address'}]}};
   }});
   await page.goto('/');
-  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await openOfficerPortal(page);
   await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Admin'}).click();
   await page.getByRole('link',{name:'Roster', exact: true}).click();
   const panel = page.getByRole('region', {name: 'Import members'});
@@ -57,7 +58,7 @@ test('officers import a roster from a pasted spreadsheet after previewing it', a
 test('officers see unexcused absences and can filter by them', async ({page}) => {
   await mock(page);
   await page.goto('/');
-  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await openOfficerPortal(page);
   await page.getByRole('link',{name:'Member points'}).click();
   await expect(page.getByRole('columnheader', {name: 'Unexcused'})).toBeVisible();
   await expect(page.getByRole('row', {name: /Ben/})).toContainText('2');

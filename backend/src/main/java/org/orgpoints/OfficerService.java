@@ -41,7 +41,8 @@ public class OfficerService {
   Semesters.requireOpen(db,request.semesterId());
   if(db.queryForObject("SELECT count(*) FROM semesters WHERE id=?",Integer.class,request.semesterId())==0)throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
   nonnegative(request.memberId(),request.semesterId(),request.category(),request.delta());
-  db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by) VALUES (?,?,?,?,?,?,?)",UUID.randomUUID(),request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason().trim(),actor.id());
+  // created_at from the app clock (like check-ins), so point-requirement deadlines compare like with like.
+  db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID(),request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason().trim(),actor.id(),java.sql.Timestamp.from(attendance.now()));
   audit(actor,request.requestId(),fp,request.memberId(),request.semesterId(),null,request.category(),request.delta(),"POINT_ADJUSTMENT",request.reason());
   return done(false);
  }
@@ -99,9 +100,9 @@ public class OfficerService {
   audit(actor,request.requestId(),fp,member,semester,attendanceId,(String)row.get("category"),0,request.late()?"ATTENDANCE_MARKED_LATE":"ATTENDANCE_MARKED_ON_TIME",request.reason());
   return done(false);
  }
- public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.closed,e.mandatory,e.location,e.late_after,e.kind,e.all_day,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count,EXISTS(SELECT 1 FROM event_requirements q WHERE q.event_id=e.id) AS restricted FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
+ public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.starts_at,e.ends_at,e.closed,e.mandatory,e.location,e.late_after,e.kind,e.all_day,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count,EXISTS(SELECT 1 FROM event_requirements q WHERE q.event_id=e.id) AS restricted FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
  public Map<String,Object> event(UUID id){
-  var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,closed,mandatory,location,late_after,kind,all_day,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
+  var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,starts_at,ends_at,closed,mandatory,location,late_after,kind,all_day,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
   if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
   var list=db.queryForList("SELECT a.id,a.member_id,m.display_name,m.email,a.recorded_at,a.awarded_points,a.category,a.revoked,a.late,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN members m ON m.id=a.member_id WHERE a.event_id=? ORDER BY a.recorded_at DESC",id);
   return Map.of("event",rows.getFirst(),"attendance",list,"validCount",list.stream().filter(a->!Boolean.TRUE.equals(a.get("revoked"))).count());

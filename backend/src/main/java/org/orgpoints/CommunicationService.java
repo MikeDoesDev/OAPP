@@ -27,7 +27,12 @@ public class CommunicationService {
   public record PostInput(String title, String body, boolean pinned) {}
   public record PollInput(String question, List<String> options, Instant opensAt, Instant closesAt,
       Boolean anonymous, boolean hideUntilClose, boolean amendment, Integer threshold) {}
-  public record DocumentInput(String title, String category, String url) {}
+  /** description, pinned, audience ("members" or "officers"), stewardPosition and reviewedOn are optional. */
+  public record DocumentInput(String title, String category, String url, String description, Boolean pinned, String audience,
+      String stewardPosition, java.time.LocalDate reviewedOn) {
+    public DocumentInput(String title, String category, String url) { this(title, category, url, null, null, null, null, null); }
+  }
+  public record ReportInput(String note) {}
 
   private static ApiException invalid(String message) {
     return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COMMUNICATION", message);
@@ -257,13 +262,45 @@ public class CommunicationService {
     // No vote audit with actor/choice: it would expose anonymous voters through the officer audit screen.
   }
 
-  public List<Map<String, Object>> documents(String search) {
+  /** Officers-only documents never reach other members. Pinned essentials come first. */
+  public List<Map<String, Object>> documents(String search) { return documents(search, false); }
+
+  public List<Map<String, Object>> documents(String search, boolean officer) {
     String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
     if (term.length() > 160) throw invalid("Search must be at most 160 characters.");
-    return rows("""
-        SELECT id,title,category,url FROM communication_documents
-        WHERE strpos(lower(title || ' ' || category),?)>0 ORDER BY category,title,id
-        """, term);
+    var docs = rows("""
+        SELECT d.id,d.title,d.category,d.url,d.description,d.pinned,d.audience,d.steward_position,p.title AS steward_title,d.reviewed_on,
+          (SELECT count(*) FROM document_reports r WHERE r.document_id=d.id AND r.resolved_at IS NULL) AS open_reports
+        FROM communication_documents d LEFT JOIN positions p ON p.key=d.steward_position
+        WHERE strpos(lower(d.title || ' ' || d.category || ' ' || COALESCE(d.description,'')),?)>0 AND (? OR d.audience='members')
+        ORDER BY d.pinned DESC,d.category,d.title,d.id
+        """, term, officer);
+    for (var d : docs) {
+      if (!officer) d.remove("open_reports");
+      else d.put("reports", rows("""
+          SELECT r.id,r.note,r.created_at,m.display_name AS reported_by FROM document_reports r JOIN member_public_identity m ON m.id=r.member_id
+          WHERE r.document_id=? AND r.resolved_at IS NULL ORDER BY r.created_at""", d.get("id")));
+    }
+    return docs;
+  }
+
+  /** Any member can say a document is broken, outdated or not shared with them. Officers see the note on the document. */
+  public void reportDocument(MemberAccess.Member actor, UUID id, ReportInput input) {
+    String note = text(input == null ? null : input.note(), 500, "What's wrong");
+    var rows = db.queryForList("SELECT audience FROM communication_documents WHERE id=?", id);
+    if (rows.isEmpty() || ("officers".equals(rows.getFirst().get("audience")) && !"officer".equals(actor.role())))
+      throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Document not found.");
+    Integer open = db.queryForObject("SELECT count(*) FROM document_reports WHERE document_id=? AND member_id=? AND resolved_at IS NULL", Integer.class, id, actor.id());
+    if (open != null && open > 0) throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REPORTED", "You already reported this document. Officers will take a look.");
+    db.update("INSERT INTO document_reports(id,document_id,member_id,note,created_at) VALUES (?,?,?,?,?)", UUID.randomUUID(), id, actor.id(), note, Timestamp.from(clock.instant()));
+  }
+
+  /** Marks every open report on a document as handled. */
+  public int resolveReports(MemberAccess.Member actor, UUID id) {
+    officer(actor);
+    int n = db.update("UPDATE document_reports SET resolved_at=?,resolved_by=? WHERE document_id=? AND resolved_at IS NULL", Timestamp.from(clock.instant()), actor.id(), id);
+    if (n > 0) audit(actor, "DOCUMENT_REPORTS_RESOLVED", id, n + (n == 1 ? " report" : " reports") + " marked fixed");
+    return n;
   }
 
   static String safeUrl(String raw) {
@@ -279,12 +316,20 @@ public class CommunicationService {
   public UUID saveDocument(MemberAccess.Member actor, UUID id, DocumentInput input) {
     officer(actor);
     String title = text(input.title(), 160, "Title"), category = text(input.category(), 80, "Category"), url = safeUrl(input.url());
+    String description = input.description() == null || input.description().isBlank() ? null : text(input.description(), 300, "Description");
+    boolean pinned = Boolean.TRUE.equals(input.pinned());
+    String audience = input.audience() == null || input.audience().isBlank() ? "members" : input.audience();
+    if (!Set.of("members", "officers").contains(audience)) throw invalid("Choose who can see it: members or officers.");
+    String steward = input.stewardPosition() == null || input.stewardPosition().isBlank() ? null : input.stewardPosition();
+    if (steward != null && !Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM positions WHERE key=?)", Boolean.class, steward)))
+      throw invalid("Choose a position to look after it.");
+    java.sql.Date reviewed = input.reviewedOn() == null ? null : java.sql.Date.valueOf(input.reviewedOn());
     if (id == null) {
       id = UUID.randomUUID();
-      db.update("INSERT INTO communication_documents(id,title,category,url,updated_by,updated_at) VALUES (?,?,?,?,?,?)",
-          id, title, category, url, actor.id(), Timestamp.from(clock.instant()));
-    } else if (db.update("UPDATE communication_documents SET title=?,category=?,url=?,updated_by=?,updated_at=? WHERE id=?",
-        title, category, url, actor.id(), Timestamp.from(clock.instant()), id) == 0) {
+      db.update("INSERT INTO communication_documents(id,title,category,url,updated_by,updated_at,description,pinned,audience,steward_position,reviewed_on) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+          id, title, category, url, actor.id(), Timestamp.from(clock.instant()), description, pinned, audience, steward, reviewed);
+    } else if (db.update("UPDATE communication_documents SET title=?,category=?,url=?,updated_by=?,updated_at=?,description=?,pinned=?,audience=?,steward_position=?,reviewed_on=? WHERE id=?",
+        title, category, url, actor.id(), Timestamp.from(clock.instant()), description, pinned, audience, steward, reviewed, id) == 0) {
       throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Document not found.");
     }
     audit(actor, "DOCUMENT_SAVED", id, title);

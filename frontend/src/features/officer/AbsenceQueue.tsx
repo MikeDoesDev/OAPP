@@ -9,7 +9,7 @@ import {decideAbsence, type AbsenceRow} from '@/features/officer/api';
 import {formatTime, relativeTime} from '@/lib/format';
 
 /** Officer review of excused-absence requests: pending first, then decisions from the last 30 days. */
-export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null; error: string; refresh: () => void}) {
+export function AbsenceQueue({rows, error, refresh, title = 'Excused absence requests'}: {rows: AbsenceRow[] | null; error: string; refresh: () => void; title?: string}) {
   const toast = useToast();
   const [denying, setDenying] = useState<string | null>(null);
   const {perms} = useSession();
@@ -38,7 +38,7 @@ export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null;
   return (
     <section className="panel" aria-labelledby="absence-queue">
       <div className="section-heading">
-        <h2 id="absence-queue">Excused absence requests</h2>
+        <h2 id="absence-queue">{title}</h2>
         {pending.length > 0 && <Badge tone="warning">{pending.length} waiting</Badge>}
       </div>
       <p className="muted small">Approving keeps a missed mandatory event from counting against the member. It never adds points.</p>
@@ -62,8 +62,8 @@ export function AbsenceQueue({rows, error, refresh}: {rows: AbsenceRow[] | null;
             <blockquote className="queue-reason">{r.reason}</blockquote>
             <p className="muted small">Requested {relativeTime(r.submitted_at)}</p>
             {r.attended && <p className="notice small">This member has attendance for the event, so it already counts as attended.</p>}
-            {!(perms.can('requests_all')) ? (
-              <p className="muted small">Your position doesn't include deciding excused absences.</p>
+            {!perms.canDecideArea(r.category) ? (
+              <p className="muted small">Absences for this event go to {r.category ? `the ${r.category} chair` : 'the President and VP'}.</p>
             ) : denying === r.id ? (
               <form
                 className="form-stack deny-form"

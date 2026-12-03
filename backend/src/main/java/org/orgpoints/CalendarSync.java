@@ -120,6 +120,20 @@ public class CalendarSync {
     }
   }
 
+  /**
+   * A free host that sleeps when idle misses the 6-hourly timer. Two minutes after the app starts, and hourly after
+   * that, this syncs if the last run is more than 6 hours old, so a calendar never stays stale for long once anyone
+   * opens the app.
+   */
+  @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT1H")
+  public void catchUp() {
+    var last = db.queryForList("SELECT last_run_at FROM calendar_sync", Timestamp.class);
+    if (last.isEmpty()) return;
+    Timestamp at = last.getFirst();
+    if (at != null && at.toInstant().isAfter(clock.instant().minus(Duration.ofHours(6)))) return;
+    scheduled();
+  }
+
   /** Reads Google and applies it. Records the outcome either way. Returns the import result, or null when not set up. */
   public CalendarImport.SyncResult run() {
     var rows = db.queryForList("SELECT address, configured_by FROM calendar_sync");

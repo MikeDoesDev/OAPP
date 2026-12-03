@@ -12,8 +12,12 @@ export type MemberEvent = {
   /** Null for a calendar-only event. */
   category: string | null;
   points: number;
+  /** The check-in window. */
   opens_at: string;
   closes_at: string;
+  /** When the event itself happens; the server fills these from the window when they're the same (D2). */
+  starts_at?: string;
+  ends_at?: string;
   mandatory: boolean;
   /** CALENDAR: on the calendar for everyone, with no check-in or points. */
   kind?: 'POINTS' | 'CALENDAR';
@@ -29,6 +33,9 @@ export type MemberEvent = {
   restricted?: boolean;
 };
 
+/** A square in the attendance bar: WAITING = an excuse or point request an officer hasn't decided yet. */
+export type RecordStatus = EventStatus | 'WAITING';
+
 export type AttendanceSummary = {
   mandatoryHeld: number;
   mandatoryAttended: number;
@@ -36,7 +43,14 @@ export type AttendanceSummary = {
   unexcused: number;
   streak: number;
   ratePercent: number | null;
-  lastTen: EventStatus[];
+  /** The last 8 mandatory events, oldest first. */
+  recent: RecordStatus[];
+  /** Held events with check-in this semester, minus excused and waiting ones. */
+  semesterCounted: number;
+  semesterAttended: number;
+  semesterPercent: number | null;
+  highAttendance: boolean;
+  highPercent: number;
 };
 
 export type EventsResponse = {events: MemberEvent[]; summary: AttendanceSummary};
@@ -55,7 +69,8 @@ export type AbsenceRequest = {
 export type AttendanceRecord = {
   id: string;
   title: string;
-  category: string;
+  /** Null for a typeless check-in event (a chapter meeting, Phase 2). */
+  category: string | null;
   awarded_points: number;
   recorded_at: string;
   revoked: boolean;

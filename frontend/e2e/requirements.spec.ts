@@ -6,6 +6,8 @@ test('members see the bar for restricted events on Progress and on the event pag
   await mockApi(page, {role: 'member'});
   await page.goto('/progress');
   const section = page.getByRole('region', {name: 'Requirements'});
+  // A plain card of upcoming restricted events again (Phase 1, spec decision 7): no folding.
+  await expect(section.locator('summary')).toHaveCount(0);
   await expect(section).toContainText('Semi Formal');
   await expect(section).toContainText('Not yet');
   await expect(section).toContainText('You need 4 more Service and 1 more Leadership by Dec 1.');
@@ -114,6 +116,7 @@ test('a point requirement can be set while creating the event', async ({page}) =
   await sheet.getByLabel('Earned by').fill('2026-12-01');
   await sheet.getByRole('button', {name: 'Create event and QR'}).click();
   await expect(page.getByText('Event created with a point requirement')).toBeVisible();
-  expect(writes.map(w => w.path)).toEqual(['/api/officer/events', '/api/officer/events/new/requirement']);
+  // After creating, the screen fetches the event's lasting check-in link (the same one its page shows later).
+  expect(writes.map(w => w.path)).toEqual(['/api/officer/events', '/api/officer/events/new/requirement', '/api/officer/events/new/share']);
   expect(writes[1].body).toEqual({serviceMin: 6, brotherhoodMin: 3, leadershipMin: 4, gdRequired: false, deadline: '2026-12-01', blockCheckIn: false, note: null});
 });

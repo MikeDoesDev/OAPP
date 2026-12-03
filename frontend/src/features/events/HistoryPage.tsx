@@ -1,6 +1,6 @@
 import {CalendarDays, ClipboardList} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
-import {Badge, EmptyState, PageHeader, Section, SkeletonRows} from '@/components/kit';
+import {Badge, EmptyState, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {eventPaths, type AttendanceRecord, type PointChange} from '@/features/events/api';
 import {ChangeHistory} from '@/features/events/ChangeHistory';
@@ -15,7 +15,8 @@ const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
 
 /** Newest month first; within a month, newest record first. */
 function groupByMonth(rows: AttendanceRecord[]): Array<[string, AttendanceRecord[]]> {
-  const sorted = [...rows].sort((a, b) => b.recorded_at.localeCompare(a.recorded_at));
+  // My record shares the Progress page now, so one incomplete row must never break the whole page.
+  const sorted = rows.filter((r) => typeof r?.recorded_at === 'string').sort((a, b) => b.recorded_at.localeCompare(a.recorded_at));
   const map = new Map<string, AttendanceRecord[]>();
   for (const r of sorted) {
     const key = monthLabel(r.recorded_at);
@@ -25,7 +26,7 @@ function groupByMonth(rows: AttendanceRecord[]): Array<[string, AttendanceRecord
 }
 
 /** My attendance: every recorded check-in as a timeline by month, a semester recap, and officer corrections. */
-export function HistoryPage({semester}: {semester: string}) {
+export function MyRecord({semester}: {semester: string}) {
   const live = useLiveQuery<AttendanceRecord[]>(eventPaths.attendance(semester));
   const changes = useLiveQuery<PointChange[]>(eventPaths.changes(semester));
   const rows = Array.isArray(live.data) ? live.data : null;
@@ -34,12 +35,9 @@ export function HistoryPage({semester}: {semester: string}) {
   const adjustments = (Array.isArray(changes.data) ? changes.data : []).filter((c) => c.action === 'POINT_ADJUSTMENT').reduce((n, c) => n + c.delta, 0);
 
   return (
-    <>
-      <PageHeader
-        title="My attendance"
-        description="Request points, follow your requests, and see every check-in and correction on your record."
-        back={{to: '/events', label: 'Events'}}
-      />
+    <section id="my-record" aria-labelledby="my-record-title" className="my-record">
+      <h2 id="my-record-title" className="my-record-title">My record</h2>
+      <p className="muted small">Request points, follow your requests, and see every check-in and correction.</p>
       {live.error && <ErrorMessage message={live.error} />}
       {rows === null && !live.error && <SkeletonRows count={4} label="Loading attendance" />}
 
@@ -94,7 +92,7 @@ export function HistoryPage({semester}: {semester: string}) {
                     <div className="timeline-body">
                       <p className="event-title">{r.title}</p>
                       <p className="muted small">
-                        {r.category} · {timeOnly(r.recorded_at)} · {r.source === 'officer' ? 'Added by an officer' : 'Checked in'}
+                        {r.category ?? 'Attendance'} · {timeOnly(r.recorded_at)} · {r.source === 'officer' ? 'Added by an officer' : 'Checked in'}
                       </p>
                       {r.reason && <p className="muted small">{r.reason}</p>}
                     </div>
@@ -123,6 +121,6 @@ export function HistoryPage({semester}: {semester: string}) {
         {changes.error && <ErrorMessage message={changes.error} />}
         {changes.data ? <ChangeHistory changes={Array.isArray(changes.data) ? changes.data : []} /> : !changes.error && <SkeletonRows count={1} label="Loading corrections" />}
       </Section>
-    </>
+    </section>
   );
 }

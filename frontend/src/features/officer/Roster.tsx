@@ -6,10 +6,11 @@ import {Sheet} from '@/components/Dialog';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Badge, DataTable, Field, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {officerPaths, type Invitation, type JoinRequest, type RosterMember} from '@/features/officer/api';
+import {officerPaths, type Invitation, type InvitationLink, type JoinRequest, type RosterMember} from '@/features/officer/api';
 import {RosterImportPanel} from '@/features/officer/RosterImport';
+import {GraduatesSection} from '@/features/officer/Graduates';
 import {api} from '@/lib/api';
-import {formatTime} from '@/lib/format';
+import {addDays, calendarDay, formatTime, todayCentral} from '@/lib/format';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
 type Panel = 'add' | 'invite' | null;
@@ -75,6 +76,36 @@ export function Roster() {
       tone: 'danger',
     });
     if (yes) await act(`/api/officer/invitations/${i.id}/revoke`, {}, 'Revoked');
+  }
+
+  /** Puts the link on screen, then tries the clipboard (phones can refuse after a network call; the field stays). */
+  async function showLink(result: InvitationLink | null, copiedMessage: string) {
+    if (!result) return;
+    const url = location.origin + result.path;
+    setLink(url);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(copiedMessage);
+    } catch {
+      toast.success('Link ready below. Select it to copy it.');
+    }
+  }
+
+  async function copy(i: Invitation) {
+    await showLink(await act<InvitationLink>(`/api/officer/invitations/${i.id}/link`, {}, 'Link ready'), 'Link copied');
+  }
+
+  async function replace(i: Invitation) {
+    const yes = await confirm({
+      title: 'Replace this invitation link?',
+      body:
+        i.link_kind === 'legacy'
+          ? "This link was shown only once, so it can't be copied again. Replacing it gives a new link you can copy any time; the old link stops working right away."
+          : 'The current link stops working right away. Anyone who has it will need the new one. People who already joined are not affected.',
+      confirmLabel: 'Replace link',
+      tone: 'danger',
+    });
+    if (yes) await showLink(await act<InvitationLink>(`/api/officer/invitations/${i.id}/replace`, {}, 'New link ready'), 'New link copied');
   }
 
   return (
@@ -161,10 +192,13 @@ export function Roster() {
       {manage && <RosterImportPanel onDone={members.refresh} />}
 
       <Section title="Invitations">
-        <p className="muted small">A personal invitation (with an email) adds that person automatically. A group link lets people request to join, and an officer approves each one.</p>
+        <p className="muted small">
+          A personal invitation (with an email) adds that person automatically and lasts 14 days. A group link lets people ask to join until
+          its end date; an officer approves each one, and only approved members count toward its limit.
+        </p>
         {link && (
           <div className="invite-link">
-            <Field label="New invitation link" hint="Copy it now. For security it is shown only once.">
+            <Field label="Invitation link" hint="You can copy it again any time from the list below.">
               <input readOnly value={link} onFocus={(e) => e.target.select()} />
             </Field>
             <Button
@@ -188,29 +222,42 @@ export function Roster() {
           rowKey={(i) => i.id}
           empty={<p className="muted">No invitations yet.</p>}
           columns={[
-            {header: 'For', primary: true, cell: (i) => i.email ?? 'Group invitation'},
-            {header: 'Used', cell: (i) => `${i.uses} of ${i.max_uses}`},
-            {header: 'Expires', cell: (i) => formatTime(i.expires_at)},
+            {header: 'For', primary: true, cell: (i) => i.email ?? 'Group link'},
             {
-              header: 'Status',
-              cell: (i) => {
-                const expired = new Date(i.expires_at) < new Date();
-                return <Badge tone={i.revoked || expired ? 'neutral' : 'success'}>{i.revoked ? 'Revoked' : expired ? 'Expired' : 'Active'}</Badge>;
-              },
+              header: 'Joined',
+              cell: (i) =>
+                i.kind === 'personal'
+                  ? i.uses > 0 ? 'Joined' : 'Not yet'
+                  : `${i.uses} of ${i.max_uses}${i.pending > 0 ? ` · ${i.pending} waiting` : ''}`,
             },
+            {header: 'Works until', cell: (i) => formatTime(i.expires_at)},
+            {header: 'Status', cell: (i) => <InvitationState invitation={i} />},
+            {header: 'Created by', cell: (i) => i.created_by_name ?? '—'},
             {
               header: 'Actions',
               actions: true,
               cell: (i) =>
-                !i.revoked && new Date(i.expires_at) >= new Date() ? (
-                  <Button variant="outline" disabled={busy} onClick={() => void revoke(i)}>
-                    Revoke
-                  </Button>
+                manage && i.state === 'active' ? (
+                  <div className="button-row">
+                    {i.link_kind === 'signed' && (
+                      <Button variant="outline" disabled={busy} aria-label={`Copy link: ${i.email ?? 'group link'}`} onClick={() => void copy(i)}>
+                        Copy link
+                      </Button>
+                    )}
+                    <Button variant="outline" disabled={busy} aria-label={`Replace link: ${i.email ?? 'group link'}`} onClick={() => void replace(i)}>
+                      Replace link
+                    </Button>
+                    <Button variant="ghost" disabled={busy} aria-label={`Revoke: ${i.email ?? 'group link'}`} onClick={() => void revoke(i)}>
+                      Revoke
+                    </Button>
+                  </div>
                 ) : null,
             },
           ]}
         />
       </Section>
+
+      <GraduatesSection />
 
       {panel === 'add' && (
         <AddMemberSheet
@@ -226,9 +273,9 @@ export function Roster() {
           busy={busy}
           onClose={() => setPanel(null)}
           onSubmit={async (body) => {
-            const result = await act<{token?: string}>('/api/officer/invitations', body, 'Invitation created');
+            const result = await act<InvitationLink>('/api/officer/invitations', body, 'Invitation created');
             if (result) {
-              if (result.token) setLink(location.origin + '/join/' + result.token);
+              setLink(location.origin + result.path);
               setPanel(null);
             }
           }}
@@ -264,26 +311,39 @@ function AddMemberSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () =
   );
 }
 
-function InviteSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () => void; onSubmit: (body: {email: string | null; days: number; limit: number}) => void}) {
+function InviteSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () => void; onSubmit: (body: {email: string | null; endsOn: string | null; limit: number; asAlumnus?: boolean}) => void}) {
   const [email, setEmail] = useState('');
+  const [asAlumnus, setAsAlumnus] = useState(false);
+  const today = todayCentral();
+  const personal = email.trim() !== '';
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    onSubmit({email: email.trim() || null, days: Number(f.get('days')), limit: email.trim() ? 1 : Number(f.get('limit'))});
+    onSubmit(personal ? {email: email.trim(), endsOn: null, limit: 1, asAlumnus} : {email: null, endsOn: String(f.get('endsOn')), limit: Number(f.get('limit'))});
   }
   return (
-    <Sheet open onClose={onClose} title="Create invitation" description="The link is displayed once after you create it.">
+    <Sheet open onClose={onClose} title="Create invitation" description="You can copy the link again later from the Invitations list.">
       <form className="form-stack" onSubmit={submit}>
-        <Field label="Recipient email" optional hint="With an email: a single-use invitation with automatic approval. Blank: a group link, and an officer approves each request.">
+        <Field label="Recipient email" optional hint="With an email: one person, added automatically, works for 14 days. Blank: a group link, and an officer approves each request.">
           <input name="email" type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
         </Field>
-        <Field label="Expires in days">
-          <input name="days" type="number" min={1} max={30} defaultValue={7} required />
-        </Field>
-        {!email.trim() && (
-          <Field label="Maximum group requests">
-            <input name="limit" type="number" min={1} max={500} defaultValue={50} required />
-          </Field>
+        {personal ? (
+          <>
+            <p className="muted small">This invitation works until {calendarDay(addDays(today, 14), {month: 'long', day: 'numeric'})}.</p>
+            <label className="checkbox-label">
+              <input type="checkbox" checked={asAlumnus} onChange={(e) => setAsAlumnus(e.target.checked)} />
+              Invite as an alumnus (directory, map and their own profile only)
+            </label>
+          </>
+        ) : (
+          <>
+            <Field label="Link works until" hint="The last day people can use it (Central Time). You can revoke it sooner.">
+              <input name="endsOn" type="date" min={addDays(today, 1)} max={addDays(today, 180)} defaultValue={addDays(today, 14)} required />
+            </Field>
+            <Field label="Member limit" hint="Only approved members count. Declined requests don't use it up.">
+              <input name="limit" type="number" min={1} max={500} defaultValue={50} required />
+            </Field>
+          </>
         )}
         <footer className="modal-foot">
           <Button type="button" variant="outline" onClick={onClose}>
@@ -293,5 +353,17 @@ function InviteSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () => v
         </footer>
       </form>
     </Sheet>
+  );
+}
+
+function InvitationState({invitation: i}: {invitation: Invitation}) {
+  if (i.state === 'revoked') return <Badge tone="neutral">Revoked</Badge>;
+  if (i.state === 'expired') return <Badge tone="neutral">Expired</Badge>;
+  if (i.state === 'exhausted') return <Badge tone="neutral">{i.kind === 'personal' ? 'Used' : 'Full'}</Badge>;
+  return (
+    <>
+      <Badge tone="success">Active</Badge>
+      {i.link_kind === 'legacy' && <span className="muted small"> Shown once: replace it to copy</span>}
+    </>
   );
 }

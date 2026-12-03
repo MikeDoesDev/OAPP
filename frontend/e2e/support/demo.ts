@@ -17,9 +17,8 @@ const names = ['Ben Hardy', 'Carlos Reyes', 'Daniel Okafor', 'Ethan Brooks', 'Fr
 const members = names.map((n, i) => ({id: `x${i}`, display_name: n, role: i === 1 ? 'officer' : 'member', major: ['ISEN', 'Finance', 'Biology', 'CSCE'][i % 4],
   cc_year: 24 + (i % 4), grad_month: 5, grad_year: 2027 + (i % 3), has_photo: false}));
 const paces = ['ON_TRACK', 'BEHIND', 'AT_RISK', 'COMPLETE'];
-const gd = {calls: 3, callsRequired: 5, blitz: true, activitiesDone: 1, activitiesRequired: 3, complete: false, activities: [
-  {id: 'ga1', name: 'Blood drive', active: true, done: true}, {id: 'ga2', name: 'Tailgate setup', active: true, done: false},
-  {id: 'ga3', name: 'Mentor a new member', active: true, done: false}]};
+const gd = {calls: 3, callsRequired: 5, blitz: false, activitiesDone: 1, activitiesRequired: 3, complete: false,
+  activities: [{key: 'gd1', name: 'Tabling at the MSC', on: '2026-11-03', source: 'EVENT'}], legacyActivities: []};
 const setting = (key: string, group: string, label: string, kind: string, value: string, extra: Record<string, unknown> = {}) => ({
   key, group, label, help: 'What changes for members when this setting changes.', kind, value, defaultValue: value, options: [], min: 0, max: 100,
   updatedAt: null, updatedByName: null, ...extra});
@@ -47,8 +46,20 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {id: 'a2', title: 'Brotherhood Night', category: 'Brotherhood', awarded_points: 3, recorded_at: daysAgo(25), revoked: false, source: 'member'},
       {id: 'a3', title: 'Leadership Workshop', category: 'Leadership', awarded_points: 3, recorded_at: daysAgo(12), revoked: false, source: 'officer'}],
     '/api/me/changes': [],
+    '/api/me/gd-requests': [
+      {id: 'g1', kind: 'CALL', happened_on: '2026-11-05', contact_name: 'Jane Doe', company: 'Acme', event_id: null, event_title: null,
+        other_name: null, details: 'Talked for ten minutes about a table.', status: 'PENDING', submitted_at: daysAgo(2), decided_at: null,
+        decision_note: null, decided_by_name: null},
+      {id: 'g2', kind: 'CALL', happened_on: '2026-11-01', contact_name: 'John Roe', company: null, event_id: null, event_title: null,
+        other_name: null, details: 'He said to call back in spring.', status: 'DENIED', submitted_at: daysAgo(6), decided_at: daysAgo(5),
+        decision_note: 'Please add who you spoke to.', decided_by_name: 'Pres Officer'}],
+    '/api/gd/requests': [
+      {id: 'g3', kind: 'BLITZ', happened_on: '2026-11-04', contact_name: null, company: null, event_id: null, event_title: null,
+        other_name: 'Northgate shops', details: 'We visited six shops on Northgate and two agreed to sponsor a water station. '.repeat(3),
+        status: 'PENDING', submitted_at: daysAgo(1), decided_at: null, decision_note: null, decided_by_name: null, member_name: 'Alex Member'}],
     '/api/me/events': {summary: {mandatoryHeld: 6, mandatoryAttended: 5, excused: 1, unexcused: 0, streak: 4, ratePercent: 83,
-      lastTen: ['ATTENDED', 'ATTENDED', 'EXCUSED', 'ATTENDED', 'MISSED', 'ATTENDED', 'ATTENDED', 'ATTENDED']},
+      recent: ['ATTENDED', 'ATTENDED', 'WAITING', 'EXCUSED', 'MISSED', 'ATTENDED', 'ATTENDED', 'ATTENDED'],
+      semesterCounted: 7, semesterAttended: 6, semesterPercent: 86, highAttendance: true, highPercent: 80},
       events: [ev('p1', 'Chapter Meeting', daysAgo(5), 'ATTENDED', {mandatory: true}), ev('p2', 'Service at the Food Bank', daysAgo(9), 'MISSED', {can_request_absence: true}),
         ev('n1', 'Ring Dunk Support', daysAgo(0), 'OPEN', {category: 'Brotherhood'}),
         ev('u1', 'Firesides', daysAhead(4), 'UPCOMING', {mandatory: true, absence_status: 'PENDING', category: 'Brotherhood'}),
@@ -91,6 +102,11 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {id: 'f3', kind: 'CREATED', body: null, delta: null, created_at: daysAgo(2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
         goal_id: 'g2', goal_title: 'Run a half marathon', goal_kind: 'DONE', goal_target: 1, goal_progress: 0, cheers: 0, cheered: false}]},
     '/api/group/s/archived': [],
+    '/api/group/s/posts': [
+      {id: 'p1', member_id: 'x0', display_name: 'Ben Hardy', has_photo: false, body: 'Lift at 6 tomorrow? Rec center, back side.', created_at: daysAgo(0.05), edited_at: null, mine: false,
+        reactions: [{emoji: '💪', count: 2, mine: false, names: ['Carlos Reyes', 'Ben Hardy']}]},
+      {id: 'p2', member_id: 'm', display_name: 'Alex Member', has_photo: false, body: 'Study room 204 is open till 10 if anyone needs it.', created_at: daysAgo(1), edited_at: daysAgo(0.9), mine: true,
+        reactions: [{emoji: '👍', count: 1, mine: false, names: ['Ben Hardy']}]}],
     '/api/leadership/s/my-group': {assigned: true, memberId: 'm', group: {name: 'Group A'}, members: [{display_name: 'Alex Member'}, {display_name: 'Ben Hardy'}, {display_name: 'Carlos Reyes'}],
       goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', target: 3, progress: 1, due_on: '2026-12-01'},
         {id: 'g2', member_id: 'x0', display_name: 'Ben Hardy', title: 'Run a half marathon', target: 1, progress: 0, due_on: '2026-12-10'}], updates: []},
@@ -100,7 +116,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/leadership/challenges/c1/logs': [],
     '/api/leadership/goals/g1/photos': [],
     '/api/leadership/goals/g2/photos': [],
-    '/api/leadership/s/groups': [{id: 'g', name: 'Group A', display_name: 'Alex Member'}],
+    '/api/leadership/s/groups': [{id: 'g', name: 'Group A', member_id: 'm', display_name: 'Alex Member'}, {id: 'g2', name: 'Group B', member_id: 'x1', display_name: 'Ben Hardy'}],
     '/api/leadership/s/roster': [{id: 'm', display_name: 'Alex Member'}],
     '/api/leadership/s/officers': [],
     '/api/officer/roster': [{id: 'm', display_name: 'Alex Member', email: 'alex@example.com', role: 'officer', active: true},
@@ -189,7 +205,14 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/leadership/s/results': [{id: 'c0', title: 'No phone mornings', ends_on: '2026-11-08',
       standings: [{name: 'Group B', completed: 3, participants: 3, score: 100}, {name: 'Group A', completed: 2, participants: 3, score: 87}]}],
     '/api/leadership/s/group-progress': {visible: false, members: []},
-    '/api/officer/invitations': [{id: 'i1', email: null, expires_at: daysAhead(5), uses: 3, max_uses: 50, revoked: false}],
+    '/api/me/work': {work: null, industries: ['Banking and finance', 'Energy: oil and gas', 'Software and technology'],
+      metros: [{id: 'houston', name: 'Houston', state: 'TX'}, {id: 'dallas', name: 'Dallas–Fort Worth', state: 'TX'}, {id: 'austin', name: 'Austin', state: 'TX'}]},
+    '/api/alumni/map': [],
+    '/api/officer/graduates': [],
+    '/api/officer/invitations': [
+      {id: 'i1', email: null, kind: 'group', expires_at: daysAhead(5), uses: 3, max_uses: 50, pending: 2, revoked: false, state: 'active', link_kind: 'signed', created_at: daysAgo(9), created_by_name: 'Sam Officer'},
+      {id: 'i2', email: null, kind: 'group', expires_at: daysAhead(20), uses: 12, max_uses: 50, pending: 0, revoked: false, state: 'active', link_kind: 'legacy', created_at: daysAgo(40), created_by_name: 'Sam Officer'},
+      {id: 'i3', email: 'new.member@tamu.edu', kind: 'personal', expires_at: daysAgo(1), uses: 0, max_uses: 1, pending: 0, revoked: false, state: 'expired', link_kind: 'signed', created_at: daysAgo(15), created_by_name: 'Sam Officer'}],
     '/api/officer/join-requests': [{id: 'j1', email: 'newguy@example.com', display_name: 'Noah Newguy'}],
   };
   return map[path] ?? [];

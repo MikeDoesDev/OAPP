@@ -12,7 +12,7 @@ import {formatTime, relativeTime} from '@/lib/format';
 export type QueueRequest = PointRequest & {member_name: string; member_email: string; decided_at?: string | null};
 
 /** Officer review of member point requests: pending oldest first, then decisions from the last 30 days. */
-export function PointRequestQueue({rows, error, refresh}: {rows: QueueRequest[] | null; error: string; refresh: () => void}) {
+export function PointRequestQueue({rows, error, refresh, title = 'Point requests'}: {rows: QueueRequest[] | null; error: string; refresh: () => void; title?: string}) {
   const toast = useToast();
   const [denying, setDenying] = useState<string | null>(null);
   const {perms} = useSession();
@@ -43,7 +43,7 @@ export function PointRequestQueue({rows, error, refresh}: {rows: QueueRequest[] 
   return (
     <section className="panel" aria-labelledby="request-queue">
       <div className="section-heading">
-        <h2 id="request-queue">Point requests</h2>
+        <h2 id="request-queue">{title}</h2>
         {pending.length > 0 && <Badge tone="warning">{pending.length} waiting</Badge>}
       </div>
       <p className="muted small">Approving adds normal, audited credit, the same as a manual correction. QR check-in stays the main way points are earned.</p>

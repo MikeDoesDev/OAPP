@@ -1,0 +1,58 @@
+# Decision log
+
+One line per organizational decision: what was decided, who decided it, and when. The D-numbers match
+`docs/product-plan.md` §9. Newer entries win over older ones and over anything the plan says.
+
+## 26 November 2026 (Andrew, owner, answering the product-plan questions)
+
+### Check-in, invitations and the calendar
+
+| # | Decision |
+|---|---|
+| D2 | **Events get their own start and end time, separate from the check-in window.** The window defaults to the event time, and an officer can open it early or keep it open late. |
+| D3 | **Group invitation links last until an end date the officer picks,** and can be revoked earlier. The limit counts **approved members only**: rejected requests don't use it up, and a separate cap (50) limits how many requests can wait. |
+| D3a | **Personal invitations expire after 14 days.** They're bound to one email and approved automatically. |
+| D11 | **Replacing an event's check-in link:** any officer who can run that event's category, after a warning that printed QR codes will stop working. |
+| D12 | **Calendar on phones:** tapping a day opens a day sheet listing every event, in time order. Back returns to the same day. |
+
+### Points and navigation
+
+| # | Decision |
+|---|---|
+| D13 | **Points page shows all four:** a ledger for each category, pending points, upcoming events that count, and the pace warning. |
+| D14 | **No member rankings.** Officers see an at-risk list (behind pace or at risk), not a full leaderboard. |
+| D10 | **Officer phone tabs:** Progress · Events · Group · Officer · Me. People and Resources go at the top of Me. Members get Progress · Events · Group · People · Me. |
+| D15 | **Documents:** officers with the `posts` switch add and edit them, as today. The first category is "Constitution and bylaws"; officers add more as needed. |
+| D9 | **Cold starts on the free hosting plan:** time them in the pilot, then decide between waking the server before events and paying for an always-on plan. |
+| D16 | **Pilot:** about 10 officers at one event, using both signed-in and signed-out phones. |
+
+### Roles
+
+| # | Decision |
+|---|---|
+| D1 | **CCA:** sees a list of their assigned members and those members' points and attendance. Nothing else: no contact details beyond the directory, no notes, no roster, no exports. |
+| D1a | **Head CCA:** everything a CCA can do, plus sees every CCA's group, appoints and removes CCAs, and **decides which members each CCA is assigned to**. |
+| D1b | **GD Marketing and GD Logistics are one GD role with two titles.** Both get the same powers: Gladiator Dash records and activities. |
+| D1c | **Term:** these roles change at elections every **May**. They end at the May handover, and officers are prompted to reassign them. |
+| D1d | **CCA means Class Candidate Advisor:** the people in charge of onboarding new members each fall. A CCA's assigned members are the incoming candidates they onboard. The app label is "Class Candidate Advisor", shortened to "CCA" where space is tight. |
+
+### Alumni
+
+| # | Decision |
+|---|---|
+| D6 | **Who sees alumni profiles:** members and alumni. Nothing is public. |
+| D6a | **Becoming alumni:** officers confirm graduates in bulk at the May rollover. |
+| D6b | **Alumni can share:** employer, job title, industry, work city (US metro), contact email, phone, and the mentoring and career-question flags. |
+| D6c | **Contact details default to "members and alumni"** (visible unless the alumnus hides them). This is a change from the plan's "only me" recommendation. |
+| D6d | **Alumni access (confirmed 26 Nov):** alumni see the full member directory and map, contact details included, and edit their own profile. They **never see anything related to points**: no points, attendance, pace, progress, requests or rankings, for themselves or anyone else. No Events, check-in or Group either. The server must leave points fields out of every response an alumnus receives, not just hide them on screen. |
+| D6e | **Existing alumni spreadsheet:** each row becomes an invitation to claim a profile. Nothing is shown until the person signs in and confirms it. |
+| D7 | **The map covers the United States only.** People elsewhere are listed as "Outside the US". |
+
+### Later features and accounts
+
+| # | Decision |
+|---|---|
+| D5 | **Monthly goal view:** no existing tracker to copy. Use the plan's design (§7). |
+| D4 | **Amendments are parked for later.** The likely direction is a tally, then waiting for ratification. |
+| D17 | **Slack:** first "Copy for Slack" and channel links. Later, officer-triggered posts through a webhook. |
+| D8 | **Accounts:** One Army already has a shared Google account. Move ownership of Google Cloud, Render, Supabase and GitHub there, and keep Andrew as a collaborator. |

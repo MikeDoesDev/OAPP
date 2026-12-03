@@ -1,6 +1,8 @@
 import {useState, type FormEvent} from 'react';
 import {Field} from '@/components/kit';
 import {Button} from '@/components/ui/button';
+import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
+import {dateOnly} from '@/lib/format';
 import {communityApi, type CommunitySummary, type DocumentLink, type Post} from './api';
 
 type FormProps = {done: () => void; cancel: () => void};
@@ -68,6 +70,7 @@ export function PostForm({post, done, cancel}: FormProps & {post?: Post}) {
 }
 export function DocumentForm({document, done, cancel}: FormProps & {document?: DocumentLink}) {
   const state = useSave(done);
+  const positions = useLiveQuery<Array<{key: string; title: string}>>('/api/officer/positions', ONCE);
   return (
     <form
       className="community-form"
@@ -77,7 +80,16 @@ export function DocumentForm({document, done, cancel}: FormProps & {document?: D
         const data = new FormData(e.currentTarget);
         void state.save(() =>
           communityApi.saveDocument(
-            {title: String(data.get('title')), category: String(data.get('category')), url: String(data.get('url'))},
+            {
+              title: String(data.get('title')),
+              category: String(data.get('category')),
+              url: String(data.get('url')),
+              description: String(data.get('description') ?? '').trim() || null,
+              pinned: data.get('pinned') === 'on',
+              audience: data.get('audience') === 'officers' ? 'officers' : 'members',
+              stewardPosition: String(data.get('steward') ?? '') || null,
+              reviewedOn: String(data.get('reviewedOn') ?? '') || null,
+            },
             document?.id,
           ),
         );
@@ -92,6 +104,34 @@ export function DocumentForm({document, done, cancel}: FormProps & {document?: D
       <Field label="Link" hint="A complete http or https link. Access to the linked file is managed by its owner.">
         <input type="url" name="url" required maxLength={2000} defaultValue={document?.url} />
       </Field>
+      <Field label="Description" optional hint="One line on what it is and when to use it.">
+        <input name="description" maxLength={300} defaultValue={document?.description ?? ''} />
+      </Field>
+      <Field label="Who can see it">
+        <select name="audience" defaultValue={document?.audience ?? 'members'}>
+          <option value="members">Every member</option>
+          <option value="officers">Officers only</option>
+        </select>
+      </Field>
+      <Field label="Looked after by" optional hint="A position, so it stays looked after when officers change.">
+        {/* The list loads after the form opens; until then offer the current choice, so it can't be cleared by accident. */}
+        <select name="steward" key={positions.data ? 'loaded' : 'loading'} defaultValue={document?.steward_position ?? ''}>
+          <option value="">No one yet</option>
+          {(Array.isArray(positions.data)
+            ? positions.data
+            : document?.steward_position ? [{key: document.steward_position, title: document.steward_title ?? document.steward_position}] : []
+          ).map((p) => (
+            <option key={p.key} value={p.key}>{p.title}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Last checked" optional hint="When someone last made sure it's current.">
+        <input type="date" name="reviewedOn" defaultValue={dateOnly(document?.reviewed_on)} />
+      </Field>
+      <label className="checkbox-label">
+        <input type="checkbox" name="pinned" defaultChecked={!!document?.pinned} />
+        Pin as an essential (shown first)
+      </label>
       <Actions {...state} cancel={cancel} />
     </form>
   );

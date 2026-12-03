@@ -119,7 +119,7 @@ test('the Brotherhood chair runs Brotherhood events and decides Brotherhood requ
   await page.goto('/officer/events');
   await page.getByRole('button', {name: 'Create event', exact: true}).click();
   const create = page.getByRole('dialog', {name: 'Create an event'});
-  await expect(create.getByLabel('Category').locator('option')).toHaveText(['Brotherhood']);
+  await expect(create.getByLabel('Type').locator('option')).toHaveText(['Brotherhood']);
   await create.getByRole('button', {name: 'Cancel'}).click();
 
   await page.goto('/officer/events/e2');
@@ -128,8 +128,10 @@ test('the Brotherhood chair runs Brotherhood events and decides Brotherhood requ
   await expect(page.getByRole('button', {name: 'Add missed attendance'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Set a requirement'})).toHaveCount(0);
 
+  // Requests by area (Phase 3): only Brotherhood's tabs, and the Service request isn't shown at all.
   await page.goto('/officer/requests');
-  await expect(page.getByText("Your position doesn't include deciding Service point requests.")).toBeVisible();
+  await expect(page.getByRole('navigation', {name: 'Request areas'}).getByRole('link')).toHaveText([/^All/, /^Brotherhood/, /^Absences/]);
+  await expect(page.getByText('Food bank shift')).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Approve'})).toHaveCount(0);
 });
 
@@ -178,7 +180,7 @@ test('the Leadership position runs Leadership events and reaches challenges from
 
   await page.goto('/officer/events');
   await page.getByRole('button', {name: 'Create event', exact: true}).click();
-  await expect(page.getByRole('dialog', {name: 'Create an event'}).getByLabel('Category').locator('option')).toHaveText(['Leadership']);
+  await expect(page.getByRole('dialog', {name: 'Create an event'}).getByLabel('Type').locator('option')).toHaveText(['Leadership']);
 });
 
 test('the Leadership card in Settings has the groups and challenges switch', async ({page}) => {

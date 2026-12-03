@@ -2,6 +2,11 @@
 
 *Written from the view of the engineering manager responsible for the project. Updated 18 November 2026.*
 
+> **December plan status (3 December 2026):** all three phases of `docs/superpowers/specs/2026-12-02-progress-events-gd-design.md`
+> are built and tested. Phase 1 (one Progress page, new navigation), Phase 2 (event types, V38; `docs/phase-7-release.md`)
+> and Phase 3 (requests by area and Gladiator Dash requests, V39; `docs/phase-8-release.md`) are stacked on
+> `feature/phase-8-requests-gd`. Backend 227/0, browser 425/0.
+
 ---
 
 ## 1. The project in brief

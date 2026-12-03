@@ -1,12 +1,15 @@
-import {CalendarDays, Check, ChevronRight, ClipboardList} from 'lucide-react';
+import {useEffect} from 'react';
+import {CalendarDays, Check, ChevronRight} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
-import {Skeleton} from '@/components/kit';
-import {Button} from '@/components/ui/button';
+import {Fold, Skeleton} from '@/components/kit';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
+import {MyRecord} from '@/features/events/HistoryPage';
 import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
+import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
 import {RequirementsSection} from '@/features/progress/Requirements';
+import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
 import {GladiatorDashCard} from '@/features/progress/Standing';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -15,7 +18,15 @@ import {useLiveQuery} from '@/lib/useLiveQuery';
 export function ProgressPage({semester, name}: {semester: string; name: string}) {
   const {data, error} = useLiveQuery<Progress>(progressPaths.mine(semester));
   const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
+  const events = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const eventList = Array.isArray(events.data?.events) ? events.data!.events : null;
   const daysLeft = data ? Object.values(data.categories)[0]?.pace?.daysLeft : undefined;
+  // /attendance (old links, notifications) lands here scrolled to My record.
+  useEffect(() => {
+    if (window.location.hash !== '#my-record') return;
+    const timer = window.setTimeout(() => document.getElementById('my-record')?.scrollIntoView({block: 'start'}), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <>
       <section className="scoreboard" aria-labelledby="progress-title">
@@ -63,34 +74,28 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
                     {p.earned}
                     <span>of {p.required} points</span>
                   </div>
+                  {(data.pending?.[category] ?? 0) > 0 && (
+                    <p className="pending-line">+{data.pending![category]} pending, waiting for an officer</p>
+                  )}
                   <PaceBar standing={p} label={category + ' points'} />
                   <PaceDetail standing={p} />
+                  <LedgerButton semester={semester} category={category} earned={p.earned} required={p.required} />
                 </article>
               );
             })}
           </div>
         )}
+        {data && <AttendanceStrip summary={events.data?.summary} />}
       </section>
       {error && <ErrorMessage message={error} />}
+      {data && <NeedsAttention events={eventList} categories={data.categories} />}
       <GettingStarted semester={semester} />
       {data && (
         <>
           <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />
           {data.gd && <GladiatorDashCard gd={data.gd} />}
           <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
-          <section className="panel missing-points" aria-labelledby="missing-points">
-            <div className="row-with-action">
-              <p>
-                <strong id="missing-points">Missing points?</strong> Requests and your full record are in My attendance.
-              </p>
-              <Button variant="outline" asChild>
-                <Link to="/attendance">
-                  <ClipboardList size={17} aria-hidden="true" />
-                  My attendance
-                </Link>
-              </Button>
-            </div>
-          </section>
+          <MyRecord semester={semester} />
         </>
       )}
     </>
@@ -106,9 +111,16 @@ function NextChances({semester, needed}: {semester: string; needed: string[]}) {
   const events = Array.isArray(live.data?.events) ? live.data!.events : null;
   if (needed.length === 0 || !events) return null;
   const chances = events.filter((e) => (e.status === 'UPCOMING' || e.status === 'OPEN') && e.category !== null && needed.includes(e.category)).slice(0, 3);
+  const first = chances[0];
   return (
-    <section className="panel" aria-labelledby="next-chances">
-      <h2 id="next-chances">Next chances to earn points</h2>
+    <Fold
+      title="Next chances to earn points"
+      summary={
+        first
+          ? `+${first.points} ${first.title}, ${shortDate(first.opens_at)}${chances.length > 1 ? `, and ${chances.length - 1} more` : ''}`
+          : `No ${needed.join(' or ')} events posted yet`
+      }
+    >
       {chances.length === 0 ? (
         <p className="muted">
           No upcoming {needed.join(' or ')} events are posted yet. Check <Link to="/events">Events</Link> again soon.
@@ -132,6 +144,6 @@ function NextChances({semester, needed}: {semester: string; needed: string[]}) {
           ))}
         </ul>
       )}
-    </section>
+    </Fold>
   );
 }

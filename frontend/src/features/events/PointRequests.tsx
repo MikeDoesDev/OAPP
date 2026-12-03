@@ -66,7 +66,9 @@ export function PointRequestPanel({semester}: {semester: string}) {
   const pendingFor = new Set(requests.filter(r => r.status === 'PENDING' && r.event_id).map(r => r.event_id));
   const now = Date.now();
   const missable = (Array.isArray(events.data?.events) ? events.data!.events : [])
+    // Gladiator Dash and Blitz events earn no points: members ask on the GD card instead (the server refuses them here).
     .filter(e => (e.status === 'MISSED' || e.status === 'NOT_ATTENDED' || e.status === 'EXCUSED')
+      && e.category !== 'Gladiator Dash' && e.category !== 'Sponsorship Blitz'
       && now - new Date(e.closes_at).getTime() <= FOURTEEN_DAYS && !pendingFor.has(e.id))
     .reverse();
   const officerList = Array.isArray(officers.data) ? officers.data : [];
@@ -141,12 +143,15 @@ export function PointRequestPanel({semester}: {semester: string}) {
             missable.length === 0 ? (
               <p className="muted wide">No events from the last 14 days are missing your check-in.</p>
             ) : (
-              <label className="wide">Which event did you attend?
-                <select name="eventId" required defaultValue="">
-                  <option value="" disabled>Choose an event</option>
-                  {missable.map(e => <option key={e.id} value={e.id}>{e.title} · {shortDate(e.opens_at)} ({e.points} {e.category})</option>)}
-                </select>
-              </label>
+              <>
+                <label className="wide">Which event did you attend?
+                  <select name="eventId" required defaultValue="">
+                    <option value="" disabled>Choose an event</option>
+                    {missable.map(e => <option key={e.id} value={e.id}>{e.title} · {shortDate(e.opens_at)} ({e.points} {e.category})</option>)}
+                  </select>
+                </label>
+                <p className="muted small wide">Gladiator Dash events: ask on the Gladiator Dash card in Progress.</p>
+              </>
             )
           ) : (
             <>

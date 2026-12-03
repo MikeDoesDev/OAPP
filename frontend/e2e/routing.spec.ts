@@ -8,19 +8,19 @@ test('every screen has its own address, and Back stays inside the app', async ({
   await expect(page.getByRole('heading', {name: 'Keep showing up, Alex.'})).toBeVisible();
 
   await page.getByRole('link', {name: 'Events', exact: true}).first().click();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/events(\/calendar\?mode=week)?$/);
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
 
   await page.getByRole('link', {name: 'My Group', exact: true}).first().click();
   await expect(page).toHaveURL(/\/group$/);
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/events(\/calendar\?mode=week)?$/);
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/progress$/);
   await page.goForward();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/events(\/calendar\?mode=week)?$/);
 });
 
 test('deep links open the right screen after a reload', async ({page}) => {
@@ -43,10 +43,9 @@ test('deep links open the right screen after a reload', async ({page}) => {
 test('navigation highlights the current section', async ({page}) => {
   const mobile = test.info().project.name === 'mobile';
   await mockApi(page);
-  await page.goto('/attendance');
+  await page.goto('/attendance'); // now My record on Progress
   const nav = page.getByRole('navigation', {name: mobile ? 'App sections' : 'Main navigation'});
-  // On phones My attendance lives under the Events tab.
-  await expect(nav.getByRole('link', {name: mobile ? 'Events' : 'My attendance'})).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', {name: mobile ? 'My progress' : 'My progress'})).toHaveAttribute('aria-current', 'page');
   await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
 });
 

@@ -2,13 +2,14 @@ import {useState} from 'react';
 import {announceProfileChange} from '@/app/Account';
 import {useSession} from '@/app/session';
 import {Link, navigate} from '@/lib/router';
-import {CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun} from 'lucide-react';
-import {PageHeader, Skeleton} from '@/components/kit';
+import {BookOpen, CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun, Users} from 'lucide-react';
+import {Fold, PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {useLiveQuery, ONCE} from '@/lib/useLiveQuery';
 import {IosInstallSteps, useInstall} from '@/app/InstallHint';
 import {PaceBadge, type Standing} from '@/features/progress/Pace';
 import {useTheme, type ThemeChoice} from '@/lib/theme';
+import {WorkProfile} from '@/features/me/WorkProfile';
 import {Avatar, PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
 import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
@@ -23,7 +24,7 @@ const THEMES: Array<[ThemeChoice, string, typeof Sun]> = [
 
 /** Profile, this semester at a glance, app install status, appearance and sign out. */
 export function MePage() {
-  const {semester: selected, semesterName, signOut} = useSession();
+  const {member, semester: selected, semesterName, signOut} = useSession();
   const semester = selected || null;
   const profile = useLiveQuery<MemberProfile>('/api/me/profile', ONCE);
   // /me?edit=1&field=ccYear opens the editor at that field (used by the getting-started checklist).
@@ -131,14 +132,33 @@ export function MePage() {
 
       <nav className="panel quick-links" aria-label="My records">
         {semester && <GettingStartedLink semester={semester} />}
-        <Link to="/more">
+        {(member.responsibilities?.length ?? 0) > 0 && (
+          <Link to="/me/responsibilities">
+            <Users size={19} aria-hidden="true" />
+            <span>
+              <strong>Your responsibilities</strong>
+              <span className="muted small">The members and tools your role covers</span>
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        )}
+        {!member.alumnus && (<Link to="/more">
+          <BookOpen size={19} aria-hidden="true" />
+          <span>
+            <strong>Resources</strong>
+            <span className="muted small">Documents, the bulletin, polls and notifications</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>)}
+        <Link to="/members">
           <Contact size={19} aria-hidden="true" />
           <span>
-            <strong>More from One Army</strong>
-            <span className="muted small">Bulletin, polls, documents, and notifications</span>
+            <strong>People</strong>
+            <span className="muted small">Find members and see how to reach them</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
+        {!member.alumnus && (<>
         <Link to="/attendance">
           <ClipboardList size={19} aria-hidden="true" />
           <span>
@@ -163,25 +183,28 @@ export function MePage() {
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
-        <Link to="/members">
-          <Contact size={19} aria-hidden="true" />
-          <span>
-            <strong>Member directory</strong>
-            <span className="muted small">Everyone in One Army</span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
+        </>)}
       </nav>
 
-      <section className="panel">
-        <NotificationPreferences />
-      </section>
-      {semester && (
-        <section className="panel">
-          <CalendarFeedSettings key={semester} semester={semester} />
-        </section>
+      <WorkProfile open={member.alumnus} />
+
+      {/* Settings are one line until opened (mobile-ux-plan item 11): Profile · Work · Settings · Account. */}
+      <Fold
+        title="Settings"
+        className="me-settings"
+        summary={[!member.alumnus && 'Notifications', semester && 'calendar sync', 'install', 'appearance'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}
+      >
+      {!member.alumnus && (
+        <div className="fold-part">
+          <NotificationPreferences />
+        </div>
       )}
-      <section className="panel" aria-labelledby="me-app">
+      {semester && (
+        <div className="fold-part">
+          <CalendarFeedSettings key={semester} semester={semester} />
+        </div>
+      )}
+      <div className="fold-part" role="group" aria-labelledby="me-app">
         <h2 id="me-app">App</h2>
         <ul className="me-list">
           <li>
@@ -227,7 +250,8 @@ export function MePage() {
             </button>
           ))}
         </div>
-      </section>
+      </div>
+      </Fold>
 
       <section className="panel" aria-labelledby="me-account">
         <h2 id="me-account">Account</h2>

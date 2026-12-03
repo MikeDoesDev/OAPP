@@ -28,7 +28,8 @@ class AttendanceDatabaseTest {
   @Bean RosterService roster(JdbcTemplate db,Clock clock){return new RosterService(db,clock);}
   @Bean EventService events(JdbcTemplate db){return new EventService(db);}
   @Bean MemberAccess memberAccess(JdbcTemplate db){return new MemberAccess(db);}
-  @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock){return new MemberEvents(db,clock);}
+  @Bean Settings settings(JdbcTemplate db){return new Settings(db,new AuditLog(db));}
+  @Bean MemberEvents memberEvents(JdbcTemplate db,Clock clock,Settings settings){return new MemberEvents(db,clock,settings);}
   @Bean AbsenceService absences(JdbcTemplate db,Clock clock){return new AbsenceService(db,clock);}
   @Bean RosterImport rosterImport(JdbcTemplate db){return new RosterImport(db);}
   @Bean ProfileService profiles(JdbcTemplate db){return new ProfileService(db,new PhotoProcessor());}
@@ -72,10 +73,71 @@ class AttendanceDatabaseTest {
  @Test void groupInvitationRequiresApprovalAndDeduplicates(){
  var r=context.getBean(RosterService.class);var invite=(Map<?,?>)r.invite(officer.id(),null,7,2);String token=(String)invite.get("token");
  assertEquals("pending",((Map<?,?>)r.join(token,applicant("new@example.com"))).get("status"));
- r.join(token,applicant("new@example.com"));assertEquals(1,db.queryForObject("SELECT uses FROM invitations",Integer.class));
+ r.join(token,applicant("new@example.com"));assertEquals(0,db.queryForObject("SELECT uses FROM invitations",Integer.class),"a request alone doesn't use up the limit");
  assertEquals(0,db.queryForObject("SELECT count(*) FROM members WHERE email='new@example.com'",Integer.class));
  UUID request=db.queryForObject("SELECT id FROM join_requests",UUID.class);r.review(officer.id(),request,true);
  assertEquals("member",db.queryForObject("SELECT role FROM members WHERE email='new@example.com'",String.class));
+ assertEquals(1,db.queryForObject("SELECT uses FROM invitations",Integer.class),"approval counts toward the limit");
+ }
+ @Test void invitationLinksCanBeCopiedAgainAndReplaced(){
+  var r=context.getBean(RosterService.class);
+  var created=(Map<?,?>)r.invite(officer.id(),null,java.time.LocalDate.parse("2026-12-15"),null,30);
+  UUID id=(UUID)created.get("id");String first=(String)created.get("token");
+  assertEquals(first,((Map<?,?>)r.link(officer.id(),id)).get("token"),"copying again gives the same link");
+  assertEquals(first,((Map<?,?>)context.getBean(RosterService.class).link(officer.id(),id)).get("token"));
+  assertFalse(String.valueOf(r.invites()).contains(first),"the list never carries a link");
+  assertEquals("pending",((Map<?,?>)r.join(first,identity("a@example.com","sub-a",true))).get("status"));
+  String second=(String)((Map<?,?>)r.replace(officer.id(),id)).get("token");
+  assertNotEquals(first,second);
+  var old=assertThrows(ApiException.class,()->r.join(first,identity("b@example.com","sub-b",true)));
+  assertTrue(old.getMessage().contains("replaced"),old.getMessage());
+  assertEquals("pending",((Map<?,?>)r.join(second,identity("b@example.com","sub-b",true))).get("status"));
+  String tampered=second.substring(0,second.length()-2)+(second.endsWith("AA")?"BB":"AA");
+  assertThrows(ApiException.class,()->r.join(tampered,identity("c@example.com","sub-c",true)));
+  // The group link ends at the end of the chosen day, Central Time.
+  assertEquals(Instant.parse("2026-12-16T06:00:00Z"),db.queryForObject("SELECT expires_at FROM invitations WHERE id=?",java.sql.Timestamp.class,id).toInstant());
+  r.revoke(officer.id(),id);
+  assertThrows(ApiException.class,()->r.link(officer.id(),id),"a revoked invitation has no link to copy");
+  assertThrows(ApiException.class,()->r.join(second,identity("d@example.com","sub-d",true)));
+ }
+ @Test void legacyInvitationsKeepWorkingButCanOnlyBeReplaced(){
+  var r=context.getBean(RosterService.class);UUID id=UUID.randomUUID();
+  db.update("INSERT INTO invitations(id,token_hash,email,expires_at,max_uses,created_by) VALUES (?,?,NULL,?,5,?)",id,EventService.hash("legacy-token"),java.sql.Timestamp.from(Instant.parse("2026-12-01T00:00:00Z")),officer.id());
+  assertEquals("LEGACY_LINK",assertThrows(ApiException.class,()->r.link(officer.id(),id)).code);
+  assertEquals("pending",((Map<?,?>)r.join("legacy-token",identity("a@example.com","sub-a",true))).get("status"),"links already sent still work");
+  String fresh=(String)((Map<?,?>)r.replace(officer.id(),id)).get("token");
+  assertThrows(ApiException.class,()->r.join("legacy-token",identity("b@example.com","sub-b",true)),"replacing shuts off the old link");
+  assertEquals("pending",((Map<?,?>)r.join(fresh,identity("b@example.com","sub-b",true))).get("status"));
+  assertEquals(fresh,((Map<?,?>)r.link(officer.id(),id)).get("token"),"now it can be copied again");
+ }
+ @Test void personalInvitationsLastFourteenDaysAndAreSingleUse(){
+  var r=context.getBean(RosterService.class);
+  var created=(Map<?,?>)r.invite(officer.id(),"new@example.com",null,3,1);
+  assertEquals(Instant.parse("2026-11-24T18:00:00Z"),db.queryForObject("SELECT expires_at FROM invitations",java.sql.Timestamp.class).toInstant());
+  assertEquals("approved",((Map<?,?>)r.join((String)created.get("token"),identity("new@example.com","sub-new",true))).get("status"));
+  assertThrows(ApiException.class,()->r.link(officer.id(),(UUID)created.get("id")),"used up");
+ }
+ @Test void groupLinkLimitCountsApprovedMembersEvenWhenOfficersApproveAtOnce() throws Exception {
+  var r=context.getBean(RosterService.class);
+  String token=(String)((Map<?,?>)r.invite(officer.id(),null,java.time.LocalDate.parse("2026-12-15"),null,1)).get("token");
+  for(int n=0;n<4;n++)r.join(token,identity("p"+n+"@example.com","sub-p"+n,true));
+  var requests=db.queryForList("SELECT id FROM join_requests ORDER BY email",UUID.class);
+  r.review(officer.id(),requests.get(0),false); // a rejection doesn't use the slot
+  var pool=Executors.newFixedThreadPool(3);var start=new CountDownLatch(1);var results=new ArrayList<Future<String>>();
+  for(UUID req:requests.subList(1,4))results.add(pool.submit(()->{start.await();try{r.review(officer.id(),req,true);return "approved";}catch(ApiException e){return e.code;}}));
+  start.countDown();var outcomes=new ArrayList<String>();for(var f:results)outcomes.add(f.get(30,TimeUnit.SECONDS));pool.shutdown();
+  assertEquals(1,outcomes.stream().filter("approved"::equals).count(),outcomes.toString());
+  assertEquals(1,db.queryForObject("SELECT uses FROM invitations",Integer.class));
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM join_requests WHERE status='approved'",Integer.class));
+  assertThrows(ApiException.class,()->r.join(token,identity("late@example.com","sub-late",true)),"the link is full");
+ }
+ @Test void groupLinksCapHowManyRequestsWait(){
+  var r=context.getBean(RosterService.class);
+  String token=(String)((Map<?,?>)r.invite(officer.id(),null,java.time.LocalDate.parse("2026-12-15"),null,30)).get("token");
+  db.update("UPDATE invitations SET pending_cap=2");
+  r.join(token,identity("a@example.com","sub-a",true));r.join(token,identity("b@example.com","sub-b",true));
+  var full=assertThrows(ApiException.class,()->r.join(token,identity("c@example.com","sub-c",true)));
+  assertTrue(full.getMessage().contains("waiting"),full.getMessage());
  }
  @Test void personalInvitationRejectsWrongEmailAndRevocation(){var r=context.getBean(RosterService.class);var invite=(Map<?,?>)r.invite(officer.id(),"new@example.com",7,1);String token=(String)invite.get("token");assertThrows(ApiException.class,()->r.join(token,applicant("wrong@example.com")));r.revoke(officer.id(),db.queryForObject("SELECT id FROM invitations",UUID.class));assertThrows(ApiException.class,()->r.join(token,applicant("new@example.com")));}
  @Test void inactiveMemberCannotRejoinAndOfficersCannotBeDeactivated(){var r=context.getBean(RosterService.class);r.deactivate(officer.id(),member);String token=(String)((Map<?,?>)r.invite(officer.id(),"member@example.com",7,1)).get("token");assertThrows(ApiException.class,()->r.join(token,applicant("member@example.com")));assertThrows(ApiException.class,()->r.deactivate(officer.id(),officer.id()));}
@@ -86,6 +148,68 @@ class AttendanceDatabaseTest {
   assertEquals(e.id(),events.preview(link).get("id"));
   assertEquals("ACCEPTED",attendance.checkIn(member,link).status());
   assertEquals("ALREADY_RECORDED",attendance.checkIn(member,e.token()).status());
+ }
+ /** B4: the ledger lists every record behind a category total and adds up to exactly what progress reports. */
+ @Test void pointsLedgerReconcilesWithProgress(){
+  var a=events.create(officer,new EventService.CreateEvent("Food bank",semester,"Service",2,Instant.parse("2026-11-10T17:00:00Z"),Instant.parse("2026-11-10T19:00:00Z")));
+  var b=events.create(officer,new EventService.CreateEvent("Park cleanup",semester,"Service",3,Instant.parse("2026-11-10T17:30:00Z"),Instant.parse("2026-11-10T19:00:00Z")));
+  var c=events.create(officer,new EventService.CreateEvent("Firesides",semester,"Brotherhood",1,Instant.parse("2026-11-10T17:30:00Z"),Instant.parse("2026-11-10T19:00:00Z")));
+  attendance.checkIn(member,a.token());attendance.checkIn(member,b.token());attendance.checkIn(member,c.token());
+  db.update("UPDATE attendance SET revoked=TRUE WHERE event_id=?",b.id()); // credit removed by an officer
+  db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by) VALUES (?,?,?,?,?,?,?)",UUID.randomUUID(),member,semester,"Service",1,"Helped set up",officer.id());
+  context.getBean(PointRequestService.class).submit(member,new PointRequestService.NewRequest(semester,"OTHER",null,"Service",2,java.time.LocalDate.parse("2026-11-08"),"Blood drive",null));
+
+  var ledger=attendance.ledger(member,semester,"Service");
+  @SuppressWarnings("unchecked") var rows=(List<Map<String,Object>>)ledger.get("rows");
+  assertEquals(3,rows.size(),rows.toString());
+  assertEquals(List.of("ADJUSTMENT","CHECKED_IN","REMOVED"),rows.stream().map(r->(String)r.get("kind")).sorted().toList());
+  int earned=((PacePolicy.Standing)((Map<?,?>)attendance.progress(member,semester).get("categories")).get("Service")).earned();
+  assertEquals(3,earned);
+  assertEquals(earned,ledger.get("total"),"the ledger and the total can't disagree");
+  assertEquals(1,((List<?>)ledger.get("pending")).size());
+  assertEquals(2,((Map<?,?>)attendance.progress(member,semester).get("pending")).get("Service"),"pending points are shown apart from earned");
+  assertEquals(0,attendance.ledger(member,semester,"Leadership").get("total"));
+  assertEquals(1,attendance.ledger(member,semester,"Brotherhood").get("total"));
+  assertEquals("NOT_FOUND",assertThrows(ApiException.class,()->attendance.ledger(member,semester,"Social")).code);
+ }
+ /** D2: an event's own time can differ from its check-in window; members and calendars see the event time. */
+ @Test void eventTimeCanDifferFromTheCheckInWindow(){
+  Instant opens=Instant.parse("2026-11-12T00:15:00Z"),closes=Instant.parse("2026-11-12T02:30:00Z");
+  Instant starts=Instant.parse("2026-11-12T00:30:00Z"),ends=Instant.parse("2026-11-12T02:00:00Z");
+  var e=events.create(officer,new EventService.CreateEvent("Firesides",semester,"Brotherhood",1,opens,closes,null,false,"Rudder 301",null,starts,ends));
+  @SuppressWarnings("unchecked") var rows=(List<Map<String,Object>>)context.getBean(MemberEvents.class).list(member,semester).get("events");
+  var row=rows.getFirst();
+  assertEquals(starts,((java.sql.Timestamp)row.get("starts_at")).toInstant());
+  assertEquals(ends,((java.sql.Timestamp)row.get("ends_at")).toInstant());
+  assertEquals(opens,((java.sql.Timestamp)row.get("opens_at")).toInstant(),"check-in still follows the window");
+
+  // An event whose time matches its window stores nothing extra, and readers fall back to the window.
+  var same=events.create(officer,new EventService.CreateEvent("Chapter",semester,"Service",1,opens,closes,null,false,null,null,opens,closes));
+  assertNull(db.queryForObject("SELECT starts_at FROM events WHERE id=?",java.sql.Timestamp.class,same.id()));
+
+  java.util.function.Function<Instant[],String> bad=t->assertThrows(ApiException.class,()->events.create(officer,
+    new EventService.CreateEvent("Bad",semester,"Service",1,t[0],t[1],null,false,null,null,t[2],t[3]))).code;
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{opens,closes,starts,null}),"start without end");
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{opens,closes,ends,starts}),"ends before it starts");
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{opens,closes,Instant.parse("2026-11-13T00:30:00Z"),Instant.parse("2026-11-13T02:00:00Z")}),"window never overlaps the event");
+  assertEquals("INVALID_EVENT_TIME",bad.apply(new Instant[]{Instant.parse("2026-11-10T00:00:00Z"),closes,starts,ends}),"opens more than a day early");
+
+  // Editing back to the window's own times clears the separate event time.
+  events.edit(officer,e.id(),new EventService.EditEvent("Firesides",opens,closes,false,"Rudder 301",true,"Brotherhood",1,false,null,opens,closes),new AuditLog(db));
+  assertNull(db.queryForObject("SELECT starts_at FROM events WHERE id=?",java.sql.Timestamp.class,e.id()));
+  events.edit(officer,e.id(),new EventService.EditEvent("Firesides",opens,closes,false,"Rudder 301",true,"Brotherhood",1,false,null,starts,ends),new AuditLog(db));
+  assertTrue(db.queryForObject("SELECT detail FROM audit_log WHERE action='EVENT_EDITED' ORDER BY created_at DESC LIMIT 1",String.class).contains("event time"));
+ }
+ @Test void replacingTheCheckInLinkShutsOffEveryOldLink(){
+  var e=event();String shared=(String)events.share(e.id()).get("token");
+  assertEquals(shared,events.share(e.id()).get("token"),"the link stays the same until replaced");
+  String fresh=(String)events.replaceShare(officer,e.id(),new AuditLog(db)).get("token");
+  assertNotEquals(shared,fresh);
+  assertEquals(fresh,events.share(e.id()).get("token"),"copying again gives the new link");
+  assertEquals("CHECK_IN_UNAVAILABLE",assertThrows(ApiException.class,()->events.preview(shared)).code);
+  assertEquals("CHECK_IN_UNAVAILABLE",assertThrows(ApiException.class,()->events.preview(e.token())).code,"the one-time creation token is retired too");
+  assertEquals("ACCEPTED",attendance.checkIn(member,fresh).status());
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM audit_log WHERE action='CHECK_IN_LINK_REPLACED'",Integer.class));
  }
  @Test void closedEventRejectsSharedLink(){var e=event();String link=(String)events.share(e.id()).get("token");events.close(e.id());assertThrows(ApiException.class,()->attendance.checkIn(member,link));}
  @Test void concurrentCheckInsAwardExactlyOneCredit() throws Exception {
@@ -182,14 +306,15 @@ class AttendanceDatabaseTest {
  }
  @Test void everyOfficerEndpointRejectsAnOrdinaryMember(){
   var access=context.getBean(MemberAccess.class);var service=context.getBean(OfficerService.class);
-  var controller=new OfficerController(access,service,events);var user=identity("member@example.com","google-member",true);var event=event();
+  var controller=new OfficerController(access,service,events,new AuditLog(db));var user=identity("member@example.com","google-member",true);var event=event();
   var correction=new OfficerService.Correction(UUID.randomUUID(),member,semester,"Test");
   var adjustment=new OfficerService.Adjustment(UUID.randomUUID(),member,semester,"Service",1,"Test");
   var state=new OfficerService.StateChange(UUID.randomUUID(),true,"Test");
   var calls=List.<org.junit.jupiter.api.function.Executable>of(
    ()->controller.events(user,semester),()->controller.event(user,event.id()),()->controller.members(user,semester),
    ()->controller.member(user,member,semester),()->controller.password(user,event.id(),new OfficerController.PasswordRequest("secret")),
-   ()->controller.add(user,event.id(),correction),()->controller.state(user,UUID.randomUUID(),state),()->controller.adjust(user,adjustment));
+   ()->controller.add(user,event.id(),correction),()->controller.state(user,UUID.randomUUID(),state),()->controller.adjust(user,adjustment),
+   ()->controller.share(user,event.id()),()->controller.replaceShare(user,event.id()));
   for(var call:calls)assertEquals("FORBIDDEN",assertThrows(ApiException.class,call).code);
   assertEquals(0,db.queryForObject("SELECT count(*) FROM attendance",Integer.class));
   assertEquals(0,db.queryForObject("SELECT count(*) FROM point_audit",Integer.class));
@@ -235,6 +360,31 @@ class AttendanceDatabaseTest {
   assertEquals("AT_RISK", officerRow.get("brotherhood_pace"));
  }
  static java.util.List<Integer> totals(PacePolicy.Standing s) { return java.util.List.of(s.earned(), s.required(), s.remaining()); }
+ @Test
+ void summaryMarksWaitingRequestsAndCountsTheWholeSemester() {
+  // Clock: 2026-11-10T18:00Z. All three events ended a week earlier.
+  Instant open = Instant.parse("2026-11-03T17:00:00Z"), close = Instant.parse("2026-11-03T19:00:00Z");
+  java.util.function.Function<String, EventService.Created> mandatory = t -> events.create(officer,
+      new EventService.CreateEvent(t, semester, "Service", 1, open, close, null, true, null));
+  var went = mandatory.apply("Went");
+  var asked = mandatory.apply("Asked for points");
+  var optional = events.create(officer, new EventService.CreateEvent("Optional social", semester, "Brotherhood", 1, open, close, null, false, null));
+  db.update("INSERT INTO attendance(id, event_id, member_id, semester_id, category, awarded_points, recorded_at) VALUES (gen_random_uuid(), ?, ?, ?, 'Service', 1, ?)",
+      went.id(), member, semester, java.sql.Timestamp.from(open.plusSeconds(60)));
+  db.update("INSERT INTO point_requests(id, member_id, semester_id, kind, event_id, description) VALUES (gen_random_uuid(), ?, ?, 'EVENT', ?, 'Forgot to scan')",
+      member, semester, asked.id());
+
+  var summary = (Map<?, ?>) context.getBean(MemberEvents.class).list(member, semester).get("summary");
+  // Same start time, so events are ordered by title: "Asked for points" before "Went".
+  assertEquals(List.of("WAITING", "ATTENDED"), summary.get("recent"), "a waiting point request shows yellow, not red");
+  assertEquals(1, summary.get("streak"), "the latest attended counts; the waiting one before it is skipped");
+  assertEquals(2, summary.get("semesterCounted"), "went + the skipped optional; the waiting one is left out");
+  assertEquals(1, summary.get("semesterAttended"));
+  assertEquals(50, summary.get("semesterPercent"));
+  assertEquals(false, summary.get("highAttendance"));
+  assertEquals(80, summary.get("highPercent"));
+  assertNotNull(optional);
+ }
  @Test
  void memberEventsShowEachStatusWithoutCheckInSecrets() {
   // Clock: 2026-11-10T18:00Z. "Now" window is 17:00-19:00Z.
@@ -285,6 +435,62 @@ class AttendanceDatabaseTest {
   assertEquals(Boolean.FALSE, db.queryForObject("SELECT mandatory FROM events WHERE id = ?", Boolean.class, cancelled.id()));
   assertNull(db.queryForObject("SELECT location FROM events WHERE id = ?", String.class, cancelled.id()));
  }
+ /**
+  * The official check-in link is for officers to hand out. No member-facing read may contain it, or a member could
+  * check in without being at the event (docs/product-plan.md, B2).
+  */
+ @Test
+ void memberFacingReadsNeverContainTheCheckInToken() {
+  var e = events.create(officer, new EventService.CreateEvent("Chapter", semester, "Service", 2,
+      Instant.parse("2026-11-10T17:00:00Z"), Instant.parse("2026-11-10T19:00:00Z"), null, true, "Rudder 301"));
+  String shared = (String) events.share(e.id()).get("token");
+  String original = e.token();
+  attendance.checkIn(member, shared, null);
+  var audit = new AuditLog(db);
+  var requirements = new EventRequirements(db, context.getBean(Clock.class), new GladiatorDash(db, new Settings(db, audit), audit), audit);
+  var feeds = new CalendarFeedService(db, context.getBean(Clock.class));
+  String feedPath = feeds.rotate(member, semester).path();
+  String feedToken = feedPath.substring(feedPath.lastIndexOf('/') + 1, feedPath.length() - ".ics".length());
+
+  var reads = new LinkedHashMap<String, Object>();
+  reads.put("GET /api/me/events", context.getBean(MemberEvents.class).list(member, semester));
+  reads.put("GET /api/me/attendance", attendance.history(member, semester));
+  reads.put("GET /api/me/changes", attendance.changes(member, semester));
+  reads.put("progress", attendance.progress(member, semester));
+  reads.put("GET /api/me/requirements", requirements.mine(member, semester));
+  reads.put("GET /api/me/absences", context.getBean(AbsenceService.class).mine(member, semester));
+  reads.put("GET /api/me/point-requests", context.getBean(PointRequestService.class).mine(member, semester));
+  reads.put("GET /api/check-ins/{token}", events.preview(shared));
+  reads.put("calendar feed", feeds.calendar(feedToken));
+  reads.forEach((name, body) -> {
+   String text = String.valueOf(body);
+   assertFalse(text.contains(shared), name + " exposes the shared check-in link");
+   assertFalse(text.contains(original), name + " exposes the original check-in token");
+   assertFalse(text.contains("share_token") || text.contains("token_hash"), name + " names a token column");
+  });
+ }
+
+ @Test
+ void closedSemesterAbsencesCannotBeRequestedOrDecided() {
+  var absences = context.getBean(AbsenceService.class);
+  var memberEvents = context.getBean(MemberEvents.class);
+  // Clock: 2026-11-10T18:00Z. Two mandatory events last week; one request is pending when the semester closes.
+  var pending = events.create(officer, new EventService.CreateEvent("Chapter A", semester, "Service", 1,
+      Instant.parse("2026-11-03T22:00:00Z"), Instant.parse("2026-11-04T00:00:00Z"), null, true, null));
+  var other = events.create(officer, new EventService.CreateEvent("Chapter B", semester, "Service", 1,
+      Instant.parse("2026-11-05T22:00:00Z"), Instant.parse("2026-11-06T00:00:00Z"), null, true, null));
+  UUID request = absences.submit(member, new AbsenceService.NewRequest(pending.id(), "Exam"));
+  db.update("UPDATE semesters SET closed_at = now() WHERE id = ?", semester);
+
+  assertEquals("SEMESTER_CLOSED", assertThrows(ApiException.class,
+      () -> absences.decide(officer.id(), request, new AbsenceService.Decision(true, null))).code, "results are final");
+  assertEquals("SEMESTER_CLOSED", assertThrows(ApiException.class,
+      () -> absences.submit(member, new AbsenceService.NewRequest(other.id(), "Exam"))).code);
+  assertEquals("PENDING", db.queryForObject("SELECT status FROM absence_requests WHERE id = ?", String.class, request));
+  @SuppressWarnings("unchecked") var rows = (java.util.List<Map<String, Object>>) memberEvents.list(member, semester).get("events");
+  assertTrue(rows.stream().noneMatch(r -> Boolean.TRUE.equals(r.get("can_request_absence"))), "no request button in a closed semester");
+ }
+
  @Test
  void excusedAbsencesFollowTheRulesAndFeedStreaks() {
   var absences = context.getBean(AbsenceService.class);
@@ -344,7 +550,7 @@ class AttendanceDatabaseTest {
   assertEquals(1, summary.get("unexcused"));
   assertEquals(1, summary.get("streak"), "today attended; excused last week is skipped; month-ago miss ends it");
   assertEquals(50, summary.get("ratePercent"), "1 attended of 2 countable");
-  assertEquals(List.of("MISSED", "EXCUSED", "ATTENDED"), summary.get("lastTen"));
+  assertEquals(List.of("MISSED", "EXCUSED", "ATTENDED"), summary.get("recent"));
   assertEquals("Family emergency", absences.mine(member, semester).stream()
       .filter(r -> second.equals(r.get("id"))).findFirst().orElseThrow().get("reason"));
  }

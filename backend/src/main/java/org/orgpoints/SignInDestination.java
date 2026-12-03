@@ -11,6 +11,8 @@ public final class SignInDestination {
   public static String safe(String value) {
     if (value == null) return "/";
     if (value.matches("/(?:check-in|join)/[A-Za-z0-9_-]{1,128}")) return value;
+    // Signed invitation links: <invitation id>.<version>.<signature> (InviteLinks). Exact shape, so no ".." can slip in.
+    if (value.matches("/join/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.[1-9][0-9]{0,5}\\.[A-Za-z0-9_-]{43}")) return value;
     return AppRoutes.isScreen(value) ? value : "/";
   }
 }

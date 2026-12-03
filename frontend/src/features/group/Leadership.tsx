@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Plus, UserPlus, Users} from 'lucide-react';
+import {ChevronRight, Plus, UserPlus, Users} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
@@ -13,6 +13,7 @@ import {ccLabel} from '@/features/me/Profile';
 import {ApiError, api} from '@/lib/api';
 import {shortDate} from '@/lib/format';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {Link} from '@/lib/router';
 
 /**
  * The Group area. Members get the Group tab (goals, activity, challenges). Leadership Officers also get the
@@ -41,7 +42,7 @@ export function Leadership({semester, path}: {semester: string; path: string}) {
   return <GroupPage semester={semester} view={view} manager={manager} />;
 }
 
-type GroupRow = {id: string; name: string; display_name: string | null};
+type GroupRow = {id: string; name: string; member_id: string | null; display_name: string | null};
 
 /**
  * Members who asked to join a group, oldest first. Each is placed or declined right here: pick a group and
@@ -168,6 +169,7 @@ function Management({semester}: {semester: string}) {
   const [error, setError] = useState('');
   const rows = Array.isArray(groups.data) ? groups.data : [];
   const unique = Array.from(new Map(rows.map((g) => [g.id, g])).values());
+  const [viewing, setViewing] = useState<string | null>(null);
   const membersOf = (id: string) => rows.filter((x) => x.id === id).map((x) => x.display_name).filter(Boolean) as string[];
 
   async function save(path: string, body: unknown, success: string) {
@@ -223,12 +225,46 @@ function Management({semester}: {semester: string}) {
         <ul className="group-roster">
           {unique.map((g) => (
             <li key={g.id}>
-              <strong>{g.name}</strong>
-              <span className="muted">{membersOf(g.id).join(', ') || 'No members yet'}</span>
-              <Badge>{membersOf(g.id).length} {membersOf(g.id).length === 1 ? 'member' : 'members'}</Badge>
+              {/* The whole row opens the group: who's in it, with links to their profiles (mobile-ux-plan item 5). */}
+              <button type="button" className="group-roster-open" onClick={() => setViewing(g.id)}>
+                <strong>{g.name}</strong>
+                <span className="muted">{membersOf(g.id).join(', ') || 'No members yet'}</span>
+                <Badge>{membersOf(g.id).length} {membersOf(g.id).length === 1 ? 'member' : 'members'}</Badge>
+                <ChevronRight size={18} aria-hidden="true" className="row-chevron" />
+              </button>
             </li>
           ))}
         </ul>
+        {viewing && (
+          <Sheet open onClose={() => setViewing(null)} title={unique.find((g) => g.id === viewing)?.name ?? 'Group'}
+            description="Members of this group. Their goals and photos stay private to the group.">
+            <ul className="member-list">
+              {rows.filter((r) => r.id === viewing && r.member_id).map((r) => (
+                <li key={r.member_id!} className="group-member-row">
+                  <Link className="member-row" to={'/members/' + r.member_id}>
+                    <span className="member-text"><strong>{r.display_name}</strong><span className="muted small">See profile</span></span>
+                  </Link>
+                  {unique.length > 1 && (
+                    <label className="move-to">
+                      <span className="sr-only">Move {r.display_name} to</span>
+                      <select
+                        value=""
+                        disabled={busy}
+                        onChange={(e) => {
+                          if (e.target.value) void save('/assign', {memberId: r.member_id, groupId: e.target.value}, `${r.display_name} moved`);
+                        }}
+                      >
+                        <option value="">Move to…</option>
+                        {unique.filter((g) => g.id !== viewing).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {rows.filter((r) => r.id === viewing && r.member_id).length === 0 && <p className="muted">No one is in this group yet. Use Assign a member.</p>}
+          </Sheet>
+        )}
       </section>
 
       <PublishChallenge semester={semester} disabled={!rows.some((g) => g.display_name)} />

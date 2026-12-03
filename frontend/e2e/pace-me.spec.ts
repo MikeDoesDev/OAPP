@@ -1,4 +1,5 @@
 import {test, expect, type Page, type Request} from '@playwright/test';
+import {openOfficerPortal, openMe} from './support/nav';
 
 const pace = (status: string, extra: Record<string, unknown> = {}) =>
   ({status, expectedByToday: 4.2, perWeekToCatchUp: 0.8, daysLeft: 33, dueOn: '2026-12-13', ...extra});
@@ -82,7 +83,7 @@ test('officers filter by pace and set missing semester dates', async ({page}) =>
   await mock(page, {role: 'officer', posts});
   page.on('dialog', d => d.accept());
   await page.goto('/');
-  await page.getByRole('link',{name:'Officer Portal', exact: true}).click();
+  await openOfficerPortal(page);
 
   const dates = page.getByRole('region', {name: 'Semester dates'});
   await expect(dates).toContainText('Fall 2026 has no start and end dates');
@@ -111,7 +112,7 @@ test('Me tab shows profile, semester, install status and appearance', async ({pa
     await expect(page.getByRole('button', {name: 'Dark mode', exact: true})).toBeHidden();
     await expect(page.getByRole('button', {name: 'Sign out'})).toBeHidden();
   }
-  await page.locator('.tabbar a[href="/me"]:visible, .account-link:visible').first().click();
+  await openMe(page);
 
   await expect(page.getByRole('heading', {name: 'Alex Member'})).toBeVisible();
   await expect(page.getByText('alex@example.com')).toBeVisible();
@@ -122,7 +123,9 @@ test('Me tab shows profile, semester, install status and appearance', async ({pa
   await expect(semester.getByRole('listitem').filter({hasText: 'Service'})).toContainText('At risk');
   await expect(semester.getByRole('listitem').filter({hasText: 'Events attended'})).toContainText('2');
 
-  const app = page.getByRole('region', {name: 'App'});
+  // App and Appearance live under Settings, folded (mobile-ux-plan item 11).
+  await page.getByRole('region', {name: 'Settings'}).locator('summary').click();
+  const app = page.getByRole('group', {name: 'App'});
   await expect(app).toContainText(mobile ? 'Add to Home Screen' : 'Open this site on your phone');
 
   await app.getByRole('radio', {name: 'Dark'}).click();

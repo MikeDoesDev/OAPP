@@ -24,7 +24,7 @@ class CalendarFeedSecurityTest {
   @Configuration
   @EnableWebSecurity
   @EnableWebMvc
-  @Import({SecurityConfig.class, CalendarFeedController.class, NotificationController.class, ApiErrors.class})
+  @Import({SecurityConfig.class, CalendarFeedController.class, NotificationController.class, HealthController.class, ApiErrors.class})
   static class Config {
     @Bean Clock clock() { return Clock.systemUTC(); }
     @Bean Settings settings() { return mock(Settings.class); }
@@ -57,6 +57,19 @@ class CalendarFeedSecurityTest {
         .andExpect(header().string("Cache-Control", "no-store"))
         .andExpect(header().string("Referrer-Policy", "no-referrer"))
         .andExpect(content().contentTypeCompatibleWith("text/calendar"));
+  }
+
+  @Test void healthCheckIsPublicButOnlyThatExactPath() throws Exception {
+    mvc.perform(get("/api/health").servletPath("/api/health")).andExpect(status().isOk()).andExpect(content().json("{\"status\":\"UP\"}"));
+    mvc.perform(get("/api/health/details")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/healthz")).andExpect(status().isUnauthorized());
+  }
+
+  /** Browsers fetch the service worker before anyone signs in (mobile-ux-plan item 12); it holds no member data. */
+  @Test void serviceWorkerFileIsPublic() throws Exception {
+    mvc.perform(get("/sw.js").servletPath("/sw.js"))
+        .andExpect(result -> org.junit.jupiter.api.Assertions.assertNotEquals(401, result.getResponse().getStatus(), "/sw.js must not need sign-in"));
+    mvc.perform(get("/sw.js.map")).andExpect(status().isUnauthorized());
   }
 
   @Test void neighboringRoutesAndManagementStayPrivateAndWritesRequireCsrf() throws Exception {

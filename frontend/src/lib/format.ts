@@ -35,9 +35,21 @@ export const monthLabel = (iso: string) => format(iso, {month: 'long', year: 'nu
 /** Today's calendar day in Central Time as "2026-11-15". */
 export const todayCentral = () => new Intl.DateTimeFormat('en-CA', {timeZone: ZONE}).format(new Date());
 
-/** A plain calendar date ("2026-12-13") as "Dec 13", with no timezone shifting. */
+/**
+ * The calendar-date part of a server date. Database dates can arrive as "2026-12-13" or, through the JSON library,
+ * as "2026-12-13T06:00:00.000Z" (midnight in the server's zone); the first ten characters are the date either way.
+ * Use it for <input type="date"> values. Returns '' for anything else.
+ */
+export function dateOnly(value: string | null | undefined): string {
+  const day = (value ?? '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '';
+}
+
+/** A plain calendar date ("2026-12-13", or a server timestamp of it) as "Dec 13", with no timezone shifting. */
 export function calendarDay(day: string, options: Intl.DateTimeFormatOptions = {month: 'short', day: 'numeric'}): string {
-  const [y, m, d] = day.split('-').map(Number);
+  const plain = dateOnly(day);
+  if (!plain) return '';
+  const [y, m, d] = plain.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-US', options);
 }
 

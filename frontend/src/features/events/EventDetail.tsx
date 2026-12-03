@@ -5,19 +5,23 @@ import {EmptyState, PageHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {AbsenceSheet} from '@/features/events/AbsenceSheet';
 import {eventPaths, type EventsResponse, type MemberEvent} from '@/features/events/api';
+import {OfficerEventTools} from '@/features/events/OfficerEventTools';
+import {typeLine} from '@/features/events/types';
 import {DateTile} from '@/features/events/EventList';
 import {progressPaths, type MyRequirement} from '@/features/progress/api';
 import {RequirementBox} from '@/features/progress/Requirements';
-import {EVENT_STATUS, EventBadges, isCalendarOnly, pointsText} from '@/features/events/status';
+import {EVENT_STATUS, EventBadges, eventEnd, eventStart, isCalendarOnly, pointsText, windowDiffers} from '@/features/events/status';
 import {longDay, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CopyForSlack, DiscussInSlack, useSlackLinks} from '@/lib/slack';
 
 const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
 
 /** One event for a member: when and where, what it's worth, their status, and what they can do about it. */
 export function EventDetail({semester, id}: {semester: string; id: string}) {
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const slack = useSlackLinks();
   const [requesting, setRequesting] = useState(false);
   const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
   const event = live.data?.events.find((e) => e.id === id);
@@ -65,16 +69,24 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
       <PageHeader title={event.title} back={back} />
       <section className={'panel event-detail' + (event.status === 'CANCELLED' ? ' cancelled' : '')} aria-label="Event details">
         <div className="event-detail-top">
-          <DateTile iso={event.opens_at} />
+          <DateTile iso={eventStart(event)} />
           <ul className="fact-list">
             <li>
               <Clock size={17} aria-hidden="true" />
               <span>
-                <strong>{longDay(event.opens_at)}</strong>
+                <strong>{longDay(eventStart(event))}</strong>
                 <br />
                 {event.all_day
                   ? 'All day'
-                  : `${isCalendarOnly(event) ? '' : 'Check-in '}${timeOnly(event.opens_at)} – ${timeOnly(event.closes_at)} Central`}
+                  : isCalendarOnly(event) || windowDiffers(event)
+                    ? `${timeOnly(eventStart(event))} – ${timeOnly(eventEnd(event))} Central`
+                    : `Check-in ${timeOnly(event.opens_at)} – ${timeOnly(event.closes_at)} Central`}
+                {!event.all_day && !isCalendarOnly(event) && windowDiffers(event) && (
+                  <>
+                    <br />
+                    Check-in {timeOnly(event.opens_at)} – {timeOnly(event.closes_at)}
+                  </>
+                )}
                 {event.late_after ? ` · late after ${timeOnly(event.late_after)}` : ''}
               </span>
             </li>
@@ -101,7 +113,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
               ) : (
               <span>
                 <strong>
-                  {event.category} · {pointsText(event)}
+                  {typeLine(event.category, pointsText(event))}
                 </strong>
                 <br />
                 {event.mandatory ? 'Mandatory: missing it without an excuse counts as an absence.' : 'Optional event.'}
@@ -145,8 +157,12 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
               Add to calendar
             </Button>
           )}
+          <CopyForSlack text={slackText(event)} />
+          <DiscussInSlack links={slack} topic={event.category} />
         </div>
       </section>
+
+      <OfficerEventTools event={event} onChanged={live.refresh} />
 
       {requesting && (
         <AbsenceSheet
@@ -166,7 +182,15 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
 const icsTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const icsText = (value: string) => value.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
 
+/** "*Firesides* · Thursday, December 3, 6:30 PM–8:00 PM CT · Rudder 301" plus the event's page. Never a check-in link. */
+function slackText(event: MemberEvent): string {
+  const when = event.all_day ? `${longDay(eventStart(event))}, all day` : `${longDay(eventStart(event))}, ${timeOnly(eventStart(event))}–${timeOnly(eventEnd(event))} CT`;
+  const bits = [`*${event.title}*`, when, event.location, isCalendarOnly(event) ? null : typeLine(event.category, pointsText(event))].filter(Boolean);
+  return bits.join(' · ') + '\n' + window.location.origin + '/events/' + event.id;
+}
+
 /** Saves a one-event calendar file that Apple, Google and Outlook calendars can open. Built on the device; nothing is sent anywhere. */
+
 function downloadIcs(event: MemberEvent) {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -175,11 +199,11 @@ function downloadIcs(event: MemberEvent) {
     'BEGIN:VEVENT',
     `UID:${event.id}@onearmy-points`,
     `DTSTAMP:${icsTime(new Date().toISOString())}`,
-    `DTSTART:${icsTime(event.opens_at)}`,
-    `DTEND:${icsTime(event.closes_at)}`,
+    `DTSTART:${icsTime(eventStart(event))}`,
+    `DTEND:${icsTime(eventEnd(event))}`,
     `SUMMARY:${icsText(event.title)}`,
     ...(event.location ? [`LOCATION:${icsText(event.location)}`] : []),
-    `DESCRIPTION:${icsText(`${event.category} · ${event.points} ${event.points === 1 ? 'point' : 'points'}${event.mandatory ? ' · Mandatory' : ''}`)}`,
+    `DESCRIPTION:${icsText(`${typeLine(event.category, `${event.points} ${event.points === 1 ? 'point' : 'points'}`)}${event.mandatory ? ' · Mandatory' : ''}`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ];

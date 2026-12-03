@@ -1,14 +1,15 @@
 import type {ReactNode} from 'react';
-import {Check, Circle} from 'lucide-react';
+import {Check, CircleDashed} from 'lucide-react';
 import {Badge} from '@/components/kit';
+import {GdOwnRows} from '@/features/gd/GdOwnRows';
 import type {GdStatus} from '@/features/progress/api';
 
-/** One line of a checklist: a brass check when done, an empty ring when not. Never color alone. */
+/** One line of a checklist: a green check when done, a dashed ring (pending, not a checkbox) when not. Never color alone. */
 function CheckRow({done, title, detail}: {done: boolean; title: string; detail: ReactNode}) {
   return (
     <li className={done ? 'check-row done' : 'check-row'}>
       <span className="check-mark" aria-hidden="true">
-        {done ? <Check size={15} /> : <Circle size={15} />}
+        {done ? <Check size={15} /> : <CircleDashed size={15} />}
       </span>
       <span className="check-text">
         <strong>{title}</strong>
@@ -20,14 +21,12 @@ function CheckRow({done, title, detail}: {done: boolean; title: string; detail: 
 }
 
 /**
- * Gladiator Dash checklist. Shown to the member on My progress and to officers on the member page,
- * so both read exactly the same record. `action` is the officer's "Update" button.
+ * Gladiator Dash checklist. On your own Progress page each row has its request button and your requests (spec
+ * decision 8); on the officer member page it's read-only, with the officer's Update button as `action`.
  */
 export function GladiatorDashCard({gd, action, own = true}: {gd: GdStatus; action?: ReactNode; own?: boolean}) {
   const callsLeft = Math.max(0, gd.callsRequired - gd.calls);
-  const activitiesLeft = Math.max(0, gd.activitiesRequired - gd.activitiesDone);
-  const doneNames = gd.activities.filter((a) => a.done).map((a) => a.name);
-  const openNames = gd.activities.filter((a) => !a.done && a.active).map((a) => a.name);
+  const doneNames = gd.activities.map((a) => a.name);
   return (
     <section className="panel gd-card" aria-labelledby="gd-title">
       <div className="section-heading">
@@ -37,27 +36,23 @@ export function GladiatorDashCard({gd, action, own = true}: {gd: GdStatus; actio
           {action}
         </span>
       </div>
-      <ul className="check-list">
-        <CheckRow
-          done={gd.calls >= gd.callsRequired}
-          title={`Calls: ${gd.calls} of ${gd.callsRequired}`}
-          detail={callsLeft === 0 ? 'All calls made.' : `${callsLeft} more ${callsLeft === 1 ? 'call' : 'calls'} to go.`}
-        />
-        <CheckRow done={gd.blitz} title="Sponsorship Blitz" detail={gd.blitz ? 'Completed.' : 'Not completed yet.'} />
-        <CheckRow
-          done={gd.activitiesDone >= gd.activitiesRequired}
-          title={`Qualifying activities: ${gd.activitiesDone} of ${gd.activitiesRequired}`}
-          detail={
-            <>
-              {doneNames.length > 0 && <>Done: {doneNames.join(', ')}. </>}
-              {activitiesLeft > 0 && openNames.length > 0 && <>Still available: {openNames.join(', ')}.</>}
-              {activitiesLeft > 0 && openNames.length === 0 && doneNames.length === 0 && <>Officers haven't posted this semester's activity list yet.</>}
-              {activitiesLeft === 0 && doneNames.length === 0 && <>None required.</>}
-            </>
-          }
-        />
-      </ul>
-      {own && <p className="muted small">Officers record Gladiator Dash. It is separate from event points. If something is missing, tell an officer.</p>}
+      {own ? (
+        <GdOwnRows gd={gd} />
+      ) : (
+        <ul className="check-list">
+          <CheckRow
+            done={gd.calls >= gd.callsRequired}
+            title={`Calls: ${gd.calls} of ${gd.callsRequired}`}
+            detail={callsLeft === 0 ? 'All calls made.' : `${callsLeft} more ${callsLeft === 1 ? 'call' : 'calls'} to go.`}
+          />
+          <CheckRow done={gd.blitz} title="Sponsorship Blitz" detail={gd.blitz ? 'Completed.' : 'Not completed yet.'} />
+          <CheckRow
+            done={gd.activitiesDone >= gd.activitiesRequired}
+            title={`Qualifying activities: ${gd.activitiesDone} of ${gd.activitiesRequired}`}
+            detail={doneNames.length > 0 ? <>Done: {doneNames.join(', ')}.</> : 'None yet.'}
+          />
+        </ul>
+      )}
     </section>
   );
 }

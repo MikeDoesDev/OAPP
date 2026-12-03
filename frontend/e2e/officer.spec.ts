@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
+import {openOfficerPortal} from './support/nav';
 const event={id:'e',semester_id:'s',title:'Service workday',category:'Service',points:2,opens_at:'2026-01-01T12:00:00Z',closes_at:'2030-12-01T20:00:00Z',closed:false,password_required:true,attendee_count:0};
 const member={id:'m',display_name:'Alex Member',email:'alex@example.com',active:true,service:2,brotherhood:0,leadership:0};
 const progress={categories:{Service:{earned:2,required:6,remaining:4},Brotherhood:{earned:0,required:3,remaining:3},Leadership:{earned:0,required:4,remaining:4}}};
@@ -36,7 +37,7 @@ test('protected check-in sends password and rejects wrong password before credit
 test('officer event view refreshes new check-ins without a reload',async({page})=>{
  await page.clock.install();await fixture(page);let count=0;
  await page.route('**/api/officer/events/e/attendance',r=>r.fulfill({json:{event,validCount:count,attendance:count?[{id:'a',member_id:'m',display_name:'Alex Member',email:'alex@example.com',category:'Service',awarded_points:2,recorded_at:'2026-11-10T18:00:00Z',source:'member',revoked:false}]:[]}}));
- await page.goto('/');await page.getByRole('link',{name:'Officer Portal',exact:true}).click();await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();await page.getByRole('link',{name:'View attendance'}).click();
+ await page.goto('/');await openOfficerPortal(page);await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();await page.getByRole('link',{name:'View attendance'}).click();
  await expect(page.getByText('0 valid attendees', {exact:false})).toBeVisible();count=1;await page.clock.fastForward(5100);
  await expect(page.getByText('1 valid attendees',{exact:false})).toBeVisible();await expect(page.getByRole('cell',{name:'Alex Member alex@example.com',exact:false})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -45,7 +46,7 @@ test('officer event view refreshes new check-ins without a reload',async({page})
 test('officer can preview and submit an audited point adjustment',async({page})=>{
  await fixture(page);let request:Record<string,unknown>|undefined;page.on('dialog',d=>d.accept());
  await page.route('**/api/officer/adjustments',r=>{request=r.request().postDataJSON();return r.fulfill({json:{status:'APPLIED'}})});
- await page.goto('/');await page.getByRole('link',{name:'Officer Portal',exact:true}).click();await page.getByRole('link',{name:'Member points',exact:true}).click();await page.getByRole('link',{name:'View / adjust'}).click();
+ await page.goto('/');await openOfficerPortal(page);await page.getByRole('link',{name:'Member points',exact:true}).click();await page.getByRole('link',{name:'View / adjust'}).click();
  await page.getByLabel('Point change').fill('-1');await page.getByLabel('Reason',{exact:true}).fill('Duplicate credit correction');
  await expect(page.getByText('Before:',{exact:false})).toContainText('After: 1');
  await page.getByRole('button',{name:'Confirm point adjustment'}).click();await page.getByRole('dialog').getByRole('button',{name:'Confirm point adjustment'}).click();await expect(page.getByText('Point adjustment saved.')).toBeVisible();
@@ -59,6 +60,6 @@ test('ordinary member does not see or request officer data',async({page})=>{
 test('live view preserves last data and warns when refresh fails',async({page})=>{
  await page.clock.install();await fixture(page);let failed=false;
  await page.route('**/api/officer/events?*',r=>r.fulfill(failed?{status:503,json:{message:'Connection unavailable'}}:{json:[event]}));
- await page.goto('/');await page.getByRole('link',{name:'Officer Portal',exact:true}).click();await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();await expect(page.getByRole('cell',{name:'Service workday Password protected'})).toBeVisible();
+ await page.goto('/');await openOfficerPortal(page);await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:'Events'}).click();await expect(page.getByRole('cell',{name:'Service workday Password protected'})).toBeVisible();
  failed=true;await page.clock.fastForward(5100);await expect(page.getByText('Updates paused or delayed:',{exact:false})).toBeVisible();await expect(page.getByRole('link',{name:'View attendance'})).toBeVisible();
 });

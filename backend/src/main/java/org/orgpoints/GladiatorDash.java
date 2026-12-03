@@ -22,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Gladiator Dash (GD) tracking. A member completes GD with the required number of calls, the Sponsorship Blitz,
  * and the required number of different qualifying activities. The two numbers are settings (defaults 5 and 3).
  *
- * <p>Everything here is recorded by officers; members can only read their own checklist. Every change is audited.
+ * <p>Members ask for credit with Gladiator Dash requests (GdRequests); officers and the GD leads record or approve it.
+ * Qualifying activities are counted: check-ins at Gladiator Dash events, approved off-calendar requests, and completions
+ * from the old activity list (before December 2026). Every change is audited.
  * GD is tracked separately from Service, Brotherhood and Leadership points and never changes them.
  */
 @Service
@@ -37,21 +39,37 @@ public class GladiatorDash {
     this.audit = audit;
   }
 
-  /** One member's checklist for a semester. Safe to show to that member and to officers. */
+  /** Qualifying activities one member has done: Gladiator Dash check-ins, approved off-calendar requests, the old list. */
+  private static final String DONE_ACTIVITIES = """
+      SELECT 'EVENT' AS source, e.id::text AS key, e.title AS name, e.opens_at::date AS "on"
+        FROM attendance a JOIN events e ON e.id = a.event_id
+       WHERE a.member_id = ? AND e.semester_id = ? AND e.category = 'Gladiator Dash' AND NOT a.revoked
+      UNION ALL
+      SELECT 'OTHER', r.id::text, r.other_name, r.happened_on
+        FROM gd_requests r
+       WHERE r.member_id = ? AND r.semester_id = ? AND r.kind = 'ACTIVITY' AND r.status = 'APPROVED' AND r.event_id IS NULL
+      UNION ALL
+      SELECT 'LIST', ga.id::text, ga.name, NULL::date
+        FROM gd_completions c JOIN gd_activities ga ON ga.id = c.activity_id
+       WHERE c.member_id = ? AND ga.semester_id = ?
+      ORDER BY 4 NULLS LAST, 3""";
+
+  /** One member's checklist for a semester. Safe to show to that member, GD reviewers and officers. */
   public Map<String, Object> status(UUID member, UUID semester) {
     int callsRequired = settings.number(Settings.GD_CALLS);
     int activitiesRequired = settings.number(Settings.GD_ACTIVITIES);
     var own = db.queryForList("SELECT calls, blitz FROM gd_status WHERE member_id = ? AND semester_id = ?", member, semester);
     int calls = own.isEmpty() ? 0 : ((Number) own.getFirst().get("calls")).intValue();
     boolean blitz = !own.isEmpty() && Boolean.TRUE.equals(own.getFirst().get("blitz"));
-    // Retired activities are listed only when this member already completed them.
-    var activities = db.queryForList("""
+    var activities = db.queryForList(DONE_ACTIVITIES, member, semester, member, semester, member, semester);
+    // The old activity list, only for the officer form that can still tick or untick those completions.
+    var legacy = db.queryForList("""
         SELECT a.id, a.name, a.active, (c.member_id IS NOT NULL) AS done
         FROM gd_activities a
         LEFT JOIN gd_completions c ON c.activity_id = a.id AND c.member_id = ?
         WHERE a.semester_id = ? AND (a.active OR c.member_id IS NOT NULL)
         ORDER BY lower(a.name)""", member, semester);
-    long done = activities.stream().filter(a -> Boolean.TRUE.equals(a.get("done"))).count();
+    int done = activities.size();
     var result = new LinkedHashMap<String, Object>();
     result.put("calls", calls);
     result.put("callsRequired", callsRequired);
@@ -59,20 +77,26 @@ public class GladiatorDash {
     result.put("activitiesDone", done);
     result.put("activitiesRequired", activitiesRequired);
     result.put("activities", activities);
+    result.put("legacyActivities", legacy);
     result.put("complete", calls >= callsRequired && blitz && done >= activitiesRequired);
     return result;
   }
 
-  /** Whether each member has completed GD this semester, for the officer member list. One query per list. */
+  /** Whether each member has completed GD this semester, for member lists. One query per list. */
   public Map<UUID, Boolean> completeByMember(UUID semester) {
     int callsRequired = settings.number(Settings.GD_CALLS);
     int activitiesRequired = settings.number(Settings.GD_ACTIVITIES);
     var result = new HashMap<UUID, Boolean>();
     db.queryForList("""
         SELECT m.id, COALESCE(s.calls, 0) AS calls, COALESCE(s.blitz, FALSE) AS blitz,
-               (SELECT count(*) FROM gd_completions c JOIN gd_activities a ON a.id = c.activity_id
-                 WHERE c.member_id = m.id AND a.semester_id = ?) AS done
-        FROM members m LEFT JOIN gd_status s ON s.member_id = m.id AND s.semester_id = ?""", semester, semester)
+               (SELECT count(DISTINCT a.event_id) FROM attendance a JOIN events e ON e.id = a.event_id
+                 WHERE a.member_id = m.id AND e.semester_id = ? AND e.category = 'Gladiator Dash' AND NOT a.revoked)
+             + (SELECT count(*) FROM gd_requests r
+                 WHERE r.member_id = m.id AND r.semester_id = ? AND r.kind = 'ACTIVITY' AND r.status = 'APPROVED' AND r.event_id IS NULL)
+             + (SELECT count(*) FROM gd_completions c JOIN gd_activities ga ON ga.id = c.activity_id
+                 WHERE c.member_id = m.id AND ga.semester_id = ?) AS done
+        FROM members m LEFT JOIN gd_status s ON s.member_id = m.id AND s.semester_id = ?""",
+        semester, semester, semester, semester)
         .forEach(row -> result.put((UUID) row.get("id"),
             ((Number) row.get("calls")).intValue() >= callsRequired
                 && Boolean.TRUE.equals(row.get("blitz"))

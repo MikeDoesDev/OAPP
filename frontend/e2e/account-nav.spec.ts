@@ -77,8 +77,20 @@ for (const width of [390, 320]) {
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.x).toBeLessThan(40);
-    await expect(page.getByRole('combobox')).toBeInViewport();
     await expect(page.getByRole('button', {name: /Notifications/})).toBeInViewport();
+    // Scrolling down fades the bar to the photo and the logo (Phase 1); the semester picker is hidden, not just
+    // transparent, so focus can't land on it (Phase 2). Scrolling up brings it back.
+    // Layout shifts while content loads can read as a small scroll up, so keep scrolling down until it fades.
+    await expect.poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await page.waitForTimeout(50);
+      await page.evaluate(() => window.scrollBy(0, 200));
+      await page.waitForTimeout(100);
+      return page.evaluate(() => document.documentElement.dataset.topbar);
+    }).toBe('faded');
+    await expect(page.getByRole('combobox', {name: 'Semester'})).toBeHidden();
+    await page.evaluate(() => window.scrollBy(0, -100));
+    await expect(page.getByRole('combobox', {name: 'Semester'})).toBeInViewport();
     await expectNoSidewaysScroll(page);
     await page.screenshot({path: `test-results/nav-phone-${width}.png`});
     await me.click();

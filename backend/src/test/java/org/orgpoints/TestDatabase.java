@@ -110,11 +110,11 @@ final class TestDatabase implements AutoCloseable {
 
   /** Empties every table (except Flyway's own) and puts the clock back. */
   void reset() {
-    // Reference data from migrations: positions (V21) is never changed; the position switches (V22) are put back to
+    // Reference data from migrations: positions (V21) and metros (V34) are never changed; the position switches (V22) are put back to
     // their migrated defaults, since a test may turn some on or off.
     if (defaultSwitches == null) defaultSwitches = db().queryForList("SELECT position_key, permission FROM position_permissions");
     var tables = db().queryForList(
-        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', 'positions')", String.class);
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', 'positions', 'metros')", String.class);
     db().execute("TRUNCATE " + String.join(", ", tables) + " CASCADE");
     for (var s : defaultSwitches) db().update("INSERT INTO position_permissions (position_key, permission) VALUES (?, ?)", s.get("position_key"), s.get("permission"));
     clock().set("2026-11-10T18:00:00Z");

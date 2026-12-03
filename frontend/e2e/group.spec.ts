@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+﻿import {test, expect} from '@playwright/test';
 import {mockApi} from './support/demo';
 import {expectNoSidewaysScroll} from './support/layout';
 
@@ -76,7 +76,7 @@ test("a teammate's goal can be encouraged but not changed", async ({page}) => {
 });
 
 test('the activity feed shows what happened and takes a cheer', async ({page}) => {
-  const writes = await open(page);
+  const writes = await open(page, {'/api/group/s/posts': []}); // posts have their own tests (group-feed.spec.ts)
   await page.goto('/group/activity');
   const feed = page.getByRole('region', {name: 'Group activity'});
   await expect(feed.getByRole('listitem')).toHaveCount(3);

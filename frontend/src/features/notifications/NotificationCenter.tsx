@@ -23,7 +23,8 @@ export function NotificationBell({semester}: {semester: string}) {
         onClick={() => setOpen(true)}
         aria-label={`Notifications${count ? `, ${count} unread` : ''}`}
       >
-        <Bell size={20} aria-hidden="true" />
+        <Bell size={20} aria-hidden="true" className="desktop-only" />
+        <img src="/oa-mark.png" alt="" width={36} height={36} className="phone-only notification-logo" />
         {count > 0 && (
           <span className="notification-count" aria-hidden="true">
             {count > 99 ? '99+' : count}

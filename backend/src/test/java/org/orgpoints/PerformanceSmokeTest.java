@@ -34,7 +34,8 @@ class PerformanceSmokeTest {
     @Bean PasswordGate passwords(JdbcTemplate db, Clock c) { return new PasswordGate(db, c); }
     @Bean AttendanceService attendance(JdbcTemplate db, Clock c, PasswordGate p) { return new AttendanceService(db, c, p); }
     @Bean OfficerService officers(JdbcTemplate db, AttendanceService a) { return new OfficerService(db, a); }
-    @Bean MemberEvents memberEvents(JdbcTemplate db, Clock c) { return new MemberEvents(db, c); }
+    @Bean Settings settings(JdbcTemplate db) { return new Settings(db, new AuditLog(db)); }
+    @Bean MemberEvents memberEvents(JdbcTemplate db, Clock c, Settings s) { return new MemberEvents(db, c, s); }
     @Bean ProfileService profiles(JdbcTemplate db) { return new ProfileService(db, new PhotoProcessor()); }
     @Bean AbsenceService absences(JdbcTemplate db, Clock c) { return new AbsenceService(db, c); }
     @Bean PointRequestService pointRequests(JdbcTemplate db, Clock c, OfficerService o, AttendanceService a) { return new PointRequestService(db, c, o, a, new PhotoProcessor()); }

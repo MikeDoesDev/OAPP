@@ -11,6 +11,10 @@ export type Member = {
   adminExists?: boolean;
   /** What their positions let them do (see Permission). Missing from older servers: treat an officer as allowed everything. */
   permissions?: Permission[];
+  /** Graduated (docs/decisions.md D6d): only People and their own profile; the server refuses everything else. */
+  alumnus?: boolean;
+  /** Scoped roles held today (docs/decisions.md D1): 'head_cca', 'cca', 'gd_marketing', 'gd_logistics'. Never officer access. */
+  responsibilities?: string[];
 };
 
 export const PERMISSIONS = ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood',
@@ -21,10 +25,26 @@ export type Permission = (typeof PERMISSIONS)[number];
 export function permissionChecks(member: Member) {
   const perms: readonly string[] = member.role === 'officer' ? (member.permissions ?? PERMISSIONS) : [];
   const can = (p: Permission) => perms.includes(p);
-  const canEventCategory = (category: string | null | undefined) => can('events_all') || (!!category && perms.includes('events_' + category.toLowerCase()));
+  /** Same rule as the server (Positions.canEventCategory): Gladiator Dash and Blitz need gd; typeless meetings need events_all. */
+  const canEventCategory = (category: string | null | undefined) => {
+    if (can('events_all')) return true;
+    if (!category) return false;
+    if (category === 'Gladiator Dash' || category === 'Sponsorship Blitz') return can('gd');
+    return perms.includes('events_' + category.toLowerCase());
+  };
+  /** Same rule as the server (Positions.canDecideArea): decides requests and absences in this area. */
+  const canDecideArea = (category: string | null | undefined) => {
+    if (can('requests_all')) return true;
+    if (!category) return false;
+    if (category === 'Gladiator Dash' || category === 'Sponsorship Blitz') return can('gd');
+    return perms.includes('requests_' + category.toLowerCase());
+  };
   return {
     can,
     canEventCategory,
+    canDecideArea,
+    /** Reviews Gladiator Dash requests (server: MemberAccess.gd): the gd switch, or the GD Marketing or Logistics role. */
+    canReviewGd: can('gd') || (member.responsibilities ?? []).some((r) => r === 'gd_marketing' || r === 'gd_logistics'),
     /** Any events switch: may create some events. */
     canRunEvents: perms.some((p) => p.startsWith('events_')),
     canEvent: (e: {kind?: string; category: string | null}) =>

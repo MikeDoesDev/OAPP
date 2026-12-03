@@ -9,7 +9,7 @@ import {Button} from '@/components/ui/button';
 import {officerPaths, rolloverSemester, setSemesterClosed, setSemesterDates, type RosterMember} from '@/features/officer/api';
 import type {Appointee} from '@/features/officer/types';
 import {api} from '@/lib/api';
-import {calendarDay, shortDate} from '@/lib/format';
+import {calendarDay, shortDate, dateOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -45,14 +45,15 @@ export function SemesterCreator() {
     setError('');
     try {
       const name = String(f.get('name')).trim();
-      const copy = f.get('copyGd') === 'on';
       const result = await rolloverSemester({
         name,
         academicYear: String(f.get('year')).trim(),
         startsOn: String(f.get('start')),
         endsOn: String(f.get('end')),
-        copyGdActivitiesFrom: copy && semester ? semester : null,
-        closePrevious: copy && f.get('closePrevious') === 'on',
+        // The old Gladiator Dash activity list is no longer copied; activities are calendar events now.
+        copyGdActivitiesFrom: null,
+        previousSemester: semester || null,
+        closePrevious: !!semester && f.get('closePrevious') === 'on',
       });
       await reloadSemesters();
       setSemester(result.id);
@@ -113,13 +114,6 @@ export function SemesterCreator() {
             </Field>
             {semester && (
               <>
-                <label className="checkbox-label wide">
-                  <input type="checkbox" name="copyGd" defaultChecked />
-                  <span>
-                    Carry over from {semesterName}
-                    <span className="small muted check-hint">Copies its Gladiator Dash activity list. Points, events and groups always start fresh.</span>
-                  </span>
-                </label>
                 <label className="checkbox-label wide">
                   <input type="checkbox" name="closePrevious" />
                   <span>
@@ -353,10 +347,10 @@ export function SemesterDates({semester, onlyWhenMissing = false}: {semester: st
       {(missing || editing) && (
         <form className="form-grid dates-form" onSubmit={save}>
           <Field label="Starts">
-            <input name="start" type="date" required defaultValue={current.starts_on ?? ''} />
+            <input name="start" type="date" required defaultValue={dateOnly(current.starts_on)} />
           </Field>
           <Field label="Ends" error={error}>
-            <input name="end" type="date" required defaultValue={current.ends_on ?? ''} />
+            <input name="end" type="date" required defaultValue={dateOnly(current.ends_on)} />
           </Field>
           <div className="button-row wide">
             <Button disabled={busy}>Save semester dates</Button>

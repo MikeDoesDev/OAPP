@@ -59,11 +59,12 @@ public class Semesters {
 
   /**
    * @param name e.g. "Spring 2027"
-   * @param copyGdActivitiesFrom copy this semester's active Gladiator Dash activity list into the new one, or null
-   * @param closePrevious also close that earlier semester so it becomes read-only
+   * @param copyGdActivitiesFrom copy that semester's old activity list (older clients only), or null
+   * @param closePrevious also close the previous semester so it becomes read-only
+   * @param previousSemester the semester to close; falls back to copyGdActivitiesFrom for older clients
    */
   public record Rollover(String name, String academicYear, LocalDate startsOn, LocalDate endsOn,
-      UUID copyGdActivitiesFrom, boolean closePrevious) {}
+      UUID copyGdActivitiesFrom, boolean closePrevious, UUID previousSemester) {}
 
   /**
    * Starts the next semester in one step. The roster carries over by itself (members are not tied to a semester);
@@ -92,7 +93,8 @@ public class Semesters {
     audit.record(actor.id(), "SEMESTER_CREATED", null, id,
         name + " created (" + input.startsOn() + " to " + input.endsOn() + ")"
             + (copied > 0 ? ", with " + copied + " Gladiator Dash activities copied." : "."));
-    if (input.closePrevious() && input.copyGdActivitiesFrom() != null) setClosed(actor, input.copyGdActivitiesFrom(), true);
+    UUID previous = input.previousSemester() != null ? input.previousSemester() : input.copyGdActivitiesFrom();
+    if (input.closePrevious() && previous != null) setClosed(actor, previous, true);
     var result = new LinkedHashMap<String, Object>();
     result.put("id", id);
     result.put("copiedActivities", copied);

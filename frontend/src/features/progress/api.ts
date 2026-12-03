@@ -3,21 +3,27 @@ import {withQuery} from '@/lib/api';
 
 /* A member's standing for a semester. Members get their own from /api/me/progress; officers get the same shape for any member. */
 
+/** A qualifying activity already done: a Gladiator Dash check-in, an approved off-calendar request, or the old list. */
+export type GdDoneActivity = {key: string; name: string; on: string | null; source: 'EVENT' | 'OTHER' | 'LIST'};
+/** The old activity list (before December 2026). Only the officer form uses it. */
 export type GdActivity = {id: string; name: string; active: boolean; done: boolean};
 
-/** Gladiator Dash checklist. Recorded by officers; members only read it. */
+/** Gladiator Dash checklist. Members ask for credit; reviewers approve. */
 export type GdStatus = {
   calls: number;
   callsRequired: number;
   blitz: boolean;
   activitiesDone: number;
   activitiesRequired: number;
-  activities: GdActivity[];
+  activities: GdDoneActivity[];
+  legacyActivities: GdActivity[];
   complete: boolean;
 };
 
 export type Progress = {
   categories: Record<string, Standing>;
+  /** Points asked for in requests not decided yet, by category. Not part of "earned". */
+  pending?: Record<string, number>;
   semester?: {startsOn: string | null; endsOn: string | null};
   gd?: GdStatus;
 };

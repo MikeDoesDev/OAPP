@@ -1,12 +1,14 @@
 import {useSession} from '@/app/session';
 import {useState, type FormEvent} from 'react';
-import {CalendarPlus, Plus} from 'lucide-react';
+import {CalendarPlus, ListChecks, Plus} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
 import {Badge, DataTable, EmptyState, Field, SkeletonRows, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {createEvent, officerPaths, type EventRow} from '@/features/officer/api';
+import {EVENT_TYPES, isPointType} from '@/features/events/types';
+import {BulkTypeSheet} from '@/features/officer/BulkTypeSheet';
+import {createEvent, officerPaths, qrFileName, shareEvent, type EventRow} from '@/features/officer/api';
 import {readRequirement, RequirementFields, saveRequirement, type RequirementInput} from '@/features/officer/RequirementPanel';
 import {LiveStatus} from '@/features/officer/shared';
 import {shortDate, timeOnly} from '@/lib/format';
@@ -27,7 +29,10 @@ export function eventPhase(e: EventRow, now = new Date()): {label: string; tone:
   return {label: 'Open', tone: 'info'};
 }
 
-/** Officer event list: create an event with its QR code, search, and open live attendance. */
+/**
+ * Officer event list: create an event with its QR code, search, open live attendance, and Edit events (select many by
+ * search, then set their type and points in one go).
+ */
 export function EventManager({semester}: {semester: string}) {
   const {perms} = useSession();
   const live = useLiveQuery<EventRow[]>(officerPaths.events(semester), LIVE);
@@ -35,8 +40,22 @@ export function EventManager({semester}: {semester: string}) {
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [created, setCreated] = useState<{id: string; token: string} | null>(null);
+  const [created, setCreated] = useState<{id: string; token: string; title: string} | null>(null);
   const [copied, setCopied] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
 
   const now = new Date();
   const isPast = (e: EventRow) => e.closed || new Date(e.closes_at) <= now;
@@ -48,6 +67,16 @@ export function EventManager({semester}: {semester: string}) {
       : filter === 'points' ? e.kind !== 'CALENDAR'
       : filter === 'calendar' ? e.kind === 'CALENDAR'
       : filter === 'past' ? isPast(e) : !isPast(e));
+  // Selections survive a new search, so officers can gather events from several searches.
+  const shownEditable = rows.filter((e) => perms.canEvent(e));
+  const allShownSelected = shownEditable.length > 0 && shownEditable.every((e) => selected.has(e.id));
+  function selectShown(on: boolean) {
+    setSelected((s) => {
+      const next = new Set(s);
+      shownEditable.forEach((e) => (on ? next.add(e.id) : next.delete(e.id)));
+      return next;
+    });
+  }
 
   async function copyLink() {
     try {
@@ -64,10 +93,26 @@ export function EventManager({semester}: {semester: string}) {
       <div className="section-heading">
         <h2>Events</h2>
         {perms.canRunEvents && (
-          <Button onClick={() => setCreating(true)}>
-            <Plus size={18} aria-hidden="true" />
-            Create event
-          </Button>
+          <div className="button-row">
+            {selecting ? (
+              <Button variant="outline" onClick={stopSelecting}>
+                Cancel
+              </Button>
+            ) : (
+              all.length > 0 && (
+                <Button variant="outline" onClick={() => setSelecting(true)}>
+                  <ListChecks size={18} aria-hidden="true" />
+                  Edit events
+                </Button>
+              )
+            )}
+            {!selecting && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus size={18} aria-hidden="true" />
+                Create event
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -81,7 +126,7 @@ export function EventManager({semester}: {semester: string}) {
                 {copied ? 'Link copied' : 'Copy check-in link'}
               </Button>
               <Button variant="outline" asChild>
-                <a href={officerPaths.qr(created.token)} download="event-check-in.png">
+                <a href={officerPaths.qr(created.id)} download={qrFileName(created.title)}>
                   Download QR code
                 </a>
               </Button>
@@ -90,7 +135,7 @@ export function EventManager({semester}: {semester: string}) {
               </Button>
             </div>
           </div>
-          <img src={officerPaths.qr(created.token)} width={180} height={180} alt="Event check-in QR code" />
+          <img src={officerPaths.qr(created.id)} width={180} height={180} alt="Event check-in QR code" />
         </section>
       )}
 
@@ -98,7 +143,7 @@ export function EventManager({semester}: {semester: string}) {
         <div className="filter-row">
           <label>
             Search events
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Event name" />
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Event name, e.g. Still Creek" />
           </label>
           <label>
             Show events
@@ -127,6 +172,12 @@ export function EventManager({semester}: {semester: string}) {
             Each event gets its own QR code. Members scan it during the check-in window to earn the points.
           </EmptyState>
         )}
+        {selecting && live.data && all.length > 0 && (
+          <label className="checkbox-label select-all">
+            <input type="checkbox" checked={allShownSelected} disabled={shownEditable.length === 0} onChange={(e) => selectShown(e.target.checked)} />
+            Select all shown ({shownEditable.length})
+          </label>
+        )}
         {live.data && all.length > 0 && (
           <DataTable
             label="Events"
@@ -134,6 +185,21 @@ export function EventManager({semester}: {semester: string}) {
             rowKey={(e) => e.id}
             empty={<p className="muted">No events match this filter.</p>}
             columns={[
+              ...(selecting
+                ? [
+                    {
+                      header: 'Select',
+                      cell: (e: EventRow) =>
+                        perms.canEvent(e) ? (
+                          <label className="row-check">
+                            <input type="checkbox" aria-label={'Select ' + e.title} checked={selected.has(e.id)} onChange={() => toggle(e.id)} />
+                          </label>
+                        ) : (
+                          <span className="muted small">Locked</span>
+                        ),
+                    },
+                  ]
+                : []),
               {
                 header: 'Event',
                 primary: true,
@@ -145,7 +211,7 @@ export function EventManager({semester}: {semester: string}) {
                 ),
               },
               {header: 'When', cell: (e) => `${shortDate(e.opens_at)}, ${timeOnly(e.opens_at)}`},
-              {header: 'Category', cell: (e) => e.category ?? 'Calendar only'},
+              {header: 'Type', cell: (e) => (e.kind === 'CALENDAR' ? 'Calendar only' : (e.category ?? 'None'))},
               {header: 'Points', numeric: true, cell: (e) => (e.kind === 'CALENDAR' ? '–' : e.points)},
               {header: 'Attendees', numeric: true, cell: (e) => (e.kind === 'CALENDAR' ? '–' : (e.attendee_count ?? 0))},
               {
@@ -172,6 +238,25 @@ export function EventManager({semester}: {semester: string}) {
         )}
       </section>
 
+      {selecting && selected.size > 0 && (
+        <div className="bulk-bar" role="region" aria-label="Selected events">
+          <span aria-live="polite">{selected.size} selected</span>
+          <Button onClick={() => setBulkOpen(true)}>Edit events</Button>
+        </div>
+      )}
+      {bulkOpen && (
+        <BulkTypeSheet
+          ids={[...selected]}
+          checkedIn={all.filter((e) => selected.has(e.id) && (e.attendee_count ?? 0) > 0).length}
+          onClose={() => setBulkOpen(false)}
+          onSaved={() => {
+            setBulkOpen(false);
+            stopSelecting();
+            live.refresh();
+          }}
+        />
+      )}
+
       {creating && (
         <CreateEventSheet
           semester={semester}
@@ -194,12 +279,17 @@ function CreateEventSheet({semester, onClose, onCreated}: {
   semester: string;
   onClose: () => void;
   /** requirementError is set when the event was created but its point requirement could not be saved. */
-  onCreated: (result: {id: string; token: string}, restricted: boolean, requirementError: string | null) => void;
+  onCreated: (result: {id: string; token: string; title: string}, restricted: boolean, requirementError: string | null) => void;
 }) {
   const {perms} = useSession();
+  const types = EVENT_TYPES.filter((t) => perms.canEventCategory(t));
+  /** A typeless (attendance-only) event, like a chapter meeting, is President/VP territory (events_all). */
+  const allowNone = perms.canEventCategory(null);
+  const [type, setType] = useState<string>(types[0] ?? '');
   const [protect, setProtect] = useState(false);
   const [restrict, setRestrict] = useState(false);
   const [opensAt, setOpensAt] = useState('');
+  const [separate, setSeparate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [timeError, setTimeError] = useState('');
@@ -211,6 +301,12 @@ function CreateEventSheet({semester, onClose, onCreated}: {
     const closes = new Date(String(f.get('closesAt')));
     if (!(closes > opens)) {
       setTimeError('Check-in must close after it opens.');
+      return;
+    }
+    const starts = separate ? new Date(String(f.get('startsAt'))) : null;
+    const ends = separate ? new Date(String(f.get('endsAt'))) : null;
+    if (starts && ends && !(ends > starts)) {
+      setTimeError('The event has to end after it starts.');
       return;
     }
     setTimeError('');
@@ -230,14 +326,16 @@ function CreateEventSheet({semester, onClose, onCreated}: {
       const created = await createEvent({
           title: String(f.get('title')),
           semesterId: semester,
-          category: String(f.get('category')),
-          points: Number(f.get('points')),
+          category: type || null,
+          points: isPointType(type) ? Number(f.get('points')) : 0,
           opensAt: opens.toISOString(),
           closesAt: closes.toISOString(),
           password: protect ? String(f.get('password')) : null,
           mandatory: f.get('mandatory') === 'on',
           location: String(f.get('location') ?? '').trim() || null,
           lateAfter: f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null,
+          startsAt: starts ? starts.toISOString() : null,
+          endsAt: ends ? ends.toISOString() : null,
         });
       let requirementError: string | null = null;
       if (requirement) {
@@ -247,7 +345,10 @@ function CreateEventSheet({semester, onClose, onCreated}: {
           requirementError = (err as Error).message;
         }
       }
-      onCreated(created, !!requirement, requirementError);
+      // Hand out the event's lasting link, the same one its page shows later. The one-time token from creation
+      // still works, so it's the fallback if this lookup fails.
+      const token = await shareEvent(created.id).then((s) => s.token, () => created.token);
+      onCreated({id: created.id, token, title: String(f.get('title'))}, !!requirement, requirementError);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -256,21 +357,26 @@ function CreateEventSheet({semester, onClose, onCreated}: {
   }
 
   return (
-    <Sheet open onClose={onClose} title="Create an event" description="Members earn the points by scanning the event's QR code during the check-in window.">
+    <Sheet open onClose={onClose} title="Create an event" description="Members check in by scanning the event's QR code during the check-in window.">
       <form className="form-grid" onSubmit={submit}>
         <Field label="Event name" className="wide">
           <input name="title" required maxLength={160} />
         </Field>
-        <Field label="Category">
-          <select name="category">
-            {(['Service', 'Brotherhood', 'Leadership'] as const).filter((c) => perms.canEventCategory(c)).map((c) => (
-              <option key={c}>{c}</option>
+        <Field label="Type" hint="Service, Brotherhood and Leadership earn points. Gladiator Dash and Sponsorship Blitz have none.">
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            {allowNone && <option value="">None (attendance only)</option>}
+            {types.map((t) => (
+              <option key={t}>{t}</option>
             ))}
           </select>
         </Field>
-        <Field label="Points">
-          <input name="points" type="number" min={0} max={1000} step={1} defaultValue={1} required />
-        </Field>
+        {isPointType(type) ? (
+          <Field label="Points">
+            <input name="points" type="number" min={0} max={1000} step={1} defaultValue={1} required />
+          </Field>
+        ) : (
+          <p className="muted small">No points. Check-ins still count toward attendance.</p>
+        )}
         <Field label="Check-in opens">
           <input name="opensAt" type="datetime-local" required value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
         </Field>
@@ -280,6 +386,20 @@ function CreateEventSheet({semester, onClose, onCreated}: {
         <Field label="Late after" optional hint="Members who check in after this time are labeled Late. Leave blank for no late cutoff.">
           <input name="lateAfter" type="datetime-local" />
         </Field>
+        <label className="checkbox-label wide">
+          <input type="checkbox" checked={separate} onChange={(e) => setSeparate(e.target.checked)} />
+          The event itself runs at a different time than check-in
+        </label>
+        {separate && (
+          <>
+            <Field label="Event starts" hint="Shown on the calendar. Check-in can open up to a day before.">
+              <input name="startsAt" type="datetime-local" required />
+            </Field>
+            <Field label="Event ends">
+              <input name="endsAt" type="datetime-local" required />
+            </Field>
+          </>
+        )}
         <p className="muted small wide">Enter times in your device’s local timezone. Saved times display in Central Time.</p>
         <Field label="Location" optional className="wide">
           <input name="location" maxLength={120} placeholder="e.g. Rudder Plaza" />
@@ -288,7 +408,7 @@ function CreateEventSheet({semester, onClose, onCreated}: {
           <input type="checkbox" name="mandatory" />
           <span>
             Mandatory event
-            <span className="small muted check-hint">Members who don't attend see it as missed.</span>
+            <span className="small muted check-hint">Members who don't attend see it as missed. Works with or without points.</span>
           </span>
         </label>
         <label className="checkbox-label wide">

@@ -66,7 +66,7 @@ test('reviewing points is an explicit choice on My attendance, separate from pen
   await expect(list).toContainText('Awaiting placement.');
 
   await list.getByRole('link', {name: 'Review my points'}).click();
-  await expect(page).toHaveURL(/\/attendance$/);
+  await expect(page).toHaveURL(/\/progress#my-record$/); // My attendance is My record on Progress now
   const review = page.getByRole('region', {name: 'Checked your record?'});
   await expect(review).toContainText("It doesn't change or request any points.");
   await review.getByRole('button', {name: "I've reviewed my points"}).click();
@@ -126,7 +126,7 @@ test('a failed load offers Retry', async ({page}) => {
 
 test('a check-in link goes straight to the event, with no checklist in the way', async ({page}) => {
   await server(page, summary([profileTodo, pointsTodo, groupTodo]));
-  await page.goto('/check-in/demo-token');
-  await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+  await page.goto('/check-in/demo'); // the demo data's open check-in (its window moves with the clock)
+  await expect(page.getByRole('heading', {level: 1, name: 'Ring Dunk Support'})).toBeVisible();
   await expect(page.getByText(/Getting started/)).toHaveCount(0);
 });

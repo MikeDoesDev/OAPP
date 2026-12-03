@@ -9,6 +9,26 @@ type InstallPromptEvent = Event & {
 };
 
 const DISMISSED_KEY = 'install-hint-dismissed';
+/** The day this device first opened the app (YYYY-MM-DD, local). */
+const FIRST_OPENED_KEY = 'first-opened';
+
+/**
+ * Show value first, ask later (mobile-ux-plan item 14): the install suggestion waits until someone comes back on a
+ * later day, so a first-time visitor sees their points, not a request. Private mode never counts as returning.
+ */
+function returningVisitor(): boolean {
+  try {
+    const today = new Date().toLocaleDateString('en-CA');
+    const first = localStorage.getItem(FIRST_OPENED_KEY);
+    if (!first) {
+      localStorage.setItem(FIRST_OPENED_KEY, today);
+      return false;
+    }
+    return first < today;
+  } catch {
+    return false;
+  }
+}
 
 export function isStandalone(): boolean {
   const iosStandalone = (navigator as Navigator & {standalone?: boolean}).standalone === true;
@@ -66,7 +86,8 @@ export function InstallHint() {
   const [dismissed, setDismissed] = useState(() => {
     try { return localStorage.getItem(DISMISSED_KEY) === '1'; } catch { return false; }
   });
-  if (installed || dismissed || (!canPrompt && !ios)) return null;
+  const [returning] = useState(returningVisitor);
+  if (installed || dismissed || !returning || (!canPrompt && !ios)) return null;
 
   function dismiss() {
     setDismissed(true);

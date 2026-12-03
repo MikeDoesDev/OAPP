@@ -38,7 +38,7 @@ test('visual tour', async ({page}) => {
   await page.goto('/progress');
   await nav('Events');
   await shot('events');
-  await page.getByRole('radio', {name: 'Calendar'}).click();
+  await page.getByRole('radio', {name: 'Month'}).click();
   await shot('events-calendar');
   await page.goto('/events/u1');
   await page.getByRole('heading', {name: 'Firesides', level: 1}).waitFor();
@@ -60,7 +60,7 @@ test('visual tour', async ({page}) => {
   await shot('leadership');
   await nav('Me');
   await shot('me');
-  await page.getByRole('link',{name:'Member directory'}).click();
+  await page.getByRole('main').getByRole('link',{name:/^People/}).click();
   await shot('members');
   await page.getByRole('link', {name: /Ben Hardy/}).click();
   await shot('member-profile');

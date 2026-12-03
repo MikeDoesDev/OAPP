@@ -212,7 +212,7 @@ class CalendarEventsTest {
     assertEquals("Rudder 301", row.get("location"));
     assertEquals(officer.id(), row.get("edited_by"));
     String detail = database.db().queryForObject("SELECT detail FROM audit_log WHERE action = 'EVENT_EDITED'", String.class);
-    assertTrue(detail.startsWith("Chapter Meeting edited: name was \"General Meeting\"; time; place; now earns points; Leadership, 2 points; mandatory; late time"), detail);
+    assertTrue(detail.startsWith("Chapter Meeting edited: name was \"General Meeting\"; time; place; now has check-in; Leadership, 2 points; mandatory; late time"), detail);
 
     // A calendar-only event an officer edited (place only) is also theirs: re-importing changes neither.
     importer.run(officer, null, List.of(item("social", "Social", "2026-11-12T23:00:00Z", "2026-11-13T01:00:00Z")));

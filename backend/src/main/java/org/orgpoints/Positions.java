@@ -184,9 +184,15 @@ public class Positions {
     if (!permissions(db, member).contains(permission)) throw notInPosition(what);
   }
 
-  /** May run events in this category: events_all, or the category's own switch (Brotherhood, Service). */
+  /**
+   * May run events of this type: events_all; a point type's own switch (Service, Brotherhood, Leadership); Gladiator
+   * Dash and Sponsorship Blitz with the gd switch (spec decision 14). Typeless check-in events (meetings): events_all.
+   */
   static boolean canEventCategory(java.util.Set<String> perms, String category) {
-    return perms.contains("events_all") || (category != null && perms.contains("events_" + category.toLowerCase()));
+    if (perms.contains("events_all")) return true;
+    if (category == null) return false;
+    if (category.equals("Gladiator Dash") || category.equals("Sponsorship Blitz")) return perms.contains("gd");
+    return perms.contains("events_" + category.toLowerCase());
   }
 
   static void requireEventCategory(JdbcTemplate db, MemberAccess.Member member, String category) {

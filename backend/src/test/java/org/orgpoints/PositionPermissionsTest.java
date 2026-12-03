@@ -91,8 +91,9 @@ class PositionPermissionsTest {
     var matrix = positions.matrix();
     assertEquals("admin", matrix.getFirst().get("key"));
     assertEquals(Positions.PERMISSIONS, matrix.getFirst().get("permissions"));
-    assertEquals(List.of("events_all", "posts"), matrix.stream().filter(r -> "social".equals(r.get("key"))).findFirst().orElseThrow().get("permissions"));
-    assertEquals(List.of("gd"), matrix.stream().filter(r -> "fundraising".equals(r.get("key"))).findFirst().orElseThrow().get("permissions"));
+    // V38 (Andrew, 2 Dec 2026): Social oversees no other area; Gladiator Dash is President, VP and the GD leads.
+    assertEquals(List.of("posts"), matrix.stream().filter(r -> "social".equals(r.get("key"))).findFirst().orElseThrow().get("permissions"));
+    assertEquals(List.of(), matrix.stream().filter(r -> "fundraising".equals(r.get("key"))).findFirst().orElseThrow().get("permissions"));
   }
 
   @Test

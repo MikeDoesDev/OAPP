@@ -13,8 +13,13 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 public class EventService {
  private final JdbcTemplate db;
  public EventService(JdbcTemplate db) { this.db=db; }
+ /** Every event type (spec decision 18). Only the first three carry points; null means no type. */
+ static final String TYPE_PATTERN="Service|Brotherhood|Leadership|Gladiator Dash|Sponsorship Blitz";
+ static final Set<String> POINT_TYPES=Set.of("Service","Brotherhood","Leadership");
+ /** The points an event of this type is worth: the officer's number for a point type, otherwise 0. */
+ static int pointsFor(String type,Integer points){return type!=null&&POINT_TYPES.contains(type)&&points!=null?points:0;}
  public record CreateEvent(@NotBlank @Size(max=160) String title,@NotNull UUID semesterId,
-  @NotBlank @Pattern(regexp="Service|Brotherhood|Leadership") String category,
+  @Pattern(regexp=TYPE_PATTERN) String category,
   @NotNull @Min(0) @Max(1000) Integer points,@NotNull Instant opensAt,@NotNull Instant closesAt,
   @Size(max=72) String password,Boolean mandatory,@Size(max=120) String location,Instant lateAfter,
   Instant startsAt,Instant endsAt) {
@@ -23,7 +28,7 @@ public class EventService {
   public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password){this(title,semesterId,category,points,opensAt,closesAt,password,false,null,null);}
   public CreateEvent(String title,UUID semesterId,String category,Integer points,Instant opensAt,Instant closesAt,String password,Boolean mandatory,String location){this(title,semesterId,category,points,opensAt,closesAt,password,mandatory,location,null);}
  }
- public record MakePoints(@NotBlank @Pattern(regexp="Service|Brotherhood|Leadership") String category,@NotNull @Min(0) @Max(1000) Integer points,@NotNull Boolean mandatory){}
+ public record MakePoints(@NotBlank @Pattern(regexp=TYPE_PATTERN) String category,@NotNull @Min(0) @Max(1000) Integer points,@NotNull Boolean mandatory){}
  /**
   * Turns a calendar-only event (e.g. one imported from Google Calendar) into a points event with check-in.
   * Its time, title and location stay; the officer chooses category, points and mandatory. Audited.
@@ -35,15 +40,16 @@ public class EventService {
   var e=rows.getFirst();
   Semesters.requireOpen(db,(UUID)e.get("semester_id"));
   if(!"CALENDAR".equals(e.get("kind")))throw new ApiException(HttpStatus.CONFLICT,"ALREADY_POINTS","This event already has check-in and points.");
-  db.update("UPDATE events SET kind='POINTS',category=?,points=?,mandatory=? WHERE id=?",input.category(),input.points(),input.mandatory(),id);
-  audit.record(actor.id(),"EVENT_MADE_POINTS",null,(UUID)e.get("semester_id"),e.get("title")+" is now a "+input.category()+" event worth "+input.points()+(input.points()==1?" point":" points")+(input.mandatory()?", mandatory.":"."));
+  int value=pointsFor(input.category(),input.points());
+  db.update("UPDATE events SET kind='POINTS',category=?,points=?,mandatory=? WHERE id=?",input.category(),value,input.mandatory(),id);
+  audit.record(actor.id(),"EVENT_MADE_POINTS",null,(UUID)e.get("semester_id"),e.get("title")+" is now a "+input.category()+" event"+(POINT_TYPES.contains(input.category())?" worth "+value+(value==1?" point":" points"):"")+(input.mandatory()?", mandatory.":"."));
  }
  /**
   * Everything an officer can change about an event in one form. earnsPoints=false makes (or keeps) it calendar-only.
   * lateAfter is only used for points events; null clears it.
   */
  public record EditEvent(@NotBlank @Size(max=160) String title,@NotNull Instant opensAt,@NotNull Instant closesAt,Boolean allDay,
-  @Size(max=120) String location,@NotNull Boolean earnsPoints,@Pattern(regexp="Service|Brotherhood|Leadership") String category,
+  @Size(max=120) String location,@NotNull Boolean earnsPoints,@Pattern(regexp=TYPE_PATTERN) String category,
   @Min(0) @Max(1000) Integer points,Boolean mandatory,Instant lateAfter,Instant startsAt,Instant endsAt){
   public EditEvent(String title,Instant opensAt,Instant closesAt,Boolean allDay,String location,Boolean earnsPoints,String category,Integer points,Boolean mandatory,Instant lateAfter){
    this(title,opensAt,closesAt,allDay,location,earnsPoints,category,points,mandatory,lateAfter,null,null);}
@@ -84,19 +90,24 @@ public class EventService {
   if(!in.closesAt().isAfter(in.opensAt()))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_WINDOW","The end time must be after the start time.");
   EventTime time=EventTime.of(in.startsAt(),in.endsAt(),in.opensAt(),in.closesAt());
   int checkIns=db.queryForObject("SELECT count(*) FROM attendance WHERE event_id=?",Integer.class,id);
-  boolean points=Boolean.TRUE.equals(in.earnsPoints());
-  if(points){
-   if(in.category()==null||in.points()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose a category and how many points it's worth.");
-   checkLateAfter(in.lateAfter(),in.opensAt(),in.closesAt());
-  }else if("POINTS".equals(e.get("kind"))){
-   if(checkIns>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_ATTENDANCE",checkIns+(checkIns==1?" member has":" members have")+" already checked in, so this event has to keep its points. Close check-in instead.");
+  // Spec decisions 18 and 20: earnsPoints now means "has a type"; mandatory works with or without one.
+  boolean typed=Boolean.TRUE.equals(in.earnsPoints());
+  boolean mandatoryIn=Boolean.TRUE.equals(in.mandatory());
+  boolean checkIn=typed||mandatoryIn;
+  if(typed){
+   if(in.category()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose the event's type.");
+   if(POINT_TYPES.contains(in.category())&&in.points()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose how many points it's worth.");
+  }
+  if(checkIn)checkLateAfter(in.lateAfter(),in.opensAt(),in.closesAt());
+  else if("POINTS".equals(e.get("kind"))){
+   if(checkIns>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_ATTENDANCE",checkIns+(checkIns==1?" member has":" members have")+" already checked in, so this event has to keep its check-in. Close check-in instead.");
    int pending=db.queryForObject("SELECT count(*) FROM point_requests WHERE event_id=? AND status='PENDING'",Integer.class,id);
    if(pending>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_POINT_REQUESTS","Decide the "+pending+" pending point "+(pending==1?"request":"requests")+" for this event first.");
   }
-  String title=in.title().trim(),location=cleanLocation(in.location()),category=points?in.category():null,kind=points?"POINTS":"CALENDAR";
-  int value=points?in.points():0;
-  boolean mandatory=points&&Boolean.TRUE.equals(in.mandatory()),allDay=Boolean.TRUE.equals(in.allDay());
-  Instant late=points?in.lateAfter():null;
+  String title=in.title().trim(),location=cleanLocation(in.location()),category=typed?in.category():null,kind=checkIn?"POINTS":"CALENDAR";
+  int value=typed?pointsFor(category,in.points()):0;
+  boolean mandatory=checkIn&&mandatoryIn,allDay=Boolean.TRUE.equals(in.allDay());
+  Instant late=checkIn?in.lateAfter():null;
   db.update("UPDATE events SET title=?,opens_at=?,closes_at=?,starts_at=?,ends_at=?,all_day=?,location=?,kind=?,category=?,points=?,mandatory=?,late_after=?,edited_at=now(),edited_by=? WHERE id=?",
    title,Timestamp.from(in.opensAt()),Timestamp.from(in.closesAt()),time.start(),time.end(),allDay,location,kind,category,value,mandatory,late==null?null:Timestamp.from(late),actor.id(),id);
 
@@ -105,8 +116,8 @@ public class EventService {
   if(!in.opensAt().equals(((Timestamp)e.get("opens_at")).toInstant())||!in.closesAt().equals(((Timestamp)e.get("closes_at")).toInstant())||allDay!=Boolean.TRUE.equals(e.get("all_day")))changes.add("time");
   if(!Objects.equals(time.start(),e.get("starts_at"))||!Objects.equals(time.end(),e.get("ends_at")))changes.add("event time");
   if(!Objects.equals(location,e.get("location")))changes.add("place");
-  if(!kind.equals(e.get("kind")))changes.add(points?"now earns points":"now calendar-only");
-  if(points&&(!Objects.equals(category,e.get("category"))||value!=((Number)e.get("points")).intValue()))changes.add(category+", "+value+(value==1?" point":" points"));
+  if(!kind.equals(e.get("kind")))changes.add(checkIn?"now has check-in":"now calendar-only");
+  if(!Objects.equals(category,e.get("category"))||value!=((Number)e.get("points")).intValue())changes.add(category==null?"no type":POINT_TYPES.contains(category)?category+", "+value+(value==1?" point":" points"):category);
   if(mandatory!=Boolean.TRUE.equals(e.get("mandatory")))changes.add(mandatory?"mandatory":"optional");
   Object oldLate=e.get("late_after");
   if(!Objects.equals(late,oldLate==null?null:((Timestamp)oldLate).toInstant()))changes.add(late==null?"no late time":"late time");
@@ -126,6 +137,30 @@ public class EventService {
   checkLateAfter(lateAfter,((Timestamp)rows.getFirst().get("opens_at")).toInstant(),((Timestamp)rows.getFirst().get("closes_at")).toInstant());
   db.update("UPDATE events SET late_after=? WHERE id=?",lateAfter==null?null:Timestamp.from(lateAfter),id);
  }
+ public record BulkType(@NotEmpty @Size(max=300) List<UUID> eventIds,@NotBlank @Pattern(regexp=TYPE_PATTERN) String type,@Min(0) @Max(1000) Integer points){}
+ /**
+  * Bulk "Edit events" (spec decisions 17–19): the same type and points on every chosen event, in one transaction,
+  * audited per event. Members who already checked in keep what they got. Mandatory, times and everything else stay.
+  */
+ @org.springframework.transaction.annotation.Transactional
+ public Map<String,Object> bulkType(MemberAccess.Member actor,BulkType in,AuditLog audit){
+  if(POINT_TYPES.contains(in.type())&&in.points()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose how many points each event is worth.");
+  int value=pointsFor(in.type(),in.points());
+  Positions.requireEventCategory(db,actor,in.type());
+  var ids=new LinkedHashSet<>(in.eventIds());
+  int withCheckIns=0;
+  for(UUID id:ids){
+   Positions.requireEvent(db,actor,id);
+   var rows=db.queryForList("SELECT title,semester_id FROM events WHERE id=? FOR UPDATE",id);
+   if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
+   UUID semester=(UUID)rows.getFirst().get("semester_id");
+   Semesters.requireOpen(db,semester);
+   if(db.queryForObject("SELECT count(*) FROM attendance WHERE event_id=?",Integer.class,id)>0)withCheckIns++;
+   db.update("UPDATE events SET kind='POINTS',category=?,points=?,edited_at=now(),edited_by=? WHERE id=?",in.type(),value,actor.id(),id);
+   audit.record(actor.id(),"EVENT_TYPE_SET",null,semester,rows.getFirst().get("title")+": "+in.type()+(POINT_TYPES.contains(in.type())?", "+value+(value==1?" point":" points"):"")+" (bulk edit).");
+  }
+  return Map.of("updated",ids.size(),"withCheckIns",withCheckIns);
+ }
  static String cleanLocation(String location){return location==null||location.isBlank()?null:location.trim();}
  public record Created(UUID id,String token) {}
  public Created create(MemberAccess.Member actor,CreateEvent input) {
@@ -138,7 +173,7 @@ public class EventService {
   byte[] bytes=new byte[32]; new SecureRandom().nextBytes(bytes);
   String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); UUID id=UUID.randomUUID();
   db.update("INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,token_hash,created_by,password_hash,mandatory,location,late_after,starts_at,ends_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-   id,input.semesterId(),input.title().trim(),input.category(),input.points(),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()),Boolean.TRUE.equals(input.mandatory()),cleanLocation(input.location()),input.lateAfter()==null?null:Timestamp.from(input.lateAfter()),time.start(),time.end());
+   id,input.semesterId(),input.title().trim(),input.category(),pointsFor(input.category(),input.points()),Timestamp.from(input.opensAt()),Timestamp.from(input.closesAt()),hash(token),actor.id(),encodePassword(input.password()),Boolean.TRUE.equals(input.mandatory()),cleanLocation(input.location()),input.lateAfter()==null?null:Timestamp.from(input.lateAfter()),time.start(),time.end());
   return new Created(id,token);
  }
  static String hash(String token) {

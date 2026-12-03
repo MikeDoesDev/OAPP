@@ -162,7 +162,14 @@ public class PolicyController {
   Object editEvent(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody EventService.EditEvent input) {
     var officer = access.event(user, id);
     if (Boolean.TRUE.equals(input.earnsPoints())) access.checkEventCategory(officer, input.category());
+    else if (Boolean.TRUE.equals(input.mandatory())) access.checkEventCategory(officer, null); // a typeless meeting
     return events.edit(officer, id, input, audit);
+  }
+
+  /** Bulk "Edit events": one type and points for many events (spec decisions 17–19). The service checks each event. */
+  @PostMapping("/events/bulk-type")
+  Object bulkType(@AuthenticationPrincipal OidcUser user, @Valid @RequestBody EventService.BulkType input) {
+    return events.bulkType(access.officer(user), input, audit);
   }
 
   // ---- Late check-ins ----

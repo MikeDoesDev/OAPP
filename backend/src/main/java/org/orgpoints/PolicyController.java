@@ -202,7 +202,8 @@ public class PolicyController {
   }
 
   public record RolloverInput(@NotBlank @Size(max = 80) String name, @NotBlank @Size(max = 30) String academicYear,
-      @NotNull LocalDate startsOn, @NotNull LocalDate endsOn, UUID copyGdActivitiesFrom, boolean closePrevious) {}
+      @NotNull LocalDate startsOn, @NotNull LocalDate endsOn, UUID copyGdActivitiesFrom, boolean closePrevious,
+      UUID previousSemester) {}
 
   @PostMapping("/semesters/rollover")
   @ResponseStatus(HttpStatus.CREATED)
@@ -210,6 +211,6 @@ public class PolicyController {
     // Closing the previous semester is Admin-only; starting a new one is not.
     var officer = input.closePrevious() ? access.admin(user) : access.can(user, "semesters", "setting up semesters");
     return semesters.rollover(officer, new Semesters.Rollover(input.name(), input.academicYear(),
-        input.startsOn(), input.endsOn(), input.copyGdActivitiesFrom(), input.closePrevious()));
+        input.startsOn(), input.endsOn(), input.copyGdActivitiesFrom(), input.closePrevious(), input.previousSemester()));
   }
 }

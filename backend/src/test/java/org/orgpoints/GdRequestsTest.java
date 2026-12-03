@@ -169,4 +169,19 @@ class GdRequestsTest {
     assertEquals(10, requests().queue(semester).size(), "withdrawn requests leave the queue");
     assertEquals("Alex Member", requests().queue(semester).getFirst().get("member_name"));
   }
+
+  @Test void pointRequestsSendGladiatorDashEventsToTheGdCard() {
+    UUID tabling = event("Gladiator Dash");
+    var pr = database.bean(PointRequestService.class);
+    var ex = assertThrows(ApiException.class, () -> pr.submit(alex.id(),
+        new PointRequestService.NewRequest(semester, "EVENT", tabling, null, null, null, "I was at the table", null)));
+    assertEquals("POINT_REQUEST", ex.code);
+    assertTrue(ex.getMessage().contains("Gladiator Dash card"));
+  }
+
+  @Test void closingThePreviousSemesterNoLongerNeedsTheActivityCopy() {
+    database.bean(Semesters.class).rollover(president, new Semesters.Rollover("Spring 2027", "2026–2027",
+        LocalDate.parse("2027-01-19"), LocalDate.parse("2027-05-10"), null, true, semester));
+    assertEquals(true, database.db().queryForObject("SELECT closed_at IS NOT NULL FROM semesters WHERE id = ?", Boolean.class, semester));
+  }
 }

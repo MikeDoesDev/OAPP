@@ -118,14 +118,14 @@ class PolicyDatabaseTest {
     var fresh = gd.status(member.id(), semester);
     assertEquals(0, fresh.get("calls"));
     assertEquals(false, fresh.get("complete"));
-    assertEquals(3, ((List<?>) fresh.get("activities")).size());
+    assertEquals(3, ((List<?>) fresh.get("legacyActivities")).size()); // the old list, for the officer form
 
     var partial = gd.update(officer, member.id(), semester, new GladiatorDash.Update(5, true, List.of(blood, tailgate), "Fall kickoff weekend"));
-    assertEquals(2L, partial.get("activitiesDone"));
+    assertEquals(2, partial.get("activitiesDone"));
     assertEquals(false, partial.get("complete")); // two of three activities
 
     var done = gd.update(officer, member.id(), semester, new GladiatorDash.Update(5, true, List.of(blood, tailgate, mentor, blood), "Mentoring confirmed"));
-    assertEquals(3L, done.get("activitiesDone")); // a repeated id counts once
+    assertEquals(3, done.get("activitiesDone")); // a repeated id counts once
     assertEquals(true, done.get("complete"));
     assertEquals(Boolean.TRUE, gd.completeByMember(semester).get(member.id()));
     assertEquals(Boolean.FALSE, gd.completeByMember(semester).get(officer.id()));
@@ -142,7 +142,7 @@ class PolicyDatabaseTest {
 
     // A retired activity keeps existing completions but cannot be newly recorded; other semesters' activities are refused.
     gd.setActivityActive(officer, mentor, false);
-    assertEquals(3L, gd.status(member.id(), semester).get("activitiesDone"));
+    assertEquals(3, gd.status(member.id(), semester).get("activitiesDone"));
     assertEquals("RETIRED_ACTIVITY", code(() -> gd.update(officer, officer.id(), semester, new GladiatorDash.Update(0, false, List.of(mentor), "x"))));
     UUID spring = database.semester("Spring 2027", "2027-01-19", "2027-05-05");
     UUID other = gd.addActivity(officer, spring, new GladiatorDash.NewActivity("Spring cleanup"));
@@ -271,7 +271,7 @@ class PolicyDatabaseTest {
     officers.adjust(officer, new OfficerService.Adjustment(UUID.randomUUID(), member.id(), semester, "Service", 4, "fall work"));
 
     var result = semesters.rollover(officer, new Semesters.Rollover(" Spring 2027 ", "2026–2027",
-        LocalDate.parse("2027-01-19"), LocalDate.parse("2027-05-05"), semester, true));
+        LocalDate.parse("2027-01-19"), LocalDate.parse("2027-05-05"), semester, true, null));
     UUID spring = (UUID) result.get("id");
     assertEquals(1, result.get("copiedActivities")); // only active activities carry over
 
@@ -286,9 +286,9 @@ class PolicyDatabaseTest {
     assertEquals(true, list.get(1).get("closed"));
 
     assertEquals("DUPLICATE_SEMESTER", code(() -> semesters.rollover(officer, new Semesters.Rollover("spring 2027", "x",
-        LocalDate.parse("2027-01-19"), LocalDate.parse("2027-05-05"), null, false))));
+        LocalDate.parse("2027-01-19"), LocalDate.parse("2027-05-05"), null, false, null))));
     assertEquals("INVALID_DATES", code(() -> semesters.rollover(officer, new Semesters.Rollover("Fall 2027", "x",
-        LocalDate.parse("2027-12-01"), LocalDate.parse("2027-08-01"), null, false))));
+        LocalDate.parse("2027-12-01"), LocalDate.parse("2027-08-01"), null, false, null))));
   }
 
   // ---------------------------------------------------------------- photo retention and storage

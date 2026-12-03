@@ -48,4 +48,42 @@ class GdRequestsTest {
     assertThrows(DataIntegrityViolationException.class,
         () -> db.update(insert, UUID.randomUUID(), alex.id(), semester, "PARTY", "x", null, "Talked for ten minutes about a table."));
   }
+
+  private UUID event(String type) {
+    return database.bean(EventService.class).create(president,
+        new EventService.CreateEvent("E " + UUID.randomUUID(), semester, type, 0, OPEN, CLOSE, null, false, null)).id();
+  }
+
+  private void checkIn(UUID event) {
+    database.bean(OfficerService.class).addAttendance(president, event,
+        new OfficerService.Correction(UUID.randomUUID(), alex.id(), semester, "Checked in"));
+  }
+
+  private Map<String, Object> status() { return database.bean(GladiatorDash.class).status(alex.id(), semester); }
+
+  @Test void activitiesCountCheckInsAtGladiatorDashEventsAndTheOldList() {
+    var db = database.db();
+    UUID tabling = event("Gladiator Dash"), carWash = event("Gladiator Dash"), service = event("Service");
+    checkIn(tabling);
+    checkIn(carWash);
+    checkIn(service);
+    UUID legacy = UUID.randomUUID();
+    db.update("INSERT INTO gd_activities (id, semester_id, name, created_by) VALUES (?, ?, 'Old list item', ?)", legacy, semester, president.id());
+    db.update("INSERT INTO gd_completions (member_id, activity_id, recorded_by) VALUES (?, ?, ?)", alex.id(), legacy, president.id());
+
+    var s = status();
+    assertEquals(3L, ((Number) s.get("activitiesDone")).longValue(), "two GD check-ins and one old completion; Service doesn't count");
+    var sources = ((List<?>) s.get("activities")).stream().map(a -> ((Map<?, ?>) a).get("source")).toList();
+    assertEquals(List.of("EVENT", "EVENT", "LIST"), sources.stream().sorted().toList());
+    assertEquals(1, ((List<?>) s.get("legacyActivities")).size());
+
+    UUID attendance = db.queryForObject("SELECT id FROM attendance WHERE event_id = ?", UUID.class, carWash);
+    database.bean(OfficerService.class).setRevoked(president, attendance, new OfficerService.StateChange(UUID.randomUUID(), true, "Left early"));
+    assertEquals(2L, ((Number) status().get("activitiesDone")).longValue(), "a revoked check-in doesn't count");
+
+    db.update("INSERT INTO gd_status (member_id, semester_id, calls, blitz, updated_by) VALUES (?, ?, 5, TRUE, ?)", alex.id(), semester, president.id());
+    checkIn(event("Gladiator Dash"));
+    assertEquals(true, status().get("complete"));
+    assertEquals(true, database.bean(GladiatorDash.class).completeByMember(semester).get(alex.id()), "the member list agrees");
+  }
 }

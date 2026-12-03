@@ -33,7 +33,7 @@ function MyGdRequests({rows, onChange}: {rows: GdRequest[]; onChange: () => void
       {rows.map((r) => (
         <li key={r.id}>
           <span>
-            <Badge tone={TONE[r.status]}>{GD_STATUS_LABEL[r.status]}</Badge> {gdRequestSummary(r)}, {calendarDay(dateOnly(r.happened_on))}
+            <Badge tone={TONE[r.status]}>{GD_STATUS_LABEL[r.status]}</Badge> {gdRequestSummary(r)}, <span className="when">{calendarDay(dateOnly(r.happened_on))}</span>
             {r.status === 'DENIED' && r.decision_note && <span className="muted small"> · {r.decision_note}</span>}
           </span>
           {r.status === 'PENDING' && (

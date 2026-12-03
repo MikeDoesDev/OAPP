@@ -117,7 +117,7 @@ test('officers review requests, adjust points and deny with a reason', async ({p
   await page.goto('/');
   await openOfficerPortal(page);
   await page.getByRole('navigation',{name:'Officer sections'}).getByRole('link',{name:/^Requests/}).click();
-  await expect(page.getByRole('link', {name: 'Point requests 2'})).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', {name: 'Request areas'}).getByRole('link', {name: /^All/})).toHaveAttribute('aria-current', 'page');
 
   const region = page.getByRole('region', {name: 'Point requests'});
   const items = region.getByRole('listitem');

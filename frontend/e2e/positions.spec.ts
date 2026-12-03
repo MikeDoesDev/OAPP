@@ -128,8 +128,10 @@ test('the Brotherhood chair runs Brotherhood events and decides Brotherhood requ
   await expect(page.getByRole('button', {name: 'Add missed attendance'})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Set a requirement'})).toHaveCount(0);
 
+  // Requests by area (Phase 3): only Brotherhood's tabs, and the Service request isn't shown at all.
   await page.goto('/officer/requests');
-  await expect(page.getByText("Your position doesn't include deciding Service point requests.")).toBeVisible();
+  await expect(page.getByRole('navigation', {name: 'Request areas'}).getByRole('link')).toHaveText([/^All/, /^Brotherhood/, /^Absences/]);
+  await expect(page.getByText('Food bank shift')).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Approve'})).toHaveCount(0);
 });
 

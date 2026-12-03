@@ -13,9 +13,9 @@ test('Progress leads with the scoreboard; Next chances folds; My record closes t
   await chances.locator('summary').click();
   await expect(chances.getByRole('list')).toBeVisible();
 
-  // Gladiator Dash is one line here; the card opens the details.
-  await expect(page.locator('.gd-summary')).toContainText(/Calls \d+ of \d+ · Blitz .* · Activities \d+ of \d+/);
-  await expect(page.locator('.gd-card .check-list')).toHaveCount(0);
+  // Gladiator Dash (Phase 3): three short rows, each with its own request button.
+  await expect(page.locator('.gd-card .check-list > li')).toHaveCount(3);
+  await expect(page.locator('.gd-card').getByRole('button', {name: 'Log a call'})).toBeVisible();
 
   await expect(page.getByRole('region', {name: 'My record'})).toBeVisible(); // My attendance moved here (Phase 1)
 });

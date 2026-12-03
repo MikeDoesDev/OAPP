@@ -16,13 +16,12 @@ test('a group in the Leadership Portal opens to its members', async ({page}) => 
   await expect(memberLink).toHaveAttribute('href', /^\/members\//);
 });
 
-test('the Gladiator Dash card opens what each part means', async ({page}) => {
+test('each Gladiator Dash row opens its own request form', async ({page}) => {
   await mockApi(page, {role: 'member'});
   await page.goto('/progress');
-  await page.getByRole('button', {name: /Gladiator Dash: .* See what each part means/}).click();
-  const sheet = page.getByRole('dialog', {name: 'Gladiator Dash'});
-  await expect(sheet.getByText(/Sponsorship Blitz/)).toBeVisible();
-  await expect(sheet.getByText(/Officers record each part/)).toBeVisible();
+  const card = page.getByRole('region', {name: 'Gladiator Dash'});
+  await card.getByRole('button', {name: 'Request Sponsorship Blitz credit'}).click();
+  await expect(page.getByRole('dialog', {name: 'Sponsorship Blitz'})).toBeVisible();
 });
 
 test('names in group activity open profiles', async ({page}) => {

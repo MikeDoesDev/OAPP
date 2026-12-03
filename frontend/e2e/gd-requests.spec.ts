@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import {daysAgo, demoData, ev, mockApi} from './support/demo';
 import {expectNoSidewaysScroll} from './support/layout';
 
@@ -84,4 +85,28 @@ test('a GD lead approves and denies from their Workspace', async ({page}) => {
   await expect.poll(() => writes[0]).toEqual({path: '/api/gd/requests/g3/decide', body: {approve: false, note: 'Which shops?'}});
   await expect(page.getByText('Qualifying activities list')).toHaveCount(0); // the old list editor is gone
   await expectNoSidewaysScroll(page);
+});
+
+test('the GD forms and the Requests tabs pass an accessibility scan', async ({page}) => {
+  const scan = async () => {
+    const result = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  };
+  await mockApi(page, {role: 'member', overrides});
+  await page.goto('/progress');
+  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Log a call'}).waitFor();
+  await scan();
+  for (const name of ['Log a call', 'Request Sponsorship Blitz credit', 'Request a qualifying activity']) {
+    await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name}).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', {name: 'Send request'}).waitFor();
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+    await scan();
+    await sheet.getByRole('button', {name: 'Cancel'}).click();
+    await expect(sheet).toHaveCount(0);
+  }
+  await mockApi(page, {});
+  await page.goto('/officer/requests/gd');
+  await page.getByRole('region', {name: 'Gladiator Dash requests'}).waitFor();
+  await scan();
 });

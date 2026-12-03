@@ -81,11 +81,14 @@ public class PointRequestService {
 
     if (r.kind().equals("EVENT")) {
       if (r.eventId() == null) throw bad("Choose the event you attended.");
-      var rows = db.queryForList("SELECT semester_id, opens_at, closes_at, closed, closed_at, kind FROM events WHERE id = ?", r.eventId());
+      var rows = db.queryForList("SELECT semester_id, opens_at, closes_at, closed, closed_at, kind, category FROM events WHERE id = ?", r.eventId());
       if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Event not found.");
       var e = rows.getFirst();
       if (!r.semesterId().equals(e.get("semester_id"))) throw bad("That event is in a different semester.");
       if ("CALENDAR".equals(e.get("kind"))) throw conflict("That event is on the calendar only and has no points.");
+      if ("Gladiator Dash".equals(e.get("category")) || "Sponsorship Blitz".equals(e.get("category"))) {
+        throw conflict("Gladiator Dash and Blitz events don't earn points. Ask for credit on the Gladiator Dash card in Progress.");
+      }
       Instant now = clock.instant();
       Instant opens = ((java.sql.Timestamp) e.get("opens_at")).toInstant();
       Instant closes = ((java.sql.Timestamp) e.get("closes_at")).toInstant();

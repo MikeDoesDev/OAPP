@@ -45,14 +45,15 @@ export function SemesterCreator() {
     setError('');
     try {
       const name = String(f.get('name')).trim();
-      const copy = f.get('copyGd') === 'on';
       const result = await rolloverSemester({
         name,
         academicYear: String(f.get('year')).trim(),
         startsOn: String(f.get('start')),
         endsOn: String(f.get('end')),
-        copyGdActivitiesFrom: copy && semester ? semester : null,
-        closePrevious: copy && f.get('closePrevious') === 'on',
+        // The old Gladiator Dash activity list is no longer copied; activities are calendar events now.
+        copyGdActivitiesFrom: null,
+        previousSemester: semester || null,
+        closePrevious: !!semester && f.get('closePrevious') === 'on',
       });
       await reloadSemesters();
       setSemester(result.id);
@@ -113,13 +114,6 @@ export function SemesterCreator() {
             </Field>
             {semester && (
               <>
-                <label className="checkbox-label wide">
-                  <input type="checkbox" name="copyGd" defaultChecked />
-                  <span>
-                    Carry over from {semesterName}
-                    <span className="small muted check-hint">Copies its Gladiator Dash activity list. Points, events and groups always start fresh.</span>
-                  </span>
-                </label>
                 <label className="checkbox-label wide">
                   <input type="checkbox" name="closePrevious" />
                   <span>

@@ -145,7 +145,9 @@ export const setEventLateAfter = (id: string, lateAfter: string | null) => api.p
 
 export const setSemesterClosed = (id: string, closed: boolean) => api.post<unknown>(`/api/officer/semesters/${id}/closed`, {closed});
 
-export type Rollover = {name: string; academicYear: string; startsOn: string; endsOn: string; copyGdActivitiesFrom: string | null; closePrevious: boolean};
+export type Rollover = {name: string; academicYear: string; startsOn: string; endsOn: string; copyGdActivitiesFrom: string | null;
+  /** The semester "Also close" closes. */
+  previousSemester: string | null; closePrevious: boolean};
 export const rolloverSemester = (input: Rollover) => api.post<{id: string; copiedActivities: number}>('/api/officer/semesters/rollover', input);
 
 export type Storage = {

@@ -32,7 +32,7 @@ test('on a brand-new server, an officer can set up the first semester right away
 
   await expect.poll(() => writes[0]?.body).toEqual({
     name: 'Spring 2027', academicYear: '2026–2027', startsOn: '2027-01-12', endsOn: '2027-05-07',
-    copyGdActivitiesFrom: null, closePrevious: false,
+    copyGdActivitiesFrom: null, previousSemester: null, closePrevious: false,
   });
   // The new semester is selected and the Officer Portal opens.
   await expect(page.getByRole('heading', {name: 'Set up your first semester'})).toHaveCount(0);
@@ -44,4 +44,23 @@ test('a member on a brand-new server is told an officer will set it up', async (
   await page.goto('/progress');
   await expect(page.getByRole('heading', {name: 'No semester configured'})).toBeVisible();
   await expect(page.getByRole('button', {name: 'Start a semester'})).toHaveCount(0);
+});
+
+test('starting the next semester can close the current one without copying an activity list', async ({page}) => {
+  const bodies: unknown[] = [];
+  await mockApi(page, {onWrite: (path, body) => {
+    if (path === '/api/officer/semesters/rollover') bodies.push(body);
+    return {id: 's2', copiedActivities: 0};
+  }});
+  await page.goto('/officer/semester');
+  await page.getByRole('button', {name: 'Start a semester'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Start a semester'});
+  await sheet.getByLabel('Semester name').fill('Spring 2027');
+  await sheet.getByLabel('Academic year').fill('2026–2027');
+  await sheet.getByLabel('Starts').fill('2027-01-12');
+  await sheet.getByLabel('Ends').fill('2027-05-07');
+  await expect(sheet.getByText(/Carry over/)).toHaveCount(0);
+  await sheet.getByLabel(/Also close Fall 2026/).check();
+  await sheet.getByRole('button', {name: 'Create semester'}).click();
+  await expect.poll(() => bodies[0]).toEqual(expect.objectContaining({copyGdActivitiesFrom: null, previousSemester: 's', closePrevious: true}));
 });

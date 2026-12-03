@@ -63,6 +63,7 @@ public class MemberAccess {
  }
  public void checkEventCategory(Member member,String category){Positions.requireEventCategory(db,member,category);}
  public void checkPointRequest(Member member,UUID request){Positions.requirePointRequest(db,member,request);}
+ public void checkAbsence(Member member,UUID request){Positions.requireAbsence(db,member,request);}
  public void checkAttendanceEvent(Member member,UUID attendance){Positions.requireAttendanceEvent(db,member,attendance);}
  /** Who is signed in, with their positions and whether they can use Admin-only tools. */
  public Map<String,Object> me(OidcUser user) {

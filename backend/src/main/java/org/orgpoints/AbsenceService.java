@@ -19,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Excused-absence requests for mandatory events.
  *
  * <p>Members request any time before a mandatory event until {@link #LATE_WINDOW} after it ends, unless they
- * already attended. Any officer approves or denies (a denial needs a note). An approved excuse turns a missed
+ * already attended. The event's area decides (that chair, or President and VP; Gladiator Dash events, the gd
+ * switch; events with no type, President and VP). A denial needs a note. An approved excuse turns a missed
  * mandatory event into EXCUSED; it never adds points, and real attendance always wins over an excuse.
  */
 @Service
@@ -95,7 +96,7 @@ public class AbsenceService {
   }
 
   private static final String COLUMNS = """
-      r.id, r.event_id, e.title, e.opens_at, e.closes_at, r.reason, r.status, r.submitted_at,
+      r.id, r.event_id, e.title, e.category, e.opens_at, e.closes_at, r.reason, r.status, r.submitted_at,
       r.decided_at, r.decision_note, d.display_name AS decided_by_name""";
 
   /** The member's own requests for the semester, newest first. */

@@ -137,7 +137,7 @@ class PositionPermissionsTest {
     assertEquals(Set.of("points_correct"), perms(treasurer));
     assertTrue(positions.setPermission(admin, "brotherhood", "requests_brotherhood", false));
     assertEquals(Set.of("events_brotherhood"), perms(brotherhood));
-    assertEquals(List.of("Treasurer can now correct points (adjustments and removed credit).", "Brotherhood can no longer decide Brotherhood point requests."),
+    assertEquals(List.of("Treasurer can now correct points (adjustments and removed credit).", "Brotherhood can no longer decide Brotherhood point requests and absences."),
         database.db().queryForList("SELECT detail FROM audit_log WHERE action = 'POSITION_PERMISSION_CHANGED' ORDER BY created_at, detail DESC", String.class));
   }
 

@@ -66,3 +66,22 @@ test('a waiting request can be withdrawn', async ({page}) => {
   await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Withdraw Call with Jane Doe (Acme)'}).click();
   await expect.poll(() => paths).toContain('/api/me/gd-requests/g1/withdraw');
 });
+
+test('a GD lead approves and denies from their Workspace', async ({page}) => {
+  const writes: Array<{path: string; body: unknown}> = [];
+  await mockApi(page, {role: 'member', overrides: {
+    '/api/me': {id: 'm', displayName: 'Gina Lead', role: 'member', responsibilities: ['gd_marketing']},
+    '/api/me/workspace': {roles: [{role: 'gd_marketing', title: 'GD Marketing', ends_on: '2027-05-31', grants: ['Review Gladiator Dash requests']}],
+      myMembers: [], gd: true},
+  }, onWrite: (path, body) => { writes.push({path, body}); return {status: 'DENIED'}; }});
+  await page.goto('/me/responsibilities');
+  const queue = page.getByRole('region', {name: 'Gladiator Dash requests'});
+  await expect(queue.getByText('Alex Member', {exact: true})).toBeVisible();
+  await expect(queue.getByText('Sponsorship Blitz: Northgate shops', {exact: true})).toBeVisible();
+  await queue.getByRole('button', {name: 'Deny Alex Member: Sponsorship Blitz: Northgate shops'}).click();
+  await queue.getByLabel('Reason for the member').fill('Which shops?');
+  await queue.getByRole('button', {name: 'Send denial'}).click();
+  await expect.poll(() => writes[0]).toEqual({path: '/api/gd/requests/g3/decide', body: {approve: false, note: 'Which shops?'}});
+  await expect(page.getByText('Qualifying activities list')).toHaveCount(0); // the old list editor is gone
+  await expectNoSidewaysScroll(page);
+});

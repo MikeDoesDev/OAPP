@@ -6,7 +6,8 @@ import {Badge, DataTable, EmptyState, Field, PageHeader, Section, SkeletonRows} 
 import {Button} from '@/components/ui/button';
 import {Avatar, type DirectoryEntry} from '@/features/me/Profile';
 import {GdSheet} from '@/features/officer/GdSheet';
-import {GdActivities} from '@/features/officer/SettingsTab';
+import {gdRequestPaths, type GdRequest} from '@/features/gd/api';
+import {GdRequestQueue} from '@/features/gd/GdRequestQueue';
 import type {Standing} from '@/features/progress/Pace';
 import type {GdStatus} from '@/features/progress/api';
 import {api, withQuery} from '@/lib/api';
@@ -222,11 +223,20 @@ function HeadCca({advisors, onChange}: {advisors: NonNullable<Workspace['advisor
 /** GD role: record each member's Gladiator Dash checklist and manage the activity list. */
 function GdWork({semester}: {semester: string}) {
   const live = useLiveQuery<Array<{id: string; display_name: string; gd: GdStatus}>>(withQuery('/api/workspace/gd', {semesterId: semester}));
+  const queue = useLiveQuery<GdRequest[]>(gdRequestPaths.queue(semester));
   const [open, setOpen] = useState<{id: string; display_name: string; gd: GdStatus} | null>(null);
   const [search, setSearch] = useState('');
   const rows = (Array.isArray(live.data) ? live.data : []).filter((r) => r.display_name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <>
+      <GdRequestQueue
+        rows={Array.isArray(queue.data) ? queue.data : null}
+        error={queue.error}
+        refresh={() => {
+          queue.refresh();
+          live.refresh();
+        }}
+      />
       <Section title="Gladiator Dash">
         <Field label="Search members">
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -256,7 +266,6 @@ function GdWork({semester}: {semester: string}) {
           />
         )}
       </Section>
-      <GdActivities semester={semester} />
       {open && (
         <GdSheet
           memberId={open.id}

@@ -1,11 +1,9 @@
 import {useState, type FormEvent} from 'react';
-import {Plus} from 'lucide-react';
-import {useSession} from '@/app/session';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
-import {Badge, DataTable, Field, Section, SkeletonRows} from '@/components/kit';
+import {DataTable, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {addGdActivity, gdPaths, saveSetting, setGdActivityActive, type GdActivityRow, type Setting, type Storage} from '@/features/officer/api';
+import {saveSetting, type Setting, type Storage} from '@/features/officer/api';
 import {formatTime} from '@/lib/format';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {PositionPermissions} from '@/features/officer/PositionPermissions';
@@ -38,7 +36,6 @@ export function SettingsTab({semester}: {semester: string}) {
           </ul>
         </Section>
       ))}
-      {settings && <GdActivities semester={semester} />}
       {settings && <StorageMeter />}
     </>
   );
@@ -116,77 +113,6 @@ function SettingRow({setting: s, onSaved}: {setting: Setting; onSaved: () => voi
         )}
       </div>
     </li>
-  );
-}
-
-/** The semester's list of Gladiator Dash qualifying activities. Retiring one keeps completions already recorded. */
-export function GdActivities({semester}: {semester: string}) {
-  const {semesterName} = useSession();
-  const live = useLiveQuery<GdActivityRow[]>(gdPaths.activities(semester), ONCE);
-  const toast = useToast();
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const rows = Array.isArray(live.data) ? live.data : [];
-
-  async function run(action: () => Promise<unknown>, success: string) {
-    setBusy(true);
-    setError('');
-    try {
-      await action();
-      toast.success(success);
-      live.refresh();
-      return true;
-    } catch (e) {
-      setError((e as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Section title={`Gladiator Dash activities · ${semesterName ?? 'this semester'}`}>
-      <p className="muted small">
-        The qualifying activities members can complete this semester. Officers record who did each one from Member points → a member.
-      </p>
-      <form
-        className="inline-add"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (await run(() => addGdActivity(semester, name), 'Activity added')) setName('');
-        }}
-      >
-        <Field label="New activity" error={error}>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required placeholder="e.g. Blood drive" />
-        </Field>
-        <Button disabled={busy}>
-          <Plus size={17} aria-hidden="true" />
-          Add activity
-        </Button>
-      </form>
-      {live.error && <ErrorMessage message={live.error} />}
-      <DataTable
-        label="Gladiator Dash activities"
-        rows={rows}
-        rowKey={(a) => a.id}
-        empty={live.data ? <p className="muted">No activities yet for this semester. Add the first one above.</p> : null}
-        columns={[
-          {header: 'Activity', primary: true, cell: (a) => a.name},
-          {header: 'Members completed', numeric: true, cell: (a) => a.completions},
-          {header: 'Status', cell: (a) => <Badge tone={a.active ? 'success' : 'neutral'}>{a.active ? 'Active' : 'Retired'}</Badge>},
-          {
-            header: 'Actions',
-            actions: true,
-            cell: (a) => (
-              <Button variant="outline" disabled={busy} onClick={() => void run(() => setGdActivityActive(a.id, !a.active), a.active ? 'Retired' : 'Restored')}>
-                {a.active ? 'Retire' : 'Restore'}
-              </Button>
-            ),
-          },
-        ]}
-      />
-    </Section>
   );
 }
 

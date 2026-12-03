@@ -41,7 +41,8 @@ public class OfficerService {
   Semesters.requireOpen(db,request.semesterId());
   if(db.queryForObject("SELECT count(*) FROM semesters WHERE id=?",Integer.class,request.semesterId())==0)throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Semester not found.");
   nonnegative(request.memberId(),request.semesterId(),request.category(),request.delta());
-  db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by) VALUES (?,?,?,?,?,?,?)",UUID.randomUUID(),request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason().trim(),actor.id());
+  // created_at from the app clock (like check-ins), so point-requirement deadlines compare like with like.
+  db.update("INSERT INTO point_adjustments(id,member_id,semester_id,category,delta,reason,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)",UUID.randomUUID(),request.memberId(),request.semesterId(),request.category(),request.delta(),request.reason().trim(),actor.id(),java.sql.Timestamp.from(attendance.now()));
   audit(actor,request.requestId(),fp,request.memberId(),request.semesterId(),null,request.category(),request.delta(),"POINT_ADJUSTMENT",request.reason());
   return done(false);
  }

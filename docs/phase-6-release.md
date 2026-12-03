@@ -40,7 +40,7 @@ try it.
 | Kind | Result |
 |---|---|
 | Backend: `AttendanceStatsTest` (7, 4 new), `AttendanceDatabaseTest` (38, 1 new) | Passed |
-| Backend full suite (photo suites skipped as usual) | 209 tests in 30 classes, 0 failures, 2 skipped (by design). The first full run had 5 failures in `EventRequirementsTest`: an expired test date exposed a real inconsistency (below). After the fix, that class and every other test that touches adjustments passed (`AttendanceDatabaseTest`, `OfficerToolsTest`, `OnboardingTest`, `PolicyDatabaseTest`). |
+| Backend full suite (photo suites skipped as usual) | 209 tests in 30 classes, 0 failures, 2 skipped (by design). The first full run had 5 failures in `EventRequirementsTest`: an expired test date exposed a real inconsistency (see "Fixes found while testing"). After the fix, that class and every other test that touches adjustments passed (`AttendanceDatabaseTest`, `OfficerToolsTest`, `OnboardingTest`, `PolicyDatabaseTest`). |
 | Browser new: `progress-record` (6), `attendance-card` (3, rewritten), `people-resources-nav` (3, rewritten) | Passed |
 | Both accessibility sweeps (every screen, light and dark, desktop and phone) | Passed, 0 violations |
 | Browser full suite (desktop and simulated iPhone) | 383 passed, 0 failed, 21 skipped (desktop-only or phone-only cases) |

@@ -75,7 +75,7 @@ public class AttendanceService {
   var out=new LinkedHashMap<String,Integer>();
   PacePolicy.REQUIREMENTS.keySet().forEach(c->out.put(c,0));
   db.queryForList(PENDING_SQL+" GROUP BY 1",memberId,semesterId)
-   .forEach(r->{if(r.get("category")!=null)out.put((String)r.get("category"),((Number)r.get("points")).intValue());});
+   .forEach(r->{if(out.containsKey(r.get("category")))out.put((String)r.get("category"),((Number)r.get("points")).intValue());}); // point types only (Phase 2 types carry none)
   return out;
  }
  private static final String PENDING_SQL="SELECT COALESCE(r.category,e.category) AS category,sum(COALESCE(r.points,e.points)) AS points FROM point_requests r LEFT JOIN events e ON e.id=r.event_id WHERE r.member_id=? AND r.semester_id=? AND r.status='PENDING'";

@@ -779,7 +779,9 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
   .notification-bell{padding:0;min-width:44px;position:relative}
   .sidebar,.topbar .semester-label{transition:background-color .15s,border-color .15s,opacity .15s}
   html[data-topbar="faded"] .sidebar{background:transparent;border-bottom-color:transparent}
-  html[data-topbar="faded"] .topbar .semester-label{opacity:0;pointer-events:none}
+  /* Hidden, not just transparent, once faded: a see-through control could still take keyboard focus. Visibility
+     flips after the fade out, and at once on the way back. */
+  html[data-topbar="faded"] .topbar .semester-label{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .15s,visibility 0s linear .15s}
   /* The unread count sits on the logo's corner. */
   .notification-bell .notification-count{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:.66rem;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--surface)}
   /* Floating over content once the bar fades, so they need their own edge. */
@@ -787,7 +789,7 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 }
 [data-theme="dark"] .notification-bell .notification-count{color:#2a0a10}
 @media(max-width:760px) and (prefers-reduced-motion:reduce){
-  .sidebar,.topbar .semester-label{transition:none}
+  .sidebar,.topbar .semester-label,html[data-topbar="faded"] .topbar .semester-label{transition:none}
 }
 .quick-links a>span.count{flex:none;display:inline-flex}
 @media(max-width:340px){

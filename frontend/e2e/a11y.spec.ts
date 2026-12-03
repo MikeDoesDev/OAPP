@@ -84,6 +84,10 @@ type Finding = {screen: string; id: string; impact: string | null | undefined; h
 
 async function scan(page: Page, screen: string, findings: Finding[]) {
   await page.waitForTimeout(250); // let polling-driven content settle
+  // Let fades finish (e.g. the phone top bar fading as My record scrolls into view), so nothing is checked half-faded.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getTiming().iterations !== Infinity) // skip looping shimmers and spinners
+    .map((a) => a.finished.catch(() => undefined))));
   // Folded sections (mobile-ux-plan items 10-11) are scanned open, so what's inside is checked too.
   await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('.fold details').forEach((d) => { d.open = true; }));
   const result = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

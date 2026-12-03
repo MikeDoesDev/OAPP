@@ -35,8 +35,10 @@ export function EditEventSheet({
   const wasPoints = event.kind !== 'CALENDAR';
   const [type, setType] = useState<string>(wasPoints ? (event.category ?? '') : startWithPoints ? (types[0] ?? '') : '');
   const [mandatory, setMandatory] = useState(!!event.mandatory);
+  /** A mandatory meeting with no type is President/VP territory (events_all), like on the server. */
+  const noTypeMandatoryBlocked = type === '' && !perms.canEventCategory(null);
   /** Has check-in: a type, or mandatory (spec decision 20: mandatory works with or without points). */
-  const earns = type !== '' || mandatory;
+  const earns = type !== '' || (mandatory && !noTypeMandatoryBlocked);
   const mustKeepCheckIn = wasPoints && checkIns > 0;
   const [allDay, setAllDay] = useState(!!event.all_day);
   const [separate, setSeparate] = useState(!!event.starts_at);
@@ -77,7 +79,7 @@ export function EditEventSheet({
         earnsPoints: type !== '',
         category: type || null,
         points: isPointType(type) ? Number(f.get('points')) : null,
-        mandatory,
+        mandatory: mandatory && !noTypeMandatoryBlocked,
         lateAfter: earns && !allDay && f.get('lateAfter') ? new Date(String(f.get('lateAfter'))).toISOString() : null,
         startsAt,
         endsAt,
@@ -160,10 +162,14 @@ export function EditEventSheet({
           </Field>
         )}
         <label className="checkbox-label wide">
-          <input type="checkbox" checked={mandatory} onChange={(e) => setMandatory(e.target.checked)} />
+          <input type="checkbox" checked={mandatory && !noTypeMandatoryBlocked} disabled={noTypeMandatoryBlocked} onChange={(e) => setMandatory(e.target.checked)} />
           <span>
             Mandatory event
-            <span className="small muted check-hint">Members who don't check in see it as missed. Works with or without points.</span>
+            <span className="small muted check-hint">
+              {noTypeMandatoryBlocked
+                ? 'Choose a type to make it mandatory. Meetings with no type are run by the President and VP.'
+                : "Members who don't check in see it as missed. Works with or without points."}
+            </span>
           </span>
         </label>
         {earns && !allDay && (

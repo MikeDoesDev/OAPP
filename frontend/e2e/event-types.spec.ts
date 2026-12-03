@@ -76,3 +76,25 @@ test('members see a typeless meeting as attendance only, not "0 points"', async 
   await expect(page.getByRole('region', {name: 'Event details'})).toContainText('Gladiator Dash');
   await expect(page.getByRole('region', {name: 'Event details'})).not.toContainText('0 points');
 });
+
+test('a chair can’t make a no-type meeting mandatory; that’s for the President and VP', async ({page}) => {
+  const writes: Array<{path: string; body: unknown}> = [];
+  await mockApi(page, {
+    overrides: {
+      '/api/officer/events/e9/attendance': {validCount: 0, attendance: [], event},
+      '/api/officer/events/e9/requirement': {set: false},
+      '/api/me': {id: 'm', displayName: 'Sam Service', role: 'officer', positions: ['service'], permissions: ['events_service', 'requests_service'], adminExists: true},
+    },
+    onWrite: (path, body) => {
+      writes.push({path, body});
+      return {status: 'SAVED', checkIns: 0};
+    },
+  });
+  await page.goto('/officer/events/e9');
+  await page.getByRole('button', {name: 'Edit event'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Edit event'});
+  await expect(sheet.getByLabel('Type').locator('option')).toHaveText(['None', 'Service']);
+  await sheet.getByLabel('Type').selectOption('');
+  await expect(sheet.getByLabel(/Mandatory event/)).toBeDisabled();
+  await expect(sheet).toContainText('Meetings with no type are run by the President and VP.');
+});

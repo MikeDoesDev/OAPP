@@ -32,9 +32,19 @@ export function permissionChecks(member: Member) {
     if (category === 'Gladiator Dash' || category === 'Sponsorship Blitz') return can('gd');
     return perms.includes('events_' + category.toLowerCase());
   };
+  /** Same rule as the server (Positions.canDecideArea): decides requests and absences in this area. */
+  const canDecideArea = (category: string | null | undefined) => {
+    if (can('requests_all')) return true;
+    if (!category) return false;
+    if (category === 'Gladiator Dash' || category === 'Sponsorship Blitz') return can('gd');
+    return perms.includes('requests_' + category.toLowerCase());
+  };
   return {
     can,
     canEventCategory,
+    canDecideArea,
+    /** Reviews Gladiator Dash requests (server: MemberAccess.gd): the gd switch, or the GD Marketing or Logistics role. */
+    canReviewGd: can('gd') || (member.responsibilities ?? []).some((r) => r === 'gd_marketing' || r === 'gd_logistics'),
     /** Any events switch: may create some events. */
     canRunEvents: perms.some((p) => p.startsWith('events_')),
     canEvent: (e: {kind?: string; category: string | null}) =>

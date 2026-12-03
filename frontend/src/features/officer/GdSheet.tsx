@@ -19,7 +19,7 @@ export function GdSheet({memberId, memberName, semester, gd, onClose, onSaved}: 
   const toast = useToast();
   const [calls, setCalls] = useState(String(gd.calls));
   const [blitz, setBlitz] = useState(gd.blitz);
-  const [done, setDone] = useState<Set<string>>(() => new Set(gd.activities.filter((a) => a.done).map((a) => a.id)));
+  const [done, setDone] = useState<Set<string>>(() => new Set(gd.legacyActivities.filter((a) => a.done).map((a) => a.id)));
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -49,7 +49,7 @@ export function GdSheet({memberId, memberName, semester, gd, onClose, onSaved}: 
   }
 
   return (
-    <Sheet open onClose={onClose} title={`Gladiator Dash: ${memberName}`} description={`Needs ${gd.callsRequired} calls, the Sponsorship Blitz and ${gd.activitiesRequired} qualifying activities.`}>
+    <Sheet open onClose={onClose} title={`Gladiator Dash: ${memberName}`} description={`Needs ${gd.callsRequired} calls, the Sponsorship Blitz and ${gd.activitiesRequired} qualifying activities. Approving members' requests updates this for you.`}>
       <form className="form-stack" onSubmit={submit}>
         <Field label="Calls made" hint={`Required: ${gd.callsRequired}`}>
           <input type="number" min={0} max={1000} step={1} value={calls} onChange={(e) => setCalls(e.target.value)} required />
@@ -58,17 +58,19 @@ export function GdSheet({memberId, memberName, semester, gd, onClose, onSaved}: 
           <input type="checkbox" checked={blitz} onChange={(e) => setBlitz(e.target.checked)} />
           Sponsorship Blitz completed
         </label>
-        <fieldset className="check-group">
-          <legend>Qualifying activities completed</legend>
-          {gd.activities.length === 0 && <p className="muted small">No activities on this semester's list yet. Add them in Officer Portal → Settings.</p>}
-          {gd.activities.map((a) => (
-            <label key={a.id} className="checkbox-label">
-              <input type="checkbox" checked={done.has(a.id)} disabled={!a.active && !a.done} onChange={(e) => toggle(a.id, e.target.checked)} />
-              {a.name}
-              {!a.active && <span className="muted small"> (retired)</span>}
-            </label>
-          ))}
-        </fieldset>
+        {gd.legacyActivities.length > 0 && (
+          <fieldset className="check-group">
+            <legend>Old activity list</legend>
+            <p className="muted small">Activities now come from Gladiator Dash check-ins and approved requests. These are from the list used before.</p>
+            {gd.legacyActivities.map((a) => (
+              <label key={a.id} className="checkbox-label">
+                <input type="checkbox" checked={done.has(a.id)} disabled={!a.active && !a.done} onChange={(e) => toggle(a.id, e.target.checked)} />
+                {a.name}
+                {!a.active && <span className="muted small"> (retired)</span>}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <Field label="Reason" hint="Kept in the audit history, e.g. who confirmed it.">
           <textarea required maxLength={500} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>

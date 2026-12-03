@@ -642,13 +642,13 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .standing-name{grid-area:name;font-weight:700}
 .standing-score{grid-area:score;font-weight:800;font-variant-numeric:tabular-nums}
 .standing-detail{grid-area:detail}
-.gd-card-opens{position:relative}
-.gd-open{color:var(--muted)}
-.gd-open:hover,.gd-open:active{background:var(--surface-2)}
-.gd-card-opens .section-heading{padding-right:28px}
-.gd-details dt{font-weight:700;margin-top:var(--space-3)}
-.gd-details dd{margin:4px 0 0}
-.gd-activity-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+/* Phase 3: each GD row carries its request button and the member's requests. */
+.gd-row{flex-wrap:wrap}
+.gd-row .check-text{flex:1 1 220px}
+.gd-row-action{flex:none;align-self:center}
+.gd-request-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.gd-request-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;font-size:.92rem}
+@media (max-width:560px){.gd-row-action{margin-left:40px}}
 .activity-name{color:inherit;text-decoration:none}
 .activity-name:hover{text-decoration:underline}
 .activity-avatar{flex:none;border-radius:50%}

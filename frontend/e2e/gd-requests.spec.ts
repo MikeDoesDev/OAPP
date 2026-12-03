@@ -1,0 +1,68 @@
+import {test, expect} from '@playwright/test';
+import {daysAgo, demoData, ev, mockApi} from './support/demo';
+import {expectNoSidewaysScroll} from './support/layout';
+
+// Phase 3 (spec decisions 8–12): the GD card has three rows, each with its own request and the member's requests.
+const base = demoData('/api/me/events', 'member') as {events: unknown[]};
+const overrides = {'/api/me/events': {...base, events: [...base.events,
+  ev('gd1', 'Tabling at the MSC', daysAgo(5), 'ATTENDED', {category: 'Gladiator Dash', points: 0}),
+  ev('gd2', 'Kyle Field cleanup', daysAgo(3), 'NOT_ATTENDED', {category: 'Gladiator Dash', points: 0}),
+  ev('bz1', 'Downtown Blitz run', daysAgo(4), 'NOT_ATTENDED', {category: 'Sponsorship Blitz', points: 0})]}};
+
+test('a member logs a call and sees their requests on the card', async ({page}) => {
+  const writes: Array<{path: string; body: unknown}> = [];
+  await mockApi(page, {role: 'member', overrides, onWrite: (path, body) => { writes.push({path, body}); return {id: 'new'}; }});
+  await page.goto('/progress');
+  const card = page.getByRole('region', {name: 'Gladiator Dash'});
+  await expect(card.getByText('Calls · 3 of 5')).toBeVisible();
+  await expect(card.getByText('Waiting')).toBeVisible();
+  await expect(card.getByText('Please add who you spoke to.')).toBeVisible();
+
+  await card.getByRole('button', {name: 'Log a call'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Log a call'});
+  await sheet.getByLabel('Who did you call?').fill('Pat Lee');
+  await sheet.getByLabel('Company').fill('Lee Hardware');
+  await sheet.getByLabel('When').fill('2026-11-06');
+  await sheet.getByLabel('How did it go?').fill('Good call, they want to sponsor a table.');
+  await sheet.getByRole('button', {name: 'Send request'}).click();
+  await expect(sheet).toHaveCount(0);
+  expect(writes[0]).toEqual({path: '/api/me/gd-requests', body: expect.objectContaining({kind: 'CALL', contactName: 'Pat Lee', company: 'Lee Hardware', happenedOn: '2026-11-06'})});
+  await expectNoSidewaysScroll(page);
+});
+
+test('Blitz notes show a counter and need 150 characters', async ({page}) => {
+  await mockApi(page, {role: 'member', overrides, onWrite: () => ({id: 'new'})});
+  await page.goto('/progress');
+  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Request Sponsorship Blitz credit'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Sponsorship Blitz'});
+  await sheet.getByLabel('Which run?').selectOption({label: 'Downtown Blitz run'});
+  await sheet.getByLabel('Notes on the run').fill('Too short');
+  await expect(sheet.getByText('9 / 2000 · at least 150')).toBeVisible();
+  await expect(sheet.getByRole('button', {name: 'Send request'})).toBeDisabled();
+  await sheet.getByLabel('Notes on the run').fill('x'.repeat(150));
+  await expect(sheet.getByRole('button', {name: 'Send request'})).toBeEnabled();
+});
+
+test('an activity request offers Gladiator Dash events or one not on the calendar', async ({page}) => {
+  const bodies: unknown[] = [];
+  await mockApi(page, {role: 'member', overrides, onWrite: (_path, body) => { bodies.push(body); return {id: 'new'}; }});
+  await page.goto('/progress');
+  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Request a qualifying activity'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Qualifying activity'});
+  const which = sheet.getByLabel('Which event?');
+  await expect(which.getByRole('option', {name: /Kyle Field cleanup/})).toHaveCount(1);
+  await expect(which.getByRole('option', {name: /Tabling at the MSC/})).toHaveCount(0); // already checked in
+  await which.selectOption({label: 'Not on the calendar'});
+  await sheet.getByLabel('Event name').fill('Car wash at Kyle Field');
+  await sheet.getByLabel('Date').fill('2026-11-06');
+  await sheet.getByRole('button', {name: 'Send request'}).click();
+  await expect.poll(() => bodies[0]).toEqual(expect.objectContaining({kind: 'ACTIVITY', eventId: null, otherName: 'Car wash at Kyle Field', happenedOn: '2026-11-06'}));
+});
+
+test('a waiting request can be withdrawn', async ({page}) => {
+  const paths: string[] = [];
+  await mockApi(page, {role: 'member', overrides, onWrite: (path) => { paths.push(path); return {status: 'WITHDRAWN'}; }});
+  await page.goto('/progress');
+  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Withdraw Call with Jane Doe (Acme)'}).click();
+  await expect.poll(() => paths).toContain('/api/me/gd-requests/g1/withdraw');
+});

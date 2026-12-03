@@ -150,12 +150,12 @@
    The grey tap flash is off (it flashes whole cards), so every tappable control answers the touch itself:
    a quick press-in and darken. Under reduced motion it only darkens. */
 :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,.quick-link-button,
-  .group-roster-open,.gd-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){
+  .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){
   transform:scale(.97);filter:brightness(.92)}
 :where(.button,.portal-tab,.segment,.chip,.tab,.member-row,a.stat-tile,.reaction){transition-property:background,border-color,color,transform,filter;transition-duration:.15s,.15s,.15s,.08s,.08s}
 @media(prefers-reduced-motion:reduce){
   :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,.quick-link-button,
-    .group-roster-open,.gd-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){transform:none}
+    .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){transform:none}
 }
 
 /* ---------- Phone tap targets (mobile-ux-plan item 9) ----------

@@ -81,6 +81,8 @@ export type Appointee = {member_id: string; display_name: string; email: string;
 export type AbsenceRow = {
   id: string;
   title: string;
+  /** The event's area; absences are decided by it (spec decision 16). */
+  category: string | null;
   opens_at: string;
   reason: string;
   status: 'PENDING' | 'APPROVED' | 'DENIED';

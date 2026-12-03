@@ -17,9 +17,8 @@ const names = ['Ben Hardy', 'Carlos Reyes', 'Daniel Okafor', 'Ethan Brooks', 'Fr
 const members = names.map((n, i) => ({id: `x${i}`, display_name: n, role: i === 1 ? 'officer' : 'member', major: ['ISEN', 'Finance', 'Biology', 'CSCE'][i % 4],
   cc_year: 24 + (i % 4), grad_month: 5, grad_year: 2027 + (i % 3), has_photo: false}));
 const paces = ['ON_TRACK', 'BEHIND', 'AT_RISK', 'COMPLETE'];
-const gd = {calls: 3, callsRequired: 5, blitz: true, activitiesDone: 1, activitiesRequired: 3, complete: false, activities: [
-  {id: 'ga1', name: 'Blood drive', active: true, done: true}, {id: 'ga2', name: 'Tailgate setup', active: true, done: false},
-  {id: 'ga3', name: 'Mentor a new member', active: true, done: false}]};
+const gd = {calls: 3, callsRequired: 5, blitz: false, activitiesDone: 1, activitiesRequired: 3, complete: false,
+  activities: [{key: 'gd1', name: 'Tabling at the MSC', on: '2026-11-03', source: 'EVENT'}], legacyActivities: []};
 const setting = (key: string, group: string, label: string, kind: string, value: string, extra: Record<string, unknown> = {}) => ({
   key, group, label, help: 'What changes for members when this setting changes.', kind, value, defaultValue: value, options: [], min: 0, max: 100,
   updatedAt: null, updatedByName: null, ...extra});
@@ -47,6 +46,17 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {id: 'a2', title: 'Brotherhood Night', category: 'Brotherhood', awarded_points: 3, recorded_at: daysAgo(25), revoked: false, source: 'member'},
       {id: 'a3', title: 'Leadership Workshop', category: 'Leadership', awarded_points: 3, recorded_at: daysAgo(12), revoked: false, source: 'officer'}],
     '/api/me/changes': [],
+    '/api/me/gd-requests': [
+      {id: 'g1', kind: 'CALL', happened_on: '2026-11-05', contact_name: 'Jane Doe', company: 'Acme', event_id: null, event_title: null,
+        other_name: null, details: 'Talked for ten minutes about a table.', status: 'PENDING', submitted_at: daysAgo(2), decided_at: null,
+        decision_note: null, decided_by_name: null},
+      {id: 'g2', kind: 'CALL', happened_on: '2026-11-01', contact_name: 'John Roe', company: null, event_id: null, event_title: null,
+        other_name: null, details: 'He said to call back in spring.', status: 'DENIED', submitted_at: daysAgo(6), decided_at: daysAgo(5),
+        decision_note: 'Please add who you spoke to.', decided_by_name: 'Pres Officer'}],
+    '/api/gd/requests': [
+      {id: 'g3', kind: 'BLITZ', happened_on: '2026-11-04', contact_name: null, company: null, event_id: null, event_title: null,
+        other_name: 'Northgate shops', details: 'We visited six shops on Northgate and two agreed to sponsor a water station. '.repeat(3),
+        status: 'PENDING', submitted_at: daysAgo(1), decided_at: null, decision_note: null, decided_by_name: null, member_name: 'Alex Member'}],
     '/api/me/events': {summary: {mandatoryHeld: 6, mandatoryAttended: 5, excused: 1, unexcused: 0, streak: 4, ratePercent: 83,
       recent: ['ATTENDED', 'ATTENDED', 'WAITING', 'EXCUSED', 'MISSED', 'ATTENDED', 'ATTENDED', 'ATTENDED'],
       semesterCounted: 7, semesterAttended: 6, semesterPercent: 86, highAttendance: true, highPercent: 80},

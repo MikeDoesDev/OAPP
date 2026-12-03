@@ -36,7 +36,9 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
 ## 3. Render: the app (about 15 minutes, plus a first build of about 10)
 
 1. Sign up at render.com with your GitHub account and give it access to `MikeDoesDev/dashbOArd`.
-2. **New → Blueprint** → choose the repository and the **branch** to deploy. Use `feature/hosting-prep` for the pilot, or `main` once the open pull requests are merged. Render reads [`render.yaml`](../render.yaml): one free web service called `one-army-points`, built from the Dockerfile, which redeploys automatically whenever that branch changes.
+2. **New → Blueprint** → choose the repository and the **branch** to deploy: **`main`**. (The pilot deployed
+   `feature/hosting-prep` until 3 December 2026; the live service now deploys `main`, so every push to `main` goes
+   live. Do new work on a branch and merge it only when it's ready to ship.) Render reads [`render.yaml`](../render.yaml): one free web service called `one-army-points`, built from the Dockerfile, which redeploys automatically whenever that branch changes.
 3. Render asks for the five settings the file leaves blank:
    | Setting | Value |
    |---|---|

@@ -41,13 +41,14 @@ test('officers select events by search and set their type and points in one go',
 
   await bar.getByRole('button', {name: 'Edit events'}).click();
   const sheet = page.getByRole('dialog', {name: 'Edit 2 events'});
-  await expect(sheet).toContainText('1 of the selected events already has check-ins');
+  await expect(sheet.getByRole('button', {name: 'Save 2 events'})).toBeDisabled();
   await sheet.getByLabel('Type').selectOption('Gladiator Dash');
+  await expect(sheet).toContainText('1 of the selected events already has check-ins');
   await expect(sheet.getByLabel('Points for each event')).toHaveCount(0);
   await sheet.getByLabel('Type').selectOption('Service');
   await sheet.getByLabel('Points for each event').fill('1');
   await sheet.getByRole('button', {name: 'Save 2 events'}).click();
-  await expect.poll(() => writes.find((w) => w.path === '/api/officer/events/bulk-type')?.body).toEqual({eventIds: ['s1', 's2'], type: 'Service', points: 1});
+  await expect.poll(() => writes.find((w) => w.path === '/api/officer/events/bulk-type')?.body).toEqual({eventIds: ['s1', 's2'], type: 'Service', points: 1, mandatory: null});
   await expect(page.getByText('2 events updated. 1 already had check-ins; those members keep their points.')).toBeVisible();
   await expect(page.getByRole('button', {name: 'Cancel'})).toHaveCount(0);
   await expect(bar).toHaveCount(0);
@@ -65,4 +66,50 @@ test('a chair can only select their own events', async ({page}) => {
   // Brotherhood, Leadership and the typeless meeting belong to other positions.
   await expect(page.getByLabel(/Select all shown \(0\)/)).toBeDisabled();
   await expect(page.getByText('Locked')).toHaveCount(4);
+});
+
+test('officers make a batch of meetings mandatory without touching their type or points', async ({page}) => {
+  const meetings = [
+    row('m1', 'Chapter Meeting', null, {kind: 'CALENDAR'}),
+    row('m2', 'Chapter Meeting (week 2)', null, {kind: 'CALENDAR'}),
+    row('s2', 'Still Creek Basketball (rematch)', 'Brotherhood'),
+  ];
+  const writes: Array<{path: string; body: unknown}> = [];
+  await mockApi(page, {
+    overrides: {'/api/officer/events': meetings},
+    onWrite: (path, body) => {
+      writes.push({path, body});
+      return path.endsWith('/bulk-type') ? {updated: 2, unchanged: 0, withCheckIns: 0} : undefined;
+    },
+  });
+  await page.goto('/officer/events');
+  await page.getByRole('button', {name: 'Edit events'}).click();
+  await page.getByLabel('Search events').fill('chapter meeting');
+  await page.getByLabel(/Select all shown/).check();
+  await page.getByRole('region', {name: 'Selected events'}).getByRole('button', {name: 'Edit events'}).click();
+
+  const sheet = page.getByRole('dialog', {name: 'Edit 2 events'});
+  await expect(sheet.getByLabel('Type')).toHaveValue('');
+  await expect(sheet.getByLabel('Type').locator('option', {hasText: 'No type (attendance only)'})).toHaveCount(1);
+  await sheet.getByLabel('Mandatory').selectOption('Mandatory');
+  await expect(sheet.getByLabel('Points for each event')).toHaveCount(0);
+  await sheet.getByRole('button', {name: 'Save 2 events'}).click();
+  await expect.poll(() => writes.find((w) => w.path === '/api/officer/events/bulk-type')?.body).toEqual({eventIds: ['m1', 'm2'], type: null, points: null, mandatory: true});
+  await expect(page.getByText('2 events marked mandatory.')).toBeVisible();
+});
+
+test('a chair has no "No type" choice', async ({page}) => {
+  await mockApi(page, {
+    overrides: {
+      '/api/officer/events': events,
+      '/api/me': {id: 'm', displayName: 'Lee Leadership', role: 'officer', positions: ['leadership'], permissions: ['events_leadership'], adminExists: true},
+    },
+  });
+  await page.goto('/officer/events');
+  await page.getByRole('button', {name: 'Edit events'}).click();
+  await page.getByLabel('Select Leadership Workshop').check();
+  await page.getByRole('region', {name: 'Selected events'}).getByRole('button', {name: 'Edit events'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Edit 1 event'});
+  await expect(sheet.getByLabel('Type').locator('option')).toHaveText(['Keep each event’s type and points', 'Leadership']);
+  await expect(sheet.getByLabel('Mandatory')).toBeVisible();
 });

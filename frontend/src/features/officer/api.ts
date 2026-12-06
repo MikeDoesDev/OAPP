@@ -86,9 +86,11 @@ export type EventEdit = {
 };
 /** Full edit of one event (officers). */
 export const editEvent = (id: string, edit: EventEdit) => api.post<{status: string; checkIns: number}>(`/api/officer/events/${id}/edit`, edit);
-/** Bulk "Edit events": one type (and points for point types) on many events. */
-export const bulkType = (body: {eventIds: string[]; type: string; points: number | null}) =>
-  api.post<{updated: number; withCheckIns: number}>('/api/officer/events/bulk-type', body);
+/** Bulk "Edit events" type value that clears the type (EventService.NO_TYPE). */
+export const BULK_NO_TYPE = 'None';
+/** Bulk "Edit events": a type (and points for point types) and/or mandatory on many events; null keeps each event's. */
+export const bulkType = (body: {eventIds: string[]; type: string | null; points: number | null; mandatory: boolean | null}) =>
+  api.post<{updated: number; unchanged?: number; withCheckIns: number}>('/api/officer/events/bulk-type', body);
 export const setEventDetails = (id: string, details: {mandatory: boolean; location: string | null}) =>
   api.post<unknown>(`/api/officer/events/${id}/details`, details);
 

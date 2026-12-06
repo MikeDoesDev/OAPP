@@ -122,4 +122,64 @@ class EventTypesTest {
     events.bulkType(president, new EventService.BulkType(List.of(serviceEvent), "Gladiator Dash", null), audit);
     assertEquals("POINTS_REQUIRED", code(() -> events.bulkType(president, new EventService.BulkType(List.of(serviceEvent), "Service", null), audit)));
   }
+
+  private Map<String, Object> row(UUID id) {
+    return database.db().queryForMap("SELECT kind, category, points, mandatory, late_after FROM events WHERE id = ?", id);
+  }
+
+  @Test void bulkMandatoryKeepsEachEventsTypeAndPoints() {
+    var audit = new AuditLog(database.db());
+    UUID serviceEvent = event("Service", 2, false), meeting = event(null, 0, false);
+    database.db().update("UPDATE events SET kind = 'CALENDAR' WHERE id = ?", meeting);
+    var result = events.bulkType(president, new EventService.BulkType(List.of(serviceEvent, meeting), null, null, true), audit);
+    assertEquals(2, result.get("updated"));
+    var s = row(serviceEvent);
+    assertEquals("Service", s.get("category"));
+    assertEquals(2, s.get("points"), "points stay as they were");
+    assertEquals(true, s.get("mandatory"));
+    var m = row(meeting);
+    assertNull(m.get("category"));
+    assertEquals(true, m.get("mandatory"));
+    assertEquals("POINTS", m.get("kind"), "a mandatory calendar-only event gets check-in");
+    assertEquals(2, database.db().queryForObject("SELECT count(*) FROM audit_log WHERE action = 'EVENT_EDITED' AND detail LIKE '%: mandatory%(bulk edit).'", Integer.class));
+    assertEquals(1, database.db().queryForObject("SELECT count(*) FROM audit_log WHERE detail LIKE '%mandatory; now has check-in (bulk edit).'", Integer.class));
+    assertEquals(0, database.db().queryForObject("SELECT count(*) FROM audit_log WHERE action = 'EVENT_TYPE_SET'", Integer.class));
+
+    var again = events.bulkType(president, new EventService.BulkType(List.of(serviceEvent, meeting), null, null, true), audit);
+    assertEquals(0, again.get("updated"));
+    assertEquals(2, again.get("unchanged"), "events already mandatory are left alone and not audited again");
+    assertEquals("NOTHING_TO_CHANGE", code(() -> events.bulkType(president, new EventService.BulkType(List.of(serviceEvent), null, null, null), audit)));
+  }
+
+  @Test void bulkNoTypeClearsTheTypeAndCalendarOnlyNeedsNoCheckIns() {
+    var audit = new AuditLog(database.db());
+    UUID brotherhood = event("Brotherhood", 1, true), attended = event(null, 0, true), empty = event(null, 0, true);
+    database.db().update("UPDATE events SET late_after = ? WHERE id = ?", java.sql.Timestamp.from(OPEN.plusSeconds(600)), empty);
+    events.bulkType(president, new EventService.BulkType(List.of(brotherhood), EventService.NO_TYPE, null, null), audit);
+    var b = row(brotherhood);
+    assertNull(b.get("category"));
+    assertEquals(0, b.get("points"));
+    assertEquals(true, b.get("mandatory"));
+    assertEquals("POINTS", b.get("kind"), "still mandatory, so it keeps check-in");
+
+    var member = database.member("Alex Member", "member");
+    database.bean(OfficerService.class).addAttendance(president, attended, new OfficerService.Correction(UUID.randomUUID(), member.id(), semester, "Was there"));
+    assertEquals("HAS_ATTENDANCE", code(() -> events.bulkType(president, new EventService.BulkType(List.of(empty, attended), null, null, false), audit)));
+    assertEquals(true, row(empty).get("mandatory"), "a refused batch changes nothing");
+
+    events.bulkType(president, new EventService.BulkType(List.of(empty), null, null, false), audit);
+    var e = row(empty);
+    assertEquals("CALENDAR", e.get("kind"), "no type and not mandatory: calendar only, as in a single edit");
+    assertNull(e.get("late_after"));
+  }
+
+  @Test void chairsMakeTheirOwnEventsMandatoryButNotTypelessMeetings() {
+    var audit = new AuditLog(database.db());
+    UUID serviceEvent = event("Service", 1, false), meeting = event(null, 0, false);
+    events.bulkType(service, new EventService.BulkType(List.of(serviceEvent), null, null, true), audit);
+    assertEquals(true, row(serviceEvent).get("mandatory"));
+    assertEquals("POSITION_LIMIT", code(() -> events.bulkType(service, new EventService.BulkType(List.of(meeting), null, null, true), audit)));
+    assertEquals("POSITION_LIMIT", code(() -> events.bulkType(service, new EventService.BulkType(List.of(serviceEvent), EventService.NO_TYPE, null, null), audit)),
+        "a typeless mandatory meeting is President/VP only");
+  }
 }

@@ -137,29 +137,63 @@ public class EventService {
   checkLateAfter(lateAfter,((Timestamp)rows.getFirst().get("opens_at")).toInstant(),((Timestamp)rows.getFirst().get("closes_at")).toInstant());
   db.update("UPDATE events SET late_after=? WHERE id=?",lateAfter==null?null:Timestamp.from(lateAfter),id);
  }
- public record BulkType(@NotEmpty @Size(max=300) List<UUID> eventIds,@NotBlank @Pattern(regexp=TYPE_PATTERN) String type,@Min(0) @Max(1000) Integer points){}
+ /** Bulk "No type": clears the type (and points) on every chosen event. */
+ static final String NO_TYPE="None";
+ /** type: null keeps each event's type, NO_TYPE clears it. mandatory: null keeps each event's setting. */
+ public record BulkType(@NotEmpty @Size(max=300) List<UUID> eventIds,@Pattern(regexp=TYPE_PATTERN+"|"+NO_TYPE) String type,@Min(0) @Max(1000) Integer points,Boolean mandatory){
+  public BulkType(List<UUID> eventIds,String type,Integer points){this(eventIds,type,points,null);}
+ }
  /**
-  * Bulk "Edit events" (spec decisions 17–19): the same type and points on every chosen event, in one transaction,
-  * audited per event. Members who already checked in keep what they got. Mandatory, times and everything else stay.
+  * Bulk "Edit events" (spec decisions 17–19): a type (or no type) and points, and/or mandatory, on every chosen
+  * event, in one transaction, audited per event. Either part can be left as each event has it. The rules match a
+  * single edit: an event with neither a type nor mandatory is calendar-only, so one that already has check-ins or
+  * waiting point requests can't lose them; a check-in event needs the switch for its type (no type: President/VP).
+  * Members who already checked in keep what they got. Times and everything else stay.
   */
  @org.springframework.transaction.annotation.Transactional
  public Map<String,Object> bulkType(MemberAccess.Member actor,BulkType in,AuditLog audit){
-  if(POINT_TYPES.contains(in.type())&&in.points()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose how many points each event is worth.");
-  int value=pointsFor(in.type(),in.points());
-  Positions.requireEventCategory(db,actor,in.type());
+  boolean setType=in.type()!=null;
+  if(!setType&&in.mandatory()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"NOTHING_TO_CHANGE","Choose a type or a mandatory setting to change.");
+  String newType=NO_TYPE.equals(in.type())?null:in.type();
+  if(newType!=null&&POINT_TYPES.contains(newType)&&in.points()==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"POINTS_REQUIRED","Choose how many points each event is worth.");
+  int newValue=pointsFor(newType,in.points());
   var ids=new LinkedHashSet<>(in.eventIds());
-  int withCheckIns=0;
+  int updated=0,withCheckIns=0;
   for(UUID id:ids){
    Positions.requireEvent(db,actor,id);
-   var rows=db.queryForList("SELECT title,semester_id FROM events WHERE id=? FOR UPDATE",id);
+   var rows=db.queryForList("SELECT title,semester_id,kind,category,points,mandatory FROM events WHERE id=? FOR UPDATE",id);
    if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
-   UUID semester=(UUID)rows.getFirst().get("semester_id");
+   var e=rows.getFirst();
+   UUID semester=(UUID)e.get("semester_id");
    Semesters.requireOpen(db,semester);
-   if(db.queryForObject("SELECT count(*) FROM attendance WHERE event_id=?",Integer.class,id)>0)withCheckIns++;
-   db.update("UPDATE events SET kind='POINTS',category=?,points=?,edited_at=now(),edited_by=? WHERE id=?",in.type(),value,actor.id(),id);
-   audit.record(actor.id(),"EVENT_TYPE_SET",null,semester,rows.getFirst().get("title")+": "+in.type()+(POINT_TYPES.contains(in.type())?", "+value+(value==1?" point":" points"):"")+" (bulk edit).");
+   String title=(String)e.get("title"),oldCategory=(String)e.get("category");
+   int oldValue=((Number)e.get("points")).intValue();
+   boolean oldMandatory=Boolean.TRUE.equals(e.get("mandatory")),wasCheckIn="POINTS".equals(e.get("kind"));
+   String category=setType?newType:oldCategory;
+   int value=setType?newValue:oldValue;
+   boolean mandatory=in.mandatory()!=null?in.mandatory():oldMandatory;
+   boolean typeChanged=!Objects.equals(category,oldCategory)||value!=oldValue,mandatoryChanged=mandatory!=oldMandatory;
+   if(!typeChanged&&!mandatoryChanged)continue;
+   boolean checkIn=category!=null||mandatory;
+   if(checkIn)Positions.requireEventCategory(db,actor,category);
+   int checkIns=db.queryForObject("SELECT count(*) FROM attendance WHERE event_id=?",Integer.class,id);
+   if(!checkIn&&wasCheckIn){
+    if(checkIns>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_ATTENDANCE","\""+title+"\" already has check-ins, so it needs a type or mandatory to keep its check-in. Leave it out of this edit.");
+    int pending=db.queryForObject("SELECT count(*) FROM point_requests WHERE event_id=? AND status='PENDING'",Integer.class,id);
+    if(pending>0)throw new ApiException(HttpStatus.CONFLICT,"HAS_POINT_REQUESTS","Decide the pending point "+(pending==1?"request":"requests")+" for \""+title+"\" first, or leave it out of this edit.");
+   }
+   String kind=checkIn?"POINTS":"CALENDAR";
+   db.update("UPDATE events SET kind=?,category=?,points=?,mandatory=?,late_after=CASE WHEN ?='CALENDAR' THEN NULL ELSE late_after END,edited_at=now(),edited_by=? WHERE id=?",
+    kind,category,value,mandatory,kind,actor.id(),id);
+   updated++;
+   if(typeChanged&&checkIns>0)withCheckIns++;
+   var changes=new ArrayList<String>();
+   if(typeChanged)changes.add(category==null?"no type":POINT_TYPES.contains(category)?category+", "+value+(value==1?" point":" points"):category);
+   if(mandatoryChanged)changes.add(mandatory?"mandatory":"not mandatory");
+   if(checkIn!=wasCheckIn)changes.add(checkIn?"now has check-in":"now calendar-only");
+   audit.record(actor.id(),typeChanged?"EVENT_TYPE_SET":"EVENT_EDITED",null,semester,title+": "+String.join("; ",changes)+" (bulk edit).");
   }
-  return Map.of("updated",ids.size(),"withCheckIns",withCheckIns);
+  return Map.of("updated",updated,"unchanged",ids.size()-updated,"withCheckIns",withCheckIns);
  }
  static String cleanLocation(String location){return location==null||location.isBlank()?null:location.trim();}
  public record Created(UUID id,String token) {}

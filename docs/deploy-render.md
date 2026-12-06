@@ -61,16 +61,24 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
 
 ## Living with the free plan
 
-- **Before every event:** an officer opens the app 2–3 minutes early. Once it has loaded, everyone's scans are instant.
+- **Keep it awake with a free uptime monitor (recommended):** an UptimeRobot (free) HTTP(s) monitor on
+  `https://<your-app>.onrender.com/api/health/database`, every 5 minutes, alerts to your email. Render never sleeps
+  (one service running all month uses about 720–744 of the 750 free hours, so keep it the only free service on the
+  account), and the one-query check counts as database activity, so Supabase doesn't pause over a quiet week. A
+  **Down** alert means the app or the database is unreachable; the first check after setting it up may say Down while
+  the app wakes. Keep Render's own health check on `/api/health`, which never touches the database, so a paused
+  database can't make Render restart the app in a loop.
+- **Before every event (without a monitor):** an officer opens the app 2–3 minutes early. Once it has loaded, everyone's scans are instant.
 - **"Database" errors after a long break** mean Supabase paused the project. In the Supabase dashboard, open the project and press **Restore** (or **Resume**). It takes a few minutes and keeps all data. Supabase only allows restoring a paused free project for a limited time, so don't leave it paused for months.
 - **Backups (weekly while in use, and before any deploy with a new migration):** from your own terminal, with Docker Desktop running:
   ```powershell
   powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -DatabaseUrl "<Supabase URI>"
   ```
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File scripts\restore-check.ps1
-  ```
-  Type the address into your own terminal; don't save it in a file.
+  Type the address into your own terminal; don't save it in a file. Check that the backup's header says
+  `dbname: postgres` (a local backup says `orgpoints`). `scripts\restore-check.ps1` is for local backups only: it
+  compares row counts with the local database, and Supabase dumps carry a `pg_attver` column option plain Postgres
+  refuses. To check a Supabase dump, turn it into SQL with `pg_restore -n public -f`, drop the lines containing
+  `SET (pg_attver=`, and load that into a throwaway database.
 - **Deploys:** pushing to `main` redeploys automatically (about 10 minutes on the free plan). Nobody is signed out.
 
 ## When to leave the free plan

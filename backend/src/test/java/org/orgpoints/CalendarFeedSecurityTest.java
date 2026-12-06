@@ -31,6 +31,7 @@ class CalendarFeedSecurityTest {
     @Bean CalendarFeedService feeds() { return mock(CalendarFeedService.class); }
     @Bean NotificationService notifications() { return mock(NotificationService.class); }
     @Bean MemberAccess access() { return mock(MemberAccess.class); }
+    @Bean org.springframework.jdbc.core.JdbcTemplate jdbc() { return mock(org.springframework.jdbc.core.JdbcTemplate.class); }
     @Bean ClientRegistrationRepository registrations() {
       return new InMemoryClientRegistrationRepository(ClientRegistration.withRegistrationId("google")
           .clientId("test-client").clientSecret("test-only").authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
@@ -63,6 +64,18 @@ class CalendarFeedSecurityTest {
     mvc.perform(get("/api/health").servletPath("/api/health")).andExpect(status().isOk()).andExpect(content().json("{\"status\":\"UP\"}"));
     mvc.perform(get("/api/health/details")).andExpect(status().isUnauthorized());
     mvc.perform(get("/api/healthz")).andExpect(status().isUnauthorized());
+  }
+
+  @Test void databaseHealthIsPublicAndReportsTheDatabase() throws Exception {
+    var jdbc = context.getBean(org.springframework.jdbc.core.JdbcTemplate.class);
+    when(jdbc.queryForObject("SELECT 1", Integer.class)).thenReturn(1);
+    mvc.perform(get("/api/health/database").servletPath("/api/health/database")).andExpect(status().isOk())
+        .andExpect(content().json("{\"status\":\"UP\",\"database\":\"UP\"}"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store"));
+    when(jdbc.queryForObject("SELECT 1", Integer.class)).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("paused"));
+    mvc.perform(get("/api/health/database").servletPath("/api/health/database")).andExpect(status().isServiceUnavailable())
+        .andExpect(content().json("{\"status\":\"DOWN\",\"database\":\"DOWN\"}"));
+    mvc.perform(get("/api/health").servletPath("/api/health")).andExpect(status().isOk());
   }
 
   /** Browsers fetch the service worker before anyone signs in (mobile-ux-plan item 12); it holds no member data. */

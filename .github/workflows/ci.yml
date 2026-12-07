@@ -59,14 +59,18 @@ jobs:
       - name: Type check and build
         run: npm run build
 
-  e2e:
+  # Every spec in e2e/, desktop and phone, split into 4 shards that run side by side. Branch protection requires the
+  # check named `e2e`, which is the small job below: it passes only if every shard passed.
+  e2e-shard:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend
-    env:
-      REPORTS: ${{ github.workspace }}/frontend/playwright-report
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -77,36 +81,78 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Install browser
         run: npx playwright install --with-deps chromium
-      # Every spec in e2e/, desktop and phone, against mocked APIs on the Vite dev server. One retry absorbs the rare
-      # timing flake; a test that only passes on retry is listed as "flaky" in the log, so it stays visible.
-      - name: Browser tests
-        run: npx playwright test --workers=2 --trace off --retries=1 --reporter=line,html
-        env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ env.REPORTS }}/main
-      # The notifications spec on its own port and output folder (e2e/notifications.config.ts).
-      - name: Notifications config
-        if: ${{ !cancelled() }}
-        run: npx playwright test -c e2e/notifications.config.ts --trace off --retries=1 --reporter=line,html
-        env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ env.REPORTS }}/notifications
+      # Mocked APIs on the Vite dev server. One retry absorbs a rare timing flake; a test that only passes on retry is
+      # listed as "flaky" in the log, so it stays visible. The blob report is merged into one HTML report by `e2e`.
+      # notifications.spec.ts is part of this run (e2e/notifications.config.ts only re-runs it on its own port).
+      - name: Browser tests (shard ${{ matrix.shard }} of 4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4 --workers=2 --trace off --retries=1 --reporter=line,blob
       # The service worker only runs in a production build, so this config builds the app and serves it with
       # `vite preview` before checking that a reopened app draws itself offline and keeps nothing from /api.
       - name: Offline shell check
-        if: ${{ !cancelled() }}
+        if: ${{ matrix.shard == 1 && !cancelled() }}
         run: npx playwright test -c e2e/offline-shell.config.ts --trace off --retries=1 --reporter=line,html
         env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ env.REPORTS }}/offline-shell
-      - name: Upload reports
+          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/frontend/playwright-report/offline-shell
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: frontend/blob-report/
+          retention-days: 1
+      - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-reports
+          name: playwright-results-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/
-            frontend/test-results-notifications/
             frontend/test-results-offline/
           retention-days: 7
+
+  e2e:
+    needs: e2e-shard
+    # Runs even when a shard failed or the run was cancelled, so the required check is never "skipped" (which GitHub
+    # would count as passing).
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        if: needs.e2e-shard.result == 'failure'
+      - uses: actions/setup-node@v7
+        if: needs.e2e-shard.result == 'failure'
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Playwright
+        if: needs.e2e-shard.result == 'failure'
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        if: needs.e2e-shard.result == 'failure'
+        with:
+          pattern: blob-report-*
+          path: frontend/all-blob-reports
+          merge-multiple: true
+      - name: Merge shard reports into one HTML report
+        if: needs.e2e-shard.result == 'failure'
+        working-directory: frontend
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - name: Upload merged report
+        if: needs.e2e-shard.result == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
+      - name: Every shard passed
+        if: always()
+        run: |
+          echo "Shards: ${{ needs.e2e-shard.result }}"
+          test "${{ needs.e2e-shard.result }}" = success
 
   # The same image Render builds, so a broken Dockerfile or an Alpine-only build failure is caught. Nothing is pushed.
   docker:

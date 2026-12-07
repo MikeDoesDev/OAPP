@@ -130,8 +130,8 @@ export function PrivacyPage() {
                 socials) is visible to signed-in members and alumni.
               </li>
               <li>
-                <strong>Your email addresses</strong> show on your profile only to you. Officers who manage the roster or
-                decide requests also see your sign-in email, so they can match you to the roster.
+                <strong>Your email addresses</strong> show on your profile only to you. Officers also see your sign-in email
+                in their tools (the roster, member lists and request queues), so they can match you to the roster.
               </li>
               <li>
                 <strong>Your phone number</strong> shows only if you turn on sharing it.

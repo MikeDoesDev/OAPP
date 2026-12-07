@@ -8,7 +8,7 @@ test('events can be searched as you type in the list', async ({page}) => {
   const search = page.getByRole('searchbox', {name: 'Search events'});
   await search.fill('chapter');
   await expect(page.getByRole('status').filter({hasText: /match/})).toContainText('1 event matches');
-  await expect(page.getByRole('region', {name: 'Past'}).getByRole('link', {name: /Chapter Meeting/})).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Past events'}).getByRole('link', {name: /Chapter Meeting/})).toBeVisible();
   await expect(page.getByRole('region', {name: 'Upcoming'})).toHaveCount(0);
 
   await search.fill('service'); // category matches too

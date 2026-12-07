@@ -1,6 +1,6 @@
-import {CalendarDays, ClipboardList} from 'lucide-react';
+import {CalendarDays, ClipboardList, History} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
-import {Badge, EmptyState, Section, SkeletonRows} from '@/components/kit';
+import {Badge, CardChip, EmptyState, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {eventPaths, type AttendanceRecord, type PointChange} from '@/features/events/api';
 import {ChangeHistory} from '@/features/events/ChangeHistory';
@@ -84,7 +84,11 @@ export function MyRecord({semester}: {semester: string}) {
         <>
           {groupByMonth(rows).map(([month, list]) => (
             <section className="panel timeline-month" key={month} aria-labelledby={'month-' + month.replace(' ', '-')}>
-              <h2 id={'month-' + month.replace(' ', '-')}>{month}</h2>
+              <div className="card-head">
+                <CardChip id={'month-' + month.replace(' ', '-')} icon={CalendarDays}>
+                  {month}
+                </CardChip>
+              </div>
               <ol className="timeline">
                 {list.map((r) => (
                   <li key={r.id} className={'timeline-item' + (r.revoked ? ' revoked' : '')}>
@@ -116,8 +120,8 @@ export function MyRecord({semester}: {semester: string}) {
 
       {rows && <PointsReview semester={semester} />}
 
-      <Section title="Point corrections">
-        <p className="muted small">Changes officers made by hand, with the reason. They are already included in My progress.</p>
+      <Section title="Point corrections" icon={History}>
+        <p className="card-lede">Changes officers made by hand, with the reason. They are already included in My progress.</p>
         {changes.error && <ErrorMessage message={changes.error} />}
         {changes.data ? <ChangeHistory changes={Array.isArray(changes.data) ? changes.data : []} /> : !changes.error && <SkeletonRows count={1} label="Loading corrections" />}
       </Section>

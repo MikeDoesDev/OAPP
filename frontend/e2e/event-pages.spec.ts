@@ -84,7 +84,7 @@ test('a semester with no events explains what will appear', async ({page}) => {
   await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events: [], summary: {mandatoryHeld: 0, mandatoryAttended: 0, excused: 0, unexcused: 0, streak: 0, ratePercent: null, recent: []}}, '/api/me/absences': []}});
   await page.goto('/events');
   await expect(page.getByRole('heading', {name: 'No events posted yet'})).toBeVisible();
-  await expect(page.getByRole('region', {name: 'Past'})).toHaveCount(0);
+  await expect(page.getByRole('region', {name: 'Past events'})).toHaveCount(0);
 });
 
 test('my attendance is a timeline grouped by month with a recap', async ({page}) => {

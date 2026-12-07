@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
-import {Check, ChevronDown, ChevronRight, Clock, ListChecks} from 'lucide-react';
+import {Check, ChevronDown, ChevronRight, ClipboardCheck, Clock, ListChecks} from 'lucide-react';
 import {useToast} from '@/components/feedback';
+import {CardChip} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {shortDate} from '@/lib/format';
@@ -85,7 +86,11 @@ export function GettingStarted({semester}: {semester: string}) {
   if (live.error && !data)
     return (
       <section className="panel getting-started" aria-labelledby="getting-started">
-        <h2 id="getting-started">Getting started</h2>
+        <div className="card-head">
+          <CardChip id="getting-started" icon={ListChecks}>
+            Getting started
+          </CardChip>
+        </div>
         <p className="muted">Your checklist didn't load.</p>
         <Button variant="outline" onClick={live.refresh}>
           Retry
@@ -119,14 +124,16 @@ export function GettingStarted({semester}: {semester: string}) {
 
   return (
     <section className="panel getting-started" aria-labelledby="getting-started">
-      <div className="gs-head">
-        <h2 id="getting-started">
-          Getting started <span className="gs-count">· {data.completed} of {data.total}</span>
-        </h2>
-        <button type="button" className="text-action" aria-expanded={!collapsed} aria-controls="getting-started-steps" onClick={toggle}>
-          {collapsed ? 'Show steps' : 'Collapse'}
-          <ChevronDown size={16} aria-hidden="true" className={collapsed ? '' : 'flip'} />
-        </button>
+      <div className="card-head gs-head">
+        <CardChip id="getting-started" icon={ListChecks}>
+          Getting started <span className="chip-count">· {data.completed} of {data.total}</span>
+        </CardChip>
+        <span className="card-head-end">
+          <button type="button" className="text-action" aria-expanded={!collapsed} aria-controls="getting-started-steps" onClick={toggle}>
+            {collapsed ? 'Show steps' : 'Collapse'}
+            <ChevronDown size={16} aria-hidden="true" className={collapsed ? '' : 'flip'} />
+          </button>
+        </span>
       </div>
       <div className="gs-meter" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={data.total} aria-valuenow={data.completed}>
         {data.steps.map((s) => (
@@ -247,7 +254,11 @@ export function PointsReview({semester}: {semester: string}) {
         </p>
       ) : (
         <>
-          <h2 id="points-review">Checked your record?</h2>
+          <div className="card-head">
+            <CardChip id="points-review" icon={ClipboardCheck}>
+              Checked your record?
+            </CardChip>
+          </div>
           <p className="muted small">
             When every event you attended is listed below, or you've requested the missing ones, mark this step done. It doesn't change or request any
             points.

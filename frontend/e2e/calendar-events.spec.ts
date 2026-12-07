@@ -31,7 +31,7 @@ test('members see calendar-only events without points or check-in', async ({page
   await expect(rehearsal).toContainText('Rudder Auditorium');
 
   // Past calendar-only events carry no "Missed"/"Not attended" badge.
-  const classes = page.getByRole('region', {name: 'Past'}).getByRole('listitem').filter({hasText: 'First Day of Classes'});
+  const classes = page.getByRole('region', {name: 'Past events'}).getByRole('listitem').filter({hasText: 'First Day of Classes'});
   await expect(classes).toContainText('All day');
   await expect(classes).not.toContainText(/Missed|Not attended/);
   await expectNoSidewaysScroll(page);

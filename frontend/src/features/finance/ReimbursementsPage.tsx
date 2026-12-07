@@ -46,7 +46,7 @@ export function ReimbursementsPage() {
         </EmptyState>
       )}
       {rows && rows.length > 0 && (
-        <div className="money-list">
+        <div className="money-list cards">
           {rows.map((r) => (
             <ReimbursementCard key={r.id} r={r} level={2}>
               {r.status === 'PENDING' && (

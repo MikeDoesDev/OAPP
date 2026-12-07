@@ -234,14 +234,20 @@ export function DataTable<Row>({columns, rows, rowKey, label, empty}: {
 /* ---------- Sections ---------- */
 
 /** A titled block on a page. Use instead of nesting panels inside panels. */
-export function Section({title, action, children, id, className}: {title?: string; action?: ReactNode; children: ReactNode; id?: string; className?: string}) {
+export function Section({title, action, children, id, className, icon}: {title?: string; action?: ReactNode; children: ReactNode; id?: string; className?: string; icon?: LucideIcon}) {
   const auto = useId();
   const headingId = id ?? auto;
   return (
     <section className={'panel' + (className ? ' ' + className : '')} aria-labelledby={title ? headingId : undefined}>
       {title && (
-        <div className="section-heading">
-          <h2 id={headingId}>{title}</h2>
+        <div className={icon ? 'card-head' : 'section-heading'}>
+          {icon ? (
+            <CardChip id={headingId} icon={icon}>
+              {title}
+            </CardChip>
+          ) : (
+            <h2 id={headingId}>{title}</h2>
+          )}
           {action}
         </div>
       )}
@@ -251,15 +257,33 @@ export function Section({title, action, children, id, className}: {title?: strin
 }
 
 /**
+ * A card's name as a small bubble: icon and word in a rounded pill (docs/design-system.md, Home cards). It is the
+ * card's h2, so the icon is hidden and the words are the heading.
+ */
+export function CardChip({id, icon: Icon, children}: {id?: string; icon: LucideIcon; children: ReactNode}) {
+  return (
+    <h2 id={id} className="card-chip">
+      <Icon size={15} aria-hidden="true" />
+      {children}
+    </h2>
+  );
+}
+
+/**
  * A section that shows one line until it's opened (mobile-ux-plan item 10: one main thing per screen, the rest on
  * request). The summary says the useful part, so most people never need to open it.
  */
-export function Fold({title, summary, children, className, defaultOpen = false}: {title: string; summary: ReactNode; children: ReactNode; className?: string; defaultOpen?: boolean}) {
+export function Fold({title, summary, children, className, defaultOpen = false, icon: Icon}: {title: string; summary: ReactNode; children: ReactNode; className?: string; defaultOpen?: boolean; icon?: LucideIcon}) {
   const headingId = useId();
   return (
     <section className={'panel fold' + (className ? ' ' + className : '')} aria-labelledby={headingId}>
       <details open={defaultOpen}>
         <summary>
+          {Icon && (
+            <span className="row-icon" aria-hidden="true">
+              <Icon size={18} />
+            </span>
+          )}
           <span className="fold-text">
             <h2 id={headingId}>{title}</h2>
             <span className="muted small">{summary}</span>

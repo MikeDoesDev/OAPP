@@ -7,6 +7,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
 import './styles/kit.css';
 import './styles/screens.css';
+import './styles/cards.css';
 import {applyTheme} from '@/lib/theme';
 applyTheme();
 // Keeps the app's own files so a reopened app draws straight away, even while the server wakes (public/sw.js).

@@ -249,7 +249,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .scoreboard .status.success{background:rgba(120,230,170,.16);color:#aaf0c8}
 .scoreboard .status.warning{background:rgba(255,200,90,.16);color:#ffdd94}
 .scoreboard .status.danger{background:rgba(255,120,135,.2);color:#ffc7cd}
-.point-number{display:flex;align-items:baseline;gap:10px;margin:10px 0 12px;font-size:4.2rem;font-stretch:68%;font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.point-number{display:flex;align-items:baseline;gap:10px;margin:10px 0 12px;font-size:3.4rem;font-stretch:68%;font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .point-number span{font-size:.9rem;font-stretch:100%;font-weight:550;letter-spacing:0;color:var(--board-muted)}
 .progress-card p{font-size:.86rem;margin:12px 0 0;color:var(--board-muted);line-height:1.45}
 .progress-card .muted{color:var(--board-muted)}
@@ -452,7 +452,7 @@ tbody tr:hover td{background:var(--surface-2)}
   .progress-card,.progress-card+.progress-card{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-areas:"num top" "num bar" "num detail";column-gap:14px;padding:16px 0;border-left:0}
   .progress-card+.progress-card{border-top:1px solid var(--board-line)}
   .progress-card .card-top{grid-area:top;min-height:0;margin-bottom:10px}
-  .progress-card .point-number{grid-area:num;flex-direction:column;align-items:flex-start;gap:2px;margin:0;font-size:3.1rem}
+  .progress-card .point-number{grid-area:num;flex-direction:column;align-items:flex-start;gap:2px;margin:0;font-size:2.6rem}
   .progress-card .point-number span{font-size:.75rem}
   .progress-card .pace-bar{grid-area:bar}
   .progress-card p{grid-area:detail;margin-top:10px;font-size:.84rem}

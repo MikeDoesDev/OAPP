@@ -15,7 +15,8 @@ test('a member logs a call and sees their requests on the card', async ({page}) 
   await mockApi(page, {role: 'member', overrides, onWrite: (path, body) => { writes.push({path, body}); return {id: 'new'}; }});
   await page.goto('/progress');
   const card = page.getByRole('region', {name: 'Gladiator Dash'});
-  await expect(card.getByText('Calls · 3 of 5')).toBeVisible();
+  const calls = card.locator('li.gd-row').filter({hasText: 'Calls'});
+  await expect(calls).toContainText('3 of 5');
   await expect(card.getByText('Waiting')).toBeVisible();
   await expect(card.getByText('Please add who you spoke to.')).toBeVisible();
 

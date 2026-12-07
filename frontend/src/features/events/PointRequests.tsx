@@ -1,8 +1,8 @@
 import {useState, type FormEvent} from 'react';
-import {ClipboardPlus} from 'lucide-react';
+import {ClipboardPlus, HandHelping} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
 import {useConfirm, useToast} from '@/components/feedback';
-import type {Tone} from '@/components/kit';
+import {Badge, CardChip, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
@@ -124,13 +124,11 @@ export function PointRequestPanel({semester}: {semester: string}) {
 
   return (
     <section className="panel" aria-labelledby="point-requests">
-      <div className="section-heading">
-        <div>
-          <h2 id="point-requests">Missing points?</h2>
-          <p className="muted small">Forgot to check in, or did something QR check-in can't capture? Ask an officer to review it.</p>
-        </div>
-        <Button variant="outline" onClick={() => { setError(''); setOpen(true); }}><ClipboardPlus size={17} aria-hidden="true"/>Request points</Button>
+      <div className="card-head">
+        <CardChip id="point-requests" icon={HandHelping}>Missing points?</CardChip>
       </div>
+      <p className="card-lede">Forgot to check in, or did something QR check-in can't capture? Ask an officer to review it.</p>
+      <Button variant="outline" className="request-points" onClick={() => { setError(''); setOpen(true); }}><ClipboardPlus size={17} aria-hidden="true"/>Request points</Button>
 
       {open && (
         <Sheet open onClose={() => setOpen(false)} title="Request points" description="For a check-in you missed, or something QR check-in can't capture. An officer reviews every request.">
@@ -190,21 +188,26 @@ export function PointRequestPanel({semester}: {semester: string}) {
 
       {requests.length > 0 && (
         <>
-          <h3>My point requests</h3>
-          <ul className="entry-log">
+          <h3 className="sr-only">My point requests</h3>
+          <ul className="card-rows request-rows" aria-label="My point requests">
             {requests.map(r => (
-              <li key={r.id}>
-                <div className="request-head">
-                  <strong>{requestSubject(r)}</strong>
-                  <span className={'status badge-' + REQUEST_STATUS[r.status].tone}>{REQUEST_STATUS[r.status].label}</span>
+              <li key={r.id} className="card-row">
+                <span className={'row-icon ' + (REQUEST_STATUS[r.status].tone === 'neutral' ? 'quiet' : REQUEST_STATUS[r.status].tone)} aria-hidden="true">
+                  <ClipboardPlus size={17}/>
+                </span>
+                <div className="row-body">
+                  <div className="row-top">
+                    <strong className="row-title">{requestSubject(r)}</strong>
+                    <Badge tone={REQUEST_STATUS[r.status].tone}>{REQUEST_STATUS[r.status].label}</Badge>
+                  </div>
+                  <p className="row-meta">
+                    {r.status === 'APPROVED' ? `+${r.approved_points} ${r.category}` : `${r.points} ${r.category} requested`}
+                    {r.witness_name ? ` · confirm with ${r.witness_name}` : ''}{r.has_photo ? ' · photo attached' : ''}
+                  </p>
+                  <p className="row-note">{r.description}</p>
+                  {r.decision_note && <p className="row-note">{r.decided_by_name ?? 'Officer'}: {r.decision_note}</p>}
+                  {r.status === 'PENDING' && <Button variant="ghost" onClick={() => void withdraw(r.id)}>Withdraw</Button>}
                 </div>
-                <div className="small">
-                  {r.status === 'APPROVED' ? `+${r.approved_points} ${r.category}` : `${r.points} ${r.category} requested`}
-                  {r.witness_name ? ` · confirm with ${r.witness_name}` : ''}{r.has_photo ? ' · photo attached' : ''}
-                </div>
-                <div className="small muted">{r.description}</div>
-                {r.decision_note && <div className="small muted">{r.decided_by_name ?? 'Officer'}: {r.decision_note}</div>}
-                {r.status === 'PENDING' && <Button variant="ghost" onClick={() => void withdraw(r.id)}>Withdraw</Button>}
               </li>
             ))}
           </ul>

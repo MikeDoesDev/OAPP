@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import {CalendarDays, Check, ChevronRight} from 'lucide-react';
+import {CalendarDays, CalendarPlus, Check, ChevronRight} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Fold, Skeleton} from '@/components/kit';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
@@ -116,6 +116,8 @@ function NextChances({semester, needed}: {semester: string; needed: string[]}) {
   const first = chances[0];
   return (
     <Fold
+      icon={CalendarPlus}
+      className="home-chances"
       title="Next chances to earn points"
       summary={
         first
@@ -135,9 +137,12 @@ function NextChances({semester, needed}: {semester: string; needed: string[]}) {
                 <span className="chance-points">+{e.points}</span>
                 <span className="chance-text">
                   <strong>{e.title}</strong>
-                  <span className="muted small">
-                    {e.category} · {shortDate(e.opens_at)}, {timeOnly(e.opens_at)}
-                    {e.status === 'OPEN' ? ' · check-in open now' : ''}
+                  <span className="row-meta">
+                    <span>{e.category}</span>
+                    <span>
+                      {shortDate(e.opens_at)}, {timeOnly(e.opens_at)}
+                    </span>
+                    {e.status === 'OPEN' && <span>check-in open now</span>}
                   </span>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />

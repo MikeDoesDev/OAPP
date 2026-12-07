@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {AlertCircle, ChevronRight, QrCode} from 'lucide-react';
+import {AlertCircle, ChevronRight, QrCode, TrendingDown, type LucideIcon} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Badge, SkeletonRows} from '@/components/kit';
@@ -120,20 +120,45 @@ export function NeedsAttention({events, categories}: {events: EventsResponse['ev
   const open = events?.find((e) => e.status === 'OPEN' && e.kind !== 'CALENDAR');
   const missed = events?.find((e) => e.status === 'MISSED' && e.can_request_absence);
   const behind = Object.entries(categories).find(([, s]) => s.pace?.status === 'AT_RISK') ?? Object.entries(categories).find(([, s]) => s.pace?.status === 'BEHIND');
-  let item: {icon: 'qr' | 'alert'; text: string; to: string; action: string} | null = null;
-  if (open) item = {icon: 'qr', text: `Check-in is open for ${open.title}`, to: '/events/' + open.id, action: 'Open event'};
-  else if (missed) item = {icon: 'alert', text: `You missed ${missed.title}, a mandatory event. You can still ask to be excused.`, to: '/events/' + missed.id, action: 'See event'};
+  type Tone = 'info' | 'danger' | 'warning';
+  let item: {icon: LucideIcon; tone: Tone; tag: string; text: string; detail: string; to: string; action: string} | null = null;
+  if (open)
+    item = {icon: QrCode, tone: 'info', tag: 'Open now', text: `Check-in is open for ${open.title}`, detail: 'Scan the code at the event to get your points.', to: '/events/' + open.id, action: 'Open event'};
+  else if (missed)
+    item = {icon: AlertCircle, tone: 'danger', tag: 'Mandatory', text: `You missed ${missed.title}`, detail: 'It was a mandatory event. You can still ask to be excused.', to: '/events/' + missed.id, action: 'See event'};
   else if (behind) {
     const [name, s] = behind;
     const short = Math.max(0, Math.ceil((s.pace?.expectedByToday ?? 0) - s.earned));
-    item = {icon: 'alert', text: short > 0 ? `You're ${short} ${name} ${short === 1 ? 'point' : 'points'} behind pace.` : `${name} is behind pace.`, to: '/events', action: 'Find events'};
+    const risk = s.pace?.status === 'AT_RISK';
+    item = {
+      icon: TrendingDown,
+      tone: risk ? 'danger' : 'warning',
+      tag: risk ? 'At risk' : 'Behind',
+      text: short > 0 ? `You're ${short} ${name} ${short === 1 ? 'point' : 'points'} behind pace.` : `${name} is behind pace.`,
+      detail: `A ${name} event or two this month catches you up.`,
+      to: '/events',
+      action: 'Find events',
+    };
   }
   if (!item) return null;
+  const Icon = item.icon;
   return (
-    <section className="panel needs-attention" aria-labelledby="needs-attention">
-      <h2 id="needs-attention" className="sr-only">Needs your attention</h2>
-      {item.icon === 'qr' ? <QrCode size={20} aria-hidden="true" /> : <AlertCircle size={20} aria-hidden="true" />}
-      <p>{item.text}</p>
+    <section className="panel home-attention" aria-labelledby="needs-attention">
+      <h2 id="needs-attention" className="sr-only">
+        Needs your attention
+      </h2>
+      <div className="card-row">
+        <span className={'row-icon ' + item.tone} aria-hidden="true">
+          <Icon size={18} />
+        </span>
+        <div className="row-body">
+          <div className="row-top">
+            <p className="row-title">{item.text}</p>
+            <Badge tone={item.tone}>{item.tag}</Badge>
+          </div>
+          <p className="row-note">{item.detail}</p>
+        </div>
+      </div>
       <Button asChild>
         <Link to={item.to}>
           {item.action}

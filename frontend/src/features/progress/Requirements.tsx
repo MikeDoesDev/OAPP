@@ -1,5 +1,5 @@
-import {Check, ChevronRight, Lock} from 'lucide-react';
-import {Badge} from '@/components/kit';
+import {CalendarCheck, Check, ChevronRight, Lock} from 'lucide-react';
+import {Badge, CardChip} from '@/components/kit';
 import type {MyRequirement, RequirementStanding} from '@/features/progress/api';
 import {calendarDay, datePart} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -61,25 +61,38 @@ export function RequirementsSection({items}: {items: MyRequirement[]}) {
   const upcoming = items.filter((r) => Date.parse(r.opensAt) > now);
   if (upcoming.length === 0) return null;
   return (
-    <section className="panel" aria-labelledby="requirements-title">
-      <h2 id="requirements-title">Requirements</h2>
-      <ul className="req-list">
-        {upcoming.map((r) => (
-          <li key={r.eventId}>
-            <Link to={'/events/' + r.eventId} className="req-link">
-              <span className="req-head">
-                <span>
-                  <strong>{r.title}</strong>
-                  <span className="muted small"> · {datePart(r.opensAt, {month: 'short', day: 'numeric'})}</span>
+    <section className="panel home-requirements" aria-labelledby="requirements-title">
+      <div className="card-head">
+        <CardChip id="requirements-title" icon={Lock}>
+          Requirements
+        </CardChip>
+      </div>
+      <ul className="card-rows">
+        {upcoming.map((r) => {
+          const tone = r.standing.qualifies ? 'success' : r.deadlinePassed ? 'danger' : 'warning';
+          return (
+            <li key={r.eventId}>
+              <Link to={'/events/' + r.eventId} className="card-row">
+                <span className={'row-icon ' + tone} aria-hidden="true">
+                  {r.standing.qualifies ? <Check size={18} /> : <CalendarCheck size={18} />}
                 </span>
-                <StatusBadge r={r} />
-              </span>
-              <span className="req-sentence">{requirementSentence(r)}</span>
-              <Bars standing={r.standing} />
-              <ChevronRight className="req-chevron" size={18} aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
+                <span className="row-body">
+                  <span className="row-top">
+                    <strong className="row-title">{r.title}</strong>
+                    <StatusBadge r={r} />
+                  </span>
+                  <span className="row-meta">
+                    <span>{datePart(r.opensAt, {weekday: 'short', month: 'short', day: 'numeric'})}</span>
+                    {r.location && <span>{r.location}</span>}
+                  </span>
+                  <span className="row-note req-sentence">{requirementSentence(r)}</span>
+                  <Bars standing={r.standing} />
+                </span>
+                <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

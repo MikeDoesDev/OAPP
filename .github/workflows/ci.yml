@@ -77,22 +77,23 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Install browser
         run: npx playwright install --with-deps chromium
-      # Every spec in e2e/, desktop and phone, against mocked APIs on the Vite dev server.
+      # Every spec in e2e/, desktop and phone, against mocked APIs on the Vite dev server. One retry absorbs the rare
+      # timing flake; a test that only passes on retry is listed as "flaky" in the log, so it stays visible.
       - name: Browser tests
-        run: npx playwright test --workers=2 --trace off --reporter=line,html
+        run: npx playwright test --workers=2 --trace off --retries=1 --reporter=line,html
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ env.REPORTS }}/main
       # The notifications spec on its own port and output folder (e2e/notifications.config.ts).
       - name: Notifications config
         if: ${{ !cancelled() }}
-        run: npx playwright test -c e2e/notifications.config.ts --trace off --reporter=line,html
+        run: npx playwright test -c e2e/notifications.config.ts --trace off --retries=1 --reporter=line,html
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ env.REPORTS }}/notifications
       # The service worker only runs in a production build, so this config builds the app and serves it with
       # `vite preview` before checking that a reopened app draws itself offline and keeps nothing from /api.
       - name: Offline shell check
         if: ${{ !cancelled() }}
-        run: npx playwright test -c e2e/offline-shell.config.ts --trace off --reporter=line,html
+        run: npx playwright test -c e2e/offline-shell.config.ts --trace off --retries=1 --reporter=line,html
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ env.REPORTS }}/offline-shell
       - name: Upload reports

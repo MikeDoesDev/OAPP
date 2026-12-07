@@ -1,5 +1,7 @@
 # One Army Points
 
+[![CI](https://github.com/MikeDoesDev/OAPP/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MikeDoesDev/OAPP/actions/workflows/ci.yml)
+
 The points and attendance app for One Army. Members check in to events with a QR code, see their Service,
 Brotherhood and Leadership points and pace, request points they missed, work on goals with their group, and find each
 other in People. Officers run events, decide requests, correct points and manage the roster from the Officer Portal.
@@ -10,9 +12,9 @@ One Docker image serves both.
 
 ## Live
 
-The app is **live** on Render's free web service with a Supabase free database. **Every push or merge to `main`
-deploys to production automatically**, so work happens on a branch and reaches `main` through a reviewed pull
-request (see [docs/delivery-plan.md](docs/delivery-plan.md)). Hosting, limits and backups:
+The app is **live** on Render's free web service with a Supabase free database. **`main` deploys to production
+automatically once CI passes**, so work happens on a branch and reaches `main` through a reviewed pull request
+(see [docs/delivery-plan.md](docs/delivery-plan.md)). Hosting, limits and backups:
 [docs/guide/deploy-render.md](docs/guide/deploy-render.md). A Heroku setup is prepared but not in use.
 
 The repository is public. Never commit secrets, `.env`, backups or member data.
@@ -43,6 +45,14 @@ For screen work, `npm run dev` in `frontend` serves the screens on `http://127.0
 sign-in to the server on port 8080. Use one origin for real Google sign-in; don't mix `localhost` and `127.0.0.1`.
 
 ## Tests
+
+GitHub Actions runs every check on each pull request into `main` and each push to `main`
+(`.github/workflows/ci.yml`): `backend` (Maven tests), `frontend` (unit tests, type check, build), `e2e` (every
+Playwright config), `docker` (the image Render builds) and `migrations` (no duplicate version numbers, no edits to
+migrations already on `main`). Each check shows on the pull request; open **Details** for the log, and a failed run
+attaches test reports under **Artifacts**. Render deploys `main` only after all of them pass.
+
+To run them yourself:
 
 - Backend: `cd backend && mvn -B test`. Uses an embedded PostgreSQL 17; Docker isn't needed.
 - Frontend: `cd frontend && npm ci && npm test && npm run build`.

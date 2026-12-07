@@ -89,6 +89,11 @@ public class MemberAccess {
   if("officer".equals(member.role()))throw Positions.notInPosition("Gladiator Dash");
   throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Recording Gladiator Dash needs the GD role.");
  }
+ /** Reviewing reimbursements: an officer whose positions include finance (Treasurer by default, every Admin). */
+ @Transactional
+ public Member finance(OidcUser user) {
+  return can(user,"finance","reimbursements");
+ }
  /** Reading Gladiator Dash lists: any officer, or a member with the GD role. */
  public Member gdReader(OidcUser user) {
   var member=require(user);

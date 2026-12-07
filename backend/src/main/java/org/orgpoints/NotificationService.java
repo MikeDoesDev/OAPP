@@ -50,6 +50,13 @@ public class NotificationService {
           FROM absence_requests a JOIN events e ON e.id=a.event_id
           WHERE a.member_id=? AND e.semester_id=? AND a.status IN ('APPROVED','DENIED') AND a.decided_at IS NOT NULL
           UNION ALL
+          SELECT 'reimbursement:'||id||':'||decided_at, 'REQUEST_DECISION',
+            'Reimbursement '||CASE WHEN status='DENIED' THEN 'denied' ELSE 'approved' END, '/more/reimbursements', decided_at
+          FROM reimbursements WHERE member_id=? AND status IN ('APPROVED','PAID','DENIED') AND decided_at IS NOT NULL
+          UNION ALL
+          SELECT 'reimbursement-paid:'||id, 'REQUEST_DECISION', 'Reimbursement paid', '/more/reimbursements', paid_at
+          FROM reimbursements WHERE member_id=? AND status='PAID'
+          UNION ALL
           SELECT 'post:'||id, 'POST', title, '/more/bulletin', created_at
           FROM communication_posts WHERE NOT removed AND created_at<=?
           UNION ALL
@@ -66,7 +73,7 @@ public class NotificationService {
         ORDER BY s.occurred_at DESC,s.key LIMIT 200
         """, (rs, n) -> new Item(rs.getString("key"), Type.valueOf(rs.getString("type")), rs.getString("title"),
             rs.getString("href"), rs.getTimestamp("occurred_at").toInstant(), rs.getBoolean("is_read")),
-        member, semester, member, semester, Timestamp.from(now), Timestamp.from(now), Timestamp.from(now),
+        member, semester, member, semester, member, member, Timestamp.from(now), Timestamp.from(now), Timestamp.from(now),
         semester, Timestamp.from(now), Timestamp.from(now.plus(7, ChronoUnit.DAYS)), member, member, Timestamp.from(now.minus(90, ChronoUnit.DAYS)));
     return new Feed(items, items.stream().filter(item -> !item.read()).count());
   }

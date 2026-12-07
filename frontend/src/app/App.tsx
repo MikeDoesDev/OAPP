@@ -33,6 +33,7 @@ import {useOfficerWaiting} from '@/features/officer/waiting';
 import {useScrollFade} from '@/app/useScrollFade';
 import {MorePage} from '@/features/me/MorePage';
 import {CommunityPage} from '@/features/community/CommunityPage';
+import {ReimbursementsPage} from '@/features/finance/ReimbursementsPage';
 import {NotificationBell, NotificationCenter} from '@/features/notifications';
 import {PageHeader, SkeletonRows} from '@/components/kit';
 import {MePage} from '@/features/me/MePage';
@@ -354,6 +355,7 @@ function Screen({path}: {path: string}) {
   if (path === '/me/responsibilities') return <WorkspacePage />;
   if (isWithin('/me', path)) return <MePage />;
   if (path === '/more') return <MorePage />;
+  if (path === '/more/reimbursements') return <ReimbursementsPage />;
   if (['/more/bulletin', '/more/polls', '/more/docs'].includes(path)) return <CommunityPage path={path}/>;
   if (path === '/notifications') return <><PageHeader title="Your updates" back={{to: '/more', label: 'More'}} />{semester ? <NotificationCenter key={semester} semester={semester}/> : <p>Select a semester to view updates.</p>}</>;
   if (isWithin('/members', path)) return <MembersPage selected={matchPath('/members/:id', path)?.id ?? null} />;

@@ -1,0 +1,17 @@
+/* Reimbursements (docs/finance.md). Each request is a compact card: purpose and tag on top, a modest amount below. */
+.money-list{display:grid;gap:10px}
+.money-card{display:grid;gap:4px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
+.money-card p{margin:0}
+.money-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.money-top :is(h2,h3){margin:0;font-size:1rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.money-top .status{flex:none}
+.money-amount{font-size:1.2rem;font-weight:650;font-variant-numeric:tabular-nums}
+.money-next{color:var(--muted)}
+.money-card .button-row{margin-top:8px}
+.money-card .deny-form{margin-top:8px}
+.payout-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
+.payout-picker legend{grid-column:1/-1}
+.payout-picker .kind-option{min-height:48px;justify-content:center}
+.finance-check{display:flex;align-items:center;gap:10px;min-height:44px}
+.home-money .section-heading .text-link{margin-top:0;display:inline-flex;align-items:center;gap:2px;min-height:44px}
+.money-receipt{justify-self:start;display:inline-flex;align-items:center;min-height:44px}

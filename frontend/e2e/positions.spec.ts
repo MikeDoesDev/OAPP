@@ -159,7 +159,8 @@ test('the Admin turns a position’s switches on and off in Settings', async ({p
   await page.goto('/officer/settings');
   const section = page.getByRole('region', {name: 'What each position can do'});
   await expect(section.locator('summary').filter({hasText: 'Admin'})).toContainText('Everything, always');
-  await expect(section.locator('summary').filter({hasText: 'Treasurer'})).toContainText('View only');
+  await expect(section.locator('summary').filter({hasText: 'Treasurer'})).toContainText('1 of 16'); // finance (V40)
+  await expect(section.locator('summary').filter({hasText: 'Brotherhood'})).toContainText('2 of 16');
   await section.locator('summary').filter({hasText: 'Treasurer'}).click();
   await section.locator('details').filter({hasText: 'Treasurer'}).getByLabel(/Correct points/).check();
   await expect.poll(() => writes.find((w) => w.path === '/api/officer/positions/treasurer/permissions')?.body).toEqual({permission: 'points_correct', on: true});

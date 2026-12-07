@@ -18,7 +18,7 @@ export type Member = {
 };
 
 export const PERMISSIONS = ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood',
-  'requests_service', 'requests_leadership', 'points_correct', 'gd', 'posts', 'challenges', 'roster', 'semesters', 'positions'] as const;
+  'requests_service', 'requests_leadership', 'points_correct', 'gd', 'posts', 'challenges', 'roster', 'semesters', 'positions', 'finance'] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** Permission checks for one signed-in member. The server enforces the same rules; these only hide what won't work. */
@@ -45,6 +45,8 @@ export function permissionChecks(member: Member) {
     canDecideArea,
     /** Reviews Gladiator Dash requests (server: MemberAccess.gd): the gd switch, or the GD Marketing or Logistics role. */
     canReviewGd: can('gd') || (member.responsibilities ?? []).some((r) => r === 'gd_marketing' || r === 'gd_logistics'),
+    /** Reviews reimbursements and sees payout details (server: MemberAccess.finance). */
+    canFinance: can('finance'),
     /** Any events switch: may create some events. */
     canRunEvents: perms.some((p) => p.startsWith('events_')),
     canEvent: (e: {kind?: string; category: string | null}) =>

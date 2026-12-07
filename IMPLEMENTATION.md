@@ -150,3 +150,9 @@ The Leadership Officer is now a position (V24): Officer Portal access, Leadershi
 ## Positions are how officers are made — November 17, 2026
 
 Andrew: the Grant officer and Grant leadership buttons on Roles are pointless because officers are assigned through Edit positions. The Roles screen now has only Edit positions. The first position makes someone an officer, removing the last one makes them a member again (never the last officer), and officers from before positions get a Remove officer access button in their sheet. Per-semester Leadership Officer appointments stay under Semester. See docs/positions.md.
+
+## Reimbursements — December 7, 2026
+
+From Michael's December 6 and 7 notes. Members ask to be paid back from More → Reimbursements: what it was for, the total, the date and Venmo or Zelle, with the payout method saved for next time. Each request is a card with a status tag, and open requests show on the home page. The Treasurer (new finance switch, V40; also every Admin, and never implicit) approves or denies under Officer Portal → Requests → Reimbursements, then marks it paid. Submitted → Approved → Paid, or Submitted → Denied. Nobody reviews their own; amounts up to $5,000 in cents; decisions and payments are audited and reach the member's updates. See docs/finance.md.
+
+Follow-up the same day (V41): an optional receipt photo per request, seen only by the member and reviewers, and the President reviews reimbursements alongside the Treasurer. The $5,000 cap and Venmo/Zelle-only stay.

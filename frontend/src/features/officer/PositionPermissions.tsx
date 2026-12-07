@@ -25,6 +25,7 @@ export const PERMISSION_LABELS: Array<[Permission, string, string]> = [
   ['roster', 'Roster and Leadership Officers', 'Add, invite, approve and deactivate members; appoint Leadership Officers'],
   ['semesters', 'Set up semesters', 'Dates and new semesters (closing one stays with Admins)'],
   ['positions', 'Assign positions', 'Every position except Admin'],
+  ['finance', 'Reimbursements', "Approve, deny and mark reimbursements paid; sees members' Venmo and Zelle"],
 ];
 
 /**
@@ -61,7 +62,7 @@ export function PositionPermissions() {
     <Section title="What each position can do">
       <p className="muted small">
         Every officer can see the whole Officer Portal; these switches decide what they can change. Officers with no position can do everything except
-        assign positions and run groups and challenges. Changes save right away and are recorded in the audit history.
+        assign positions, run groups and challenges, and review reimbursements. Changes save right away and are recorded in the audit history.
       </p>
       {(error || live.error) && <ErrorMessage message={error || live.error!} />}
       {!rows && !live.error && <SkeletonRows count={3} label="Loading positions" />}

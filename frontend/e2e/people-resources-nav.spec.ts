@@ -29,5 +29,6 @@ test('More lists documents before the bulletin and polls', async ({page}) => {
   await expect(page.getByRole('heading', {name: 'More', level: 1})).toBeVisible();
   const links = page.getByRole('navigation', {name: 'More'}).getByRole('link');
   await expect(links.first()).toContainText('Documents');
-  await expect(links).toHaveCount(4);
+  await expect(links.nth(1)).toContainText('Reimbursements');
+  await expect(links).toHaveCount(5);
 });

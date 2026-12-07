@@ -2,11 +2,13 @@ import type {PermissionChecks} from '@/app/session';
 import {officerPaths, type AbsenceRow} from '@/features/officer/api';
 import type {QueueRequest} from '@/features/officer/PointRequestQueue';
 import {gdRequestPaths, type GdRequest} from '@/features/gd/api';
+import {financePaths, type Reimbursement} from '@/features/finance/api';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
-export type RequestArea = 'all' | 'service' | 'brotherhood' | 'leadership' | 'gd' | 'absences';
+export type RequestArea = 'all' | 'service' | 'brotherhood' | 'leadership' | 'gd' | 'absences' | 'reimbursements';
 export const AREA_LABELS: Record<RequestArea, string> = {
   all: 'All', service: 'Service', brotherhood: 'Brotherhood', leadership: 'Leadership', gd: 'Gladiator Dash', absences: 'Absences',
+  reimbursements: 'Reimbursements',
 };
 export const POINT_AREAS = {service: 'Service', brotherhood: 'Brotherhood', leadership: 'Leadership'} as const;
 export const isGdCategory = (c: string | null | undefined) => c === 'Gladiator Dash' || c === 'Sponsorship Blitz';
@@ -17,13 +19,14 @@ export function visibleAreas(perms: PermissionChecks): RequestArea[] {
   for (const [area, category] of Object.entries(POINT_AREAS)) if (perms.canDecide(category)) areas.push(area as RequestArea);
   if (perms.canReviewGd) areas.push('gd');
   if (perms.can('requests_all') || perms.can('gd') || areas.some((a) => a in POINT_AREAS)) areas.push('absences');
+  if (perms.canFinance) areas.push('reimbursements');
   return areas.length > 0 ? ['all', ...areas] : [];
 }
 
 const list = <T,>(data: unknown): T[] | null => (Array.isArray(data) ? (data as T[]) : null);
 const waiting = (rows: Array<{status: string}> | null) => (rows ?? []).filter((r) => r.status === 'PENDING').length;
 
-/** The three queues, trimmed to what this officer may decide, with waiting counts per area. */
+/** The queues (points, absences, GD, reimbursements), trimmed to what this officer may decide, with waiting counts per area. */
 export function useRequestQueues(semester: string | null, perms: PermissionChecks, officer: boolean) {
   const areas = visibleAreas(perms);
   const on = officer && !!semester && areas.length > 0;
@@ -33,6 +36,10 @@ export function useRequestQueues(semester: string | null, perms: PermissionCheck
   const pointRows = list<QueueRequest>(points.data)?.filter((r) => perms.canDecide(r.category)) ?? null;
   const absenceRows = list<AbsenceRow>(absences.data)?.filter((r) => perms.canDecideArea(r.category)) ?? null;
   const gdRows = list<GdRequest>(gd.data);
+  const finance = useLiveQuery<Reimbursement[]>(on && perms.canFinance ? financePaths.queue : null);
+  const financeRows = list<Reimbursement>(finance.data);
+  // Both steps need the Treasurer: approving a waiting request and paying an approved one.
+  const toAct = (financeRows ?? []).filter((r) => r.status === 'PENDING' || r.status === 'APPROVED').length;
   const inArea = (category: string) => (pointRows ?? []).filter((r) => r.category === category);
   const counts: Record<RequestArea, number> = {
     service: waiting(inArea('Service')),
@@ -40,8 +47,9 @@ export function useRequestQueues(semester: string | null, perms: PermissionCheck
     leadership: waiting(inArea('Leadership')),
     gd: waiting(gdRows) + waiting((pointRows ?? []).filter((r) => isGdCategory(r.category))),
     absences: waiting(absenceRows),
-    all: waiting(pointRows) + waiting(gdRows) + waiting(absenceRows),
+    reimbursements: toAct,
+    all: waiting(pointRows) + waiting(gdRows) + waiting(absenceRows) + toAct,
   };
-  return {areas, points, absences, gd, pointRows, absenceRows, gdRows, counts};
+  return {areas, points, absences, gd, finance, pointRows, absenceRows, gdRows, financeRows, counts};
 }
 export type RequestQueues = ReturnType<typeof useRequestQueues>;

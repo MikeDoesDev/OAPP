@@ -1,4 +1,4 @@
-import {Bell, BookOpen, ChevronRight, MessageSquare, UserCog, Vote} from 'lucide-react';
+import {Bell, BookOpen, ChevronRight, MessageSquare, Receipt, UserCog, Vote} from 'lucide-react';
 import {useSession} from '@/app/session';
 import {PageHeader} from '@/components/kit';
 import {useOfficerWaiting} from '@/features/officer/waiting';
@@ -10,7 +10,7 @@ export function MorePage() {
   const waiting = useOfficerWaiting(semester || null, isOfficer);
   return (
     <>
-      <PageHeader title="More" description="Officer tools, documents, the bulletin, polls and your updates." />
+      <PageHeader title="More" description="Officer tools, documents, reimbursements, the bulletin, polls and your updates." />
       <nav className="panel quick-links" aria-label="More">
         {isOfficer && (
           <Link to="/officer">
@@ -34,6 +34,14 @@ export function MorePage() {
           <span>
             <strong>Documents</strong>
             <span className="muted small">Constitution, forms and useful links</span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        <Link to="/more/reimbursements">
+          <Receipt aria-hidden="true" />
+          <span>
+            <strong>Reimbursements</strong>
+            <span className="muted small">Get paid back for something you bought</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>

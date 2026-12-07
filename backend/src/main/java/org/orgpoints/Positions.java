@@ -144,14 +144,17 @@ public class Positions {
   public static final List<String> PERMISSIONS = List.of(
       "events_all", "events_brotherhood", "events_service", "events_leadership",
       "requests_all", "requests_brotherhood", "requests_service", "requests_leadership",
-      "points_correct", "gd", "posts", "challenges", "roster", "semesters", "positions");
+      "points_correct", "gd", "posts", "challenges", "roster", "semesters", "positions", "finance");
   static final java.util.Set<String> ALL = java.util.Set.copyOf(PERMISSIONS);
   /**
    * Switches officers get without a position saying so (before the first Admin, or while they have no position).
    * Never "challenges": running groups and challenges was always a separate grant, so it only comes from an Admin, a
-   * position whose switch is on, or a per-semester Leadership Officer appointment.
+   * position whose switch is on, or a per-semester Leadership Officer appointment. Never "finance" either: it shows
+   * members' Venmo and Zelle details, so it only comes from an Admin or a position whose switch is on (Treasurer).
    */
-  static final java.util.Set<String> IMPLICIT = PERMISSIONS.stream().filter(p -> !p.equals("challenges")).collect(java.util.stream.Collectors.toUnmodifiableSet());
+  static final java.util.Set<String> IMPLICIT = PERMISSIONS.stream()
+      .filter(p -> !p.equals("challenges") && !p.equals("finance"))
+      .collect(java.util.stream.Collectors.toUnmodifiableSet());
   static final java.util.Set<String> NO_POSITION = IMPLICIT.stream().filter(p -> !p.equals("positions")).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
   /**
@@ -290,7 +293,8 @@ public class Positions {
       Map.entry("challenges", "run groups and challenges (Leadership Officer)"),
       Map.entry("points_correct", "correct points (adjustments and removed credit)"), Map.entry("gd", "record Gladiator Dash, review GD requests and decide absences for Gladiator Dash events"),
       Map.entry("posts", "post to the bulletin, polls and documents"), Map.entry("roster", "manage the roster and Leadership Officers"),
-      Map.entry("semesters", "set up semesters"), Map.entry("positions", "assign positions other than Admin"));
+      Map.entry("semesters", "set up semesters"), Map.entry("positions", "assign positions other than Admin"),
+      Map.entry("finance", "review reimbursements and mark them paid"));
 
   /**
    * Leadership Officer powers for a semester (groups, publishing challenges, reviewing entries, leadership history):

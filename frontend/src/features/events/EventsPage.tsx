@@ -163,7 +163,7 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
             </section>
           )}
 
-          {allPast.length > 0 && <PastEvents events={allPast} searching={searching} onChange={refresh} />}
+          {allPast.length > 0 && <PastEvents semester={semester} events={allPast} searching={searching} onChange={refresh} />}
         </>
       )}
 

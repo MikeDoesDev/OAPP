@@ -5,9 +5,11 @@ import {Button} from '@/components/ui/button';
 import {AbsenceSheet} from '@/features/events/AbsenceSheet';
 import type {MemberEvent} from '@/features/events/api';
 import {DateTile} from '@/features/events/EventList';
+import {PointRequestSheet, canRequestPoints, myPointRequestsPath, pendingEventIds, type PointRequest} from '@/features/events/PointRequests';
 import {EVENT_STATUS, eventStart, isCalendarOnly} from '@/features/events/status';
 import {timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
+import {useLiveQuery} from '@/lib/useLiveQuery';
 
 type PastFilter = 'all' | 'attended' | 'missed' | 'mandatory';
 const PAST_FILTERS: Array<[PastFilter, string]> = [['all', 'All'], ['attended', 'Attended'], ['missed', 'Missed'], ['mandatory', 'Mandatory']];
@@ -21,10 +23,14 @@ const pts = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
  * total, so an attended card shows what it earned and the total it brought you to. The tally at the top is that total.
  * `events` arrive newest first and unfiltered, so the running total never depends on the filter.
  */
-export function PastEvents({events, searching, onChange}: {events: MemberEvent[]; searching: boolean; onChange: () => void}) {
+export function PastEvents({semester, events, searching, onChange}: {semester: string; events: MemberEvent[]; searching: boolean; onChange: () => void}) {
   const [filter, setFilter] = useState<PastFilter>('all');
   const [more, setMore] = useState(false);
   const [requesting, setRequesting] = useState<string | null>(null);
+  const [askingPoints, setAskingPoints] = useState<string | null>(null);
+  const requests = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester));
+  const pending = pendingEventIds(requests.data);
+  const now = Date.now();
 
   // Oldest first, add up what each attended event earned.
   const totals = new Map<string, number>();
@@ -105,9 +111,10 @@ export function PastEvents({events, searching, onChange}: {events: MemberEvent[]
                       </span>
                     )}
                   </p>
-                  {(e.mandatory || e.absence_status) && (
+                  {(e.mandatory || e.absence_status || pending.has(e.id)) && (
                     <div className="event-tags">
                       {e.mandatory && <Badge tone="brand">Mandatory</Badge>}
+                      {pending.has(e.id) && <Badge tone="warning">Points requested</Badge>}
                       {e.status !== 'EXCUSED' && e.status !== 'ATTENDED' && e.absence_status === 'PENDING' && <Badge tone="warning">Excuse pending</Badge>}
                       {e.status !== 'EXCUSED' && e.status !== 'ATTENDED' && e.absence_status === 'DENIED' && <Badge>Excuse denied</Badge>}
                     </div>
@@ -124,12 +131,30 @@ export function PastEvents({events, searching, onChange}: {events: MemberEvent[]
               {e.absence_status === 'DENIED' && e.absence_note && e.status !== 'ATTENDED' && (
                 <p className="past-card-note row-note">Officer's note: {e.absence_note}</p>
               )}
-              {e.can_request_absence && (
+              {(e.can_request_absence || canRequestPoints(e, pending, now)) && (
                 <div className="past-card-actions">
-                  <Button variant="outline" onClick={() => setRequesting(e.id)}>
-                    Request excused absence
-                  </Button>
+                  {canRequestPoints(e, pending, now) && (
+                    <Button variant="outline" onClick={() => setAskingPoints(e.id)}>
+                      I was there: request points<span className="sr-only"> for {e.title}</span>
+                    </Button>
+                  )}
+                  {e.can_request_absence && (
+                    <Button variant="outline" onClick={() => setRequesting(e.id)}>
+                      Request excused absence
+                    </Button>
+                  )}
                 </div>
+              )}
+              {askingPoints === e.id && (
+                <PointRequestSheet
+                  semester={semester}
+                  event={e}
+                  onClose={() => setAskingPoints(null)}
+                  onSent={() => {
+                    setAskingPoints(null);
+                    requests.refresh();
+                  }}
+                />
               )}
               {requesting === e.id && (
                 <AbsenceSheet

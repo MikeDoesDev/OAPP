@@ -50,27 +50,42 @@ export function requestSubject(r: PointRequest): string {
     : `${r.category}${r.activity_date ? ' · ' + calendarDay(r.activity_date) : ''}`;
 }
 
+/**
+ * Whether a member can still ask for an event's points: they didn't get credit, it ended in the last 14 days, it earns
+ * points (not calendar-only, Gladiator Dash or Blitz) and nothing is already waiting. The server checks the same
+ * (PointRequestService.submit).
+ */
+export function canRequestPoints(e: MemberEvent, pending: ReadonlySet<string> = new Set(), now = Date.now()): boolean {
+  return (e.status === 'MISSED' || e.status === 'NOT_ATTENDED' || e.status === 'EXCUSED')
+    && e.kind !== 'CALENDAR'
+    && e.category !== 'Gladiator Dash' && e.category !== 'Sponsorship Blitz'
+    && now - new Date(e.closes_at).getTime() <= FOURTEEN_DAYS
+    && !pending.has(e.id);
+}
+
+/** The events a member has a point request waiting on. */
+export function pendingEventIds(requests: PointRequest[] | null | undefined): Set<string> {
+  return new Set((Array.isArray(requests) ? requests : []).filter((r) => r.status === 'PENDING' && r.event_id).map((r) => r.event_id!));
+}
+
+export const myPointRequestsPath = (semester: string) => '/api/me/point-requests?semesterId=' + semester;
+
 /** Progress-page panel: request credit QR check-in couldn't capture, and track those requests. */
-export function PointRequestPanel({semester}: {semester: string}) {
-  const mine = useLiveQuery<PointRequest[]>('/api/me/point-requests?semesterId=' + semester);
-  const events = useLiveQuery<{events: MemberEvent[]}>('/api/me/events?semesterId=' + semester);
+/**
+ * The request form, in a sheet. With `event` it asks for that event's points only (opened from the event's card or
+ * page); without, the member picks a recent event or describes another activity.
+ */
+export function PointRequestSheet({semester, event, onClose, onSent}: {semester: string; event?: MemberEvent; onClose: () => void; onSent: () => void}) {
+  const mine = useLiveQuery<PointRequest[]>(event ? null : myPointRequestsPath(semester));
+  const events = useLiveQuery<{events: MemberEvent[]}>(event ? null : '/api/me/events?semesterId=' + semester);
   const officers = useLiveQuery<Array<{id: string; display_name: string}>>('/api/me/point-requests/officers', ONCE);
-  const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<'EVENT' | 'OTHER'>('EVENT');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [listError, setListError] = useState('');
-  const confirm = useConfirm();
   const toast = useToast();
-  const requests = Array.isArray(mine.data) ? mine.data : [];
-  const pendingFor = new Set(requests.filter(r => r.status === 'PENDING' && r.event_id).map(r => r.event_id));
+  const pending = pendingEventIds(mine.data);
   const now = Date.now();
-  const missable = (Array.isArray(events.data?.events) ? events.data!.events : [])
-    // Gladiator Dash and Blitz events earn no points: members ask on the GD card instead (the server refuses them here).
-    .filter(e => (e.status === 'MISSED' || e.status === 'NOT_ATTENDED' || e.status === 'EXCUSED')
-      && e.category !== 'Gladiator Dash' && e.category !== 'Sponsorship Blitz'
-      && now - new Date(e.closes_at).getTime() <= FOURTEEN_DAYS && !pendingFor.has(e.id))
-    .reverse();
+  const missable = (Array.isArray(events.data?.events) ? events.data!.events : []).filter((e) => canRequestPoints(e, pending, now)).reverse();
   const officerList = Array.isArray(officers.data) ? officers.data : [];
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -82,8 +97,8 @@ export function PointRequestPanel({semester}: {semester: string}) {
     setBusy(true);
     setError('');
     try {
-      const body = kind === 'EVENT'
-        ? {semesterId: semester, kind, eventId: f.get('eventId'), description: f.get('description'), witnessId: f.get('witnessId') || null}
+      const body = (event ? 'EVENT' : kind) === 'EVENT'
+        ? {semesterId: semester, kind: 'EVENT', eventId: event?.id ?? f.get('eventId'), description: f.get('description'), witnessId: f.get('witnessId') || null}
         : {semesterId: semester, kind, category: f.get('category'), points: Number(f.get('points')), activityDate: f.get('activityDate'),
             description: f.get('description'), witnessId: f.get('witnessId') || null};
       const created = await api.post<{id: string}>('/api/me/point-requests', body);
@@ -100,15 +115,94 @@ export function PointRequestPanel({semester}: {semester: string}) {
       form.reset();
       if (photoNote) toast.error('Request sent.' + photoNote);
       else toast.success('Request sent. An officer will review it.');
-      setOpen(false);
-      mine.refresh();
-      events.refresh();
+      onSent();
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setBusy(false);
     }
   }
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={event ? 'Request points for this event' : 'Request points'}
+      description={event ? "Missed the check-in? Tell an officer you were there. They review every request." : "For a check-in you missed, or something QR check-in can't capture. An officer reviews every request."}
+    >
+        <form className="event-form" onSubmit={submit} aria-label="Request points">
+          {event ? (
+            <div className="wide request-for">
+              <p className="request-for-label">For</p>
+              <p className="request-for-event">
+                <strong>{event.title}</strong>
+                <span className="muted small"> · {shortDate(event.opens_at)} · {event.points} {event.category} {event.points === 1 ? 'point' : 'points'}</span>
+              </p>
+            </div>
+          ) : (
+            <>
+            <div className="segmented wide" role="radiogroup" aria-label="What happened?">
+              <button type="button" role="radio" aria-checked={kind === 'EVENT'} className={kind === 'EVENT' ? 'segment active' : 'segment'} onClick={() => setKind('EVENT')}>I didn't check in</button>
+              <button type="button" role="radio" aria-checked={kind === 'OTHER'} className={kind === 'OTHER' ? 'segment active' : 'segment'} onClick={() => setKind('OTHER')}>Other activity</button>
+            </div>
+            {kind === 'EVENT' ? (
+              missable.length === 0 ? (
+                <p className="muted wide">No events from the last 14 days are missing your check-in.</p>
+              ) : (
+                <>
+                  <label className="wide">Which event did you attend?
+                    <select name="eventId" required defaultValue="">
+                      <option value="" disabled>Choose an event</option>
+                      {missable.map(e => <option key={e.id} value={e.id}>{e.title} · {shortDate(e.opens_at)} ({e.points} {e.category})</option>)}
+                    </select>
+                  </label>
+                  <p className="muted small wide">Gladiator Dash events: ask on the Gladiator Dash card in Progress.</p>
+                </>
+              )
+            ) : (
+              <>
+                <label>Category
+                  <select name="category" required defaultValue="Service">
+                    <option>Service</option><option>Brotherhood</option><option>Leadership</option>
+                  </select>
+                </label>
+                <label>Points requested<input name="points" type="number" min={1} max={10} step={1} defaultValue={1} required/></label>
+                <label>Date of the activity<input name="activityDate" type="date" required max={todayCentral()}/></label>
+              </>
+            )}
+            </>
+          )}
+          <label className="wide">What did you do?
+            <textarea name="description" required maxLength={1000}
+              placeholder={event || kind === 'EVENT' ? 'e.g. My phone died, so I couldn’t scan the QR code.' : 'e.g. Volunteered 3 hours at the food bank with Ben.'}/>
+          </label>
+          <label>Officer who can confirm (optional)
+            <select name="witnessId" defaultValue="">
+              <option value="">No one specific</option>
+              {officerList.map(o => <option key={o.id} value={o.id}>{o.display_name}</option>)}
+            </select>
+          </label>
+          <label>Proof photo (optional)
+            <input name="photo" type="file" accept="image/jpeg,image/png"/>
+            <span className="small muted">Only officers see it.</span>
+          </label>
+          <div className="wide">
+            <Button disabled={busy || (!event && kind === 'EVENT' && missable.length === 0)}>Send for review</Button>{' '}
+            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+          </div>
+          {error && <p className="notice error wide" role="alert">{error}</p>}
+        </form>
+    </Sheet>
+  );
+}
+
+export function PointRequestPanel({semester}: {semester: string}) {
+  const mine = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester));
+  const [open, setOpen] = useState(false);
+  const [listError, setListError] = useState('');
+  const confirm = useConfirm();
+  const toast = useToast();
+  const requests = Array.isArray(mine.data) ? mine.data : [];
 
   async function withdraw(id: string) {
     const yes = await confirm({title: 'Withdraw this request?', body: 'Officers will no longer review it. You can send a new request later.', confirmLabel: 'Withdraw'});
@@ -128,61 +222,17 @@ export function PointRequestPanel({semester}: {semester: string}) {
         <CardChip id="point-requests" icon={HandHelping}>Missing points?</CardChip>
       </div>
       <p className="card-lede">Forgot to check in, or did something QR check-in can't capture? Ask an officer to review it.</p>
-      <Button variant="outline" className="request-points" onClick={() => { setError(''); setOpen(true); }}><ClipboardPlus size={17} aria-hidden="true"/>Request points</Button>
+      <Button variant="outline" className="request-points" onClick={() => setOpen(true)}><ClipboardPlus size={17} aria-hidden="true"/>Request points</Button>
 
       {open && (
-        <Sheet open onClose={() => setOpen(false)} title="Request points" description="For a check-in you missed, or something QR check-in can't capture. An officer reviews every request.">
-        <form className="event-form" onSubmit={submit} aria-label="Request points">
-          <div className="segmented wide" role="radiogroup" aria-label="What happened?">
-            <button type="button" role="radio" aria-checked={kind === 'EVENT'} className={kind === 'EVENT' ? 'segment active' : 'segment'} onClick={() => setKind('EVENT')}>I didn't check in</button>
-            <button type="button" role="radio" aria-checked={kind === 'OTHER'} className={kind === 'OTHER' ? 'segment active' : 'segment'} onClick={() => setKind('OTHER')}>Other activity</button>
-          </div>
-          {kind === 'EVENT' ? (
-            missable.length === 0 ? (
-              <p className="muted wide">No events from the last 14 days are missing your check-in.</p>
-            ) : (
-              <>
-                <label className="wide">Which event did you attend?
-                  <select name="eventId" required defaultValue="">
-                    <option value="" disabled>Choose an event</option>
-                    {missable.map(e => <option key={e.id} value={e.id}>{e.title} · {shortDate(e.opens_at)} ({e.points} {e.category})</option>)}
-                  </select>
-                </label>
-                <p className="muted small wide">Gladiator Dash events: ask on the Gladiator Dash card in Progress.</p>
-              </>
-            )
-          ) : (
-            <>
-              <label>Category
-                <select name="category" required defaultValue="Service">
-                  <option>Service</option><option>Brotherhood</option><option>Leadership</option>
-                </select>
-              </label>
-              <label>Points requested<input name="points" type="number" min={1} max={10} step={1} defaultValue={1} required/></label>
-              <label>Date of the activity<input name="activityDate" type="date" required max={todayCentral()}/></label>
-            </>
-          )}
-          <label className="wide">What did you do?
-            <textarea name="description" required maxLength={1000}
-              placeholder={kind === 'EVENT' ? 'e.g. My phone died, so I couldn’t scan the QR code.' : 'e.g. Volunteered 3 hours at the food bank with Ben.'}/>
-          </label>
-          <label>Officer who can confirm (optional)
-            <select name="witnessId" defaultValue="">
-              <option value="">No one specific</option>
-              {officerList.map(o => <option key={o.id} value={o.id}>{o.display_name}</option>)}
-            </select>
-          </label>
-          <label>Proof photo (optional)
-            <input name="photo" type="file" accept="image/jpeg,image/png"/>
-            <span className="small muted">Only officers see it.</span>
-          </label>
-          <div className="wide">
-            <Button disabled={busy || (kind === 'EVENT' && missable.length === 0)}>Send for review</Button>{' '}
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-          </div>
-          {error && <p className="notice error wide" role="alert">{error}</p>}
-        </form>
-        </Sheet>
+        <PointRequestSheet
+          semester={semester}
+          onClose={() => setOpen(false)}
+          onSent={() => {
+            setOpen(false);
+            mine.refresh();
+          }}
+        />
       )}
       {(listError || mine.error) && <p className="notice error" role="alert">{listError || mine.error}</p>}
 

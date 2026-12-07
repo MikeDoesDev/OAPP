@@ -25,8 +25,14 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
   // /attendance (old links, notifications) lands here scrolled to My record.
   useEffect(() => {
     if (window.location.hash !== '#my-record') return;
-    const timer = window.setTimeout(() => document.getElementById('my-record')?.scrollIntoView({block: 'start'}), 300);
-    return () => window.clearTimeout(timer);
+    // My record renders once progress loads, which can take a while on a cold server: keep looking for up to 15 s.
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const target = document.getElementById('my-record');
+      if (target) target.scrollIntoView({block: 'start'});
+      if (target || ++tries > 50) window.clearInterval(timer);
+    }, 300);
+    return () => window.clearInterval(timer);
   }, []);
   return (
     <>

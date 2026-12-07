@@ -38,7 +38,7 @@ import {NotificationBell, NotificationCenter} from '@/features/notifications';
 import {PageHeader, SkeletonRows} from '@/components/kit';
 import {MePage} from '@/features/me/MePage';
 import {WorkspacePage} from '@/features/me/Workspace';
-import {MembersPage} from '@/features/me/Profile';
+import {MembersPage} from '@/features/me/MembersPage';
 import {ProgressPage} from '@/features/progress/ProgressPage';
 import {api, ApiError} from '@/lib/api';
 import {isWithin, Link, matchPath, navigate, usePath} from '@/lib/router';

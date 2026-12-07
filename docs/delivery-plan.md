@@ -23,7 +23,7 @@ deploy and gets the deploy checklist.
 | Bundle | Main script **536 KB (160 KB gzipped)**, up from 373 KB (111 KB) at the 12 November launch review. The build warns it is over 500 KB. | `npm run build` |
 | Polling | 97 live queries: **4 every 5 s, 44 every 15 s, 49 load once**. | `useLiveQuery` calls |
 | CI | **None.** No `.github/workflows`. Tests run only when someone remembers. | |
-| Repository | `MikeDoesDev/OAPP` is **public**, which makes GitHub Actions free and unlimited. The docs still call it "private `MikeDoesDev/dashbOArd`". | GitHub API |
+| Repository | `MikeDoesDev/OAPP` is **public, on purpose** (Mike, 7 Dec), which makes GitHub Actions free and unlimited. The docs still call it "private `MikeDoesDev/dashbOArd`" (T2 fixes that). | GitHub API |
 | Notifications | In-app only (bell plus per-type preferences). No push, email or Slack. | `docs/notifications.md` |
 | Feature switches | `Settings.java`: add a `Definition`, and it appears on the officer Settings screen, is validated and audited. **No migration needed.** Every new risky behavior uses this. | `Settings.java` |
 
@@ -59,8 +59,9 @@ be assigned a `claude/...` branch by their environment. For these tasks, use the
 2. Fill in the PR body using the template in section 4 (it holds the deploy checklist).
 3. When the Definition of Done (2.6) is met, mark it ready:
    `gh api -X POST repos/MikeDoesDev/OAPP/pulls/<n>/ccr/ready_for_review`
-4. **Never merge your own PR, and never push to `main`.** The lead reviews, Mike merges (or the lead does, if Mike
-   allows). Merge method: **Create a merge commit** (matches the history: "Merge X into main"). Delete the branch afterwards.
+4. **Never merge your own PR, and never push to `main`.** The lead reviews and merges once CI is green (Mike's call,
+   7 Dec). **Any PR with a migration waits for Mike's backup before the lead merges it.** Merge method: **Create a
+   merge commit** (matches the history: "Merge X into main"). Delete the branch afterwards.
 
 ### 2.5 Shared rules that prevent collisions
 - **Database migrations.** Name a new migration with the **next free number on `main`** when you open the PR. If `main`
@@ -233,7 +234,7 @@ outdated app, T2 documents the wrong thing, and every later merge conflicts with
 **Verified by the lead on 7 Dec:** backend 273 tests green (2 skipped by design); frontend unit tests, type check
 and build green; browser suite **465 passed, 21 skipped by design**, desktop and phone.
 **Because it contains migrations V40 and V41:** Mike backs up the Supabase database first
-(`scripts/backup.ps1 -DatabaseUrl <Supabase session pooler URL>`, see `docs/backup-restore.md`), then merges, then
+(`scripts/backup.ps1 -DatabaseUrl <Supabase session pooler URL>`, see `docs/backup-restore.md`), then the lead merges and
 smoke-tests: Progress, Events, an event page, the Reimbursements tab as the Treasurer, and `GET /api/health/database`.
 **Rollback:** Render rollback to the previous deploy. V40 and V41 only add tables, so the previous release runs fine on them.
 
@@ -246,7 +247,7 @@ Branch `docs/delivery-plan`, one new file. Merge any time (no code, no deploy ri
 
 | ID | When | Step | Why |
 |---|---|---|---|
-| M1a | Now | Confirm an **UptimeRobot** (free) HTTP monitor checks `https://<service>.onrender.com/api/health/database` **every 5 minutes**, with alerts to your email. | Keeps the free server awake (744 hours in a 31-day month fits the 750 free hours) and Supabase active. It is also your outage alarm. **Push reminders (T12) and the nightly Sheets export (T13) only run while the server is awake.** |
+| M1a | **Done** (Mike confirmed 7 Dec) | An **UptimeRobot** (free) HTTP monitor checks `https://<service>.onrender.com/api/health/database` **every 5 minutes**, with alerts to your email. | Keeps the free server awake (744 hours in a 31-day month fits the 750 free hours) and Supabase active. It is also your outage alarm. **Push reminders (T12) and the nightly Sheets export (T13) only run while the server is awake.** |
 | M1b | Now, then weekly | Back up Supabase with `scripts/backup.ps1`; keep the files off the repo. | Supabase free has no automatic backups. Never upload backups to GitHub (the repo is public). |
 | M1c | After T1 merges | GitHub → Settings → Branches → protect `main`: require a pull request, require the CI checks, require branches to be up to date. Turn on "Automatically delete head branches". | Stops anything untested reaching production. |
 | M1d | After T1 merges | Render → service → Settings → **Auto-Deploy: "After CI checks pass"** (T1 also sets `autoDeployTrigger: checksPass` in `render.yaml`). | A red build never deploys. |
@@ -824,7 +825,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 
 | ID | Branch | Thread | Status | PR | Notes |
 |---|---|---|---|---|---|
-| S0 | `claude/elegant-bell-yw2zen` | lead | Waiting for Mike: backup + merge | n/a | Backend 273 ✓, unit ✓, build ✓, browser 465 ✓ |
+| S0 | `claude/elegant-bell-yw2zen` | lead | Waiting for Mike's backup; then the lead merges | n/a | Backend 273 ✓, unit ✓, build ✓, browser 465 ✓ |
 | S1 | `docs/delivery-plan` | lead | Ready to merge | n/a | this file |
 | T1 | `ci/github-actions` | n/a | Not started (after S0) | | |
 | T2 | `docs/consolidate` | n/a | Not started (after S0) | | |

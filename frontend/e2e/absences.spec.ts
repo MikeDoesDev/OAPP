@@ -69,7 +69,7 @@ test('members see their streak and can request an excused absence', async ({page
   await expect(saturday).toContainText('Excuse denied');
   await expect(saturday).toContainText("Officer's note: This one is required for everyone");
 
-  const past = page.getByRole('region', {name: 'Past'});
+  const past = page.getByRole('region', {name: 'Past events'});
   await expect(past.getByRole('listitem').filter({hasText: 'Firesides'})).toContainText('Excused');
   const missed = past.getByRole('listitem').filter({hasText: 'Chapter Meeting'});
   await missed.getByRole('button', {name: 'Request excused absence'}).click();

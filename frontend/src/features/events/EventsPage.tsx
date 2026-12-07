@@ -7,17 +7,14 @@ import {AbsenceRequests} from '@/features/events/AbsenceRequests';
 import {eventPaths, type AbsenceRequest, type EventsResponse, type MemberEvent} from '@/features/events/api';
 import {EventCalendar} from '@/features/events/EventCalendar';
 import {EventList} from '@/features/events/EventList';
+import {PastEvents} from '@/features/events/PastEvents';
 import {TimeGrid, type GridMode} from '@/features/events/TimeGrid';
 import {eventStart} from '@/features/events/status';
 import {dayKey, longDay, todayCentral} from '@/lib/format';
 import {navigate} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
-type PastFilter = 'all' | 'attended' | 'missed' | 'mandatory';
 const UPCOMING_FIRST = 12;
-const PAST_FIRST = 15;
-
-const PAST_FILTERS: Array<[PastFilter, string]> = [['all', 'All'], ['attended', 'Attended'], ['missed', 'Missed'], ['mandatory', 'Mandatory']];
 
 export type EventsView = 'list' | GridMode | 'month';
 const VIEW_KEY = 'events-view';
@@ -70,7 +67,6 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
   };
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
   const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester));
-  const [filter, setFilter] = useState<PastFilter>('all');
   // Search as you type (mobile-ux-plan item 13): title, category or place. While searching, every match shows.
   const [query, setQuery] = useState('');
   const needle = query.trim().toLocaleLowerCase();
@@ -82,14 +78,6 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
   const allPast = matching.filter((e) => e.status !== 'OPEN' && e.status !== 'UPCOMING' && e.status !== 'HAPPENING').reverse();
   // A full org calendar has a couple of hundred entries: show the next few weeks and the recent past first.
   const [moreUpcoming, setMoreUpcoming] = useState(false);
-  const [morePast, setMorePast] = useState(false);
-  const past = allPast.filter(
-    (e) =>
-      filter === 'all' ||
-      (filter === 'attended' && (e.status === 'ATTENDED' || e.status === 'LATE')) ||
-      (filter === 'missed' && e.status === 'MISSED') ||
-      (filter === 'mandatory' && e.mandatory),
-  );
   const refresh = () => {
     live.refresh();
     requests.refresh();
@@ -175,25 +163,7 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
             </section>
           )}
 
-          {allPast.length > 0 && (
-            <section className="panel" aria-labelledby="events-past">
-              <h2 id="events-past">Past</h2>
-              <div className="chip-row" role="group" aria-label="Filter past events">
-                {PAST_FILTERS.map(([value, label]) => (
-                  <button key={value} type="button" className={filter === value ? 'chip active' : 'chip'} aria-pressed={filter === value} onClick={() => setFilter(value)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {past.length === 0 && <p className="muted">No past events match this filter.</p>}
-              <EventList events={morePast || searching ? past : past.slice(0, PAST_FIRST)} onChange={refresh} />
-              {!morePast && !searching && past.length > PAST_FIRST && (
-                <Button variant="outline" className="show-more" onClick={() => setMorePast(true)}>
-                  Show {past.length - PAST_FIRST} earlier events
-                </Button>
-              )}
-            </section>
-          )}
+          {allPast.length > 0 && <PastEvents events={allPast} searching={searching} onChange={refresh} />}
         </>
       )}
 

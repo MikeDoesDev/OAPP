@@ -105,6 +105,8 @@ glance. A small chip names it: an icon and the name in a rounded pill (`CardChip
 `icon`). Each row starts with a round icon tinted by what it means, the title has its status tag top-right, and
 one quiet meta line follows (items separated by trailing dots). Numbers stay small. Rows inside a card are split
 by hairlines, never boxed. The scoreboard keeps its big numbers: it is the one bold moment.
+On Events, each past event is its own card (`PastEvents.tsx`): the date tile takes the status tone, and an attended
+card shows what it earned and the semester total it brought you to, under a bar that gains a block per event.
 
 **Navigation.** Every screen has a real address (`frontend/src/app/App.tsx`). Use `<Link to>` so the phone's back
 button and "open in new tab" work. When a screen is added, add its first path segment to `AppRoutes.java` and

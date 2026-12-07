@@ -58,7 +58,7 @@ test('members see happening now, upcoming and past events with their status', as
   await expect(upcoming.getByRole('listitem').filter({hasText: 'Firesides'})).toContainText('Mandatory');
   await expect(upcoming.getByRole('listitem').filter({hasText: 'Firesides'})).toContainText('7:30 PM');
 
-  const past = page.getByRole('region', {name: 'Past'});
+  const past = page.getByRole('region', {name: 'Past events'});
   await expect(past.getByRole('listitem')).toHaveCount(4);
   await expect(past.getByRole('listitem').first()).toContainText('Rained-out Mixer'); // newest first
   await expect(past.getByRole('listitem').filter({hasText: 'Fall Kickoff'})).toContainText('Attended');

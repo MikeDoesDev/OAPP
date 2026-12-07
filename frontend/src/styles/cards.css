@@ -126,3 +126,38 @@ a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
   .row-icon{width:30px;height:30px}
   .card-row{gap:8px}
 }
+
+/* ---------- Events: past events, one card each ---------- */
+.past-events{margin:28px 0 20px;min-width:0}
+.past-tally{display:flex;flex-wrap:wrap;gap:4px 18px;margin:2px 0 6px;color:var(--muted);font-size:var(--text-sm)}
+.past-tally strong{color:var(--ink);font-size:var(--text-lg);font-weight:750;font-variant-numeric:tabular-nums;margin-right:2px}
+.past-cards{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:10px;min-width:0}
+.past-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;min-width:0}
+.past-card-link{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 14px 14px 16px;color:inherit;text-decoration:none}
+.past-card-link:hover{background:var(--surface-2)}
+.past-card-link:hover .row-title{text-decoration:underline;text-underline-offset:3px}
+.past-card-link:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:var(--radius-lg)}
+.past-card .date-tile{width:46px;padding:5px 0 4px;font-size:.62rem}
+.past-card .date-tile strong{font-size:1.3rem}
+/* The date tile takes the card's tone; the tag beside the title says it in words. */
+.past-card.success .date-tile{background:var(--success-bg);color:var(--success)}
+.past-card.warning .date-tile{background:var(--warning-bg);color:var(--warning)}
+.past-card.danger .date-tile{background:var(--danger-bg);color:var(--danger)}
+.past-card.quiet .date-tile{background:var(--surface-2);color:var(--muted)}
+.past-card.cancelled .row-title{text-decoration:line-through;opacity:.7}
+.past-card .row-meta svg{display:inline-block;vertical-align:-1px}
+.past-card .event-tags{margin-top:2px}
+.past-earned{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:2px!important;color:var(--muted);font-size:var(--text-sm)}
+.past-earned .points-earned{min-width:0;height:26px;background:var(--success-bg);color:var(--success)}
+.past-card-note{margin:0;padding:0 16px 12px 74px}
+.past-card-actions{padding:0 16px 14px 74px}
+.past-events>.show-more{margin-top:12px}
+@media(max-width:420px){
+  .past-card-link{gap:10px;padding:12px}
+  .past-card-note,.past-card-actions{padding-left:12px}
+  .past-card-actions .button{width:100%}
+}
+@media(max-width:300px){.past-card-link{grid-template-columns:minmax(0,1fr)}.past-card .row-chevron{display:none}}
+.past-stack{display:flex;gap:3px;height:10px;margin:2px 0 12px;max-width:520px}
+.past-stack>span{flex-basis:0;min-width:6px;border-radius:3px;background:var(--success)}
+.past-stack>span:last-child{background:var(--primary)}

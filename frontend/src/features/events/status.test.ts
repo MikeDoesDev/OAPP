@@ -105,6 +105,14 @@ describe('what an event is worth', () => {
     expect(pointsText(event({status: 'LATE', awarded_points: 2}))).toBe('+2 points');
   });
 
+  it('says "+0 points", not "+0 point", for a late check-in with no credit on a 1-point event', () => {
+    expect(pointsText(event({points: 1, status: 'LATE', awarded_points: 0}))).toBe('+0 points');
+  });
+
+  it('matches the word to the points earned when they differ from what the event is worth', () => {
+    expect(pointsText(event({points: 2, status: 'ATTENDED', awarded_points: 1}))).toBe('+1 point');
+  });
+
   it('shows what the event is worth, without a plus, when attendance has no awarded points yet', () => {
     expect(pointsText(event({status: 'ATTENDED', awarded_points: null}))).toBe('2 points');
   });

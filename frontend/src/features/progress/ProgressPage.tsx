@@ -4,6 +4,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {Fold, Skeleton} from '@/components/kit';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
 import {MyRecord} from '@/features/events/HistoryPage';
+import {HomeReimbursements} from '@/features/finance/HomeReimbursements';
 import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
@@ -89,6 +90,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
       </section>
       {error && <ErrorMessage message={error} />}
       {data && <NeedsAttention events={eventList} categories={data.categories} />}
+      <HomeReimbursements />
       <GettingStarted semester={semester} />
       {data && (
         <>

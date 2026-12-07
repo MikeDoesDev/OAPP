@@ -1,4 +1,4 @@
-import {ChevronRight} from 'lucide-react';
+import {ChevronRight, Receipt} from 'lucide-react';
 import {ReimbursementCard} from '@/features/finance/ReimbursementCard';
 import {financePaths, type Reimbursement} from '@/features/finance/api';
 import {Link} from '@/lib/router';
@@ -22,13 +22,16 @@ export function HomeReimbursements() {
   return (
     <section className="panel home-money" aria-labelledby="home-reimbursements">
       <div className="section-heading">
-        <h2 id="home-reimbursements">Reimbursements</h2>
+        <h2 id="home-reimbursements" className="money-chip">
+          <Receipt size={15} aria-hidden="true" />
+          Reimbursements
+        </h2>
         <Link to="/more/reimbursements" className="text-link">
           See all<span className="sr-only"> reimbursements</span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       </div>
-      <div className="money-list">
+      <div className="money-list rows">
         {shown.map((r) => (
           <ReimbursementCard key={r.id} r={r} />
         ))}

@@ -108,7 +108,7 @@ export function ReimbursementQueue({rows, error, refresh}: {rows: Reimbursement[
       {rows && waiting.length + toPay.length === 0 && (
         <EmptyState icon={Inbox} title="Nothing to do">New requests from members show up here, oldest first.</EmptyState>
       )}
-      <div className="money-list">
+      <div className="money-list rows">
         {[...waiting, ...toPay].map((r) => (
           <ReimbursementCard key={r.id} r={r}>{actions(r)}</ReimbursementCard>
         ))}
@@ -116,7 +116,7 @@ export function ReimbursementQueue({rows, error, refresh}: {rows: Reimbursement[
       {finished.length > 0 && (
         <details>
           <summary>Recent ({finished.length})</summary>
-          <div className="money-list">
+          <div className="money-list rows">
             {finished.map((r) => <ReimbursementCard key={r.id} r={r} />)}
           </div>
         </details>

@@ -133,4 +133,13 @@ class ReimbursementsTest {
     assertEquals("9795550101", queue.getFirst().get("payout_handle"));
     assertEquals("Ben Member", queue.getFirst().get("member_name"));
   }
+  @Test void theMemberIsToldWhenItsApprovedAndPaid() {
+    UUID id = service().submit(alex.id(), req(2350));
+    service().decide(treasurer, id, new Reimbursements.Decision(true, null));
+    service().markPaid(treasurer, id, new Reimbursements.Payment(null));
+    UUID semester = database.semester("Fall 2026", "2026-08-24", "2026-12-13");
+    var titles = database.bean(NotificationService.class).feed(alex.id(), semester).items().stream().map(NotificationService.Item::title).toList();
+    assertTrue(titles.contains("Reimbursement approved"));
+    assertTrue(titles.contains("Reimbursement paid"));
+  }
 }

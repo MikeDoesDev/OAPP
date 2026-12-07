@@ -3,15 +3,18 @@ import {AbsenceQueue} from '@/features/officer/AbsenceQueue';
 import {PointRequestQueue} from '@/features/officer/PointRequestQueue';
 import {AREA_LABELS, POINT_AREAS, isGdCategory, type RequestArea, type RequestQueues} from '@/features/officer/requests';
 import {GdRequestQueue} from '@/features/gd/GdRequestQueue';
+import {ReimbursementQueue} from '@/features/finance/ReimbursementQueue';
 
 /** Officer Portal → Requests: one tab per area this officer decides (spec decisions 13–16). */
 export function RequestsScreen({area, queues}: {area: RequestArea; queues: RequestQueues}) {
-  const {areas, points, absences, gd, pointRows, absenceRows, gdRows, counts} = queues;
+  const {areas, points, absences, gd, finance, pointRows, absenceRows, gdRows, financeRows, counts} = queues;
   const pointsIn = (keep: (category: string | null) => boolean) => (pointRows ? pointRows.filter((r) => keep(r.category)) : null);
-  const refreshAll = () => { points.refresh(); absences.refresh(); gd.refresh(); };
-  const showPoints = area === 'all' || area in POINT_AREAS;
+  const refreshAll = () => { points.refresh(); absences.refresh(); gd.refresh(); finance.refresh(); };
+  const decidesPoints = areas.some((a) => a in POINT_AREAS);
+  const showPoints = (area === 'all' && decidesPoints) || area in POINT_AREAS;
   const showGd = (area === 'all' || area === 'gd') && areas.includes('gd');
-  const showAbsences = area === 'all' || area === 'absences';
+  const showAbsences = (area === 'all' && areas.includes('absences')) || area === 'absences';
+  const showFinance = (area === 'all' || area === 'reimbursements') && areas.includes('reimbursements');
   const gdPointRows = pointsIn(isGdCategory);
   return (
     <>
@@ -33,6 +36,7 @@ export function RequestsScreen({area, queues}: {area: RequestArea; queues: Reque
         <PointRequestQueue title="Older point requests for Gladiator Dash events" rows={gdPointRows} error={points.error} refresh={points.refresh} />
       )}
       {showAbsences && <AbsenceQueue rows={absenceRows} error={absences.error} refresh={absences.refresh} />}
+      {showFinance && <ReimbursementQueue rows={financeRows} error={finance.error} refresh={finance.refresh} />}
     </>
   );
 }

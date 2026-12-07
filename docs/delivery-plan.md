@@ -48,6 +48,21 @@ What that means in practice:
 `fix/`, `ops/`. Each task below fixes its branch name; **Mike has approved every name in this plan.** Cloud threads may
 be assigned a `claude/...` branch by their environment. For these tasks, use the plan's name instead.
 
+### 2.2a Names that tie everything together
+Every task has **one ID** (`T1`, `T6` …; follow-ups add a letter: `T1a`), used everywhere, so a thread, its branch,
+its pull request and its row on the tracking board are always easy to match:
+
+| Thing | Pattern | Example |
+|---|---|---|
+| Thread title | `OAPP · <ID> · <branch> · <what it does>` | `OAPP · T6 · refactor/frontend-split · Split the largest screens` |
+| Thread tags | `oapp`, the wave (`wave-1` … `wave-5`), and `done` once merged; the lead's thread is `lead` | `oapp`, `wave-2` |
+| Branch | `<kind>/<short-name>` (2.2) | `refactor/frontend-split` |
+| Pull request title | `<ID>: <what it does>` | `T6: Split the largest screens` |
+| Deploy checklist heading | `Deploy checklist: <ID> <title>` | `Deploy checklist: T6 Split the largest screens` |
+| Changelog line | `<what changed for people> (<ID>, #<PR>)` | `Officers download attendance as CSV (T11, #14)` |
+
+The lead names and tags each thread when it starts, and adds `done` when its pull request is merged.
+
 ### 2.3 Commits
 - Present tense and plain, in the repo's existing style ("Add V42 push subscriptions", "Officers download attendance as CSV").
 - Each commit builds and passes tests on its own where practical.
@@ -827,13 +842,14 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 |---|---|---|---|---|---|
 | S0 | n/a (already on `main`) | Mike | **Done** 7 Dec | n/a | Backend 273 ✓, unit ✓, build ✓, browser 465 ✓; live build matches; backup taken |
 | S1 | `docs/delivery-plan` | lead | **Merged** 7 Dec | n/a | this file |
-| T1 | `ci/github-actions` | n/a | Ready to start | | |
-| T2 | `docs/consolidate` | n/a | Ready to start | | |
-| T3 | `docs/officer-decisions` | n/a | Ready to start | | |
-| T4 | `feat/privacy-notice` | n/a | Ready to start | | |
-| T5 | `refactor/backend-packages` | n/a | Waiting for T1 | | |
-| T6 | `refactor/frontend-split` | n/a | Waiting for T1 | | |
-| T7 | `test/frontend-unit` | n/a | Waiting for T1 | | |
+| T1 | `ci/github-actions` | OAPP · T1 | **Merged** 7 Dec | #5 | CI live; ruleset requires its 5 checks |
+| T1a | `ci/faster-browser-tests` | OAPP · T1a | In progress | | fix flaky browser tests; 4 parallel shards |
+| T2 | `docs/consolidate` | OAPP · T2 | In review | #4 | merge before T4 |
+| T3 | `docs/officer-decisions` | OAPP · T3 | **Merged** 7 Dec | #7 | for the officers' meeting (M5) |
+| T4 | `feat/privacy-notice` | OAPP · T4 | In review | #6 | after T2; 8 Needs Mike items (not blocking) |
+| T5 | `refactor/backend-packages` | n/a | Waiting for T2 and T4 (they touch files it moves) | | |
+| T6 | `refactor/frontend-split` | OAPP · T6 | In progress | | |
+| T7 | `test/frontend-unit` | OAPP · T7 | In progress | | |
 | T8 | `perf/lighter-app` | n/a | Waiting for T6 | | |
 | T9 | `feat/web-push` | n/a | Waiting for T5 | | |
 | T10 | `feat/rotating-qr` | n/a | Waiting for T5, T6 | | |

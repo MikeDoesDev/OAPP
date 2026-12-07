@@ -8,7 +8,8 @@ services:
     region: ohio
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    autoDeploy: true
+    # Deploy main only after GitHub CI (.github/workflows/ci.yml) passes; a red build never reaches production.
+    autoDeployTrigger: checksPass
     healthCheckPath: /api/health
     envVars:
       # Secrets: Render asks for each value when the Blueprint is created. They never go in this file.

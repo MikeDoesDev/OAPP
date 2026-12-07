@@ -42,8 +42,10 @@ Andrew approved the plan's table on November 17, 2026; it is the starting point 
 | roster | roster, invitations, join requests, Leadership Officers | President, Vice President |
 | semesters | semester dates, new semesters, rollover (closing stays Admin-only) | President, Vice President |
 | positions | assign positions other than Admin | President |
+| finance | review reimbursements and mark them paid; sees members' Venmo and Zelle (docs/finance.md) | Treasurer |
 
-- Treasurer has no switches: they see member points and exports and change nothing.
+- Treasurer has the finance switch only (V40, December 7, 2026): they review reimbursements, and otherwise see member points and exports and change nothing.
+- Like challenges, finance is never implicit: officers without a position, and all officers before the first Admin, don't get it.
 - Admin has every permission and can't be switched off.
 - Viewing the Officer Portal stays open to every officer; switches cover actions.
 - A member with several positions gets every switch any of them has.

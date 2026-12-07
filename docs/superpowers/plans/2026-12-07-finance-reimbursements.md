@@ -49,7 +49,7 @@ These don't block the build. Each has a default above.
 2. **Who besides the Treasurer** should get the finance switch: President? A second finance person? An Admin can turn it on in Settings with no code change.
 3. **Upper limit:** is $5,000 a sensible maximum?
 4. **Cash App / PayPal / check:** are Venmo and Zelle the only ways to pay? A new method is a one-line change to the CHECK constraint plus a radio button.
-5. **Paid step:** does the Treasurer want "Approved" and "Paid" as separate steps (the default), or one tap to "Pay"?
+5. ~~**Paid step:** separate steps or one tap?~~ **Answered (Michael, Dec 7):** separate steps. Submitted → Approved → Paid, or Submitted → Denied.
 
 ---
 

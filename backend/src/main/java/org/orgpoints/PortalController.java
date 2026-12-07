@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 public class PortalController {
 
-  @GetMapping({"/", "/check-in/{token}", "/join/{token}"})
+  /** /privacy is the public privacy notice: a static screen that loads no member data, so it needs no sign-in. */
+  @GetMapping({"/", "/check-in/{token}", "/join/{token}", "/privacy"})
   String portal() {
     return "forward:/index.html";
   }

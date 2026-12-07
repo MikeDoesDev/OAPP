@@ -5,7 +5,7 @@ import {useToast} from '@/components/feedback';
 import {Field} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {PayoutFields} from '@/features/finance/PayoutFields';
-import {financePaths, parseDollars, submitReimbursement, type PayoutMethod, type SavedPayout} from '@/features/finance/api';
+import {financePaths, parseDollars, submitReimbursement, uploadReceipt, type PayoutMethod, type SavedPayout} from '@/features/finance/api';
 import {todayCentral} from '@/lib/format';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -41,14 +41,25 @@ export function ReimbursementSheet({onClose, onSent}: {onClose: () => void; onSe
     const purpose = String(f.get('purpose') ?? '').trim();
     const cents = parseDollars(String(f.get('amount') ?? ''));
     const spentOn = String(f.get('spentOn') ?? '') || today;
+    const photo = f.get('receipt');
+    const receipt = photo instanceof File && photo.size > 0 ? photo : null;
     if (purpose.length < 3) return setError('Say what it was for.');
     if (cents === null || cents < 1) return setError('Enter an amount like 12.50.');
     if (!handle.trim()) return setError(method === 'VENMO' ? 'Enter your Venmo username.' : 'Enter the phone or email your Zelle uses.');
     setBusy(true);
     setError('');
     try {
-      await submitReimbursement({purpose, amountCents: cents, spentOn, payoutMethod: method, payoutHandle: handle.trim(), savePayout: save});
-      toast.success('Request sent. The Treasurer will look at it.');
+      const created = await submitReimbursement({purpose, amountCents: cents, spentOn, payoutMethod: method, payoutHandle: handle.trim(), savePayout: save});
+      let receiptNote = '';
+      if (receipt) {
+        try {
+          await uploadReceipt(created.id, receipt);
+        } catch (err) {
+          receiptNote = ` The receipt wasn't added: ${(err as Error).message}`;
+        }
+      }
+      if (receiptNote) toast.error('Request sent.' + receiptNote);
+      else toast.success('Request sent. The Treasurer will look at it.');
       onSent();
     } catch (err) {
       setError((err as Error).message);
@@ -69,6 +80,9 @@ export function ReimbursementSheet({onClose, onSent}: {onClose: () => void; onSe
         </Field>
         <Field label="Date of purchase">
           <input name="spentOn" type="date" required defaultValue={today} max={today} />
+        </Field>
+        <Field label="Receipt photo" optional hint="Only you and the people who review reimbursements see it.">
+          <input name="receipt" type="file" accept="image/jpeg,image/png" />
         </Field>
         <PayoutFields
           method={method}

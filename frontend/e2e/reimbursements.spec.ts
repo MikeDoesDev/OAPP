@@ -119,3 +119,39 @@ test('a member without the finance switch has no Reimbursements tab', async ({pa
   await page.goto('/officer/requests');
   await expect(page.getByRole('navigation', {name: 'Request areas'}).getByRole('link', {name: /^Reimbursements/})).toHaveCount(0);
 });
+
+test('a receipt photo is optional and uploads after the request', async ({page}) => {
+  const writes: string[] = [];
+  await mockApi(page, {role: 'member', onWrite: (path) => { writes.push(path); return {id: 'new'}; }});
+  await page.goto('/more/reimbursements');
+  await page.getByRole('button', {name: 'Request a reimbursement'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Request a reimbursement'});
+  await sheet.getByLabel('What was it for?').fill('Cups for the car wash');
+  await sheet.getByLabel('Total').fill('12.40');
+  await sheet.getByLabel(/Receipt photo/).setInputFiles({name: 'receipt.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')});
+  await sheet.getByRole('button', {name: 'Send request'}).click();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(() => writes).toEqual(['/api/me/reimbursements', '/api/me/reimbursements/new/receipt']);
+});
+
+test('without a receipt, only the request is sent', async ({page}) => {
+  const writes: string[] = [];
+  await mockApi(page, {role: 'member', onWrite: (path) => { writes.push(path); return {id: 'new'}; }});
+  await page.goto('/more/reimbursements');
+  await page.getByRole('button', {name: 'Request a reimbursement'}).click();
+  const sheet = page.getByRole('dialog', {name: 'Request a reimbursement'});
+  await sheet.getByLabel('What was it for?').fill('Stamps');
+  await sheet.getByLabel('Total').fill('8');
+  await sheet.getByRole('button', {name: 'Send request'}).click();
+  await expect(sheet).toHaveCount(0);
+  expect(writes).toEqual(['/api/me/reimbursements']);
+});
+
+test('the Treasurer opens the receipt from the card', async ({page}) => {
+  await mockApi(page, {role: 'officer'});
+  await page.goto('/officer/requests/reimbursements');
+  const withReceipt = page.getByRole('article', {name: /Water for Kyle Field cleanup/});
+  await expect(withReceipt.getByRole('link', {name: /View receipt/})).toHaveAttribute('href', '/api/reimbursements/f3/receipt');
+  await expect(page.getByRole('article', {name: /Banner printing/}).getByRole('link', {name: /View receipt/})).toHaveCount(0);
+});

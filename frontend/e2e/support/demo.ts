@@ -29,7 +29,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/officer/positions/permissions': [
       {key: 'admin', title: 'Admin', locked: true, permissions: ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood', 'requests_service', 'requests_leadership', 'points_correct', 'gd', 'posts', 'challenges', 'roster', 'semesters', 'positions', 'finance']},
       {key: 'leadership', title: 'Leadership', locked: false, permissions: ['events_leadership', 'requests_leadership', 'challenges']},
-      {key: 'president', title: 'President', locked: false, permissions: ['events_all', 'requests_all', 'points_correct', 'gd', 'posts', 'roster', 'semesters', 'positions']},
+      {key: 'president', title: 'President', locked: false, permissions: ['events_all', 'requests_all', 'points_correct', 'gd', 'posts', 'roster', 'semesters', 'positions', 'finance']},
       {key: 'treasurer', title: 'Treasurer', locked: false, permissions: ['finance']},
       {key: 'brotherhood', title: 'Brotherhood', locked: false, permissions: ['events_brotherhood', 'requests_brotherhood']}],
     '/api/officer/positions': [['admin', 'Admin'], ['president', 'President'], ['vice_president', 'Vice President'], ['treasurer', 'Treasurer'],
@@ -66,7 +66,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/finance/reimbursements': [
       {id: 'f3', purpose: 'Water for Kyle Field cleanup', amount_cents: 4199, spent_on: '2026-11-30', payout_method: 'ZELLE', payout_handle: '9795550101',
         status: 'PENDING', submitted_at: daysAgo(2), decided_at: null, decision_note: null, decided_by_name: null, paid_at: null, paid_note: null, paid_by_name: null,
-        member_name: 'Ben Hardy', member_id: 'x0'},
+        member_name: 'Ben Hardy', member_id: 'x0', has_receipt: true},
       {id: 'f4', purpose: 'Banner printing', amount_cents: 6500, spent_on: '2026-11-25', payout_method: 'VENMO', payout_handle: 'carlos-r',
         status: 'APPROVED', submitted_at: daysAgo(5), decided_at: daysAgo(4), decision_note: null, decided_by_name: 'Alex Member', paid_at: null, paid_note: null, paid_by_name: null,
         member_name: 'Carlos Reyes', member_id: 'x1'}],

@@ -8,16 +8,17 @@ Members ask to be paid back for something they bought for the organization. The 
   - what it was for;
   - the total;
   - the date of purchase (today by default);
-  - Venmo (username) or Zelle (phone or email).
+  - Venmo (username) or Zelle (phone or email);
+  - a receipt photo, if they want (optional).
 - The member's name comes from their account.
 - **Save this for next time** (on by default) keeps their Venmo or Zelle, which is filled in on the next request.
-- Each request is its own card: what it was for, a status tag in the top-right corner, the amount, the payout, and one line on what happens next. A waiting request can be withdrawn.
+- Each request is its own card (with **View receipt** when one is attached): what it was for, a status tag in the top-right corner, the amount, the payout, and one line on what happens next. A waiting request can be withdrawn.
 - **Home page:** once a member has sent a request, a Reimbursements card shows their open requests (up to three). It also keeps finished ones for two weeks after they're paid or denied. When nothing is open, the card is hidden.
 - **Updates:** "Reimbursement approved", "Reimbursement denied" and "Reimbursement paid" appear in their updates. They're covered by the existing request-decision preference.
 
 ## Treasurer
 
-- Officer Portal → **Requests → Reimbursements**. The Treasurer, who decided nothing before, now has the Requests section with **All · Reimbursements**.
+- Officer Portal → **Requests → Reimbursements**, for the Treasurer and the President (and every Admin). The Treasurer, who decided nothing before, now has the Requests section with **All · Reimbursements**.
 - The list shows waiting requests first, then approved ones still to pay, both oldest first. Paid and denied requests from the last 90 days are under **Recent**.
 - **Approve** or **Deny** (a denial needs a reason for the member). Then **Mark paid**, with an optional note such as "Venmo sent 12/8".
 - The Requests tab and the More badge count both steps: waiting plus approved-but-unpaid.
@@ -28,10 +29,12 @@ Members ask to be paid back for something they bought for the organization. The 
 | Rule | Value |
 |---|---|
 | Statuses | Submitted (Waiting) → Approved → Paid, or Submitted → Denied. Withdrawn by the member while waiting. |
-| Who reviews | The **finance** switch: Treasurer by default, and every Admin. An Admin can give it to another position in Settings. |
+| Who reviews | The **finance** switch: Treasurer and President (Michael, Dec 7; V41), and every Admin. An Admin can change this in Settings. |
 | Not implicit | Officers without a position, and all officers before the first Admin, don't get finance, because it shows payment details. |
 | Own requests | Nobody approves, denies or pays their own (`REIMBURSEMENT_SELF`, also a database check). |
-| Amount | $0.01 to $5,000.00, stored as whole cents. |
+| Amount | $0.01 to $5,000.00, stored as whole cents (cap confirmed by Michael, Dec 7). |
+| Payout methods | Venmo and Zelle only (confirmed, Dec 7). |
+| Receipt | Optional photo (JPEG or PNG, up to 20 MB, re-encoded with metadata stripped), one per request, added while it's waiting. Seen only by the member and finance reviewers. |
 | Date | Not in the future, and no more than a year back. |
 | Waiting at once | 10 per member. |
 | Venmo | 5–30 letters, numbers, `-` or `_`; stored without the `@`. |
@@ -41,7 +44,7 @@ Members ask to be paid back for something they bought for the organization. The 
 
 ## Privacy
 
-Venmo and Zelle details are read by the member themselves (`/api/me/payout`, `/api/me/reimbursements`) and by finance reviewers (`/api/finance/reimbursements`). Profiles, the directory and other officers never see them. Alumni can't reach these routes (`AlumniGate` allow-list).
+Venmo and Zelle details and receipt photos are read by the member themselves (`/api/me/payout`, `/api/me/reimbursements`) and by finance reviewers (`/api/finance/reimbursements`). Profiles, the directory and other officers never see them. Alumni can't reach these routes (`AlumniGate` allow-list).
 
 ## Audit
 
@@ -58,16 +61,19 @@ Approvals, denials and payments are recorded with the amount, for example "Reimb
 | GET `/api/finance/reimbursements` | finance |
 | POST `/api/finance/reimbursements/{id}/decide` `{approve, note}` | finance |
 | POST `/api/finance/reimbursements/{id}/paid` `{note}` | finance, once approved |
+| POST `/api/me/reimbursements/{id}/receipt` (multipart `receipt`) | the member, while waiting |
+| GET `/api/reimbursements/{id}/receipt` | the member, or finance |
 
-Tables (V40): `member_payout`, `reimbursements`; `finance` added to `position_permissions` and given to Treasurer. Code: `Payouts`, `Reimbursements`, `ReimbursementController`, `MemberAccess.finance`, and `frontend/src/features/finance/`.
+Tables: V40 `member_payout`, `reimbursements`, and the `finance` switch for Treasurer; V41 `reimbursement_receipts`, and finance for President. Back up `reimbursement_receipts` with the other photo tables. Code: `Payouts`, `Reimbursements`, `ReimbursementController`, `MemberAccess.finance`, and `frontend/src/features/finance/`.
 
 ## Tests
 
 `ReimbursementsTest`, `PayoutsTest` and `PositionPermissionsTest` on the server; `frontend/src/features/finance/api.test.ts` (money parsing); `frontend/e2e/reimbursements.spec.ts` in the browser.
 
-## Open questions (defaults in place)
+## Decisions (Michael, December 7, 2026)
 
-1. Should a request need a receipt photo? There's no upload yet.
-2. Should anyone besides the Treasurer get finance? An Admin can switch it on in Settings.
-3. Is $5,000 the right maximum? It's `Reimbursements.MAX_CENTS` plus the V40 check.
-4. Should there be other payout methods (Cash App, PayPal, check)?
+- Approved and Paid stay separate steps.
+- Receipt photos are optional.
+- Only the President joins the Treasurer as a reviewer (plus Admins, who hold every switch).
+- The $5,000 cap stays.
+- No payment methods besides Venmo and Zelle.

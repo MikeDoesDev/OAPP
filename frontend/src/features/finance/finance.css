@@ -14,3 +14,4 @@
 .payout-picker .kind-option{min-height:48px;justify-content:center}
 .finance-check{display:flex;align-items:center;gap:10px;min-height:44px}
 .home-money .section-heading .text-link{margin-top:0;display:inline-flex;align-items:center;gap:2px;min-height:44px}
+.money-receipt{justify-self:start;display:inline-flex;align-items:center;min-height:44px}

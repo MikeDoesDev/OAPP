@@ -41,7 +41,11 @@ Requests are not tied to a semester, because money owed carries across semesters
 - Only the member and finance reviewers see payment details. Profiles and the directory never show them.
 - No receipt upload in this plan (see Open questions).
 
-## Open questions for Michael and the Treasurer
+## Answers (Michael, December 7, 2026)
+
+Receipts are optional (built in V41). Only the President joins the Treasurer (V41). The $5,000 cap stays. No other payment methods. Approved and Paid stay separate steps.
+
+## Open questions for Michael and the Treasurer (answered above)
 
 These don't block the build. Each has a default above.
 

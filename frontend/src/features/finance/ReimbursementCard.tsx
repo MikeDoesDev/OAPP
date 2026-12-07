@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {Badge} from '@/components/kit';
-import {STATUS, formatCents, payoutLabel, type Reimbursement} from '@/features/finance/api';
+import {STATUS, formatCents, payoutLabel, receiptUrl, type Reimbursement} from '@/features/finance/api';
 import {calendarDay, dateOnly, relativeTime} from '@/lib/format';
 import './finance.css';
 
@@ -25,6 +25,11 @@ export function ReimbursementCard({r, level = 3, children}: {r: Reimbursement; l
         {calendarDay(dateOnly(r.spent_on))} · {payoutLabel(r.payout_method, r.payout_handle)}
       </p>
       <p className="small money-next">{nextLine(r)}</p>
+      {r.has_receipt && (
+        <a className="money-receipt small" href={receiptUrl(r.id)} target="_blank" rel="noreferrer">
+          View receipt<span className="sr-only"> for {r.purpose}</span>
+        </a>
+      )}
       {children}
     </article>
   );

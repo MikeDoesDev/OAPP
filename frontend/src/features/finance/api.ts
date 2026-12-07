@@ -19,6 +19,8 @@ export type Reimbursement = {
   paid_at: string | null;
   paid_note: string | null;
   paid_by_name: string | null;
+  /** An optional receipt photo is attached (open it at receiptUrl). */
+  has_receipt?: boolean;
   /** Reviewer queue only. */
   member_name?: string;
   member_id?: string;
@@ -37,6 +39,13 @@ export const submitReimbursement = (body: {purpose: string; amountCents: number;
 export const withdrawReimbursement = (id: string) => api.post<unknown>(`/api/me/reimbursements/${id}/withdraw`, {});
 export const decideReimbursement = (id: string, approve: boolean, note: string | null) =>
   api.post<unknown>(`/api/finance/reimbursements/${id}/decide`, {approve, note});
+/** Adds the optional receipt photo to a waiting request (V41). */
+export function uploadReceipt(id: string, file: File) {
+  const form = new FormData();
+  form.append('receipt', file);
+  return api.postForm<unknown>(`/api/me/reimbursements/${id}/receipt`, form);
+}
+export const receiptUrl = (id: string) => `/api/reimbursements/${id}/receipt`;
 export const markReimbursementPaid = (id: string, note: string | null) => api.post<unknown>(`/api/finance/reimbursements/${id}/paid`, {note});
 
 /** "$1,234.56" → 123456. Null when it isn't a money amount with at most two decimals. String math, never floats. */

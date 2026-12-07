@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {AbsenceSheet} from '@/features/events/AbsenceSheet';
 import {eventPaths, type EventsResponse, type MemberEvent} from '@/features/events/api';
 import {OfficerEventTools} from '@/features/events/OfficerEventTools';
+import {PointRequestSheet, canRequestPoints, myPointRequestsPath, pendingEventIds, type PointRequest} from '@/features/events/PointRequests';
 import {typeLine} from '@/features/events/types';
 import {DateTile} from '@/features/events/EventList';
 import {progressPaths, type MyRequirement} from '@/features/progress/api';
@@ -16,13 +17,13 @@ import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
 import {CopyForSlack, DiscussInSlack, useSlackLinks} from '@/lib/slack';
 
-const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
-
 /** One event for a member: when and where, what it's worth, their status, and what they can do about it. */
 export function EventDetail({semester, id}: {semester: string; id: string}) {
   const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
   const slack = useSlackLinks();
   const [requesting, setRequesting] = useState(false);
+  const [askingPoints, setAskingPoints] = useState(false);
+  const pointRequests = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester));
   const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
   const event = live.data?.events.find((e) => e.id === id);
   const back = {to: '/events', label: 'Events'};
@@ -60,9 +61,9 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
     );
 
   const status = EVENT_STATUS[event.status];
-  const canRequestPoints =
-    (event.status === 'MISSED' || event.status === 'NOT_ATTENDED' || event.status === 'EXCUSED') &&
-    Date.now() - new Date(event.closes_at).getTime() <= FOURTEEN_DAYS;
+  const pending = pendingEventIds(pointRequests.data);
+  const pointsWaiting = pending.has(event.id);
+  const mayAskPoints = canRequestPoints(event, pending);
 
   return (
     <>
@@ -137,6 +138,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
           {event.absence_status === 'DENIED' && event.absence_note && event.status !== 'ATTENDED' && (
             <p className="muted small">Officer's note: {event.absence_note}</p>
           )}
+          {pointsWaiting && <p className="muted small">Your point request for this event is waiting for an officer.</p>}
         </div>
 
         <div className="button-row">
@@ -146,9 +148,9 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
             </p>
           )}
           {event.can_request_absence && <Button onClick={() => setRequesting(true)}>Request excused absence</Button>}
-          {canRequestPoints && (
-            <Button variant={event.can_request_absence ? 'outline' : 'default'} asChild>
-              <Link to="/attendance">Were you there? Request points</Link>
+          {mayAskPoints && (
+            <Button variant={event.can_request_absence ? 'outline' : 'default'} onClick={() => setAskingPoints(true)}>
+              Were you there? Request points
             </Button>
           )}
           {(event.status === 'UPCOMING' || event.status === 'OPEN' || event.status === 'HAPPENING') && (
@@ -163,6 +165,18 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
       </section>
 
       <OfficerEventTools event={event} onChanged={live.refresh} />
+
+      {askingPoints && (
+        <PointRequestSheet
+          semester={semester}
+          event={event}
+          onClose={() => setAskingPoints(false)}
+          onSent={() => {
+            setAskingPoints(false);
+            pointRequests.refresh();
+          }}
+        />
+      )}
 
       {requesting && (
         <AbsenceSheet

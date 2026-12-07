@@ -39,7 +39,7 @@ test('a missed mandatory event offers an excuse request and a point request', as
   });
   await page.goto('/events/p2');
   await expect(page.getByText('This mandatory event counts as an unexcused absence.')).toBeVisible();
-  await expect(page.getByRole('link', {name: 'Were you there? Request points'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Were you there? Request points'})).toBeVisible();
 
   await page.getByRole('button', {name: 'Request excused absence'}).click();
   const sheet = page.getByRole('dialog', {name: 'Request an excused absence'});
@@ -137,6 +137,7 @@ test.describe('check-in page', () => {
     await page.goto('/check-in/t');
     await expect(page.getByRole('button', {name: 'Check-in closed'})).toBeDisabled();
     await expect(page.getByRole('link', {name: /Request points/})).toBeVisible();
+    await expect(page.getByRole('link', {name: /Request points/})).toHaveAttribute('href', /^\/events\/[^/]+$/);
   });
 
   test('a dropped connection never shows success', async ({page}) => {

@@ -161,3 +161,10 @@ a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .past-stack{display:flex;gap:3px;height:10px;margin:2px 0 12px;max-width:520px}
 .past-stack>span{flex-basis:0;min-width:6px;border-radius:3px;background:var(--success)}
 .past-stack>span:last-child{background:var(--primary)}
+.past-card-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* The event a point request is for, when the form was opened from that event. */
+.request-for{display:grid;gap:2px;padding:12px 14px;border-radius:var(--radius);background:var(--surface-2)}
+.request-for p{margin:0}
+.request-for-label{font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.request-for-event{overflow-wrap:anywhere}

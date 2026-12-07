@@ -1,7 +1,7 @@
 # Changelog
 
-What changed in One Army Points, newest first, one line per merged change. Merging to `main` deploys to production,
-so the date is the day it went live.
+What changed in One Army Points, newest first, one line per merged change. Merging to `main` deploys to production
+once CI passes, so the date is the day it went live.
 
 How to add a line: a pull request adds one line under **Unreleased** saying what changes for members or officers.
 When it merges, the line moves under that day's date with the pull request or merge commit.
@@ -11,9 +11,19 @@ When it merges, the line moves under that day's date with the pull request or me
 - Docs: one set of current docs. `docs/README.md` is the index, current pages are in `docs/guide/`, history is in
   `docs/archive/`, the README is short and correct, and this changelog starts.
   ([MikeDoesDev/OAPP#4](https://github.com/MikeDoesDev/OAPP/pull/4))
+- Docs: the deploy pages say what is true since CI: `main` deploys automatically after CI passes, and the testing page
+  explains the five CI checks, their reports and re-running a known flaky test.
+  ([MikeDoesDev/OAPP#4](https://github.com/MikeDoesDev/OAPP/pull/4))
 
 ## 7 December 2026
 
+- **CI on GitHub**: every pull request and push to `main` runs five checks (backend, frontend, e2e, docker,
+  migrations), `main` needs all five green to merge, and Render deploys `main` only after they pass.
+  ([MikeDoesDev/OAPP#5](https://github.com/MikeDoesDev/OAPP/pull/5), `6646089`)
+- Officer decision sheet: the open questions only the officers can answer, in `docs/officer-decisions.md`.
+  ([MikeDoesDev/OAPP#7](https://github.com/MikeDoesDev/OAPP/pull/7), `ca43497`)
+- Delivery plan: how work gets done now (branches, reviewed pull requests, the deploy checklist) and the task list, in
+  `docs/delivery-plan.md`. ([MikeDoesDev/OAPP#3](https://github.com/MikeDoesDev/OAPP/pull/3), `99c46d0`)
 - **Request points right from the event**: past event cards offer "I was there: request points", and the request form
   opens already set to that event. (`d05d6fa`)
 - **Navy & Gold palette**, matched to the OA icon: navy scoreboard, royal links, gold main button. (`f133fe9`)

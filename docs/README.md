@@ -35,7 +35,7 @@ notes, hand-offs, old plans) is in [archive/](archive/README.md).
 ## Operations
 
 - [guide/deploy-render.md](guide/deploy-render.md): **how production runs today** (Render free plus Supabase free;
-  `main` deploys automatically).
+  `main` deploys automatically after CI passes).
 - [guide/deploy-heroku.md](guide/deploy-heroku.md): Heroku on the GitHub Student credit. **Prepared, not in use.**
 - [guide/backup-restore.md](guide/backup-restore.md): backing up and restoring the database.
 - [guide/roster.md](guide/roster.md): adding members and officers, invitations, the first officer.

@@ -11,8 +11,34 @@ What each test suite proves, how to run it, and what none of them prove.
 | Type check and build | `cd frontend && npm run build` | TypeScript compiles (`tsc --noEmit`) and Vite builds `frontend/dist` |
 | Browser | `cd frontend && npx playwright test --workers=4 --trace off` | Every screen, on desktop and phone, against a mocked API |
 
-Run `npm ci` in `frontend` first. Every change runs all four before it merges (the Definition of Done in
-`docs/delivery-plan.md` section 2.6).
+Run `npm ci` in `frontend` first. CI runs all four on every pull request (below); run them yourself before pushing
+(the Definition of Done in `docs/delivery-plan.md` section 2.6).
+
+## CI on GitHub
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request into `main`, every push to `main`, and by hand
+(**Run workflow**). A newer push to a pull request cancels its older run; runs on `main` always finish. Five jobs, and
+the `main` ruleset requires all five plus "branch up to date" before a merge:
+
+| Job | What it runs |
+|---|---|
+| `backend` | `mvn -B test` on Java 21 |
+| `frontend` | `npm ci`, `npm test`, `npm run build` on Node 24 |
+| `e2e` | The full Playwright suite (`--workers=2 --retries=1`), then `e2e/notifications.config.ts` and `e2e/offline-shell.config.ts` |
+| `docker` | `docker build .`: the same image Render builds. Nothing is pushed |
+| `migrations` | No two migrations share a version, and on a pull request, no migration already on `main` was changed or deleted |
+
+- **Where to see results**: the checks at the bottom of the pull request (**Details** opens the log), or the
+  repository's **Actions** tab. The README badge shows the state of `main`.
+- **Failed runs attach reports**: `surefire-reports` from `backend` and `playwright-reports` (HTML reports and
+  test results) from `e2e`, under **Artifacts** on the run page, kept 7 days.
+- **Retries**: a browser test that fails once and passes on retry is listed as "flaky" in the log, and the job stays
+  green. One known-flaky test, `e2e/challenges.spec.ts:160` ("member attaches a photo when logging and sees group
+  photos"), can still fail both tries; until its fix lands, use **Re-run failed jobs** on the run (or
+  `gh api -X POST repos/MikeDoesDev/OAPP/actions/runs/<run_id>/rerun-failed-jobs`). Re-run only for a known flake;
+  any other failure is real.
+- **Deploys wait for CI**: Render deploys `main` only after these checks pass on it (`autoDeployTrigger: checksPass`
+  in `render.yaml`). A red build never reaches production.
 
 ## Backend
 
@@ -64,5 +90,3 @@ here (delivery plan task T7).
   [phase-1-release.md](../archive/phase-1-release.md#real-phone-check-in-pilot-decision-d16-about-10-officers-at-one-event).
 - After a merge, the production smoke test in the deploy checklist (`docs/delivery-plan.md` section 3) is the check
   on the real server.
-
-Automatic runs on GitHub (CI) arrive with delivery plan task T1.

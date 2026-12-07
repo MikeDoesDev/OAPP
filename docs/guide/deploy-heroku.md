@@ -121,7 +121,7 @@ Check with `heroku config -a <app>`: it should list `DATABASE_URL`, `PUBLIC_URL`
 
 ## Ongoing
 
-- Pushing to `main` redeploys automatically. Back up first whenever the change adds a migration.
+- Pushing to `main` redeploys automatically. Tick **Wait for CI to pass before deploy** next to automatic deploys, so Heroku, like Render today, deploys only after CI is green. Back up first whenever the change adds a migration.
 - Month 23 of the credit: decide to pay about $12 a month, move the app, or shut it down before the credit ends.
 - Monthly: billing shows $0 charged, the cost check passes, and `heroku pg:info -a <app>` stays well under 1 GB.
 - If a deploy fails to start, `heroku logs --tail -a <app>` shows why. `heroku releases:rollback -a <app>` returns to the previous release; it doesn't undo database migrations, which is why backups come first.

@@ -1,6 +1,6 @@
 # Deploying free: Render + Supabase
 
-**This is how the app runs today.** The live app is on **Render's free web service** and the data lives in a **Supabase free database**. Render deploys `main` automatically: every push or merge to `main` goes live in about 10 minutes, so every merge is a deploy (see the deploy checklist in `docs/delivery-plan.md`). This page is how it was set up and how to live with it. It costs $0. It uses the same Docker image as the Heroku setup ([`deploy-heroku.md`](deploy-heroku.md), prepared but not in use), so moving to a paid plan or to Heroku later only means pointing at the same image somewhere else.
+**This is how the app runs today.** The live app is on **Render's free web service** and the data lives in a **Supabase free database**. Render deploys `main` automatically **after CI passes**: once the five GitHub checks on a push to `main` are green, it goes live in about 10 minutes (`autoDeployTrigger: checksPass` in `render.yaml`, and Render → Settings → Auto-Deploy: "After CI checks pass"). A red build never deploys. Every merge is still a deploy (see the deploy checklist in `docs/delivery-plan.md`). This page is how it was set up and how to live with it. It costs $0. It uses the same Docker image as the Heroku setup ([`deploy-heroku.md`](deploy-heroku.md), prepared but not in use), so moving to a paid plan or to Heroku later only means pointing at the same image somewhere else.
 
 Never paste a password, client secret or database address into this file, a chat or a commit. Type them only into Render's and Supabase's own pages.
 
@@ -37,8 +37,8 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
 
 1. Sign up at render.com with your GitHub account and give it access to `MikeDoesDev/OAPP`.
 2. **New → Blueprint** → choose the repository and the **branch** to deploy: **`main`**. (The pilot deployed
-   `feature/hosting-prep` until 3 December 2026; the live service now deploys `main`, so every push to `main` goes
-   live. Do new work on a branch and merge it only when it's ready to ship.) Render reads [`render.yaml`](../../render.yaml): one free web service called `one-army-points`, built from the Dockerfile, which redeploys automatically whenever that branch changes.
+   `feature/hosting-prep` until 3 December 2026; the live service now deploys `main` once CI passes. Do new work on a branch and merge it only when it's ready to
+   ship.) Render reads [`render.yaml`](../../render.yaml): one free web service called `one-army-points`, built from the Dockerfile, which redeploys automatically when that branch changes and its CI checks pass. In the service's **Settings → Auto-Deploy**, choose **After CI checks pass**.
 3. Render asks for the five settings the file leaves blank (every setting the server reads is listed in [architecture.md](architecture.md#environment-variables-names-only)):
    | Setting | Value |
    |---|---|
@@ -79,7 +79,7 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
   compares row counts with the local database, and Supabase dumps carry a `pg_attver` column option plain Postgres
   refuses. To check a Supabase dump, turn it into SQL with `pg_restore -n public -f`, drop the lines containing
   `SET (pg_attver=`, and load that into a throwaway database.
-- **Deploys:** pushing to `main` redeploys automatically (about 10 minutes on the free plan). Nobody is signed out.
+- **Deploys:** a push or merge to `main` redeploys automatically once CI passes (about 10 minutes on the free plan after the checks). If CI fails, nothing deploys. Nobody is signed out.
 
 ## When to leave the free plan
 

@@ -10,7 +10,7 @@ how the pieces connect.
 | Server | Java 21, Spring Boot 4 (web MVC, security, OAuth2 client, JDBC, Flyway, Spring Session JDBC). Plain JDBC with `JdbcTemplate`: no JPA. Everything is in one package, `org.orgpoints`, in `backend/src/main/java`. |
 | Database | PostgreSQL 17 locally (`compose.yaml`) and Supabase's free Postgres in production. Photos are stored in the database, not in files. |
 | Screens | React 19, TypeScript, Vite 7, Tailwind 4, in `frontend/`. Built into `frontend/dist`, which Maven copies into the server's static files, so one jar serves both. |
-| Packaging | One Docker image (`Dockerfile`): builds the screens, packages the server, runs Java as a non-root user. Render runs it today; Heroku is prepared but not in use. |
+| Packaging | One Docker image (`Dockerfile`): builds the screens, packages the server, runs Java as a non-root user. Render runs it today and deploys `main` automatically after the GitHub CI checks pass; Heroku is prepared but not in use. |
 | Sign-in | Google (OpenID Connect). Only accounts on the roster get in. |
 
 ## How a request flows

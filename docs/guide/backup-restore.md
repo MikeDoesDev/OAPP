@@ -13,7 +13,7 @@ powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -DatabaseUrl "postgr
 ```
 Backups land in `..\org-points-tools\backups` (outside the repo, never committed) as `orgpoints-YYYYMMDD-HHMMSS.dump`. The script checks the archive is readable and lists at least 10 tables, then keeps the newest 14 (`-Keep` to change).
 
-**When:** before every deploy that adds a migration (the app migrates automatically on start, and merging to `main` deploys), and at least weekly. **Supabase's free plan makes no automatic backups**, so these are the only ones. Keep backup files off GitHub: the repository is public.
+**When:** before every deploy that adds a migration (the app migrates automatically on start, and merging to `main` deploys once CI passes), and at least weekly. **Supabase's free plan makes no automatic backups**, so these are the only ones. Keep backup files off GitHub: the repository is public.
 
 **Production (Supabase):** use the Session pooler address and type it into your own terminal; don't save it in a file. The backup's header must say `dbname: postgres` (a local backup says `orgpoints`).
 

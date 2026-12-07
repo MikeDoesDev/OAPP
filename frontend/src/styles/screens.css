@@ -17,10 +17,10 @@
 .board-award-label{font-size:1.05rem;font-weight:650;line-height:1.25;color:var(--board-muted)}
 .board-form{display:grid;gap:14px}
 .board-field{display:grid;gap:6px;font-size:.9rem;font-weight:650}
-.board-field input{width:100%;min-height:52px;font-size:1.05rem;background:#fff;color:var(--licorice);border-color:transparent}
+.board-field input{width:100%;min-height:52px;font-size:1.05rem;background:#fff;color:var(--midnight);border-color:transparent}
 .board-hint{font-weight:500;color:var(--board-muted);font-size:var(--text-sm)}
-.check-in-board .board-button{width:100%;min-height:60px;font-size:1.1rem;border-radius:16px;background:var(--earth);color:var(--licorice)}
-.check-in-board .board-button:hover{background:#fcc27e}
+.check-in-board .board-button{width:100%;min-height:60px;font-size:1.1rem;border-radius:16px;background:var(--gold);color:var(--midnight)}
+.check-in-board .board-button:hover{background:#f6cf70}
 .check-in-board .board-button:disabled{background:rgba(255,255,255,.16);color:var(--board-muted);opacity:1;cursor:default}
 .check-in-board a.board-button{text-decoration:none}
 .board-note{margin:0;color:var(--board-muted);font-size:var(--text-sm)}
@@ -592,8 +592,8 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .map-dot{cursor:pointer;outline:none}
 .map-dot circle{fill:var(--primary);fill-opacity:.85;stroke:var(--surface);stroke-width:2}
 .map-dot text{fill:var(--on-primary);font-weight:800;pointer-events:none}
-.map-dot.selected circle,.map-dot:hover circle{fill:var(--earth);fill-opacity:1}
-.map-dot.selected text,.map-dot:hover text{fill:var(--licorice)}
+.map-dot.selected circle,.map-dot:hover circle{fill:var(--gold);fill-opacity:1}
+.map-dot.selected text,.map-dot:hover text{fill:var(--midnight)}
 .map-dot:focus-visible circle{stroke:var(--focus);stroke-width:4}
 .map-people{margin-top:var(--space-3)}
 .map-list{margin-top:var(--space-3)}
@@ -766,7 +766,7 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .attendance-strip .history-bar .seg{min-height:10px}
 .attendance-high{background:rgba(143,209,158,.18)!important;color:#bfe9c8!important}
 .attendance-strip-empty{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--board-line);color:var(--board-muted);font-size:.9rem}
-.seg-waiting{background:var(--earth)}
+.seg-waiting{background:var(--gold)}
 .seg-excused{background:var(--seg-removed)}
 .my-record{margin-top:32px}
 .my-record-title{font-size:1.35rem;margin-bottom:4px}

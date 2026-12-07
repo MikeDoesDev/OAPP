@@ -100,7 +100,7 @@ test('Chrome install prompt becomes a one-tap Install button', async ({page}) =>
 
 test('web app manifest and icons are served', async ({page}) => {
   const manifest = await (await page.request.get('/manifest.json')).json();
-  expect(manifest).toMatchObject({name: 'One Army Points', display: 'standalone', start_url: '/', theme_color: '#353b56'});
+  expect(manifest).toMatchObject({name: 'One Army Points', display: 'standalone', start_url: '/', theme_color: '#070552'});
   for (const icon of manifest.icons) {
     const res = await page.request.get(icon.src);
     expect(res.status(), icon.src).toBe(200);

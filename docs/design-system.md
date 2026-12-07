@@ -15,9 +15,17 @@ Sources of truth in the code:
 
 ## Brand
 
-- **Navy `#030048`** and white, sampled from the official OA mark. The standalone OA mark is the primary logo.
-- **Brass** (`--brass`) is the single accent. It marks things that are *earned*: the pace tick, a completed
-  requirement, a finished goal, a successful check-in. It is never decoration.
+- **Navy & Gold** (chosen 7 Dec 2026), matched to the OA mark (navy `#030048` on white). The standalone OA mark
+  is the primary logo.
+  - **OA Navy `#070552`** (`--oa-navy`, `--board`): the scoreboard.
+  - **Royal `#1f1c85`** (`--royal`, `--primary`): links, the active tab, chips, card name tags.
+  - **Gold `#f2c14e`** (`--gold`): the main button, the "on pace" tick, and things that are *earned*. Never
+    decoration. **Deep Gold `#d9a52b`** (`--gold-deep`, `--attention`) is for "needs attention" edges, shapes only.
+  - **Midnight `#11142b`** text on near-white `#f6f5f1`; **Slate `#6b6f85`** for lines and icons.
+  - Dark mode: navy-black page `#0b0c1e`, navy cards `#14162e`, periwinkle `#aeb6ff` for links and chips, the same
+    gold button.
+  - Contrast (checked against WCAG AA): text 16.6:1, muted text 6:1 or more, royal on white 13.4:1, gold button
+    text 11.2:1, status tags 5.6:1 or more; in dark mode every pair is 7:1 or more.
 - **Archivo** variable font, self-hosted. Condensed widths for headings and numbers, normal width for reading.
 - No gradients, shadows on surfaces, or decorative illustration. The one flourish is the faint chevrons in the
   corner of the navy boards.
@@ -27,7 +35,7 @@ Sources of truth in the code:
 Use tokens, never raw colors. Every token is redefined for dark mode in one place (`[data-theme="dark"]`).
 
 - **Color:** `--navy`, `--primary`, `--on-primary`, `--ink`, `--muted`, `--bg`, `--surface`, `--surface-2`,
-  `--line`, `--line-strong`, `--brass`, and four status pairs: `--success`/`--success-bg`, `--warning`/`-bg`,
+  `--line`, `--line-strong`, `--gold`, `--button-bg`/`--on-button`, and four status pairs: `--success`/`--success-bg`, `--warning`/`-bg`,
   `--danger`/`-bg`, `--info`/`-bg`.
 - **The navy board** stays navy in both themes: `--board`, `--board-text`, `--board-muted`, `--board-line`.
 - **Space:** a 4px scale, `--space-1` (4px) to `--space-10` (40px).

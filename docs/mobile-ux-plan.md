@@ -48,6 +48,9 @@ server. It's separate from staying signed in.
 
 ### Colors
 
+**Changed 7 Dec:** the sunset palette below was replaced by **Navy & Gold**, matched to the OA icon (OA Navy
+`#070552`, Royal `#1f1c85`, Gold `#f2c14e`). Current colors and contrast: `docs/design-system.md`, Brand.
+
 **Changed 30 Nov:** a blue gradient (folded below) went in first. After seeing it, you chose a warmer, more neutral
 **sunset palette**, which replaced it. Demo and full contrast table: `docs/design/sunset-demo/index.html`.
 

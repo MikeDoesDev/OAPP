@@ -192,7 +192,7 @@
 
 /* ---------- New group posts: a quiet dot, not an alarm (mobile-ux-plan item 4) ----------
    Earth Yellow with a Delft outline, so the shape still stands out (3:1+) against any background. */
-.tab-dot,.nav-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--earth);border:2px solid var(--primary);box-shadow:0 0 0 2px var(--surface)}
+.tab-dot,.nav-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid var(--primary);box-shadow:0 0 0 2px var(--surface)}
 .tab-dot{position:absolute;top:-2px;right:8px}
 .nav-dot{margin-left:auto}
 

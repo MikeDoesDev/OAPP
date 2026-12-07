@@ -16,7 +16,7 @@ deploy and gets the deploy checklist.
 | Production | **Live** on Render's free web service plus a Supabase free database. **Every push to `main` deploys automatically.** | `docs/deploy-render.md`, `render.yaml` |
 | Host limits | Render free sleeps after 15 idle minutes, has about 0.1 CPU and 512 MB, and 750 free hours a month. Supabase free has 500 MB, pauses after a week without activity, and has **no automatic backups**. | `docs/deploy-render.md` |
 | Heroku | Fully prepared ($12/month on the Student credit) but **not in use**, saved for later. | `docs/hosting-plan.md` |
-| Unmerged work | Branch `claude/elegant-bell-yw2zen` is **21 commits ahead of `main`**: finance reimbursements (migrations V40 and V41), the Navy & Gold palette, card redesigns, and "request points right from the event". Production doesn't have them. | `git log origin/main..HEAD` |
+| Latest work | Finance reimbursements (migrations V40 and V41), the Navy & Gold palette, card redesigns and "request points right from the event" reached `main` on 7 Dec (19:40–21:40 UTC). Production serves exactly that build (`index-Cc3q69Ov.js`), and `/api/health` plus `/api/health/database` answer 200 in about 0.3 s. | checked 7 Dec |
 | Backend | Java 21 and Spring Boot 4, plain JDBC, Flyway. 89 classes in **one package** (`org.orgpoints`), about 9,700 lines, 227 endpoints. | |
 | Backend tests | **273 tests, 0 failures, 2 skipped on purpose, about 1 min 50 s.** They need no Docker (embedded PostgreSQL 17). | run on 7 Dec |
 | Frontend | React 19, Vite 7, Tailwind 4, about 16,300 lines. **3 unit-test files (9 tests).** 62 Playwright spec files that run against mocked APIs, at desktop and phone size. | |
@@ -185,8 +185,8 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 
 | Wave | ID | Task | Branch | Where | Depends on | Size |
 |---|---|---|---|---|---|---|
-| 0 | S0 | Merge the finished finance/palette/cards work | `claude/elegant-bell-yw2zen` (exists) | lead + Mike | backup | done, needs merging |
-| 0 | S1 | This plan | `docs/delivery-plan` | lead | none | done |
+| 0 | S0 | Get the finished finance/palette/cards work onto `main` | already on `main` | Mike | backup | **done** |
+| 0 | S1 | This plan | `docs/delivery-plan` | lead | none | **merged** |
 | 1 | T1 | Automatic testing on GitHub (CI) | `ci/github-actions` | cloud | S0 | S |
 | 1 | T2 | One set of current docs | `docs/consolidate` | cloud | S0 | M |
 | 1 | T3 | Officer decision sheet | `docs/officer-decisions` | cloud | S0 | S |
@@ -226,20 +226,19 @@ At most **four threads** run at once, so reviews keep pace with the work.
 
 ## 6. Step 0 (before any thread starts)
 
-### S0: get the finished work onto `main`
-**What:** merge `claude/elegant-bell-yw2zen` (21 commits) into `main`.
-**Why:** it holds finished features (finance reimbursements, Navy & Gold, card redesigns, requesting points from an event)
-that production lacks. Every new branch is cut from `main`. If this isn't merged first, every thread works on an
-outdated app, T2 documents the wrong thing, and every later merge conflicts with this one.
-**Verified by the lead on 7 Dec:** backend 273 tests green (2 skipped by design); frontend unit tests, type check
-and build green; browser suite **465 passed, 21 skipped by design**, desktop and phone.
-**Because it contains migrations V40 and V41:** Mike backs up the Supabase database first
-(`scripts/backup.ps1 -DatabaseUrl <Supabase session pooler URL>`, see `docs/backup-restore.md`), then the lead merges and
-smoke-tests: Progress, Events, an event page, the Reimbursements tab as the Treasurer, and `GET /api/health/database`.
-**Rollback:** Render rollback to the previous deploy. V40 and V41 only add tables, so the previous release runs fine on them.
+### S0: get the finished work onto `main`: done 7 December
+The finance reimbursements (V40 and V41), Navy & Gold, card redesigns and "request points right from the event" reached
+`main` on 7 Dec between 19:40 and 21:40 UTC. The lead verified that exact commit (`d05d6fa`): backend 273 tests green
+(2 skipped by design); frontend unit tests, type check and build green; browser suite **465 passed, 21 skipped by
+design**, desktop and phone. Production serves that same build, and both health checks answer 200. Mike took a
+Supabase backup the same evening (it counts as the week's M1b backup).
 
 ### S1: this plan
-Branch `docs/delivery-plan`, one new file. Merge any time (no code, no deploy risk).
+Branch `docs/delivery-plan`, one new file. Merged 7 Dec.
+
+### Environments
+Threads can use any cloud environment with package-manager access (the Default works). The lead's session uses the
+personal environment **OAPP**, which also allows `one-army-points.onrender.com`, so it can check production health after each merge.
 
 ---
 
@@ -825,12 +824,12 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 
 | ID | Branch | Thread | Status | PR | Notes |
 |---|---|---|---|---|---|
-| S0 | `claude/elegant-bell-yw2zen` | lead | Waiting for Mike's backup; then the lead merges | n/a | Backend 273 ✓, unit ✓, build ✓, browser 465 ✓ |
-| S1 | `docs/delivery-plan` | lead | Ready to merge | n/a | this file |
-| T1 | `ci/github-actions` | n/a | Not started (after S0) | | |
-| T2 | `docs/consolidate` | n/a | Not started (after S0) | | |
-| T3 | `docs/officer-decisions` | n/a | Not started (after S0) | | |
-| T4 | `feat/privacy-notice` | n/a | Not started (after S0) | | |
+| S0 | n/a (already on `main`) | Mike | **Done** 7 Dec | n/a | Backend 273 ✓, unit ✓, build ✓, browser 465 ✓; live build matches; backup taken |
+| S1 | `docs/delivery-plan` | lead | **Merged** 7 Dec | n/a | this file |
+| T1 | `ci/github-actions` | n/a | Ready to start | | |
+| T2 | `docs/consolidate` | n/a | Ready to start | | |
+| T3 | `docs/officer-decisions` | n/a | Ready to start | | |
+| T4 | `feat/privacy-notice` | n/a | Ready to start | | |
 | T5 | `refactor/backend-packages` | n/a | Waiting for T1 | | |
 | T6 | `refactor/frontend-split` | n/a | Waiting for T1 | | |
 | T7 | `test/frontend-unit` | n/a | Waiting for T1 | | |

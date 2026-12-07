@@ -51,4 +51,86 @@ class ReimbursementsTest {
     assertTrue(Positions.PERMISSIONS.contains("finance"));
     assertTrue(Positions.DESCRIBE.containsKey("finance"));
   }
+  private Reimbursements service() { return database.bean(Reimbursements.class); }
+  private LocalDate today() { return database.bean(AttendanceService.class).today(); }
+  private Reimbursements.NewRequest req(int cents) {
+    return new Reimbursements.NewRequest("Snacks for tabling", cents, today(), "VENMO", "@alex-member", true);
+  }
+
+  @Test void aMemberAsksAndTheirVenmoIsSaved() {
+    UUID id = service().submit(alex.id(), req(2350));
+    var mine = service().mine(alex.id());
+    assertEquals(1, mine.size());
+    assertEquals(id, mine.getFirst().get("id"));
+    assertEquals("PENDING", mine.getFirst().get("status"));
+    assertEquals(2350, mine.getFirst().get("amount_cents"));
+    assertEquals("alex-member", mine.getFirst().get("payout_handle"));
+    assertEquals("alex-member", database.bean(Payouts.class).saved(alex.id()).get("handle"));
+  }
+
+  @Test void notSavingLeavesTheSavedMethodAlone() {
+    database.bean(Payouts.class).save(alex.id(), "ZELLE", "9795550100");
+    service().submit(alex.id(), new Reimbursements.NewRequest("Gas for the Blitz run", 1800, today(), "VENMO", "alex-member", false));
+    assertEquals("ZELLE", database.bean(Payouts.class).saved(alex.id()).get("method"));
+  }
+
+  @Test void datesAndAmountsAreChecked() {
+    assertEquals("REIMBURSEMENT", code(() -> service().submit(alex.id(), new Reimbursements.NewRequest("Snacks", 100, today().plusDays(1), "VENMO", "alex-member", false))));
+    assertEquals("REIMBURSEMENT", code(() -> service().submit(alex.id(), new Reimbursements.NewRequest("Snacks", 100, today().minusDays(366), "VENMO", "alex-member", false))));
+    assertEquals("REIMBURSEMENT", code(() -> service().submit(alex.id(), req(0))));
+    assertEquals("REIMBURSEMENT", code(() -> service().submit(alex.id(), req(500001))));
+  }
+
+  @Test void tenWaitingAtMost() {
+    for (int i = 0; i < Reimbursements.MAX_PENDING; i++) service().submit(alex.id(), req(100 + i));
+    assertEquals("REIMBURSEMENT", code(() -> service().submit(alex.id(), req(999))));
+  }
+
+  @Test void withdrawOnlyYourOwnWaitingRequest() {
+    UUID id = service().submit(alex.id(), req(2350));
+    assertEquals("REIMBURSEMENT", code(() -> service().withdraw(ben.id(), id)));
+    service().withdraw(alex.id(), id);
+    assertEquals("WITHDRAWN", service().mine(alex.id()).getFirst().get("status"));
+    assertEquals("REIMBURSEMENT", code(() -> service().withdraw(alex.id(), id)));
+  }
+
+  @Test void approveThenPay() {
+    UUID id = service().submit(alex.id(), req(2350));
+    service().decide(treasurer, id, new Reimbursements.Decision(true, null));
+    assertEquals("APPROVED", service().mine(alex.id()).getFirst().get("status"));
+    service().markPaid(treasurer, id, new Reimbursements.Payment("Venmo sent 12/8"));
+    var row = service().mine(alex.id()).getFirst();
+    assertEquals("PAID", row.get("status"));
+    assertEquals("Venmo sent 12/8", row.get("paid_note"));
+    assertEquals("Tess Treasurer", row.get("paid_by_name"));
+    // Audited with the amount
+    assertEquals(1, database.db().queryForObject("SELECT count(*) FROM audit_log WHERE action = 'REIMBURSEMENT_PAID' AND detail LIKE '%$23.50%'", Integer.class));
+  }
+
+  @Test void denyNeedsAReasonAndCantBePaid() {
+    UUID id = service().submit(alex.id(), req(2350));
+    assertEquals("REIMBURSEMENT", code(() -> service().decide(treasurer, id, new Reimbursements.Decision(false, " "))));
+    service().decide(treasurer, id, new Reimbursements.Decision(false, "Not an org purchase."));
+    assertEquals("REIMBURSEMENT", code(() -> service().markPaid(treasurer, id, new Reimbursements.Payment(null))));
+  }
+
+  @Test void payingNeedsApprovalFirst() {
+    UUID id = service().submit(alex.id(), req(2350));
+    assertEquals("REIMBURSEMENT", code(() -> service().markPaid(treasurer, id, new Reimbursements.Payment(null))));
+  }
+
+  @Test void nobodyDecidesTheirOwn() {
+    UUID id = service().submit(treasurer.id(), new Reimbursements.NewRequest("Stamps", 1200, today(), "ZELLE", "9795550100", false));
+    assertEquals("REIMBURSEMENT_SELF", code(() -> service().decide(treasurer, id, new Reimbursements.Decision(true, null))));
+  }
+
+  @Test void theQueueShowsOpenFirstWithPayoutDetails() {
+    UUID first = service().submit(alex.id(), req(1000));
+    UUID second = service().submit(ben.id(), new Reimbursements.NewRequest("Water", 900, today(), "ZELLE", "(979) 555-0101", false));
+    service().decide(treasurer, first, new Reimbursements.Decision(true, null));
+    var queue = service().queue();
+    assertEquals(List.of(second, first), queue.stream().map(r -> r.get("id")).toList(), "waiting first, then approved-unpaid");
+    assertEquals("9795550101", queue.getFirst().get("payout_handle"));
+    assertEquals("Ben Member", queue.getFirst().get("member_name"));
+  }
 }

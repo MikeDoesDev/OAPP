@@ -42,10 +42,12 @@ class ReimbursementsTest {
     assertThrows(DataIntegrityViolationException.class, () -> db.update(insert, UUID.randomUUID(), alex.id(), "x", 100, "VENMO", "alex-member"), "purpose length");
   }
 
-  @Test void financeIsTheTreasurersSwitchAndNotImplicit() {
+  @Test void financeIsTheTreasurerAndPresidentsSwitchAndNotImplicit() {
     var db = database.db();
     assertTrue(Positions.permissions(db, treasurer).contains("finance"));
-    assertFalse(Positions.permissions(db, president).contains("finance"), "President only if an Admin turns it on");
+    assertTrue(Positions.permissions(db, president).contains("finance"), "Michael, Dec 7: the President reviews too (V41)");
+    var vp = officerIn("Vic VP", "vice_president");
+    assertFalse(Positions.permissions(db, vp).contains("finance"), "only Treasurer and President");
     var noPosition = database.member("Old Officer", "officer");
     assertFalse(Positions.permissions(db, noPosition).contains("finance"), "officers without a position don't see payment details");
     assertTrue(Positions.PERMISSIONS.contains("finance"));
@@ -141,5 +143,40 @@ class ReimbursementsTest {
     var titles = database.bean(NotificationService.class).feed(alex.id(), semester).items().stream().map(NotificationService.Item::title).toList();
     assertTrue(titles.contains("Reimbursement approved"));
     assertTrue(titles.contains("Reimbursement paid"));
+  }
+
+  private static byte[] png() {
+    try {
+      var image = new java.awt.image.BufferedImage(40, 30, java.awt.image.BufferedImage.TYPE_INT_RGB);
+      var out = new java.io.ByteArrayOutputStream();
+      javax.imageio.ImageIO.write(image, "png", out);
+      return out.toByteArray();
+    } catch (java.io.IOException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  @Test void aReceiptIsOptionalAndSeenOnlyByTheMemberAndFinance() {
+    UUID id = service().submit(alex.id(), req(2350));
+    assertEquals(Boolean.FALSE, service().mine(alex.id()).getFirst().get("has_receipt"));
+    assertEquals("FORBIDDEN", code(() -> service().attachReceipt(ben.id(), id, png())), "only the owner adds one");
+    service().attachReceipt(alex.id(), id, png());
+    assertEquals(Boolean.TRUE, service().mine(alex.id()).getFirst().get("has_receipt"));
+    assertEquals(Boolean.TRUE, service().queue().getFirst().get("has_receipt"));
+    assertEquals("REIMBURSEMENT", code(() -> service().attachReceipt(alex.id(), id, png())), "one per request");
+
+    assertTrue(service().receipt(alex, id).length > 0);
+    assertTrue(service().receipt(treasurer, id).length > 0);
+    assertTrue(service().receipt(president, id).length > 0);
+    assertEquals("FORBIDDEN", code(() -> service().receipt(ben, id)));
+    var vp = officerIn("Vic VP", "vice_president");
+    assertEquals("FORBIDDEN", code(() -> service().receipt(vp, id)), "officers without finance don't see receipts");
+  }
+
+  @Test void receiptsAreAddedOnlyWhileWaiting() {
+    UUID id = service().submit(alex.id(), req(2350));
+    service().decide(treasurer, id, new Reimbursements.Decision(true, null));
+    assertEquals("REIMBURSEMENT", code(() -> service().attachReceipt(alex.id(), id, png())));
+    assertEquals("NOT_FOUND", code(() -> service().receipt(alex, id)));
   }
 }

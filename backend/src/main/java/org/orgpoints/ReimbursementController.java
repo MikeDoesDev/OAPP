@@ -6,9 +6,12 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Reimbursements: members ask (and keep a saved payout method); finance reviewers decide and mark paid. */
 @RestController
@@ -57,6 +60,25 @@ public class ReimbursementController {
   Object withdraw(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
     reimbursements.withdraw(access.require(user).id(), id);
     return Map.of("status", "WITHDRAWN");
+  }
+
+  @PostMapping("/me/reimbursements/{id}/receipt")
+  Object receipt(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @RequestParam("receipt") MultipartFile receipt) throws java.io.IOException {
+    UUID member = access.require(user).id();
+    if (receipt.getSize() > PhotoProcessor.MAX_INPUT_BYTES) throw new ApiException(HttpStatus.BAD_REQUEST, "PHOTO", "Use a photo up to 20 MB.");
+    reimbursements.attachReceipt(member, id, receipt.getBytes());
+    return Map.of("status", "SAVED");
+  }
+
+  /** The member who asked, or a finance reviewer (checked in Reimbursements.receipt). */
+  @GetMapping("/reimbursements/{id}/receipt")
+  ResponseEntity<byte[]> viewReceipt(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    byte[] stored = reimbursements.receipt(access.require(user), id);
+    return ResponseEntity.ok()
+        .header("Cache-Control", "no-store")
+        .header("X-Content-Type-Options", "nosniff")
+        .contentType(PhotoProcessor.contentType(stored))
+        .body(stored);
   }
 
   /** Reading the queue shows payment details, so it needs the finance switch, the same as deciding. */

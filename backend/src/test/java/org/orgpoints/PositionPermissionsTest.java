@@ -88,7 +88,7 @@ class PositionPermissionsTest {
   @Test
   void theApprovedTableIsTheStartingPoint() {
     appoint();
-    assertEquals(Set.of("events_all", "requests_all", "points_correct", "gd", "posts", "challenges", "roster", "semesters", "positions"), perms(president));
+    assertEquals(Set.of("events_all", "requests_all", "points_correct", "gd", "posts", "challenges", "roster", "semesters", "positions", "finance"), perms(president));
     assertEquals(Set.of("events_all", "requests_all", "points_correct", "gd", "posts", "challenges", "roster", "semesters"), perms(vp));
     assertEquals(Set.of("events_brotherhood", "requests_brotherhood"), perms(brotherhood));
     var matrix = positions.matrix();

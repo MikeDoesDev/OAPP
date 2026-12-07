@@ -27,12 +27,14 @@ public class Reimbursements {
   private final AttendanceService attendance;
   private final Payouts payouts;
   private final AuditLog audit;
+  private final PhotoProcessor photos;
 
-  public Reimbursements(JdbcTemplate db, AttendanceService attendance, Payouts payouts, AuditLog audit) {
+  public Reimbursements(JdbcTemplate db, AttendanceService attendance, Payouts payouts, AuditLog audit, PhotoProcessor photos) {
     this.db = db;
     this.attendance = attendance;
     this.payouts = payouts;
     this.audit = audit;
+    this.photos = photos;
   }
 
   public record NewRequest(
@@ -77,6 +79,30 @@ public class Reimbursements {
     if (n != 1) throw conflict("Only your own waiting requests can be withdrawn.");
   }
 
+  /** One optional receipt photo (V41), added by the member while the request is waiting. */
+  @Transactional
+  public void attachReceipt(UUID member, UUID id, byte[] upload) {
+    var rows = db.queryForList("SELECT member_id, status FROM reimbursements WHERE id = ? FOR UPDATE", id);
+    if (rows.isEmpty() || !member.equals(rows.getFirst().get("member_id"))) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "You can only add a receipt to your own requests.");
+    }
+    if (!"PENDING".equals(rows.getFirst().get("status"))) throw conflict("This request was already reviewed.");
+    Integer has = db.queryForObject("SELECT count(*) FROM reimbursement_receipts WHERE request_id = ?", Integer.class, id);
+    if (has != null && has > 0) throw conflict("This request already has a receipt.");
+    db.update("INSERT INTO reimbursement_receipts (request_id, image) VALUES (?, ?)", id, photos.normalize(upload));
+  }
+
+  /** Receipts are seen by the member who asked and by finance reviewers, never by other members or officers. */
+  public byte[] receipt(MemberAccess.Member viewer, UUID id) {
+    var rows = db.queryForList("""
+        SELECT x.image, r.member_id FROM reimbursement_receipts x JOIN reimbursements r ON r.id = x.request_id
+        WHERE x.request_id = ?""", id);
+    if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "No receipt for this request.");
+    boolean allowed = viewer.id().equals(rows.getFirst().get("member_id")) || Positions.permissions(db, viewer).contains("finance");
+    if (!allowed) throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Receipts are visible to the Treasurer and the member who asked.");
+    return (byte[]) rows.getFirst().get("image");
+  }
+
   private Map<String, Object> lockForReview(MemberAccess.Member reviewer, UUID id) {
     var rows = db.queryForList("SELECT * FROM reimbursements WHERE id = ? FOR UPDATE", id);
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Request not found.");
@@ -115,7 +141,8 @@ public class Reimbursements {
 
   private static final String COLUMNS = """
       r.id, r.purpose, r.amount_cents, r.spent_on, r.payout_method, r.payout_handle, r.status, r.submitted_at,
-      r.decided_at, r.decision_note, d.display_name AS decided_by_name, r.paid_at, r.paid_note, p.display_name AS paid_by_name""";
+      r.decided_at, r.decision_note, d.display_name AS decided_by_name, r.paid_at, r.paid_note, p.display_name AS paid_by_name,
+      EXISTS (SELECT 1 FROM reimbursement_receipts x WHERE x.request_id = r.id) AS has_receipt""";
 
   /** The member's own requests from the last year, newest first (withdrawn ones included). */
   public List<Map<String, Object>> mine(UUID member) {

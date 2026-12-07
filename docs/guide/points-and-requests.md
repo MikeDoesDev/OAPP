@@ -1,104 +1,187 @@
-# Points rules and settings
+# Points, requests and the Progress page
 
-Built November 15–16, 2026. Migration V13 (settings, audit log, Gladiator Dash, late check-ins, closed semesters).
+How points are earned and counted, what members see on Progress, point requests, Gladiator Dash, requirements on
+restricted events, and the settings officers control.
 
-The idea: any rule the organization has not finally decided is an **officer setting with a safe default**, not a
-guess written into the code. Officers change it in Officer Portal → Admin → Settings, and every change is audited.
+The idea behind the rules: anything the organization has not finally decided is an **officer setting with a safe
+default**, not a guess written into the code. Officers change it in Officer Portal → Admin → Settings, and every
+change is audited.
 
-## Settings
+## How points add up
 
-Defined in one place, `backend/src/main/java/org/orgpoints/Settings.java`. Adding a `Definition` there makes the
-setting appear on the Settings screen, validates it on save and audits changes. No migration is needed: a missing
-row means "use the default".
+- Three point categories: **Service, Brotherhood, Leadership**. Gladiator Dash is tracked separately and never
+  changes them.
+- A member's total in a category = their check-ins that weren't removed (each keeps the points it was given) + officer
+  adjustments in that category. Nobody overwrites a total.
+- Points are counted per semester. A new semester starts everyone at zero.
+- Semester requirement used by the "semester requirement" button on restricted events: 6 Service, 3 Brotherhood,
+  4 Leadership. No official overall eligibility rule is built in; restricted events carry their own bar.
+- There are no member rankings (decision D14). Officers see who is behind or at risk, not a leaderboard.
 
-| Setting | Default | What it changes |
-|---|---|---|
-| Gladiator Dash: calls required | 5 | |
-| Gladiator Dash: qualifying activities required | 3 | The Sponsorship Blitz is always required |
-| Credit for late check-ins | Full points, labeled Late | Other choice: no points |
-| Group members can see each other's category progress | Off | On shares category totals only, never events |
-| Who can decide point requests | Any officer | Other choice: only the officer the member named |
-| New polls are anonymous by default | Off | Chosen again per poll |
-| Amendment votes: percent needed to pass | 67 | Chosen again per vote |
-| Delete proof and challenge photos after a semester ends | 0 (keep) | Days after the semester's end date |
-| Sign out after this long without activity | 30 minutes | Up to 30 days for the installed app |
-| Database size limit (MB) | 1024 | Drives the storage meter |
+## Progress (what members see)
 
-Who sees what: only officers can read or change settings. Members see only the effect.
+`/progress`, the first tab:
+- **Scoreboard**: one card per category with the total, a bar, a tick at "expected by today", and the pace status.
+  Each card opens its ledger ("where these came from"): every check-in, removed credit and adjustment, adding up to
+  the total (`GET /api/me/points/{category}`). Pending points from waiting requests show separately.
+- **Needs your attention** at the top when something does.
+- **Requirements**: only upcoming restricted events, each with Met or Not yet, each opening its event. Hidden when
+  there are none.
+- **Gladiator Dash** card (below).
+- **Next chances**: upcoming events that earn points.
+- **Getting started** for new members (profile, review points, join a group), until done or hidden.
+- **My record** at the bottom: the recap, **Missing points?** (request points and your requests) and your history.
+  Old links to `/attendance` land here.
+- A **Reimbursements** card appears once a member has sent one ([finance.md](finance.md)).
+
+### Attendance on Progress
+
+The bottom of the scoreboard (`AttendanceStats`):
+- **Streak**: attended mandatory events in a row, counting back from the latest. Excused and waiting ones are
+  skipped; a miss or removed credit ends it.
+- **Last 8 mandatory events**: green attended, red missed, yellow waiting for an officer, gray excused.
+- **X% of events this semester**: every held event with check-in this semester, mandatory or not. Late counts as
+  attended; excused and waiting are left out until decided.
+- **High attendance** badge at or above the setting (80% by default). Only the member sees it.
+
+### Pace (a guide, not official standing)
+
+`PacePolicy` (server) and `Pace.tsx` (screen). It needs the semester's first and last day (Officer Portal → Semester);
+without dates Progress shows plain totals.
+- Expected by today = the requirement spread evenly from the first to the last day (Central Time calendar days).
+- **On track**: at or above expected. **Behind**: below, and catching up needs at most 1.5× the normal weekly rate.
+  **At risk**: catching up needs more than 1.5×, or behind with fewer than 14 days left. Also Complete, Not started,
+  Ended short, No dates.
+- Officers see Behind and At risk flags in Member points, with filters, and the CSV export has a pace column per
+  category.
+
+The 1.5× and 14-day thresholds are product choices, not organization policy. Change them in `PacePolicy` (with
+tests) if officers want different rules.
+
+## Point requests
+
+QR check-in is the normal way to earn credit. Point requests cover what it can't, always with officer review.
+
+**Members** (Progress → My record → Request points, or **I was there: request points** on an event):
+- **I didn't check in**: an event that ended in the last 14 days, earns points, and has no credit for you. Not before
+  it starts, not for cancelled events, not if you already have credit, and not if an officer removed your credit
+  (talk to an officer instead). Gladiator Dash and Blitz events aren't offered; they go through the GD card.
+- **Other activity** (for example off-site service): category, 1–10 points, the date (today or earlier, within the
+  semester when dates are set) and what you did.
+- Optional: name an officer who can confirm, and one proof photo (resized, upright, metadata removed). Proof photos
+  are seen only by the requester and officers.
+- One waiting request per event; at most 10 waiting per member. Waiting requests can be withdrawn.
+
+**Officers** (Officer Portal → Requests, tabs **All · Service · Brotherhood · Leadership · Gladiator Dash ·
+Absences**, each with its waiting count):
+- An officer sees only the areas their position decides (`requests_*` switches); President and VP see all. An officer
+  who decides nothing has no Requests section.
+- **Approve**: a missed check-in adds normal attendance with the event's points; other activity adds an adjustment,
+  and the officer can lower the points first. **Deny** needs a short reason, shown to the member.
+- Approval runs through the same code as manual corrections, keyed by the request id, so credit is audited and can
+  never be applied twice. Requests are decided once.
+- The "Who can decide point requests" setting can limit a request to the officer the member named.
+
+Endpoints: `POST`/`GET /api/me/point-requests`, `POST /api/me/point-requests/{id}/photo`,
+`POST /api/me/point-requests/{id}/withdraw`, `GET /api/me/point-requests/officers`,
+`GET /api/point-requests/{id}/photo`, `GET /api/officer/point-requests`,
+`POST /api/officer/point-requests/{id}/decide`. Tables from V10.
 
 ## Gladiator Dash
 
-- A member completes it with the required calls, the Sponsorship Blitz, and the required number of *different*
-  qualifying activities.
-- **Officers record everything**; members only read their checklist on My progress. Nothing is self-reported.
-- The list of qualifying activities is kept per semester in Settings. Retiring an activity keeps completions already
-  recorded but it can't be newly recorded.
-- Officers update a member's record from Member points → the member → Gladiator Dash → Update. A reason is required.
-  Each change writes one audit entry that says exactly what changed.
-- Member points shows a Gladiator Dash column and a "not complete" filter.
-- It is tracked separately from Service, Brotherhood and Leadership points and never changes them.
+A member completes it with the required **calls** (5 by default), the **Sponsorship Blitz**, and the required number
+of different **qualifying activities** (3 by default).
 
-## Requirements on restricted events (Semi and others)
+**Members** see three rows on Progress (**Calls · 3 of 5**, **Sponsorship Blitz · not yet**, **Qualifying
+activities · 1 of 3**), each with its own button and its requests (Waiting, Approved, or Denied with the note). A
+waiting request can be withdrawn.
+- **Log a call**: who you called, company (optional), when (not in the future), how it went (20–1000 characters).
+  Each approval adds one call.
+- **Sponsorship Blitz**: when, which run (a Blitz event or "Other run or companies"), and notes of at least 150
+  characters. Approval marks the Blitz done.
+- **Qualifying activities**: checking in at a Gladiator Dash event counts by itself. For a missed check-in, pick the
+  event (approval records the check-in); for one not on the calendar, give its name and date.
 
-Added November 17, 2026. Migration V18. Service: `EventRequirements.java`. Replaces the single "Semi eligibility"
-line and its "Is Gladiator Dash required?" setting: Semi is now one restricted event with its own bar, and any
-other event can have one.
+**Reviewers**: positions with the `gd` switch (President and VP by default) in Officer Portal → Requests →
+Gladiator Dash, and the GD Marketing and GD Logistics responsibilities in Me → Your responsibilities. A denial needs a
+note; every decision is audited. Officers can also update a member's record directly (Member points → the member →
+Gladiator Dash → Update, with a reason).
 
-- **Officers set it** when creating the event ("Limit to members who reach a point bar" in the Create event form),
-  or later on the event's page (Officer Portal → Events → View attendance → Point requirement): minimum
-  Service, Brotherhood and Leadership points (0 = doesn't count), whether Gladiator Dash must be complete, the
-  **deadline** the points must be earned by, an optional note members see, and whether to **refuse check-in** to
-  members who don't qualify (off by default). One tap fills in the semester requirement (6 / 3 / 4). Setting,
-  changing and removing are audited.
-- **What counts:** credit from events in the same semester that happened on or before the deadline day (Central
-  Time), including attendance an officer adds later for such an event; and officer point adjustments made by the
-  end of the deadline day. Gladiator Dash uses the member's current record. So after the deadline the category
-  numbers stop moving. To count a later correction, an officer moves the deadline (audited).
-- **Members see** a Requirements section on My progress (only when the semester has restricted events) with
-  "You need 4 more Service and 1 more Leadership by Dec 1" or "You qualify", per-category bars, and a link to the
-  event. The event page shows the same box; restricted events carry a Restricted badge in lists and the calendar.
-- **Officers see** who qualifies, closest first, with filters and a CSV export, from the same panel.
-- **Check-in:** with "refuse check-in" off, everyone can check in and non-qualifiers are only flagged. With it on, a
-  member who doesn't qualify is refused with the reason ("You needed 4 more Service"). Someone who already checked
-  in is never refused.
-- Who sees what: a member sees only their own standing (`/api/me/requirements`); the qualifying list and the
-  controls are officer-only.
+The per-semester activity list was retired in December: activities are calendar events now. Completions recorded
+under the old list still count (decision of 3 December), and the officer form shows that part only when the semester
+has an old list. Endpoints: `GET`/`POST /api/me/gd-requests`, `POST /api/me/gd-requests/{id}/withdraw`,
+`GET /api/gd/requests`, `POST /api/gd/requests/{id}/decide`. Table `gd_requests` from V39.
+
+## Requirements on restricted events
+
+Semi and any other event can carry a point bar (V18, `EventRequirements.java`).
+- **Officers set it** when creating the event or later on its page: minimum Service, Brotherhood and Leadership
+  (0 = doesn't count), whether Gladiator Dash must be complete, the **deadline** the points must be earned by, an
+  optional note, and whether to **refuse check-in** to members who don't qualify (off by default). One button fills in
+  the semester requirement (6 / 3 / 4). Setting, changing and removing are audited.
+- **What counts**: credit from events in the same semester on or before the deadline day (Central Time), including
+  attendance an officer adds later for such an event, and adjustments made by the end of the deadline day. Gladiator
+  Dash uses the member's current record. To count a later correction, an officer moves the deadline (audited).
+- **Members** see "You need 4 more Service and 1 more Leadership by Dec 1" or "You qualify" on Progress and on the
+  event page. Restricted events carry a Restricted badge.
+- **Officers** see who qualifies, closest first, with filters and a CSV export.
+- **Check-in**: with "refuse check-in" off, everyone can check in and non-qualifiers are only flagged. With it on, a
+  member who doesn't qualify is refused with the reason. Someone already checked in is never refused.
+- A member sees only their own standing (`/api/me/requirements`); the qualifying list is officer-only.
 
 ## Late check-ins
 
-- Officers may set an optional **Late after** time on an event, inside its check-in window.
-- A check-in after that time is recorded with a Late label. Credit follows the setting (default full points).
-- Late still counts as attending a mandatory event: it never becomes an absence.
-- Officers can correct the label on one record ("Mark on time" / "Mark late") with a reason. Only the label
-  changes; points stay as recorded. The correction is in the point audit history.
-- The check-in page tells the member the points actually recorded, including zero.
+- Officers may set a **Late after** time inside an event's check-in window.
+- A later check-in is labeled Late. Credit follows the setting (full points by default).
+- Late still counts as attending a mandatory event.
+- Officers can correct the label ("Mark on time" / "Mark late") with a reason. Only the label changes; points stay as
+  recorded. The correction is in the point audit history.
 
 ## Closed semesters
 
-- A closed semester is **read-only**: no check-ins, new events, corrections, point requests or Gladiator Dash
-  changes. Everything stays viewable, and members see a banner.
-- Close and reopen from Officer Portal → Admin → Semester. Both are audited, so a late correction always leaves a
-  trace: reopen, correct, close.
-- **Start a semester** creates the next one in one step. The roster carries over by itself; everyone starts at zero.
-  It can copy the Gladiator Dash activity list and close the previous semester.
+- A closed semester is **read-only**: no check-ins, new events, corrections, point requests, absence requests or
+  Gladiator Dash changes. Everything stays viewable, and members see a banner.
+- Close and reopen from Officer Portal → Admin → Semester (Admin only). Both are audited, so a late correction always
+  leaves a trace: reopen, correct, close.
+- **Start a semester** creates the next one in one step. The roster carries over; everyone starts at zero. **Also
+  close** closes the current semester at the same time.
+
+## Settings
+
+Defined in `backend/src/main/java/org/orgpoints/Settings.java`. Only officers can read settings; only an Admin can
+change them (any officer until the first Admin exists).
+
+| Setting (Settings screen group) | Default | What it changes |
+|---|---|---|
+| Gladiator Dash: calls required (Points rules) | 5 | 0–100 |
+| Gladiator Dash: qualifying activities required (Points rules) | 3 | 0–50. The Sponsorship Blitz is always required |
+| Credit for late check-ins (Points rules) | Full points, labeled Late | Other choice: no points |
+| Group members can see each other's category progress (Privacy) | Off | On shares category totals only, never events |
+| Who can decide point requests (Requests) | Any officer | Other choice: only the officer the member named |
+| New polls are anonymous by default (Polls) | Off | Chosen again per poll |
+| Amendment votes: percent needed to pass (Polls) | 67 | 50–100, chosen again per vote |
+| Delete proof and challenge photos after a semester ends (Privacy) | 0 (keep) | Days after the semester's end date, up to 730 |
+| Sign out after this long without activity (Sign-in) | 30 minutes | 4 hours, 1 day, 7 days or 30 days |
+| Members who keep themselves signed in stay signed in for (Sign-in) | 30 days | 7 or 90 days. Counted from the last use |
+| High attendance starts at (Attendance) | 80% | 70–90% |
+| Database size limit, MB (Storage) | 1024 | Drives the storage meter. Set it to 500 on Supabase free |
+
+Other things on the Settings screen: what each position can do
+([officer-portal-and-positions.md](officer-portal-and-positions.md)), the Google Calendar sync
+([events-and-check-in.md](events-and-check-in.md#google-calendar)) and Slack channel links
+([community-and-notifications.md](community-and-notifications.md#slack-links)).
 
 ## Photos and storage
 
 - Photos are kept unless officers set a retention period. Then, once a night, proof photos on point requests and
   photos on challenge entries are deleted for semesters that ended more than that many days ago. Requests, entries,
-  points and decisions are never touched. Profile and goal photos are never deleted by this. Each run that deletes
-  something writes an audit entry.
-- The storage meter (Overview and Settings) shows database size against the limit, with photos broken out. It
-  turns brass at 70% and red at 90%.
+  points and decisions are never touched. Profile, goal and receipt photos are never deleted by this. Each run that
+  deletes something writes an audit entry.
+- The storage meter (Overview and Settings) shows database size against the limit, with photos broken out. It turns
+  to a warning at 70% and to danger at 90%.
 
 ## Tests
 
-`EventRequirementsTest` (7 tests, real PostgreSQL): what members are short, credit counted by the deadline
-(including attendance added later for an earlier event), moving the deadline, Gladiator Dash in the bar, check-in
-blocking only when chosen, the qualifying list order, validation, removal and closed semesters.
-
-
-`PolicyDatabaseTest` (11 tests, real PostgreSQL): defaults, validation and audit of settings; Gladiator Dash
-counting, corrections and per-semester isolation; late check-ins with full
-and no credit; label correction; every write that a closed semester refuses; rollover; photo retention; the
-named-officer rule.
+`EventRequirementsTest`, `PolicyDatabaseTest`, `PacePolicyTest`, `AttendanceStatsTest`, `GdRequestsTest`,
+`AbsenceRoutingTest` and `AttendanceDatabaseTest` on the server; `points-ledger`, `progress-record`,
+`requirements`, `point-requests`, `event-point-requests`, `gd-requests` and `requests-by-area` in the browser.

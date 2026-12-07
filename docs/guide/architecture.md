@@ -1,0 +1,123 @@
+# Architecture
+
+How One Army Points is put together today. The area pages in this folder say what each feature does; this page says
+how the pieces connect.
+
+## The stack
+
+| Part | What it is |
+|---|---|
+| Server | Java 21, Spring Boot 4 (web MVC, security, OAuth2 client, JDBC, Flyway, Spring Session JDBC). Plain JDBC with `JdbcTemplate`: no JPA. Everything is in one package, `org.orgpoints`, in `backend/src/main/java`. |
+| Database | PostgreSQL 17 locally (`compose.yaml`) and Supabase's free Postgres in production. Photos are stored in the database, not in files. |
+| Screens | React 19, TypeScript, Vite 7, Tailwind 4, in `frontend/`. Built into `frontend/dist`, which Maven copies into the server's static files, so one jar serves both. |
+| Packaging | One Docker image (`Dockerfile`): builds the screens, packages the server, runs Java as a non-root user. Render runs it today; Heroku is prepared but not in use. |
+| Sign-in | Google (OpenID Connect). Only accounts on the roster get in. |
+
+## How a request flows
+
+1. **Spring Security** decides whether the path needs a sign-in. Screen addresses (`AppRoutes.SECTIONS`), the
+   check-in and join pages, static files, `/api/health`, `/api/health/database` and the private calendar feed
+   (`/api/calendar/feeds/<token>.ics`) are open. Everything else under `/api` needs a signed-in Google account and
+   answers `401 UNAUTHENTICATED` otherwise. Security headers are set here: a strict Content-Security-Policy (own
+   scripts only), Referrer-Policy and Permissions-Policy (`SecurityConfig.java`).
+2. **CSRF.** Every write needs the CSRF token. The browser gets it from `GET /api/csrf` (`{token, headerName}`)
+   and sends it as a header (`frontend/src/lib/api.ts` does this for every write, uploads included).
+3. **Rate limit** (`RateLimitFilter`, `RateLimiter`). Per signed-in account, or per IP before sign-in, per minute:
+   sign-in 20, check-in 30, photo uploads 10, other writes 120, reads 600. Over the limit: `429` with `Retry-After`.
+   The counters live in memory, which is right for one server.
+4. **Idle sign-out** (`SessionIdleFilter`, `KeepSignedIn`): signs a member out after the idle time set in Settings,
+   or keeps them signed in for the "kept" length when they ticked **Keep me signed in on this device**.
+5. **Alumni gate** (`AlumniGate`): an alumnus may call only `/api/me`, their own profile and work details, the
+   directory, the alumni map, `/api/csrf`, `/api/health` and `/api/logout`. Everything else answers
+   `403 ALUMNI_LIMIT` (decision D6d).
+6. **Controller** (`*Controller.java`). Each endpoint starts with an access check: `MemberAccess.require` (on the
+   active roster), `MemberAccess.officer`, `MemberAccess.admin`, or a `Positions` check for a switch (see
+   [officer-portal-and-positions.md](officer-portal-and-positions.md)). The check happens on the server for every
+   request; hiding a button on screen is never the protection.
+7. **Service** (`*Service.java` and the plain-named classes such as `Reimbursements`, `GdRequests`). Rules live
+   here, in transactions. Every officer action that changes data writes an audit row (`AuditLog.record`, or the
+   older `point_audit` and `leadership_audit` tables).
+8. **JDBC.** Parameterized SQL only. Database checks and unique indexes back up the important rules (one check-in
+   per member per event, one live absence request per event, nobody deciding their own reimbursement).
+9. **Errors** (`ApiErrors`, `ApiException`): JSON `{code, message}`. Conflicts are `409`; anything unexpected is a
+   generic `500`, logged on the server, with no details sent to the browser.
+
+## Sessions and sign-in
+
+- Google sign-in through Spring Security's OAuth2 client. `MemberAccess` matches the verified Google account to a
+  row in `members` (by Google subject, or by email the first time) on every request.
+- Sessions are stored in Postgres (Spring Session JDBC, tables from V28), so restarts and deploys don't sign anyone
+  out.
+- `INITIAL_OFFICER_EMAIL` adds the first officer on an empty database (`InitialOfficer.java`).
+- After sign-in the member goes back where they started, but only to the app's own check-in or join paths
+  (`SignInDestination`).
+
+## Database and migrations
+
+- Flyway runs every pending migration in `backend/src/main/resources/db/migration` when the server starts. There
+  are 40 today, V1 to V41 (there is no V14).
+- New migrations are additive only, and a migration already on `main` is never edited. The rules are in
+  `docs/delivery-plan.md` section 2.5.
+- Settings live in the `settings` table; a missing row means "use the default" (see below).
+
+## Scheduled jobs
+
+| Job | When | What |
+|---|---|---|
+| `CalendarSync` | 00:07, 06:07, 12:07 and 18:07 Central; also 2 minutes after start and hourly, if the last run is over 6 hours old | Reads the connected Google Calendar and updates calendar-only events ([events-and-check-in.md](events-and-check-in.md)) |
+| `PhotoRetention` | 3:30 AM Central; also 3 minutes after start and every 6 hours | Deletes proof and challenge photos past the retention setting. Does nothing while the setting is 0 |
+
+The catch-up runs exist because the free Render plan sleeps and can miss a timer.
+
+## Settings: rules as data
+
+`Settings.java` holds every rule the organization hasn't finally decided, each with a cautious default. Add a
+`Definition` there and it appears on Officer Portal → Admin → Settings, is validated on save and audited. No
+migration is needed. The current list is in [points-and-requests.md](points-and-requests.md#settings). New risky
+behavior goes behind a setting.
+
+## Who can do what
+
+- **Member**: on the active roster. Sees their own points and attendance, events, their group, People, More.
+- **Officer**: `members.role = 'officer'`. Opens the Officer Portal. Since 17 November 2026 officer access comes
+  from holding a **position** (Admin, President, Vice President, Treasurer, Brotherhood, Service, Leadership,
+  Social, Fundraising).
+- **Switches**: each position turns on switches such as `events_service` or `finance`; the server checks the switch
+  for each action (`Positions`). Admin has every switch.
+- **Responsibilities**: Head CCA, CCA and the GD role give narrow powers without making anyone an officer
+  (`Responsibilities`).
+- **Leadership Officer**: runs groups and challenges, through the Leadership position's `challenges` switch or a
+  per-semester appointment.
+- **Alumnus**: off the active roster, can still sign in to People and Me only.
+
+Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
+[group-and-leadership.md](group-and-leadership.md), [profiles-and-alumni.md](profiles-and-alumni.md).
+
+## How the screens talk to the server
+
+- `frontend/src/lib/api.ts` makes every request, adds the CSRF token to writes, and turns error responses into
+  `ApiError`.
+- `useLiveQuery(path, interval)` (`frontend/src/lib/useLiveQuery.ts`) loads data and refreshes it while the page is
+  visible, and again when the member comes back to the app. Three speeds:
+  - `LIVE`, every 5 seconds: the officer event list and an event's live attendance;
+  - `STANDARD`, every 15 seconds: the default, used by member pages such as Progress and by most officer lists;
+  - `ONCE`: load once, then refresh on return to the app or after a save.
+  Polling stops while the page is hidden. A failed refresh keeps the last data and shows a warning; a `401` or
+  `403` clears it.
+- Every screen has a real address. The server returns the app shell for those addresses only (`AppRoutes`,
+  `PortalController`), never for `/api`. See [frontend-guide.md](frontend-guide.md).
+- A small service worker (`frontend/public/sw.js`) keeps the app's own files so it draws itself with no signal. It
+  never stores member data or anything from `/api`.
+
+## Environment variables (names only)
+
+| Name | What it's for |
+|---|---|
+| `DATABASE_URL` (or `DATABASE_USER` and `DATABASE_PASSWORD`), `DATABASE_POOL_SIZE` | The database. A `postgres://` address is converted to JDBC at startup with SSL and a 5-connection pool (`HostedDatabase`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
+| `PUBLIC_URL` | The address used in links and QR codes |
+| `INITIAL_OFFICER_EMAIL` | Makes this account the first officer on an empty database; also the way back in if no officer is left |
+| `PORT`, `SERVER_ADDRESS`, `FORWARD_HEADERS_STRATEGY`, `COOKIE_SECURE`, `JAVA_TOOL_OPTIONS` | Server plumbing, already set by the Dockerfile and `render.yaml` |
+| `INVITE_LINK_KEY`, `INVITE_LINK_KEY_PREVIOUS` | Optional. Sign invitation links; without them the server keeps its own key in the database |
+
+Values are never written in the repository, the docs or chat. The repository is public.

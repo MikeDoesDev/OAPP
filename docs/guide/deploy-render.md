@@ -1,6 +1,6 @@
 # Deploying free: Render + Supabase
 
-The $0 setup for a pilot: the app runs on **Render's free web service** and the data lives in a **Supabase free database**. It uses the same Docker image as the Heroku plan ([`deploy-heroku.md`](deploy-heroku.md)), so moving to a paid plan or to Heroku later only means pointing at the same image somewhere else.
+**This is how the app runs today.** The live app is on **Render's free web service** and the data lives in a **Supabase free database**. Render deploys `main` automatically: every push or merge to `main` goes live in about 10 minutes, so every merge is a deploy (see the deploy checklist in `docs/delivery-plan.md`). This page is how it was set up and how to live with it. It costs $0. It uses the same Docker image as the Heroku setup ([`deploy-heroku.md`](deploy-heroku.md), prepared but not in use), so moving to a paid plan or to Heroku later only means pointing at the same image somewhere else.
 
 Never paste a password, client secret or database address into this file, a chat or a commit. Type them only into Render's and Supabase's own pages.
 
@@ -35,11 +35,11 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
 
 ## 3. Render: the app (about 15 minutes, plus a first build of about 10)
 
-1. Sign up at render.com with your GitHub account and give it access to `MikeDoesDev/dashbOArd`.
+1. Sign up at render.com with your GitHub account and give it access to `MikeDoesDev/OAPP`.
 2. **New → Blueprint** → choose the repository and the **branch** to deploy: **`main`**. (The pilot deployed
    `feature/hosting-prep` until 3 December 2026; the live service now deploys `main`, so every push to `main` goes
-   live. Do new work on a branch and merge it only when it's ready to ship.) Render reads [`render.yaml`](../render.yaml): one free web service called `one-army-points`, built from the Dockerfile, which redeploys automatically whenever that branch changes.
-3. Render asks for the five settings the file leaves blank:
+   live. Do new work on a branch and merge it only when it's ready to ship.) Render reads [`render.yaml`](../../render.yaml): one free web service called `one-army-points`, built from the Dockerfile, which redeploys automatically whenever that branch changes.
+3. Render asks for the five settings the file leaves blank (every setting the server reads is listed in [architecture.md](architecture.md#environment-variables-names-only)):
    | Setting | Value |
    |---|---|
    | `DATABASE_URL` | the Supabase Session pooler URI from step 1 |
@@ -47,7 +47,7 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
    | `INITIAL_OFFICER_EMAIL` | your Google address: you become the first officer |
    | `PUBLIC_URL` | `https://<service>.onrender.com` (correct it after the first deploy if Render picked a different name) |
 4. **Apply.** The first build takes about 10 minutes. In **Logs**, look for these lines:
-   - `Successfully applied 28 migrations`
+   - `Successfully applied 40 migrations` on a new, empty database (V1 to V41; there is no V14). Later deploys that add a migration show `Successfully applied 1 migration`.
    - `Added the first officer from INITIAL_OFFICER_EMAIL.`
    - `Started OrgPointsApplication`
 5. If Render changed the name, fix `PUBLIC_URL` and the Google redirect URI to match. Saving the setting redeploys.
@@ -61,7 +61,7 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
 
 ## Living with the free plan
 
-- **Keep it awake with a free uptime monitor (recommended):** an UptimeRobot (free) HTTP(s) monitor on
+- **Keep it awake with a free uptime monitor (set up 7 Dec 2026):** an UptimeRobot (free) HTTP(s) monitor on
   `https://<your-app>.onrender.com/api/health/database`, every 5 minutes, alerts to your email. Render never sleeps
   (one service running all month uses about 720–744 of the 750 free hours, so keep it the only free service on the
   account), and the one-query check counts as database activity, so Supabase doesn't pause over a quiet week. A
@@ -70,7 +70,7 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
   database can't make Render restart the app in a loop.
 - **Before every event (without a monitor):** an officer opens the app 2–3 minutes early. Once it has loaded, everyone's scans are instant.
 - **"Database" errors after a long break** mean Supabase paused the project. In the Supabase dashboard, open the project and press **Restore** (or **Resume**). It takes a few minutes and keeps all data. Supabase only allows restoring a paused free project for a limited time, so don't leave it paused for months.
-- **Backups (weekly while in use, and before any deploy with a new migration):** from your own terminal, with Docker Desktop running:
+- **Backups (weekly, and before any deploy with a new migration). Supabase free makes none for you.** From your own terminal, with Docker Desktop running:
   ```powershell
   powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -DatabaseUrl "<Supabase URI>"
   ```

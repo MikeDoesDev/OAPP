@@ -11,7 +11,7 @@ Local integration on 20 November 2026. The application tree at `629f354` contain
 | Browser suite with simulated API responses | 264 passed, 10 skipped | Desktop and iPhone-sized Chromium projects, including keyboard and automated accessibility checks. Skips cover four optional tours and six tests specific to the other viewport. |
 | Final activity-avatar update | 24 browser checks passed | The group and placement suites ran again after `629f354`. The final production build also passed. |
 
-To repeat the checked-in tests, run the Maven `test` goal from `backend` and `npm test`, `npm run build` and `npx playwright test` from `frontend`. The [member journey test](../backend/src/test/java/org/orgpoints/MemberExperienceJourneyTest.java) exercises the real controllers and CSRF filter with synthetic sessions. The [placement tests](../backend/src/test/java/org/orgpoints/PlacementTest.java) cover conflicting decisions. The [profile tests](../backend/src/test/java/org/orgpoints/ProfileIdentityTest.java) check the owner and peer response bodies.
+To repeat the checked-in tests, run the Maven `test` goal from `backend` and `npm test`, `npm run build` and `npx playwright test` from `frontend`. The [member journey test](../../backend/src/test/java/org/orgpoints/MemberExperienceJourneyTest.java) exercises the real controllers and CSRF filter with synthetic sessions. The [placement tests](../../backend/src/test/java/org/orgpoints/PlacementTest.java) cover conflicting decisions. The [profile tests](../../backend/src/test/java/org/orgpoints/ProfileIdentityTest.java) check the owner and peer response bodies.
 
 ## Packaged app walkthrough
 

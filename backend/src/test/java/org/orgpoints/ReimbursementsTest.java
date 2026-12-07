@@ -41,4 +41,14 @@ class ReimbursementsTest {
     assertThrows(DataIntegrityViolationException.class, () -> db.update(insert, UUID.randomUUID(), alex.id(), "Tabling snacks", 100, "CASHAPP", "alex-member"), "methods");
     assertThrows(DataIntegrityViolationException.class, () -> db.update(insert, UUID.randomUUID(), alex.id(), "x", 100, "VENMO", "alex-member"), "purpose length");
   }
+
+  @Test void financeIsTheTreasurersSwitchAndNotImplicit() {
+    var db = database.db();
+    assertTrue(Positions.permissions(db, treasurer).contains("finance"));
+    assertFalse(Positions.permissions(db, president).contains("finance"), "President only if an Admin turns it on");
+    var noPosition = database.member("Old Officer", "officer");
+    assertFalse(Positions.permissions(db, noPosition).contains("finance"), "officers without a position don't see payment details");
+    assertTrue(Positions.PERMISSIONS.contains("finance"));
+    assertTrue(Positions.DESCRIBE.containsKey("finance"));
+  }
 }

@@ -73,10 +73,13 @@ class PositionPermissionsTest {
   @Test
   void nothingIsLimitedUntilAnAdminExists() {
     positions.set(admin, treasurer.id(), "treasurer", true);
-    assertEquals(Positions.IMPLICIT, perms(treasurer)); // everything but running challenges, which is never implicit
+    // Implicit tools (never challenges or finance) plus the Treasurer's own switch, finance (V40).
+    var beforeAdmin = new java.util.HashSet<>(Positions.IMPLICIT);
+    beforeAdmin.add("finance");
+    assertEquals(beforeAdmin, perms(treasurer));
     assertEquals(Set.of(), perms(member));
     appoint();
-    assertEquals(Set.of(), perms(treasurer));
+    assertEquals(Set.of("finance"), perms(treasurer));
     assertEquals(Positions.ALL, perms(admin));
     assertEquals(Positions.NO_POSITION, perms(plainOfficer)); // no position yet: every tool but assigning positions
     assertFalse(perms(plainOfficer).contains("positions"));
@@ -134,7 +137,7 @@ class PositionPermissionsTest {
 
     assertTrue(positions.setPermission(admin, "treasurer", "points_correct", true));
     assertFalse(positions.setPermission(admin, "treasurer", "points_correct", true));
-    assertEquals(Set.of("points_correct"), perms(treasurer));
+    assertEquals(Set.of("points_correct", "finance"), perms(treasurer));
     assertTrue(positions.setPermission(admin, "brotherhood", "requests_brotherhood", false));
     assertEquals(Set.of("events_brotherhood"), perms(brotherhood));
     assertEquals(List.of("Treasurer can now correct points (adjustments and removed credit).", "Brotherhood can no longer decide Brotherhood point requests and absences."),

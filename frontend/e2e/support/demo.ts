@@ -27,10 +27,10 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
   const map: Record<string, unknown> = {
     '/api/me': {id: 'm', displayName: 'Alex Member', role, positions: role === 'officer' ? ['admin'] : [], canAdmin: role === 'officer', adminExists: true},
     '/api/officer/positions/permissions': [
-      {key: 'admin', title: 'Admin', locked: true, permissions: ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood', 'requests_service', 'requests_leadership', 'points_correct', 'gd', 'posts', 'challenges', 'roster', 'semesters', 'positions']},
+      {key: 'admin', title: 'Admin', locked: true, permissions: ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood', 'requests_service', 'requests_leadership', 'points_correct', 'gd', 'posts', 'challenges', 'roster', 'semesters', 'positions', 'finance']},
       {key: 'leadership', title: 'Leadership', locked: false, permissions: ['events_leadership', 'requests_leadership', 'challenges']},
       {key: 'president', title: 'President', locked: false, permissions: ['events_all', 'requests_all', 'points_correct', 'gd', 'posts', 'roster', 'semesters', 'positions']},
-      {key: 'treasurer', title: 'Treasurer', locked: false, permissions: []},
+      {key: 'treasurer', title: 'Treasurer', locked: false, permissions: ['finance']},
       {key: 'brotherhood', title: 'Brotherhood', locked: false, permissions: ['events_brotherhood', 'requests_brotherhood']}],
     '/api/officer/positions': [['admin', 'Admin'], ['president', 'President'], ['vice_president', 'Vice President'], ['treasurer', 'Treasurer'],
       ['brotherhood', 'Brotherhood'], ['service', 'Service'], ['social', 'Social'], ['fundraising', 'Fundraising']].map(([key, title]) => ({key, title})),

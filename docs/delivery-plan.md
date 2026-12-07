@@ -59,9 +59,10 @@ be assigned a `claude/...` branch by their environment. For these tasks, use the
 2. Fill in the PR body using the template in section 4 (it holds the deploy checklist).
 3. When the Definition of Done (2.6) is met, mark it ready:
    `gh api -X POST repos/MikeDoesDev/OAPP/pulls/<n>/ccr/ready_for_review`
-4. **Never merge your own PR, and never push to `main`.** The lead reviews and merges once CI is green (Mike's call,
-   7 Dec). **Any PR with a migration waits for Mike's backup before the lead merges it.** Merge method: **Create a
-   merge commit** (matches the history: "Merge X into main"). Delete the branch afterwards.
+4. **Never merge your own PR, and never push to `main`.** The lead reviews, runs the deploy checklist and tells Mike
+   "ready"; **Mike presses Merge** (the lead's session is not allowed to write to `main`); the lead then checks
+   production. **Any PR with a migration waits for Mike's backup first.** Merge method: **Create a merge commit**
+   (matches the history: "Merge X into main"). The branch is deleted automatically afterwards.
 
 ### 2.5 Shared rules that prevent collisions
 - **Database migrations.** Name a new migration with the **next free number on `main`** when you open the PR. If `main`
@@ -248,7 +249,7 @@ personal environment **OAPP**, which also allows `one-army-points.onrender.com`,
 |---|---|---|---|
 | M1a | **Done** (Mike confirmed 7 Dec) | An **UptimeRobot** (free) HTTP monitor checks `https://<service>.onrender.com/api/health/database` **every 5 minutes**, with alerts to your email. | Keeps the free server awake (744 hours in a 31-day month fits the 750 free hours) and Supabase active. It is also your outage alarm. **Push reminders (T12) and the nightly Sheets export (T13) only run while the server is awake.** |
 | M1b | Now, then weekly | Back up Supabase with `scripts/backup.ps1`; keep the files off the repo. | Supabase free has no automatic backups. Never upload backups to GitHub (the repo is public). |
-| M1c | After T1 merges | GitHub → Settings → Branches → protect `main`: require a pull request, require the CI checks, require branches to be up to date. Turn on "Automatically delete head branches". | Stops anything untested reaching production. |
+| M1c | **Now** (part 1), after T1 merges (part 2) | GitHub → Settings → Rules → Rulesets → New branch ruleset `Protect main`: Active; bypass **Repository admin, for pull requests only**; target the default branch; **Restrict deletions**, **Block force pushes**, **Require a pull request** (0 approvals; allowed merge method: Merge only); *not* Require linear history. Settings → General: **Automatically delete head branches**. Part 2, after T1: **Require status checks** `backend`, `frontend`, `e2e`, `docker`, `migrations` with **Require branches to be up to date**. (The lead's GitHub access can't change repository settings.) | Nothing reaches production without a pull request, and later without green CI. |
 | M1d | After T1 merges | Render → service → Settings → **Auto-Deploy: "After CI checks pass"** (T1 also sets `autoDeployTrigger: checksPass` in `render.yaml`). | A red build never deploys. |
 | M2 | Before T9 merges | Put the three Web Push keys T9 generates into Render's environment (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`). | Push needs a key pair; the private key is a secret. |
 | M3 | Before T13 starts | Create a Google Cloud service account and a new export spreadsheet, and share the sheet with the service account (T13 gives exact clicks). | The app writes to Sheets as that account. |

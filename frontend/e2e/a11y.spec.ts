@@ -114,6 +114,10 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/');
     await expect(page.getByRole('heading', {name: /Your attendance/})).toBeVisible();
     await scan(page, 'sign-in', findings);
+    // The public privacy notice (T4) is read signed out too.
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', {name: 'Privacy notice'})).toBeVisible();
+    await scan(page, 'privacy notice', findings);
 
     await page.unroute('**/api/**');
     await mock(page, true);

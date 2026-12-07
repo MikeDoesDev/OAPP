@@ -41,7 +41,7 @@ Backend 73 (incl. performance and burst tests) · API client 4 · browser 82 on 
 ## Before go-live (not done here, by design)
 1. Hosting config: `SERVER_ADDRESS=0.0.0.0`, `FORWARD_HEADERS_STRATEGY=framework` (real client IPs for rate limits and https redirects), `COOKIE_SECURE=true` (default), HTTPS only. Added to `docs/hosting-plan.md`.
 2. Google sign-in: production redirect URI, consent screen support email + privacy policy link, publish.
-3. A short privacy notice (what is stored: emails, attendance, photos, profiles; who sees what; retention).
+3. A short privacy notice (what is stored: emails, attendance, photos, profiles; who sees what; retention). **Done (T4):** public at `/privacy`; see `docs/privacy-notice.md`.
 4. Real-device pilot (~10 members): sign-in, QR check-in at an actual event, add-to-home-screen, photo upload from a phone.
 5. Monitoring: an uptime check on the hosted URL and someone who reads the server error log.
 6. Officer decisions still open: GD requirements and Semi eligibility, late check-ins, group visibility of attendance, the pace/excuse/request thresholds.

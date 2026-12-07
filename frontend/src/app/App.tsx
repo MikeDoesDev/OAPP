@@ -46,6 +46,8 @@ import {isWithin, Link, matchPath, navigate, usePath} from '@/lib/router';
 // Officer-only screens load on demand, so members' phones never download them.
 const OfficerPortal = lazy(() => import('@/features/officer/OfficerPortal').then((m) => ({default: m.OfficerPortal})));
 const SemesterCreator = lazy(() => import('@/features/officer/SemesterTab').then((m) => ({default: m.SemesterCreator})));
+// The privacy notice is rarely opened, so it isn't part of the first download either.
+const PrivacyPage = lazy(() => import('@/features/privacy/PrivacyPage').then((m) => ({default: m.PrivacyPage})));
 
 const SEMESTER_KEY = 'semester';
 
@@ -59,6 +61,21 @@ function rememberedSemester(): string {
 
 export function App() {
   const path = usePath();
+  // The privacy notice is public and static: it shows before (and without) asking the server who you are.
+  if (path === '/privacy')
+    return (
+      <Suspense
+        fallback={
+          <div className="legal">
+            <p role="status" className="sr-only">
+              Opening the privacy notice…
+            </p>
+          </div>
+        }
+      >
+        <PrivacyPage />
+      </Suspense>
+    );
   const join = matchPath('/join/:token', path);
   return join ? <Join token={join.token} /> : <MemberApp path={path} />;
 }

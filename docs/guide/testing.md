@@ -33,7 +33,8 @@ side, each running about a quarter of the tests (`--shard=N/4 --workers=2 --retr
 also runs `e2e/offline-shell.config.ts`. `notifications.spec.ts` is part of the main suite, so its own config isn't run
 in CI. The required check is the small `e2e` job after them. It always runs, even when a shard failed or the run was
 cancelled, so it is never "skipped" (which GitHub would count as passing), and it fails unless every shard passed.
-Don't add the shard jobs to the ruleset: `e2e` covers them, and their names change if the shard count does. To run one
+Each shard fetches only Playwright's Chromium, cached by the lockfile; the runner image already has the system
+libraries, so CI skips `--with-deps` (its apt step hung on slow Ubuntu mirrors). Don't add the shard jobs to the ruleset: `e2e` covers them, and their names change if the shard count does. To run one
 shard yourself: `cd frontend && npx playwright test --shard=2/4`.
 
 - **Where to see results**: the checks at the bottom of the pull request (**Details** opens the log), or the

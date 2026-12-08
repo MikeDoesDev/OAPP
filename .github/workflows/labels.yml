@@ -1,5 +1,7 @@
 # Keeps each pull request's labels current (plan 2.2a):
 #   what-changed: the type from the branch name (plan 2.2), plus migration when the database migrations change.
+#   area:         its main part of the app: the area with the most changed files (shared platform files count only
+#                 when nothing else changed), or whole app when nothing dominates.
 #   who-needed:   engineer while it's a draft, lead once it's ready for review, removed when it closes.
 #                 The lead moves it to Mike (or back to engineer) after reviewing; officers is set by hand.
 name: Labels
@@ -32,18 +34,18 @@ jobs:
           ACTION: ${{ github.event.action }}
           DRAFT: ${{ github.event.pull_request.draft }}
         run: |
-          # who-needed: replace any current one with $1 (or just remove them when $1 is empty).
-          set_who_needed() {
-            gh pr view "$PR" --json labels --jq '.labels[].name | select(startswith("who-needed:"))' |
-              while read -r old; do [ "$old" = "$1" ] || gh pr edit "$PR" --remove-label "$old"; done
-            if [ -n "$1" ]; then gh pr edit "$PR" --add-label "$1"; fi
+          # Keep one label from a group ("who-needed:", "area:"): set_one <group> <label>, or an empty label to clear it.
+          set_one() {
+            gh pr view "$PR" --json labels --jq ".labels[].name | select(startswith(\"$1\"))" |
+              while read -r old; do [ "$old" = "$2" ] || gh pr edit "$PR" --remove-label "$old"; done
+            if [ -n "$2" ]; then gh pr edit "$PR" --add-label "$2"; fi
           }
 
           case "$ACTION" in
-            opened|reopened) if [ "$DRAFT" = true ]; then set_who_needed "who-needed: 🛠️ engineer"; else set_who_needed "who-needed: 🔎 lead"; fi ;;
-            ready_for_review) set_who_needed "who-needed: 🔎 lead" ;;
-            converted_to_draft) set_who_needed "who-needed: 🛠️ engineer" ;;
-            closed) set_who_needed ""; exit 0 ;;
+            opened|reopened) if [ "$DRAFT" = true ]; then set_one "who-needed:" "who-needed: 🛠️ engineer"; else set_one "who-needed:" "who-needed: 🔎 lead"; fi ;;
+            ready_for_review) set_one "who-needed:" "who-needed: 🔎 lead" ;;
+            converted_to_draft) set_one "who-needed:" "who-needed: 🛠️ engineer" ;;
+            closed) set_one "who-needed:" ""; exit 0 ;;
           esac
 
           case "$BRANCH" in
@@ -55,6 +57,29 @@ jobs:
             *) changed= ;;
           esac
           if [ -n "$changed" ]; then gh pr edit "$PR" --add-label "$changed"; fi
-          if gh pr diff "$PR" --name-only | grep -q '^backend/src/main/resources/db/migration/'; then
+          files=$(gh pr diff "$PR" --name-only)
+          if echo "$files" | grep -q '^backend/src/main/resources/db/migration/'; then
             gh pr edit "$PR" --add-label "what-changed: 🗃️ migration"
           fi
+
+          # area: which part of the app a file belongs to.
+          area_of() {
+            case "$1" in
+              */orgpoints/events/*|frontend/src/features/events/*) echo "✅ events & check-in" ;;
+              */orgpoints/points/*|frontend/src/features/progress/*|frontend/src/features/recap/*|frontend/src/features/gd/*) echo "⭐ points & progress" ;;
+              */orgpoints/finance/*|frontend/src/features/finance/*) echo "💰 finance" ;;
+              */orgpoints/notifications/*|frontend/src/features/notifications/*) echo "🔔 notifications" ;;
+              */orgpoints/community/*|frontend/src/features/community/*) echo "💬 community" ;;
+              */orgpoints/members/*|*/orgpoints/group/*|*/orgpoints/roster/*|frontend/src/features/me/*|frontend/src/features/group/*|frontend/src/features/onboarding/*) echo "👥 members & groups" ;;
+              */orgpoints/officer/*|frontend/src/features/officer/*) echo "🎖️ officer tools" ;;
+              frontend/src/features/auth/*|frontend/src/features/privacy/*) echo "🔒 privacy & sign-in" ;;
+              */orgpoints/platform/*|frontend/src/app/*|frontend/src/components/*|.github/*|Dockerfile|render.yaml) echo "🧱 platform" ;;
+            esac
+          }
+          areas=$(echo "$files" | while read -r f; do area_of "$f"; done | grep . || true)
+          total=$(echo "$areas" | grep -c . || true)
+          kinds=$(echo "$areas" | sort -u | grep -c . || true)
+          main=$(echo "$areas" | grep -vx '🧱 platform' | sort | uniq -c | sort -rn | head -1 | sed -E 's/^ *[0-9]+ //')
+          if [ -z "$main" ]; then main=$(echo "$areas" | head -1); fi
+          if [ "$kinds" -ge 4 ] && [ $(( $(echo "$areas" | grep -cxF "$main") * 100 / total )) -lt 35 ]; then main="🌐 whole app"; fi
+          if [ -n "$main" ]; then set_one "area:" "area: $main"; fi

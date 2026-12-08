@@ -8,7 +8,7 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
-- Pull requests are labelled with what changed and who's needed next, and each wave is a milestone (S6, [MikeDoesDev/OAPP#25](https://github.com/MikeDoesDev/OAPP/pull/25))
+- Pull requests are labelled with what changed, which part of the app, and who's needed next, and each wave is a milestone (S6, [MikeDoesDev/OAPP#25](https://github.com/MikeDoesDev/OAPP/pull/25))
 - Members can turn on phone notifications and send themselves a test (T9, [MikeDoesDev/OAPP#22](https://github.com/MikeDoesDev/OAPP/pull/22))
 - Members see a recap of their semester and can share a card of it (T15, [MikeDoesDev/OAPP#21](https://github.com/MikeDoesDev/OAPP/pull/21))
 - Officers can set the app to clear old receipts and payout details after reimbursements are finished (T18, [MikeDoesDev/OAPP#20](https://github.com/MikeDoesDev/OAPP/pull/20))

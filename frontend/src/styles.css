@@ -148,6 +148,8 @@ input,select,textarea{border:1px solid var(--line-strong);background:var(--surfa
 input:hover,select:hover,textarea:hover{border-color:var(--muted)}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 input[type=checkbox]{accent-color:var(--primary)}
+/* A tick box keeps its size beside a long label. */
+input[type=checkbox],input[type=radio]{flex:none}
 input[type=file]{padding:6px;min-height:auto;width:100%;color:var(--muted);cursor:pointer}
 input[type=file]::file-selector-button{font:inherit;font-weight:650;color:var(--primary);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:8px 14px;margin-right:12px;cursor:pointer}
 textarea{width:100%;resize:vertical}

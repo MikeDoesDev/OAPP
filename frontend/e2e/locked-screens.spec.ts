@@ -33,6 +33,14 @@ function longer(value: unknown, key = ''): unknown {
 type Who = 'member' | 'officer' | 'alumni';
 const alumnus = {id: 's', displayName: 'Sam Senior', role: 'member', alumnus: true, responsibilities: []};
 
+// Shared contact details (T25): Me → Privacy lists what you share, and a profile shows it under Contact.
+const shared: Record<string, object> = {
+  '/api/me/profile': {personal_email: 'alex.personal@example.com', school_work_email: 'alex.member@tamu.example.edu',
+    sharing: {email: true, phone: true, payout: true}, payout: {method: 'VENMO', handle: 'alex-member'}},
+  '/api/members/x0': {contact: {emails: ['ben.hardy@example.com', 'ben.hardy@tamu.example.edu'], phone: '9795550188',
+    payout: {method: 'ZELLE', handle: 'ben.hardy@bank.example'}}},
+};
+
 /** The demo API with long data. The signed-in account, semesters and officer positions keep their demo values. */
 async function mockLongApi(page: Page, who: Who) {
   const role = who === 'officer' ? 'officer' : 'member';
@@ -41,7 +49,8 @@ async function mockLongApi(page: Page, who: Who) {
     const path = new URL(route.request().url()).pathname;
     const keep = path === '/api/me' || path === '/api/semesters' || path.startsWith('/api/officer/positions') || path.includes('photo');
     if (route.request().method() !== 'GET' || keep) return route.fallback();
-    return route.fulfill({json: longer(demoData(path, role))});
+    const data = demoData(path, role);
+    return route.fulfill({json: longer(path in shared ? {...(data as object), ...shared[path]} : data)});
   });
 }
 
@@ -84,7 +93,7 @@ for (const who of ['member', 'officer', 'alumni'] as const) {
   }
 }
 
-test('People fits a 320 px phone with long names, emails and position lists', async ({page}) => {
+test('People fits a 320 px phone with long names, emails, position lists and shared contact details', async ({page}) => {
   await page.setViewportSize({width: 320, height: 740});
   await mockLongApi(page, 'officer');
   await open(page, '/members');
@@ -101,6 +110,14 @@ test('People fits a 320 px phone with long names, emails and position lists', as
   const email = page.getByText('maximilian.throckmorton.alex@example.com');
   await expect(email).toBeVisible();
   expect(edge(await email.boundingBox())).toBeLessThanOrEqual(edge(await page.locator('.profile-rows').first().boundingBox()) + 0.5);
+  await expectNoSidewaysScroll(page);
+
+  // So do a member's shared contact details, each email whole and inside the card.
+  await open(page, '/members/x0');
+  const contact = page.getByRole('region', {name: 'Contact'});
+  const shown = contact.getByRole('link', {name: 'maximilian.throckmorton.ben.hardy@tamu.example.edu'});
+  await expect(shown).toBeVisible();
+  expect(edge(await shown.boundingBox())).toBeLessThanOrEqual(edge(await contact.boundingBox()) + 0.5);
   await expectNoSidewaysScroll(page);
 });
 

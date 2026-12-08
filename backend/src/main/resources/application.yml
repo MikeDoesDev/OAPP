@@ -47,3 +47,9 @@ app:
   # Signs invitation links. Optional: without it the server generates a key once and keeps it in the database.
   invite-link-key: ${INVITE_LINK_KEY:}
   invite-link-key-previous: ${INVITE_LINK_KEY_PREVIOUS:}
+  # Phone notifications (Web Push). All three or none: without them push is off and the app runs normally.
+  # Make a pair with: java -cp target/classes org.orgpoints.notifications.VapidKeys
+  push:
+    vapid-public-key: ${VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${VAPID_PRIVATE_KEY:}
+    vapid-subject: ${VAPID_SUBJECT:}

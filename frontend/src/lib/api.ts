@@ -68,6 +68,10 @@ export function createApi(transport: Transport) {
       const headers = await csrfHeaders();
       return request<T>(url, {method: 'POST', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body)});
     },
+    delete: async <T>(url: string, body: unknown): Promise<T> => {
+      const headers = await csrfHeaders();
+      return request<T>(url, {method: 'DELETE', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body)});
+    },
     /** Multipart upload (e.g. photos). The browser sets the multipart boundary, so no Content-Type header. */
     postForm: async <T>(url: string, form: FormData): Promise<T> => {
       const headers = await csrfHeaders();

@@ -34,6 +34,18 @@ class RateLimitTest {
   }
 
   @Test
+  void pushTestAllowsThreeAnHour() {
+    var clock = new MovableClock();
+    var limiter = new RateLimiter(clock);
+    for (int i = 0; i < 3; i++) assertEquals(0, limiter.hit(RateLimiter.Rule.PUSH_TEST, "user:a"));
+    assertEquals(3595, limiter.hit(RateLimiter.Rule.PUSH_TEST, "user:a"), "4th in the hour waits for the next hour");
+    clock.now = clock.now.plusSeconds(30 * 60);
+    assertTrue(limiter.hit(RateLimiter.Rule.PUSH_TEST, "user:a") > 0, "the window survives the per-minute sweep");
+    clock.now = clock.now.plusSeconds(30 * 60);
+    assertEquals(0, limiter.hit(RateLimiter.Rule.PUSH_TEST, "user:a"), "new hour, new budget");
+  }
+
+  @Test
   void requestsMapToTheRightRule() {
     assertEquals(RateLimiter.Rule.SIGN_IN, RateLimitFilter.ruleFor("GET", "/sign-in"));
     assertEquals(RateLimiter.Rule.SIGN_IN, RateLimitFilter.ruleFor("GET", "/oauth2/authorization/google"));
@@ -43,6 +55,8 @@ class RateLimitTest {
     assertEquals(RateLimiter.Rule.UPLOAD, RateLimitFilter.ruleFor("POST", "/api/leadership/goals/x/photos"));
     assertEquals(RateLimiter.Rule.WRITE, RateLimitFilter.ruleFor("POST", "/api/me/absences"));
     assertEquals(RateLimiter.Rule.READ, RateLimitFilter.ruleFor("GET", "/api/me/events"));
+    assertEquals(RateLimiter.Rule.PUSH_TEST, RateLimitFilter.ruleFor("POST", "/api/me/push-subscriptions/test"));
+    assertEquals(RateLimiter.Rule.WRITE, RateLimitFilter.ruleFor("POST", "/api/me/push-subscriptions"));
     assertNull(RateLimitFilter.ruleFor("GET", "/assets/index.js"), "static files are not limited");
   }
 

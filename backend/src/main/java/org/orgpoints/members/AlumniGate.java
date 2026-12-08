@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Alumni can use the directory, the alumni map and their own profile, and nothing else (docs/decisions.md D6d):
+ * Alumni can use the directory, the alumni map, their own profile and phone notifications, and nothing else (docs/decisions.md D6d):
  * never points, attendance, events, check-in, groups, requests or resources. Enforced here, on the server, for every
  * API request, so a hidden screen can't be reached by typing its address.
  */
@@ -25,7 +25,9 @@ public class AlumniGate extends OncePerRequestFilter {
   static final List<Pattern> ALLOWED = List.of(
       Pattern.compile("/api/me"), Pattern.compile("/api/me/profile(/.*)?"), Pattern.compile("/api/me/work"),
       Pattern.compile("/api/members(/[^/]+(/photo)?)?"), Pattern.compile("/api/alumni/map"),
-      Pattern.compile("/api/csrf"), Pattern.compile("/api/health"), Pattern.compile("/api/logout"));
+      Pattern.compile("/api/csrf"), Pattern.compile("/api/health"), Pattern.compile("/api/logout"),
+      // Phone notifications carry no points (T9).
+      Pattern.compile("/api/push/config"), Pattern.compile("/api/me/push-subscriptions(/test)?"));
 
   private final JdbcTemplate db;
 

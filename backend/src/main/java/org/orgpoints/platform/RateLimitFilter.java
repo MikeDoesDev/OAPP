@@ -26,6 +26,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     if (!path.startsWith("/api/")) return null;
     boolean write = !method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS");
     if (write && path.startsWith("/api/check-ins/")) return RateLimiter.Rule.CHECK_IN;
+    if (write && path.equals("/api/me/push-subscriptions/test")) return RateLimiter.Rule.PUSH_TEST;
     if (write && (path.endsWith("/photo") || path.endsWith("/photos"))) return RateLimiter.Rule.UPLOAD;
     return write ? RateLimiter.Rule.WRITE : RateLimiter.Rule.READ;
   }

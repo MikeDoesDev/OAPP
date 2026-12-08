@@ -340,6 +340,7 @@
 .result-count{margin:4px 0 8px}
 .event-summary{display:flex;align-items:center;gap:var(--space-5);margin-bottom:var(--space-4)}
 .event-summary .stat-number{font-size:3.6rem;min-width:1.2em}
+.event-summary>div{min-width:0}
 .event-summary p{margin:0}
 .summary-line{font-size:var(--text-lg)}
 .event-summary .event-tags{align-items:center}
@@ -406,7 +407,8 @@
 .officer-dashboard a.stat-tile{text-decoration:none}
 .portal-tabs { flex-wrap: wrap; }
 /* Positions */
-.badge-row{display:inline-flex;flex-wrap:wrap;gap:4px}
+.badge-row{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0}
+.badge-row .status{white-space:normal;overflow-wrap:anywhere}
 fieldset.check-list{border:0;gap:var(--space-2)}
 .notice-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);border-left:4px solid var(--primary)}
 .notice-panel p{margin:0;flex:1 1 280px}
@@ -731,11 +733,10 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
   .status{white-space:normal}
   .tab-label{display:none} /* icons only; each tab keeps its full name for screen readers */
   .tab-icon{width:100%;max-width:56px}
-  .member-list{grid-template-columns:minmax(0,1fr)}
   .people-filters label{min-width:0}
   .people-filters select,.semester-label select{max-width:100%}
   .me-list li{justify-content:flex-start;padding-block:8px}
-  .me-value{text-align:left;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+  .me-value{text-align:left;flex-wrap:wrap}
   .social-link{max-width:100%;overflow-wrap:anywhere}
   .req-link{padding-right:32px}
   .view-switch .segmented{grid-template-columns:repeat(3,minmax(0,1fr))!important}

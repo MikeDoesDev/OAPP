@@ -130,6 +130,7 @@
   .data-table tr{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--surface)}
   .data-table tbody tr:hover td{background:none}
   .data-table td{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border:0;padding:4px 0;text-align:right}
+  .data-table td>*{min-width:0}
   .data-table td[data-label]::before{content:attr(data-label);flex:none;color:var(--muted);font-size:.8rem;font-weight:600;text-align:left}
   .data-table td.cell-primary{display:block;text-align:left;font-size:1.02rem;padding-bottom:8px;overflow-wrap:anywhere}
   .data-table td.cell-actions{justify-content:flex-start;flex-wrap:wrap;gap:8px;padding-top:10px;text-align:left}

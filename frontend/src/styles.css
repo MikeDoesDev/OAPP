@@ -104,10 +104,17 @@
 
 /* ---------- Base ---------- */
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink)}
+/* Locked screens (T19): pages only scroll up and down, like a phone app. Double-tap zoom and the grey tap flash
+   are off everywhere; pinch-zoom stays (plan-wave-5 2.1). The page doesn't rubber-band or pull the whole app when a
+   list reaches its end. */
+html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+/* Long words, links and emails break instead of running off the screen. */
+body{margin:0;background:var(--bg);color:var(--ink);overflow-wrap:break-word}
+/* Safety net only: each overflow is fixed where it starts, and e2e/locked-screens.spec.ts turns this off to find them. */
+#root{overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-button,a,input,select{-webkit-tap-highlight-color:transparent}
-button,a{touch-action:manipulation}
+/* Tapping a control shouldn't select its words. */
+button,.tabbar,.portal-tabs,.segmented,.chip-row,.nav-link{-webkit-user-select:none;user-select:none}
 a{color:var(--primary);text-underline-offset:3px}
 button{cursor:pointer}
 button:disabled{cursor:wait;opacity:.6}
@@ -136,11 +143,12 @@ p>svg{display:inline-block;vertical-align:-2px;margin-right:4px}
 .icon-button:hover{color:var(--ink)}
 
 /* ---------- Form controls ---------- */
-input,select,textarea{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);padding:10px 12px;min-height:44px;max-width:100%}
+/* 16 px or more, even inside a small label: iPhone zooms the page into any smaller field. */
+input,select,textarea{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:var(--radius-sm);padding:10px 12px;min-height:44px;max-width:100%;font-size:max(16px,1em)}
 input:hover,select:hover,textarea:hover{border-color:var(--muted)}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 input[type=checkbox]{accent-color:var(--primary)}
-input[type=file]{padding:6px;min-height:auto;width:100%;color:var(--muted);font-size:.88rem;cursor:pointer}
+input[type=file]{padding:6px;min-height:auto;width:100%;color:var(--muted);cursor:pointer}
 input[type=file]::file-selector-button{font:inherit;font-weight:650;color:var(--primary);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:8px 14px;margin-right:12px;cursor:pointer}
 textarea{width:100%;resize:vertical}
 details>summary{cursor:pointer;font-weight:650;padding:10px 0;min-height:44px;align-items:center}
@@ -202,7 +210,7 @@ progress::-webkit-progress-value{background:var(--primary);border-radius:999px}
 progress::-moz-progress-bar{background:var(--primary);border-radius:999px}
 
 /* Tables */
-.table-wrap{overflow:auto;margin:0 -8px}
+.table-wrap{overflow:auto;overscroll-behavior-x:contain;margin:0 -8px}
 .table-wrap:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem;white-space:nowrap}
 th{font-size:.78rem;color:var(--muted);font-weight:650;padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -302,7 +310,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .inline-label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600}
 .inline-label input{width:110px}
 .stacked-label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
-.stacked-label textarea{font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+.stacked-label textarea{font-family:ui-monospace,Consolas,monospace}
 .decision-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
 .live-status{margin:12px 0}
 .member-summary{display:flex;gap:28px;flex-wrap:wrap}
@@ -325,7 +333,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---------- Officer Portal ---------- */
-.portal-tabs{display:flex;gap:4px;padding:4px;margin-bottom:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+.portal-tabs{display:flex;gap:4px;padding:4px;margin-bottom:20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-x:auto;overscroll-behavior-x:contain}
 .portal-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 0 auto;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:none;color:var(--muted);font-weight:650;white-space:nowrap}
 .portal-tab:hover{background:var(--surface-2);color:var(--ink)}
 .portal-tab.active{background:var(--primary);color:var(--on-primary)}
@@ -390,7 +398,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .me-list{list-style:none;padding:0;margin:8px 0;display:grid}
 .me-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;border-bottom:1px solid var(--line)}
 .me-list li:last-child{border-bottom:0}
-.me-value{display:inline-flex;align-items:center;gap:8px;font-weight:650;text-align:right}
+.me-value{display:inline-flex;align-items:center;gap:8px;min-width:0;font-weight:650;text-align:right;overflow-wrap:anywhere}
 .profile-head{display:flex;align-items:center;gap:16px;margin-bottom:8px}
 .profile-head .profile-name{margin:0;font-size:1.7rem;font-stretch:75%;font-weight:780}
 .profile-head p{margin:2px 0 0}
@@ -412,11 +420,13 @@ tbody tr:hover td{background:var(--surface-2)}
 .search-label input:focus-visible{outline:none}
 .search-label:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .search-label svg{display:inline-block;color:var(--muted)}
-.member-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.member-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
 .member-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;text-align:left}
 .member-row:hover{background:var(--surface-2);border-color:var(--line-strong)}
-.member-text{display:grid;flex:1;min-width:0}
+.member-text{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;overflow-wrap:anywhere}
 .member-text strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Officer positions can be a long list: the tag wraps inside the card instead of pushing it wider. */
+.member-row .status{min-width:0;max-width:45%;white-space:normal;overflow-wrap:anywhere}
 
 /* ---------- Phone bottom tab bar ---------- */
 .tabbar{display:none}
@@ -442,7 +452,7 @@ tbody tr:hover td{background:var(--surface-2)}
   .topbar{position:absolute;top:calc(10px + env(safe-area-inset-top));right:16px;min-height:38px;margin:0;padding:0;gap:6px}
   .topbar .theme-toggle,.topbar .mobile-signout{display:none}
   .semester-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
-  .semester-label select{min-height:38px;padding:6px 12px;font-size:.85rem}
+  .semester-label select{min-height:38px;padding:6px 12px}
   .main{padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
   .page-heading{flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:20px}
   .heading-icon{display:none}
@@ -472,7 +482,7 @@ tbody tr:hover td{background:var(--surface-2)}
   .portal-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
   .portal-tab{padding:8px 6px;font-size:.84rem;white-space:normal;text-align:center;line-height:1.15}
   .stat-number{font-size:2rem}
-  .member-list{grid-template-columns:1fr}
+  .member-list{grid-template-columns:minmax(0,1fr)}
   .challenge{padding:14px}
 
   .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:50;background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
@@ -490,7 +500,7 @@ tbody tr:hover td{background:var(--surface-2)}
 /* ---------- Grouped blocks inside a panel (Leadership Portal) ---------- */
 .panel h3{margin:22px 0 8px}
 .challenge h3,.subsection>h3:first-child{margin-top:0}
-.section-heading>div:first-child,.section-heading>h2:first-child{margin-right:auto}
+.section-heading>div:first-child,.section-heading>h2:first-child{margin-right:auto;min-width:0}
 .section-heading>svg{display:none}
 .entry-log li .button-ghost{margin-top:6px;min-height:40px}
 .subsection{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)}

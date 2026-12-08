@@ -28,7 +28,7 @@ export function ReimbursementCard({r, level = 3, children}: {r: Reimbursement; l
         <p className="money-meta">
           <strong className="money-amount">{formatCents(r.amount_cents)}</strong>
           {r.member_name ? <span>{r.member_name}</span> : null}
-          <span>{calendarDay(dateOnly(r.spent_on))}</span>
+          <span className="money-date">{calendarDay(dateOnly(r.spent_on))}</span>
           <span>{payoutLabel(r.payout_method, r.payout_handle)}</span>
         </p>
         {(r.status === 'PENDING' || r.status === 'APPROVED' || r.status === 'PAID') && <Steps status={r.status} />}

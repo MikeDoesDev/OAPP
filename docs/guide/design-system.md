@@ -70,7 +70,14 @@ Use `<Badge tone="…">`. A badge is never the only way a state is shown to a sc
 ## Layout
 
 - **Phone first.** Design at 390px, check at 360px, then desktop. No page scrolls sideways; tests enforce it
-  (`expectNoSidewaysScroll`).
+  (`expectNoSidewaysScroll`, and `locked-screens.spec.ts` on every screen at 320 and 375px).
+- **Locked screens.** Pages scroll only up and down. When something is wider than the screen, fix it where it
+  starts: `min-width: 0` on flex and grid children, `grid-template-columns: minmax(0, 1fr)` on a grid used as a
+  stack, `overflow-wrap: anywhere` for emails and links, and let tags wrap or move to the next line. The page root
+  clips sideways overflow (`#root { overflow-x: clip }`) only as a safety net; the tests turn it off. Something meant
+  to scroll sideways (a chip row, the recap cards) scrolls inside its own box with `overscroll-behavior-x: contain`.
+- **No accidental zoom.** Form fields are 16px or larger (iPhone zooms into smaller ones), and double-tap zoom is off
+  (`touch-action: manipulation`). Pinch-zoom stays, for people who need larger text.
 - **Shell:** bottom tab bar on phones: **Progress · Events · Group · People · More**, the same for members and
   officers (alumni get People · Me). The Officer Portal is first in More; your photo in the top bar opens Me, and
   the OA logo opens your updates. Sidebar on desktop. At most five tabs. Documents, bulletin, polls,

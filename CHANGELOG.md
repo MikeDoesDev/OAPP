@@ -8,6 +8,7 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- Screens no longer slide sideways on phones, and People fits small screens (T19, [MikeDoesDev/OAPP#32](https://github.com/MikeDoesDev/OAPP/pull/32))
 - Members can share their email, phone, Venmo or Zelle with other members (T25, [MikeDoesDev/OAPP#28](https://github.com/MikeDoesDev/OAPP/pull/28))
 - The app opens with a One Army launch screen and explains slow server starts (T21, [MikeDoesDev/OAPP#31](https://github.com/MikeDoesDev/OAPP/pull/31))
 - Pull requests are also labelled with the main part of the app they change (S6a, [MikeDoesDev/OAPP#29](https://github.com/MikeDoesDev/OAPP/pull/29))

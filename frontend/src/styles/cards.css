@@ -34,7 +34,7 @@ a.card-row{grid-template-columns:auto minmax(0,1fr) auto;color:inherit;text-deco
 a.card-row:hover .row-title{text-decoration:underline;text-underline-offset:3px}
 a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .row-chevron{align-self:center;color:var(--line-strong)}
-.row-body{display:grid;gap:5px;min-width:0;justify-items:start}
+.row-body{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;justify-items:start}
 .row-body>*{max-width:100%}
 .row-body p{margin:0}
 .row-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;min-width:0}

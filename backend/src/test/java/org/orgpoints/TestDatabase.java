@@ -16,6 +16,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.orgpoints.members.MemberAccess;
+import org.orgpoints.platform.PhotoProcessor;
 
 /**
  * A real PostgreSQL (embedded, throwaway) with every migration applied, plus the application's services wired the
@@ -24,17 +26,17 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
  * <p>Usage: {@code static TestDatabase database = TestDatabase.start();} then {@code database.bean(Settings.class)}.
  * Call {@link #reset()} before each test and {@link #close()} after all.
  */
-final class TestDatabase implements AutoCloseable {
+public final class TestDatabase implements AutoCloseable {
 
   /** A clock tests can move, so "late", "closed" and "upcoming" can be exercised without sleeping. */
-  static final class MovableClock extends Clock {
+  public static final class MovableClock extends Clock {
     private volatile Instant now = Instant.parse("2026-11-10T18:00:00Z");
 
-    void set(String instant) {
+    public void set(String instant) {
       now = Instant.parse(instant);
     }
 
-    void set(Instant instant) {
+    public void set(Instant instant) {
       now = instant;
     }
 
@@ -57,7 +59,7 @@ final class TestDatabase implements AutoCloseable {
   @Configuration
   @EnableTransactionManagement
   @org.springframework.context.annotation.ComponentScan(
-      basePackageClasses = Settings.class,
+      basePackageClasses = OrgPointsApplication.class,
       useDefaultFilters = false,
       includeFilters = @org.springframework.context.annotation.ComponentScan.Filter(org.springframework.stereotype.Service.class))
   static class Config {
@@ -75,7 +77,7 @@ final class TestDatabase implements AutoCloseable {
     this.context = context;
   }
 
-  static TestDatabase start() throws Exception {
+  public static TestDatabase start() throws Exception {
     Path working = Path.of("target", "embedded-pg").toAbsolutePath();
     Files.createDirectories(working);
     EmbeddedPostgres postgres = EmbeddedPostgres.builder()
@@ -92,7 +94,7 @@ final class TestDatabase implements AutoCloseable {
     return new TestDatabase(postgres, context);
   }
 
-  <T> T bean(Class<T> type) {
+  public <T> T bean(Class<T> type) {
     return context.getBean(type);
   }
 
@@ -100,16 +102,16 @@ final class TestDatabase implements AutoCloseable {
     return context;
   }
 
-  JdbcTemplate db() {
+  public JdbcTemplate db() {
     return bean(JdbcTemplate.class);
   }
 
-  MovableClock clock() {
+  public MovableClock clock() {
     return bean(MovableClock.class);
   }
 
   /** Empties every table (except Flyway's own) and puts the clock back. */
-  void reset() {
+  public void reset() {
     // Reference data from migrations: positions (V21) and metros (V34) are never changed; the position switches (V22) are put back to
     // their migrated defaults, since a test may turn some on or off.
     if (defaultSwitches == null) defaultSwitches = db().queryForList("SELECT position_key, permission FROM position_permissions");
@@ -122,13 +124,13 @@ final class TestDatabase implements AutoCloseable {
 
   private java.util.List<java.util.Map<String, Object>> defaultSwitches;
 
-  UUID semester(String name, String startsOn, String endsOn) {
+  public UUID semester(String name, String startsOn, String endsOn) {
     UUID id = UUID.randomUUID();
     db().update("INSERT INTO semesters (id, name, starts_on, ends_on) VALUES (?, ?, ?::date, ?::date)", id, name, startsOn, endsOn);
     return id;
   }
 
-  MemberAccess.Member member(String name, String role) {
+  public MemberAccess.Member member(String name, String role) {
     UUID id = UUID.randomUUID();
     String email = name.toLowerCase().replace(' ', '.') + "@example.com";
     db().update("INSERT INTO members (id, email, display_name, role) VALUES (?, ?, ?, ?)", id, email, name, role);

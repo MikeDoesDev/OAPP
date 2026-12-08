@@ -7,11 +7,35 @@ how the pieces connect.
 
 | Part | What it is |
 |---|---|
-| Server | Java 21, Spring Boot 4 (web MVC, security, OAuth2 client, JDBC, Flyway, Spring Session JDBC). Plain JDBC with `JdbcTemplate`: no JPA. Everything is in one package, `org.orgpoints`, in `backend/src/main/java`. |
+| Server | Java 21, Spring Boot 4 (web MVC, security, OAuth2 client, JDBC, Flyway, Spring Session JDBC). Plain JDBC with `JdbcTemplate`: no JPA. Code is in `backend/src/main/java`, one package per feature under `org.orgpoints` (see [Code layout](#code-layout)). |
 | Database | PostgreSQL 17 locally (`compose.yaml`) and Supabase's free Postgres in production. Photos are stored in the database, not in files. |
 | Screens | React 19, TypeScript, Vite 7, Tailwind 4, in `frontend/`. Built into `frontend/dist`, which Maven copies into the server's static files, so one jar serves both. |
 | Packaging | One Docker image (`Dockerfile`): builds the screens, packages the server, runs Java as a non-root user. Render runs it today and deploys `main` automatically after the GitHub CI checks pass; Heroku is prepared but not in use. |
 | Sign-in | Google (OpenID Connect). Only accounts on the roster get in. |
+
+## Code layout
+
+The server's classes are grouped by feature, one package each under `org.orgpoints`. Each package has a
+`package-info.java` saying what lives there. Spring finds every class because component scanning starts at
+`org.orgpoints` (`OrgPointsApplication`). Tests sit in the same package as the code they test; `TestDatabase` is
+shared from the root test package.
+
+| Package | What lives there | Classes |
+|---|---|---|
+| `org.orgpoints` | Starts the app | `OrgPointsApplication` |
+| `.platform` | Plumbing every feature uses: security, sign-in, rate limits, errors, health, photos, audit log | `SecurityConfig`, `RateLimitFilter`, `RateLimiter`, `SessionIdleFilter`, `KeepSignedIn`, `SignInDestination`, `ApiErrors`, `ApiException`, `HealthController`, `HostedDatabase`, `InitialOfficer`, `AppRoutes`, `PhotoProcessor`, `PhotoRetention`, `AuditLog`, `AuditService` |
+| `.members` | Members: access checks, profiles, onboarding, workspace, alumni | `MemberAccess`, `ProfileController`, `ProfileService`, `ProfileUpdate`, `Onboarding`, `OnboardingController`, `WorkspaceController`, `Alumni`, `AlumniController`, `AlumniGate` |
+| `.roster` | The roster and invite links | `RosterController`, `RosterImport`, `RosterService`, `InviteLinks` |
+| `.events` | Semesters, events, check-in and the calendar | `ApiController`, `EventService`, `MemberEvents`, `EventRequirements`, `PasswordGate`, `Semesters`, `CalendarFeed`, `CalendarFeedController`, `CalendarFeedService`, `CalendarImport`, `CalendarImportCommand`, `CalendarSync`, `CalendarSyncController` |
+| `.points` | Points and attendance, requests, absences, Gladiator Dash | `AttendanceService`, `AttendancePolicy`, `AttendanceStats`, `MemberProgress`, `PacePolicy`, `GladiatorDash`, `PointRequestController`, `PointRequestService`, `AbsenceController`, `AbsenceService`, `GdRequestController`, `GdRequests` |
+| `.group` | Goals, challenges, group posts, placements, leadership | `GoalController`, `GoalService`, `GoalMonth`, `GoalMonthController`, `ChallengeController`, `ChallengeService`, `GroupPosts`, `GroupPostsController`, `PlacementController`, `PlacementService`, `LeadershipController`, `LeadershipHistory`, `LeadershipHistoryController`, `LeadershipOfficers` |
+| `.community` | Community posts, Slack links, policy and points-rules endpoints | `CommunicationController`, `CommunicationService`, `SlackLinks`, `PolicyController` |
+| `.notifications` | Member notifications | `NotificationController`, `NotificationService` |
+| `.officer` | Officer Portal, positions, responsibilities, settings | `OfficerController`, `OfficerService`, `OfficerToolsController`, `OfficerDashboard`, `OfficerRoleGuard`, `OfficerRoles`, `Positions`, `Responsibilities`, `Settings`, `PortalController` |
+| `.finance` | Payouts and reimbursements | `Payouts`, `Reimbursements`, `ReimbursementController` |
+
+A class used from another package is `public`; anything only its own package needs stays package-private. A new
+class goes in the package of the feature it belongs to.
 
 ## How a request flows
 

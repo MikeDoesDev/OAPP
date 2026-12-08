@@ -144,7 +144,15 @@ for (const theme of ['light', 'dark'] as const) {
 
     // My attendance is now the My record section of Progress (Phase 1); its old address still lands there.
     await page.goto('/attendance');
-    await expect(page.getByRole('region', {name: 'My record'})).toBeVisible();
+    const myRecord = page.getByRole('region', {name: 'My record'});
+    await expect(myRecord).toBeVisible();
+    // The page scrolls itself to My record a moment after it shows. On phones that scroll fades out the top bar's
+    // semester picker; scanning halfway through the fade reads its half-transparent text as low contrast.
+    await expect(myRecord).toBeInViewport();
+    if (mobile) {
+      await expect(page.locator('html')).toHaveAttribute('data-topbar', 'faded');
+      await expect.poll(() => page.locator('.topbar .semester-label').evaluate(el => getComputedStyle(el).opacity)).toBe('0');
+    }
     await scan(page, 'my record', findings);
     await page.getByRole('button', {name: 'Request points'}).click();
     await scan(page, 'my attendance: request points form', findings);

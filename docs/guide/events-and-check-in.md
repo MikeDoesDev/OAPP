@@ -1,0 +1,149 @@
+# Events and check-in
+
+What members and officers see on Events, how QR check-in works, excused absences, and the Google Calendar sync.
+Point requests for a missed check-in are in [points-and-requests.md](points-and-requests.md).
+
+## Event types
+
+Every event has one **Type** (V38): None, Service, Brotherhood, Leadership, Gladiator Dash or Sponsorship Blitz.
+
+| Kind of event | Check-in | Points | Notes |
+|---|---|---|---|
+| Service, Brotherhood, Leadership | QR check-in | The event's points in that category | The only types that earn points (the database refuses points on any other type) |
+| Gladiator Dash, Sponsorship Blitz | QR check-in | None | Checking in at a Gladiator Dash event counts as a qualifying activity |
+| Type None, mandatory | QR check-in | None ("Attendance only") | A meeting: counts for the attendance streak |
+| Type None, not mandatory | No check-in | None | **Calendar-only**: on the calendar so the whole One Army calendar shows in the app |
+
+Calendar-only events (V19, kind `CALENDAR`) have no check-in, no points, no absence or point requests, and never
+count as attended or missed. Their statuses are UPCOMING, HAPPENING, ENDED and CANCELLED. The server refuses
+check-ins and manual attendance on them (`409 CALENDAR_ONLY`), and the database enforces that they have 0 points and
+aren't mandatory.
+
+## What members see
+
+- **Events tab** (`/events`): a list plus **Day, 3 Days, Week and Month** views. Week is the first view; the app
+  remembers the last one chosen on that device. Hours run down the side, the current time is a red line, all-day
+  events sit at the top, and you can swipe or use the arrows. The chosen view and day are in the address, so Back and
+  refresh return to them.
+- **List**: Happening now, Upcoming (the next 12 with **Show more**) and Past (the last 15 with **Show earlier
+  events**). A search box matches name, category or place.
+- **Past events** are cards (`PastEvents.tsx`): the date tile takes the status color, and an attended card shows what
+  it earned and the semester total it brought you to. An event that ended in the last 14 days, earns points and has
+  nothing waiting offers **I was there: request points**, which opens the request form already set to that event.
+  A card with a request waiting shows **Points requested**.
+- **Event page** (`/events/:id`): time, place, type and points, the check-in line when check-in differs from the
+  event time, Add to calendar, **Copy for Slack**, and any point requirement.
+- Times are always Central Time.
+
+Statuses come from `MemberEvents` (`GET /api/me/events`): ATTENDED, LATE, CREDIT_REMOVED (an officer removed it),
+OPEN, UPCOMING, MISSED (mandatory and ended without attendance), NOT_ATTENDED (optional and ended), EXCUSED, WAITING
+(a point request for it is waiting) and CANCELLED (closed before check-in opened; never counted as missed). The
+response never includes check-in tokens, share links or passwords, so seeing an event doesn't let anyone check in
+without the QR code. A test (`memberFacingReadsNeverContainTheCheckInToken`) guards this.
+
+Attendance (streak, last 8 mandatory events, semester percentage) is on **Progress**, not Events. See
+[points-and-requests.md](points-and-requests.md#attendance-on-progress).
+
+## Event time and check-in window
+
+- An event has its own start and end (V31, decision D2), separate from the **check-in window** (`opens_at` to
+  `closes_at`). Empty event times mean "same as check-in". Officers can open check-in early or keep it open late.
+- An optional **Late after** time inside the window labels later check-ins Late. Credit follows the late-credit
+  setting ([points-and-requests.md](points-and-requests.md#late-check-ins)).
+- Multi-day events show on each day ("Day 2 of 3"). All-day events run midnight to midnight Central.
+
+## Check-in
+
+1. An officer who runs the event presses **Show link and QR**. The link is made the first time (one database write);
+   the same link comes back every time after. **Download QR** is named after the event. The QR picture is drawn when
+   viewed (`GET /api/officer/events/{id}/qr`), only for officers who can run that event.
+2. A member scans it and lands on `/check-in/<token>`. Signed out, they go through Google sign-in and come back to the
+   same check-in.
+3. `POST /api/check-ins/{token}` records attendance, inside the window only. A second tap returns the existing record:
+   one check-in per member per event, enforced by the database. Points and category are copied onto the attendance
+   row, so editing the event later never rewrites anyone's credit.
+4. The page shows the points actually recorded, including zero. A failed or offline check-in says "You're not
+   checked in yet". Nothing is queued.
+
+Tokens are 256-bit random values stored hashed. **Replace link** (decision D11: any officer who runs that event's
+category, after a warning) turns off the old link and every printed QR code. QR possession isn't proof of presence.
+
+**Check-in passwords** (optional). An officer can require a password when creating an event, or set or replace it
+from the event. 4–72 bytes, case-sensitive, stored as a BCrypt hash, never in the link or the QR. Five wrong tries
+lock that member out of that event for up to five minutes. Replacing it resets the count.
+
+**Restricted events.** An event can carry a point bar (Semi and others). See
+[points-and-requests.md](points-and-requests.md#requirements-on-restricted-events).
+
+## Officers: creating and editing events
+
+- **Create event** (Officer Portal → Events): name, type, points, start and end, check-in window, place, mandatory,
+  late time, password and requirement. Who may create which type depends on their position's switches
+  ([officer-portal-and-positions.md](officer-portal-and-positions.md)).
+- **Edit event** (open an event → Edit event; `POST /api/officer/events/{id}/edit`, audited as EVENT_EDITED with
+  what changed): every field. Check-ins already recorded keep their points; the form says how many have checked in.
+  An event with check-ins or waiting point requests can't go back to calendar-only. The end must follow the start,
+  the late time must fall inside the window, and a closed semester can't be edited. An edited event is marked
+  (V20 `edited_at`, `edited_by`) and the calendar sync leaves it alone.
+- **Assign points** on a calendar-only event turns it into a points event.
+- **Edit events** (bulk): select events with checkboxes and search, then set the type and points on all of them, or
+  make them mandatory. Events your position doesn't run show **Locked**. Members who already checked in keep their
+  points.
+- **Officer tools** on the ordinary event page: Show link and QR, Change type or points, Edit event, and
+  **N checked in**, for officers who run that kind of event. Members never see it.
+- **Live attendance** (Officer Portal → Events → an event): names, times, points given, how each was recorded, and
+  removed or valid status. It refreshes every 5 seconds while open.
+- **Corrections**: add a missed check-in (needs a reason; records when the officer added it, not a made-up scan time),
+  remove or restore credit, and mark a record late or on time. All audited. See
+  [officer-portal-and-positions.md](officer-portal-and-positions.md#corrections).
+
+## Excused absences
+
+Rules (`AbsenceService`):
+- Only mandatory events can be excused. Members ask from the event, any time before it until 7 days after it ends,
+  unless they already have attendance for it, and not in a closed semester.
+- One live (waiting or approved) request per member per event, enforced by a partial unique index. Denied or
+  withdrawn requests stay as history; after a denial the member may ask again.
+- **Who decides** follows the event's area (V39 routing): that category's chair plus President and Vice President;
+  Gladiator Dash and Blitz events go to positions with the `gd` switch; meetings with no type go to President and VP.
+  Officers find them in Officer Portal → Requests → **Absences** (`/officer/absences` opens it).
+- A denial needs a short reason, shown to the member. A request is decided once.
+- An approved excuse turns MISSED into EXCUSED. It never adds points, and real attendance always wins.
+
+Endpoints: `POST`/`GET /api/me/absences`, `POST /api/me/absences/{id}/withdraw`, `GET /api/officer/absences`,
+`POST /api/officer/absences/{id}/decide`. Table from V9.
+
+## Google Calendar
+
+### Automatic sync
+
+An Admin connects the calendar once in Officer Portal → Admin → Settings → **Google Calendar sync** by pasting its
+secret iCal address (Google Calendar → Settings → the calendar → Integrate calendar → "Secret address in iCal
+format"). The app then reads it every six hours (`CalendarSync`, see [architecture.md](architecture.md#scheduled-jobs))
+and on **Sync now**:
+- new Google events become calendar-only events and changed ones are updated, placed in semesters by date in Central
+  Time (January–June Spring, July–December Fall; a missing semester is created without dates);
+- upcoming calendar-only events no longer on Google are marked cancelled, and restored if they come back;
+- events an officer edited or gave points, and anything in a closed semester, are never touched;
+- only runs that change something go into the audit history.
+
+The reader (`CalendarFeed`) expands repeating events (daily, weekly, monthly, yearly with interval, count, until,
+weekdays and ordinals, month days, months and excluded dates). A series with any other rule is skipped and counted,
+never guessed.
+
+Safety: only `https://calendar.google.com/calendar/ical/…/basic.ics` addresses are accepted, redirects aren't
+followed, reads stop after 30 seconds or 5 MB. The address is a secret, stored once (V23 `calendar_sync`) and shown
+masked. If the Admin who connected it loses officer access, syncing stops with a message until an Admin saves it
+again. A public address leaves private events out, so the screen warns when one is used.
+
+### One-off import from a file
+
+`CalendarImport` loads a tab-separated file (`uid, start, end, allDay, title, location`, UTC instants, `#` lines
+ignored) in one transaction, matching by uid (`events.external_uid`) so a re-import updates instead of duplicating.
+An officer runs it with `scripts\import-calendar.ps1 -File <file> -As <officer email>`; the script backs up the
+database first. Import files stay outside the repository.
+
+### Members' own calendars
+
+**Me → Settings → calendar**: a private calendar link for the selected semester, and **Add to Google Calendar**.
+Details in [community-and-notifications.md](community-and-notifications.md#private-calendar-link).

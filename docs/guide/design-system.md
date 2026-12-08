@@ -30,6 +30,17 @@ Sources of truth in the code:
 - No gradients, shadows on surfaces, or decorative illustration. The one flourish is the faint chevrons in the
   corner of the navy boards.
 
+## Brand assets and the installable app
+
+- App icons in `frontend/public` (`oa-mark.png`, `favicon-32/64.png`, `apple-touch-icon.png`, `icon-192/512.png` and
+  a maskable 512 with the mark inside the 80% safe zone) are generated from
+  [`docs/brand/oa-mark-original.png`](../brand/oa-mark-original.png). Regenerate them if the logo changes; never
+  redraw it.
+- `frontend/public/manifest.json` makes the app installable: name "One Army Points", home-screen label "One Army",
+  standalone display. The **Add to Home Screen** suggestion waits until someone comes back on a later day; Chrome and
+  Android get an Install button, iPhone gets Share → Add to Home Screen steps.
+- The app never asks for the camera, location or notifications.
+
 ## Tokens
 
 Use tokens, never raw colors. Every token is redefined for dark mode in one place (`[data-theme="dark"]`).
@@ -60,11 +71,14 @@ Use `<Badge tone="…">`. A badge is never the only way a state is shown to a sc
 
 - **Phone first.** Design at 390px, check at 360px, then desktop. No page scrolls sideways; tests enforce it
   (`expectNoSidewaysScroll`).
-- **Shell:** bottom tab bar on phones (Progress, Events, Group, Officer for officers, Me); sidebar on desktop.
-  At most five tabs. Bulletin, polls, documents and notifications live under Me → More.
+- **Shell:** bottom tab bar on phones: **Progress · Events · Group · People · More**, the same for members and
+  officers (alumni get People · Me). The Officer Portal is first in More; your photo in the top bar opens Me, and
+  the OA logo opens your updates. Sidebar on desktop. At most five tabs. Documents, bulletin, polls,
+  reimbursements and updates live under More.
 - **Page:** one `<PageHeader>` (the only `h1`, an optional line of context, an optional back link, the primary
   action). Then sections. Maximum content width 1180px.
-- **One primary action per screen**, as a solid navy button. Everything else is outline or ghost.
+- **One primary action per screen**, as the gold button (`.button-primary`, `--button-bg`). Everything else is
+  outline or ghost.
 - **Sections, not nested boxes.** A `.panel` is a white surface on the grey page. Don't put a panel inside a panel;
   use a divider or a `.subsection` if you must group inside one.
 - **One bold moment per screen** at most: the Progress scoreboard, the check-in board. Most screens have none.
@@ -145,9 +159,9 @@ system calls it. Times are always Central Time. Points stay points; never hours.
 cd frontend
 npm run build
 npx vitest run
-PLAYWRIGHT_BROWSERS_PATH=<tools>/browsers npx playwright test
+npx playwright test
 TOUR=1 TOUR_OUT=<folder> [TOUR_THEME=dark] npx playwright test e2e/tour.spec.ts
 ```
 
-The tour screenshots all 32 screens with demo data (`e2e/support/demo.ts`) on desktop and phone. Add every new
+The tour screenshots every main screen with demo data (`e2e/support/demo.ts`) on desktop and phone. Add every new
 screen to it, and look at the pictures.

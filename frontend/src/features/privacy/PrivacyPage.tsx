@@ -159,6 +159,10 @@ export function PrivacyPage() {
                 turns on specific tools, and the server checks the position on every request, not just the screen.
               </li>
               <li>
+                <strong>Downloads:</strong> officers can download attendance, points and reimbursement records as
+                spreadsheets for the organization's records. Each download is recorded.
+              </li>
+              <li>
                 <strong>Alumni</strong> can use the directory and alumni map and keep their own profile up to date. They
                 never see points, attendance, pace, requests or rankings, their own or anyone else's. An alumnus's work
                 contact email is shown to members and alumni unless they hide it.

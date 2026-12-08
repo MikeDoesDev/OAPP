@@ -1,8 +1,9 @@
 import {typeLine} from '@/features/events/types';
 import {useSession} from '@/app/session';
 import {useState} from 'react';
-import {Download, KeyRound, Lock, MapPin, Pencil, UserPlus} from 'lucide-react';
+import {KeyRound, Lock, MapPin, Pencil, UserPlus} from 'lucide-react';
 import {useConfirm, useToast} from '@/components/feedback';
+import {DownloadCsv} from '@/components/DownloadCsv';
 import {Badge, DataTable, PageHeader, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {
@@ -19,7 +20,7 @@ import {CalendarEventPage} from '@/features/officer/CalendarEventPage';
 import {EditEventSheet} from '@/features/officer/EditEventSheet';
 import {QrModeChoice} from '@/features/officer/QrModeChoice';
 import {SharePanel} from '@/features/officer/SharePanel';
-import {checkInTier, exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
+import {checkInTier, LiveStatus, useCorrections} from '@/features/officer/shared';
 import {formatTime, timeOnly} from '@/lib/format';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -150,12 +151,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
               <UserPlus size={17} aria-hidden="true" />
               Add missed attendance
             </Button>}
-            {data.attendance.length > 0 && (
-              <Button variant="ghost" onClick={() => exportRows('attendance', data.attendance)}>
-                <Download size={16} aria-hidden="true" />
-                Export CSV
-              </Button>
-            )}
+            <DownloadCsv href={officerPaths.attendanceCsv(id)} />
           </div>
         </div>
         <DataTable

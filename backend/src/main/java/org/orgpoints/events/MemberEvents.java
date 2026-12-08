@@ -97,6 +97,9 @@ public class MemberEvents {
     summary.put("excused", stats.excused());
     summary.put("unexcused", stats.unexcused());
     summary.put("streak", stats.streak());
+    summary.put("longestStreak", stats.longestStreak());
+    // The whole semester's mandatory events (ratePercent covers only the most recent few).
+    summary.put("mandatoryPercent", AttendanceStats.semester(endedMandatory, 0).percent());
     summary.put("ratePercent", stats.ratePercent());
     summary.put("recent", stats.recent());
     int highPercent = settings.number(Settings.ATTENDANCE_HIGH_PERCENT);
@@ -112,7 +115,8 @@ public class MemberEvents {
     return result;
   }
 
-  static String status(Map<String, Object> row, Instant now) {
+  /** One event row's status for one member (see the class comment); the officer attendance download uses it too. */
+  public static String status(Map<String, Object> row, Instant now) {
     Instant opens = ((java.sql.Timestamp) row.get("opens_at")).toInstant();
     Instant closes = ((java.sql.Timestamp) row.get("closes_at")).toInstant();
     boolean closed = Boolean.TRUE.equals(row.get("closed"));

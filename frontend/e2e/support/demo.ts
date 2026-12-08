@@ -151,6 +151,8 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/officer/point-requests': [{id: 'q2', kind: 'OTHER', event_id: null, event_title: null, event_opens_at: null, category: 'Service', points: 2, activity_date: '2026-11-08',
       description: 'Food bank shift', status: 'PENDING', submitted_at: daysAgo(1), decision_note: null, approved_points: null, witness_name: null, decided_by_name: null,
       has_photo: false, member_name: 'Ben Hardy', member_email: 'ben@example.com'}],
+    // The badge's count of the queues above: 1 point request, 1 absence, 1 GD request, 2 reimbursements (waiting and to pay).
+    '/api/officer/waiting': {pointRequests: 1, absences: 1, gd: 1, reimbursements: 2, total: 5},
     '/api/check-ins/demo': {id: 'n1', title: 'Ring Dunk Support', category: 'Brotherhood', points: 2, opens_at: daysAgo(0.02), closes_at: daysAhead(0.08),
       closed: false, password_required: true, mandatory: true, location: 'MSC 2400'},
     '/api/officer/events/e2/attendance': {validCount: 3, event: {id: 'e2', semester_id: 's', title: 'Chapter Meeting', category: 'Service', points: 1, opens_at: daysAgo(5), closes_at: daysAgo(4.9),

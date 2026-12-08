@@ -1,16 +1,29 @@
 package org.orgpoints.finance;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.orgpoints.TestDatabase;
 import org.orgpoints.members.MemberAccess;
 import org.orgpoints.notifications.NotificationService;
 import org.orgpoints.officer.Positions;
+import org.orgpoints.platform.ApiErrors;
 import org.orgpoints.platform.ApiException;
+import org.orgpoints.platform.Csv;
 import org.orgpoints.points.AttendanceService;
 
 /** Reimbursement requests: members ask, finance reviewers decide and mark paid. */
@@ -184,5 +197,76 @@ class ReimbursementsTest {
     service().decide(treasurer, id, new Reimbursements.Decision(true, null));
     assertEquals("REIMBURSEMENT", code(() -> service().attachReceipt(alex.id(), id, png())));
     assertEquals("NOT_FOUND", code(() -> service().receipt(alex, id)));
+  }
+
+  private List<String> lines(Csv csv) {
+    return new String(csv.bytes(), StandardCharsets.UTF_8).substring(1).lines().toList();
+  }
+
+  @Test void theTreasurersSpreadsheetHasNoPayoutHandlesOrWithdrawnRequests() {
+    UUID paid = service().submit(alex.id(), new Reimbursements.NewRequest("=Snacks, water", 2350, today(), "VENMO", "alex-member", false));
+    service().decide(treasurer, paid, new Reimbursements.Decision(true, null));
+    service().markPaid(president, paid, new Reimbursements.Payment("Sent"));
+    UUID waiting = service().submit(ben.id(), new Reimbursements.NewRequest("Water", 900, today(), "ZELLE", "(979) 555-0101", false));
+    service().withdraw(ben.id(), service().submit(ben.id(), req(100)));
+    database.db().update("""
+        UPDATE reimbursements SET submitted_at = '2026-11-10T02:00:00Z', decided_at = '2026-11-10T15:00:00Z', paid_at = '2026-11-11T05:30:00Z'
+        WHERE id = ?""", paid); // submitted Nov 9, 8 pm Central; paid Nov 10, 11:30 pm Central
+    database.db().update("UPDATE reimbursements SET submitted_at = '2026-11-10T16:00:00Z' WHERE id = ?", waiting);
+
+    var csv = service().export(treasurer, null, null);
+    assertEquals(List.of(
+        "Member,Purpose,Amount (USD),Spent on,Status,Submitted on,Decided on,Decided by,Paid on,Paid by",
+        "Alex Member,\"'=Snacks, water\",23.50,2026-11-10,Paid,2026-11-09,2026-11-10,Tess Treasurer,2026-11-10,Pres Officer",
+        "Ben Member,Water,9.00,2026-11-10,Waiting,2026-11-10,,,,"), lines(csv), "oldest first; withdrawn requests left out");
+    var lines = lines(csv);
+    String all = String.join("\n", lines);
+    assertFalse(all.contains("alex-member") || all.contains("9795550101"), "payout handles never leave the queue");
+    assertEquals("one-army-reimbursements-" + today() + ".csv", csv.download().getHeaders().getContentDisposition().getFilename());
+    assertEquals("Downloaded reimbursements as CSV (2 rows).", database.db().queryForObject(
+        "SELECT detail FROM audit_log WHERE action = 'DATA_EXPORTED' AND actor_id = ?", String.class, treasurer.id()));
+  }
+
+  @Test void theSpreadsheetCanCoverADateRange() {
+    UUID early = service().submit(alex.id(), req(1000));
+    service().submit(ben.id(), req(2000));
+    database.db().update("UPDATE reimbursements SET submitted_at = '2026-09-02T04:00:00Z' WHERE id = ?", early); // Sep 1 Central
+    var september = LocalDate.parse("2026-09-01");
+    assertEquals(1, service().export(treasurer, september, september.plusDays(29)).rows(), "only the September request");
+    assertEquals(1, service().export(treasurer, september.plusDays(1), null).rows(), "from Sep 2 on");
+    assertEquals(1, service().export(treasurer, null, september).rows(), "through Sep 1");
+    assertEquals("REIMBURSEMENT", code(() -> service().export(treasurer, september, september.minusDays(1))));
+    assertTrue(database.db().queryForObject("SELECT detail FROM audit_log WHERE action = 'DATA_EXPORTED' ORDER BY created_at DESC LIMIT 1", String.class)
+        .startsWith("Downloaded reimbursements submitted"));
+  }
+
+  @Test void onlyFinanceReviewersDownloadIt() throws Exception {
+    officerIn("Vic VP", "vice_president");
+    var mvc = MockMvcBuilders.standaloneSetup(new ReimbursementController(service(), database.bean(Payouts.class), database.bean(MemberAccess.class)))
+        .setControllerAdvice(new ApiErrors())
+        .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
+    try {
+      for (String who : List.of("alex.member@example.com", "vic.vp@example.com")) {
+        signIn(who);
+        mvc.perform(get("/api/officer/reimbursements.csv")).andExpect(status().isForbidden());
+      }
+      assertEquals(0, database.db().queryForObject("SELECT count(*) FROM audit_log WHERE action = 'DATA_EXPORTED'", Integer.class));
+      signIn("tess.treasurer@example.com");
+      mvc.perform(get("/api/officer/reimbursements.csv?from=2026-09-01&to=2026-12-31")).andExpect(status().isOk())
+          .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
+          .andExpect(header().string("Content-Disposition", "attachment; filename=\"one-army-reimbursements-" + today() + ".csv\""))
+          .andExpect(header().string("Cache-Control", "no-store"));
+      assertEquals(1, database.db().queryForObject("SELECT count(*) FROM audit_log WHERE action = 'DATA_EXPORTED'", Integer.class));
+    } finally {
+      SecurityContextHolder.clearContext();
+    }
+  }
+
+  private static void signIn(String email) {
+    var token = new OidcIdToken("test", Instant.now(), Instant.now().plusSeconds(300),
+        Map.of("sub", email, "email", email, "email_verified", true));
+    var user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER")), token);
+    SecurityContextHolder.getContext().setAuthentication(
+        UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
   }
 }

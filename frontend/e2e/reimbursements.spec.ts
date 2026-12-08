@@ -155,3 +155,24 @@ test('the Treasurer opens the receipt from the card', async ({page}) => {
   await expect(withReceipt.getByRole('link', {name: /View receipt/})).toHaveAttribute('href', '/api/reimbursements/f3/receipt');
   await expect(page.getByRole('article', {name: /Banner printing/}).getByRole('link', {name: /View receipt/})).toHaveCount(0);
 });
+
+test('a request cleared by the clean-up setting reads plainly for the member and the Treasurer', async ({page}) => {
+  const cleared = (r: Record<string, unknown>) => ({...r, status: 'PAID', payout_handle: null, has_receipt: false});
+  const mine = demoData('/api/me/reimbursements') as Array<Record<string, unknown>>;
+  const queue = demoData('/api/finance/reimbursements') as Array<Record<string, unknown>>;
+  await mockApi(page, {role: 'officer', overrides: {
+    '/api/me/reimbursements': [cleared(mine[1])],
+    '/api/finance/reimbursements': [cleared({...queue[0], decided_at: queue[0].submitted_at, paid_at: queue[0].submitted_at})]}});
+
+  for (const [path, name] of [['/more/reimbursements', /Gas for Blitz run/], ['/officer/requests/reimbursements', /Water for Kyle Field cleanup/]] as const) {
+    await page.goto(path);
+    if (path.startsWith('/officer')) await page.getByText('Recent (1)').click(); // finished requests sit in a closed group
+    const card = page.getByRole('article', {name});
+    await expect(card.getByText(/^(Venmo|Zelle): Removed$/)).toBeVisible();
+    await expect(card.getByText('Payout details and any receipt were removed for privacy.')).toBeVisible();
+    await expect(card.getByRole('link', {name: /View receipt/})).toHaveCount(0);
+    await expect(card).not.toContainText('(removed)');
+    await expect(card).not.toContainText('null');
+    expect((await new AxeBuilder({page}).include('.money-card').analyze()).violations).toEqual([]);
+  }
+});

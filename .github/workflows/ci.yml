@@ -79,8 +79,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      # The runner image already has Chrome's system libraries, so only Playwright's own Chromium is fetched (cached by
+      # lockfile). `--with-deps` also ran apt, and slow Ubuntu mirrors made it hang past the job limit (8 Dec 2026).
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
       - name: Install browser
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
       # Mocked APIs on the Vite dev server. One retry absorbs a rare timing flake; a test that only passes on retry is
       # listed as "flaky" in the log, so it stays visible. The blob report is merged into one HTML report by `e2e`.
       # notifications.spec.ts is part of this run (e2e/notifications.config.ts only re-runs it on its own port).

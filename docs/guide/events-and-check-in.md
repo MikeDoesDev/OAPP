@@ -115,7 +115,8 @@ and shared links stop working for the event; switching back makes them work agai
   **N checked in**, for officers who run that kind of event. Members never see it.
 - **Live attendance** (Officer Portal → Events → an event): names, times, points given, how each was recorded, and
   removed or valid status. It refreshes every 5 seconds while the check-in window is open (from 2 minutes before it
-  opens until it closes or an officer closes it), and every 2 minutes otherwise.
+  opens until it closes or an officer closes it), and every 2 minutes otherwise. **Download CSV** adds who missed or
+  was excused once a mandatory event has ended ([officer-portal-and-positions.md](officer-portal-and-positions.md#downloads-csv)).
 - **Corrections**: add a missed check-in (needs a reason; records when the officer added it, not a made-up scan time),
   remove or restore credit, and mark a record late or on time. All audited. See
   [officer-portal-and-positions.md](officer-portal-and-positions.md#corrections).

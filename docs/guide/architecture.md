@@ -125,7 +125,7 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
   visible, again when the member comes back to the app or back online, and at once after a save (`refresh()`).
   Every call names its tier:
   - `LIVE`, every 5 seconds: officer views of an event whose check-in window is open right now (`checkInTier`);
-  - `ACTIVE`, every 30 seconds: officer request queues and the notification bell;
+  - `ACTIVE`, every 30 seconds: officer request queues, the officer's waiting count and the notification bell;
   - `CALM`, every 2 minutes: member pages such as Progress, Events and Group, and most officer lists;
   - `ONCE`: load once, then refresh on return to the app or after a save.
   Components on screen that ask for the same path share one request. Polling stops while the page is hidden or the
@@ -138,6 +138,10 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
   `PortalController`), never for `/api`. See [frontend-guide.md](frontend-guide.md).
 - A small service worker (`frontend/public/sw.js`) keeps the app's own files so it draws itself with no signal. It
   never stores member data or anything from `/api`.
+- Browser caching (`StaticFileCaching`): files under `/assets/` are named after their content by the build, so
+  browsers keep them for a year without asking again. The app shell (`/index.html`, which `/` and every screen address
+  return), `sw.js` and `manifest.json` are `no-cache`: kept, but checked with the server on every load (a small
+  "304 Not Modified" when nothing changed), so a new release shows at once. `/api` answers are never stored.
 
 ## Environment variables (names only)
 

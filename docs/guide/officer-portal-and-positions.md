@@ -1,24 +1,52 @@
 # Officer Portal and positions
 
 What officers can do, how positions and switches decide who can do it, and how to run the app year to year.
-Services: `Positions`, `MemberAccess`, `OfficerService`, `OfficerDashboard`, `OfficerRoles`, `AuditService`.
+Services: `Positions`, `MemberAccess`, `OfficerService`, `OfficerDashboard`, `OfficerRoles`, `OfficerExports`, `AuditService`.
 Screens: `frontend/src/features/officer/`.
 
 ## The Officer Portal
 
 Officers open it from **More** on phones (it's first, with "N decisions waiting") or the desktop sidebar
-(`/officer/<screen>`). Every officer can view it; switches decide what they can change. Sections:
+(`/officer/<screen>`). Every officer can view it; switches decide what they can change. The "N decisions waiting"
+count (the badge on More, and the Requests tab) comes from one small request, `GET /api/officer/waiting`, which counts
+only what this officer may decide, by the same rules as each queue; the queues themselves load on the Requests
+screen. Sections:
 
 | Section | What's there |
 |---|---|
 | **Overview** | At-risk members (behind pace or at risk), waiting requests, mandatory events in the next 7 days, the last event's attendance, the storage meter, and a Leadership Portal shortcut for those with challenge powers. Join requests are organization-wide; the rest is for the selected semester |
 | **Events** | Create event, Edit events (bulk), filters (all, upcoming and open, past and closed, calendar only), and each event's live attendance (`/officer/events/:id`). See [events-and-check-in.md](events-and-check-in.md) |
-| **Member points** | Totals per category, pace flags, unexcused absences, a Gladiator Dash column and filters; one member's history and corrections (`/officer/members/:id`); CSV export |
+| **Member points** | Totals per category, pace flags, unexcused absences, a Gladiator Dash column and filters; one member's history and corrections (`/officer/members/:id`); **Download CSV** |
 | **Requests** | Tabs **All · Service · Brotherhood · Leadership · Gladiator Dash · Absences**, plus **Reimbursements** for finance reviewers. An officer sees only what their position decides |
 | **Admin** | **Roster** (members, invitations, join requests, graduates; [roster.md](roster.md)), **Roles** (positions and access, responsibilities), **Semester** (dates, start a semester, close or reopen, Leadership Officer appointments), **Settings**, **Audit history** |
 
 Ordinary members never receive officer data: every officer endpoint checks the account's active roster role and the
 needed switch on the server.
+
+## Downloads (CSV)
+
+Three screens have a **Download CSV** button for records kept outside the app. The file opens cleanly in Excel and
+Google Sheets (UTF-8 with a byte-order mark, so accents survive; text that would run as a formula starts with `'`).
+The server checks the same permissions as the screen, and every download is written to Audit history
+(`DATA_EXPORTED`, with what and how many rows). Times and dates are Central.
+
+| Where | Who | File | Columns |
+|---|---|---|---|
+| Events → an event → Attendance | any officer | `one-army-attendance-<event>-<event date>.csv` | Member, Email, Status (Attended, Late, Revoked, Excused, Missed), Checked in (Central), Points, How recorded |
+| Member points | any officer | `one-army-member-points-<semester>-<today>.csv` | Member, Email, Active, then per category earned, required and pace, Unexcused absences, Gladiator Dash |
+| Requests → Reimbursements | finance switch | `one-army-reimbursements-<today>.csv` | Member, Purpose, Amount (USD), Spent on, Status, Submitted on, Decided on, Decided by, Paid on, Paid by |
+
+- **Attendance** lists everyone with a check-in record, and, once a mandatory event has ended, every active member
+  without one (Excused when an absence was approved, otherwise Missed), the same rule as the member's own Events list.
+- **Member points** is the whole semester, every member on the screen, whatever filter is showing.
+- **Reimbursements** is every request ever submitted except withdrawn ones, oldest first. Payout handles and receipts
+  are never in it. `?from=YYYY-MM-DD&to=YYYY-MM-DD` limits it to requests submitted in that range.
+- Emails appear only where the screen already shows them to officers (attendance and member points, as described
+  on `/privacy`); the reimbursement queue shows no emails, so neither does its file.
+
+Server: `GET /api/officer/events/{id}/attendance.csv`, `GET /api/officer/semesters/{id}/member-points.csv`,
+`GET /api/officer/reimbursements.csv`. All three answer `Cache-Control: no-store` and `Content-Disposition:
+attachment`. The shared writer is `platform/Csv`.
 
 ## Corrections
 
@@ -117,7 +145,7 @@ Setting it up (Officer Portal → Semester):
 
 Closing it (after the last event):
 1. Decide waiting point requests, GD requests and excused absences. After closing they can't change.
-2. Export member points if you keep records outside the app (Member points → Export).
+2. Download member points if you keep records outside the app (Member points → Download CSV).
 3. Close the semester (Admin only). An Admin can reopen it to correct a mistake.
 
 ### Every May (elections)

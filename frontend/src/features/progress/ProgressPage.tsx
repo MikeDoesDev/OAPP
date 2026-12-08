@@ -10,6 +10,7 @@ import {progressPaths, type MyRequirement, type Progress} from '@/features/progr
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
 import {RequirementsSection} from '@/features/progress/Requirements';
+import {RecapBanner} from '@/features/recap/RecapBanner';
 import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
 import {GladiatorDashCard} from '@/features/progress/Standing';
 import {shortDate, timeOnly} from '@/lib/format';
@@ -94,6 +95,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
         )}
         {data && <AttendanceStrip summary={events.data?.summary} />}
       </section>
+      <RecapBanner />
       {error && <ErrorMessage message={error} />}
       {data && <NeedsAttention events={eventList} categories={data.categories} />}
       <HomeReimbursements />

@@ -225,8 +225,11 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 4 | T13 | Google Sheets export | `feat/sheets-export` | cloud | T5, M3 | M |
 | 4 | T14 | Offline check-in queue | `feat/offline-checkin` | cloud | T10 | M |
 | 4 | T15 | Semester recap and share card | `feat/semester-recap` | cloud | T5, T6 | M |
-| 5 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
-| 5 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
+| 3 | T8a | Faster repeat visits and fewer officer refreshes | `perf/cache-and-counts` | cloud | T8 | S |
+| 4 | T18 | Clean-up of old receipts and payout details | `feat/receipt-cleanup` | cloud | T5 | S |
+| 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
+| 6 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
+| 6 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 
 S is about one session, M is one or two.
 
@@ -239,7 +242,9 @@ S is about one session, M is one or two.
 - **Features after that**, four at a time at most, grouped so they touch different files.
 - **Dependencies inside features**: Web Push comes in two parts (T9 then T12); offline check-in (T14) builds on the
   check-in changes of rotating QR (T10).
-- **Wave 5 is conditional**: T16 only if the pilot shows that faster polling isn't enough; T17 only if the
+- **Wave 5 makes it feel like a phone app** (Mike, 8 Dec): its own plan, [plan-wave-5.md](plan-wave-5.md), with the
+  order of work and the lead's view on each idea.
+- **Wave 6 is conditional**: T16 only if the pilot shows that faster polling isn't enough; T17 only if the
   organization's Slack can install an app.
 
 At most **four threads** run at once, so reviews keep pace with the work.
@@ -820,6 +825,60 @@ not reachable. Playwright: the sequence, the share/download fallback, and the ax
 
 ---
 
+### T8a: Faster repeat visits and fewer officer refreshes · `perf/cache-and-counts`
+
+**Why.** T8 (#15) found two backend leftovers: (a) the app's hashed files are re-checked on every visit even though
+they never change, and (b) the officer badge on More loads several whole request queues just to count what's waiting.
+
+**How it makes the app better.** Repeat visits load the app shell from the phone itself, and an idle officer screen
+makes one small request instead of several large ones.
+
+**What changes and why.**
+- **Cache headers** (one small config in `org.orgpoints.platform`): `/assets/**` gets
+  `Cache-Control: public, max-age=31536000, immutable`. The app shell (`/`, `/index.html` and every screen path that
+  forwards to it), `/sw.js` and `/manifest.json` get `no-cache`, so a new release is picked up at once. `/api` is
+  unchanged.
+- **`GET /api/officer/waiting?semesterId=`:** only the counts this officer may act on (points per area, absences, GD,
+  reimbursements with the finance switch), using COUNT queries and the same permission rules as each queue. The
+  More badge (`features/officer/waiting.ts`) uses it on the ACTIVE tier. The queue screens are unchanged.
+
+**Tests.** Java: headers per kind of path; counts with permissions (no count without the switch, 403 for members).
+Before and after: officer idle requests per minute (T8's `idle-requests.spec.ts`) and the app shell's repeat-visit
+transfer size.
+
+**Done when.** Headers are right on every kind of path, the badge uses the one endpoint, and the numbers are reported.
+
+---
+
+### T18: Clean-up of old receipts and payout details · `feat/receipt-cleanup`
+
+**Why.** Reimbursement receipts (photos) and the Venmo/Zelle handle copied onto each request are kept forever. Mike
+decided (8 Dec) they should be cleaned up once repayments are done. A student organization may have to keep financial
+records for a time, so officers choose how long (decision 16), and the default keeps everything.
+
+**How it makes the app better.** Less sensitive data held for no reason, a smaller database, and a privacy notice that
+can promise it, without risking records the organization must keep.
+
+**What changes and why.**
+- **Setting** `reimbursement_cleanup_days` (Privacy group, NUMBER, default 0 = keep, range 0–1095).
+- **A nightly job** in `org.orgpoints.finance`, modelled on `PhotoRetention` (3:30 AM Central, plus a catch-up after
+  start and every 6 hours, safe to repeat). For requests that are PAID, DENIED or WITHDRAWN and finished longer ago
+  than the setting, it deletes the `reimbursement_receipts` row and replaces `payout_handle` with a fixed marker. It
+  never touches PENDING or APPROVED requests or `member_payout`. One audit entry per run that deleted anything.
+- **No migration:** the existing columns allow it.
+- **UI:** "Receipt removed after N days" and "Removed" instead of a broken image or the marker.
+- **Privacy:** `/privacy` "How long it is kept" gains one sentence (no number), plus `LAST_UPDATED`;
+  `docs/guide/privacy-notice.md` and `docs/guide/finance.md` are updated.
+- **Decision 16** goes on the officer sheet. Recommendation: check whether the university or the bylaws require
+  keeping receipts; if not, 365 days.
+
+**Tests.** Java with a fixed Clock: what is and isn't cleaned, 0 does nothing, safe to repeat, audit written.
+Playwright: a cleaned request reads well for the member and the Treasurer.
+
+**Done when.** Officers can set it, the job cleans exactly what it should, and the privacy page says so.
+
+---
+
 ### T16 (conditional): Live attendance without polling · `feat/live-updates`
 
 **Build only if**, after T8 is live for two weeks of events, officers report the live count feels slow or the server struggles.
@@ -853,21 +912,25 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T2 | `docs/consolidate` | OAPP · T2 | **Merged** 7 Dec | #4 | docs index, guide/, archive/, CHANGELOG |
 | T3 | `docs/officer-decisions` | OAPP · T3 | **Merged** 7 Dec | #7 | for the officers' meeting (M5) |
 | T4 | `feat/privacy-notice` | OAPP · T4 | **Merged** 8 Dec | #6 | `/privacy` live; Needs Mike items answered in T4b |
-| T4b | `fix/privacy-answers` | lead | In review | #12 | contact, deletion, backups, region (Mike's answers) |
-| T5 | `refactor/backend-packages` | OAPP · T5 | Queued 8 Dec | | Wave 3 held until it merges |
+| T4b | `fix/privacy-answers` | lead | **Merged** 8 Dec | #12 | contact, deletion, backups, region (Mike's answers) |
+| S3 | `docs/community-rules-decision` | lead | **Merged** 8 Dec | #13 | decision 15 (community rules); "Simple, neat, thorough" rule |
+| S4 | `docs/lead-playbook` | lead | **Merged** 8 Dec | #17 | `docs/lead-playbook.md` |
+| T5 | `refactor/backend-packages` | OAPP · T5 | **Merged** 8 Dec | #14 | 124 files into 10 packages; 277 tests identical |
 | T6 | `refactor/frontend-split` | OAPP · T6 | **Merged** 8 Dec | #10 | 7 largest screens split; bundle unchanged |
 | T7 | `test/frontend-unit` | OAPP · T7 | **Merged** 8 Dec | #11 | 161 unit tests; fixes "+0 point" label |
-| T8 | `perf/lighter-app` | n/a | Waiting for T6 | | |
-| T9 | `feat/web-push` | n/a | Waiting for T5 | | |
-| T10 | `feat/rotating-qr` | n/a | Waiting for T5, T6 | | |
-| T11 | `feat/csv-exports` | n/a | Waiting for T5, T6 | | |
+| T8 | `perf/lighter-app` | OAPP · T8 | **Merged** 8 Dec | #15 | idle requests −85%; main script 537 → 372 KB |
+| T8a | `perf/cache-and-counts` | OAPP · T8a | In progress (overnight 8 Dec) | | cache headers; one officer waiting-count endpoint |
+| T9 | `feat/web-push` | OAPP · T9 | In progress (overnight 8 Dec) | | migration V43; M2 (VAPID keys) before merge |
+| T10 | `feat/rotating-qr` | OAPP · T10 | In progress | #16 | migration V42: backup before merge |
+| T11 | `feat/csv-exports` | OAPP · T11 | In progress | #18 | |
 | T12 | `feat/push-reminders` | n/a | Waiting for T9 | | |
 | T13 | `feat/sheets-export` | n/a | Waiting for T5, M3 | | |
 | T14 | `feat/offline-checkin` | n/a | Waiting for T10 | | |
-| T15 | `feat/semester-recap` | n/a | Waiting for T5, T6 | | |
+| T15 | `feat/semester-recap` | OAPP · T15 | In progress (overnight 8 Dec) | | |
 | T16 | `feat/live-updates` | n/a | Conditional | | |
 | T17 | `feat/slack-dm` | n/a | Conditional | | |
-| T18 | `feat/receipt-cleanup` | n/a | Waiting for T5 | | Mike 8 Dec: delete receipts and payout handles once a semester's repayments are done; update `/privacy` when it ships |
+| T18 | `feat/receipt-cleanup` | OAPP · T18 | In progress (overnight 8 Dec) | | off by default; decision 16 sets the days |
+| T19–T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5: feels like a real app |
 
 ---
 

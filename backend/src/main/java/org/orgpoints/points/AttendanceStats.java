@@ -7,7 +7,8 @@ import java.util.List;
  *
  * <ul>
  *   <li>Streak: consecutive ATTENDED mandatory events counting back from the latest. EXCUSED and WAITING events are
- *       skipped (they neither break nor extend it); anything else (MISSED, CREDIT_REMOVED) ends it.</li>
+ *       skipped (they neither break nor extend it); anything else (MISSED, CREDIT_REMOVED) ends it. The longest
+ *       streak is the best such run anywhere in the list (the semester recap shows it).</li>
  *   <li>Rate and recent: the last {@value #WINDOW} mandatory events (oldest first) and the share attended,
  *       excluding excused and waiting ones.</li>
  *   <li>Semester: every held event with check-in this semester; late counts as attended; excused and waiting are
@@ -19,7 +20,7 @@ public final class AttendanceStats {
 
   static final int WINDOW = 8;
 
-  public record Summary(int held, int attended, int excused, int unexcused, int streak,
+  public record Summary(int held, int attended, int excused, int unexcused, int streak, int longestStreak,
                         Integer ratePercent, List<String> recent) {}
 
   public record Semester(int counted, int attended, Integer percent, boolean high) {}
@@ -45,11 +46,16 @@ public final class AttendanceStats {
       if (s.equals("ATTENDED")) streak++;
       else if (!skipped(s)) break;
     }
+    int longest = 0, run = 0;
+    for (String s : all) {
+      if (s.equals("ATTENDED")) longest = Math.max(longest, ++run);
+      else if (!skipped(s)) run = 0;
+    }
     List<String> recent = List.copyOf(all.subList(Math.max(0, all.size() - WINDOW), all.size()));
     long countable = recent.stream().filter(s -> !skipped(s)).count();
     long attendedRecent = recent.stream().filter(s -> s.equals("ATTENDED")).count();
     Integer rate = countable == 0 ? null : (int) Math.round(100.0 * attendedRecent / countable);
-    return new Summary(all.size(), attended, excused, unexcused, streak, rate, recent);
+    return new Summary(all.size(), attended, excused, unexcused, streak, longest, rate, recent);
   }
 
   /** Every held event with check-in this semester (any order). {@code highPercent}: the High attendance bar. */

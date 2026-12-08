@@ -83,7 +83,7 @@ export function Shell({path, error}: {path: string; error: string}) {
 
   // Phone tab bar (spec decision 23): the same five for members and officers. Officer Portal is first in More,
   // and More carries the officer's waiting count. Me opens from your photo in the top bar.
-  const waiting = useOfficerWaiting(semester || null, isOfficer);
+  const waiting = useOfficerWaiting(semester || null, isOfficer).count;
   useScrollFade();
   const tabs: Tab[] = [
     {to: '/progress', label: 'Progress', name: 'My progress', Icon: ShieldCheck, active: path === '/' || isWithin('/progress', path)},

@@ -29,10 +29,13 @@ export type InvitationLink = {token: string; path: string};
 export const officerPaths = {
   events: (semesterId: string) => withQuery('/api/officer/events', {semesterId}),
   eventAttendance: (eventId: string) => `/api/officer/events/${eventId}/attendance`,
+  attendanceCsv: (eventId: string) => `/api/officer/events/${eventId}/attendance.csv`,
   members: (semesterId: string) => withQuery('/api/officer/members', {semesterId}),
+  memberPointsCsv: (semesterId: string) => `/api/officer/semesters/${semesterId}/member-points.csv`,
   member: (memberId: string, semesterId: string) => withQuery(`/api/officer/members/${memberId}`, {semesterId}),
   absences: (semesterId: string) => withQuery('/api/officer/absences', {semesterId}),
   pointRequests: (semesterId: string) => withQuery('/api/officer/point-requests', {semesterId}),
+  waiting: (semesterId: string) => withQuery('/api/officer/waiting', {semesterId}),
   roster: '/api/officer/roster',
   joinRequests: '/api/officer/join-requests',
   invitations: '/api/officer/invitations',

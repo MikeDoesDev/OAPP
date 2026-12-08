@@ -40,3 +40,23 @@ for (const theme of ['light', 'dark']) test(`new feature screens are accessible 
     }
   }
 });
+
+// T15: every recap card and the share card, in both themes. TOUR_OUT=<dir> also saves a screenshot of each.
+for (const theme of ['light', 'dark']) test(`semester recap cards are accessible in ${theme}`, async ({page}) => {
+  const {expectCardShown, mockRecap} = await import('./support/recap');
+  await mockRecap(page, {theme});
+  await page.goto('/recap');
+  const slides = page.locator('[aria-roledescription="slide"]');
+  await expect(slides.first()).toContainText('you showed up');
+  const count = await slides.count();
+  for (let i = 0; i < count; i++) {
+    await page.getByRole('button', {name: new RegExp(`^Card ${i + 1}:`)}).click();
+    await expectCardShown(page, i);
+    await slides.nth(i).evaluate((el) => Promise.all(el.getAnimations({subtree: true}).map((a) => a.finished)));
+    if (i === count - 1) await expect(page.getByRole('img', {name: /One Army/})).toBeVisible();
+    const scan = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(scan.violations, `card ${i + 1}: ${JSON.stringify(scan.violations.map(v => ({id: v.id, nodes: v.nodes.map(n => n.target)})))}`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `card ${i + 1} horizontal overflow`).toBe(true);
+    if (process.env.TOUR_OUT) await page.locator('.recap-story').screenshot({style: '.tabbar,.topbar,.sidebar{visibility:hidden}', path: `${process.env.TOUR_OUT}/recap-${test.info().project.name}-${theme}-${i + 1}.png`});
+  }
+});

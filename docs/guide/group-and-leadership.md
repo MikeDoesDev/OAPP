@@ -1,0 +1,121 @@
+# Group and leadership
+
+The Group tab (goals, activity, challenges, My month), how members join a group, the Leadership Portal, and the
+Class Candidate Advisor and GD responsibilities. Services: `GoalService`, `GoalMonth`, `GroupPosts`,
+`PlacementService`, `ChallengeService`, `LeadershipHistory`, `Responsibilities`. Screens:
+`frontend/src/features/group/`.
+
+## What members get
+
+Three views, each with its own address:
+- **Goals** (`/group`): your goals with a one-tap **Log 1** / **Mark done** button, then your group's goals.
+- **Activity** (`/group/activity`): posts and goal activity, newest first.
+- **Challenges** (`/group/challenges`): the current group challenges, upcoming ones, and past results.
+
+**My month** (a button in the "My goals" header) shows your own goals for one month: habits week by week against the
+target in force that week ("2 of 4"), count goals' month and running totals, and whether one-time goals are done. A
+week in progress is never a miss, and there is no combined score. Only you see it.
+
+### Goals
+
+- A goal needs only a title. Three kinds: **Do it once**, **Reach a number** (the number is optional; without one
+  it's a running count) and **Weekly habit** (the count starts over every Monday, Central Time). A deadline is
+  optional.
+- **Log 1** adds one in a single tap. **Log more or add a note** takes a number and a note; a negative number fixes a
+  mistake. Progress never goes below zero.
+- Reaching the number completes the goal; dropping back under it reopens it. Habits and running counts are completed
+  by hand.
+- Under **More**: edit, mark complete or reopen, archive, and photos. **Archive** hides a goal and its activity from
+  the group; nothing is deleted, and the owner can restore it.
+- Goals never affect attendance or points.
+
+### Activity and posts
+
+- **Say something to your group** posts to Activity. Posts appear for the rest of the group within about 15 seconds.
+  Five reactions (👍 ❤️ 🔥 💪 😂), one tap to add or remove yours, with a line saying who reacted. Authors edit or
+  delete their own posts. No photos in posts.
+- New posts put a small dot on the Group tab and a count on Activity; opening Activity clears it on every device
+  (V36, V37).
+- Goal updates show who, what, the goal, the note and when. Anyone in the group can cheer an update (one cheer each)
+  or comment on a teammate's goal.
+
+### Joining a group
+
+When a member isn't in a group for the selected semester, the Group tab offers to ask for one. The states are
+UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
+- `POST /api/group/{semester}/placement` asks (safe to tap twice); `.../placement/withdraw` withdraws. After a
+  decline the member may ask again.
+- Managers (the `challenges` switch or a Leadership Officer appointment) see waiting requests oldest first
+  (`GET /api/leadership/{semester}/placements`) and approve into a group or decline with an optional note. Assigning
+  a member directly also closes their waiting request.
+- A member never receives group goals, members or the feed unless assigned.
+
+## Who sees what
+
+- Goals, progress, notes, comments, cheers, posts and goal photos are visible **only to members of the same group**
+  for that semester.
+- Officers and Leadership Officers get **no** access through their role. They see a group only if they are in it.
+  The Leadership Portal manages groups and challenges and never shows goals.
+- Only a goal's owner can log, edit, complete or archive it.
+- Group members never see each other's attendance or points, unless officers turn on "Group members can see each
+  other's category progress", which shares Service, Brotherhood and Leadership totals only, for active members of the
+  same group (`GET /api/leadership/{semester}/group-progress`).
+
+The server enforces all of this: every read and write checks group membership in the database first.
+
+## Leadership Portal (My Group → Leadership Portal)
+
+Who: officers whose position has the **challenges** switch (Leadership, President and Vice President by default;
+Admin always), and anyone given a per-semester Leadership Officer appointment (Officer Portal → Semester).
+`Positions.leadsChallenges` is the single check. The challenges switch is never given implicitly.
+
+What they can do:
+- **Groups**: create groups and assign members. Each group opens a sheet with its members' profiles and **Move to…**.
+  Moving a member doesn't rewrite challenges already published, and existing goals stay with their original group.
+- **Challenges**: publish dated challenges in five formats: completion, daily habit (one entry per day), count,
+  rounds, and distance (two decimals). Dates offer This week (today to Sunday), Next week (Monday to Sunday) and Two
+  weeks; a challenge runs at most 120 days. Participant groups are frozen at publication.
+- Members log dated entries (between the start and today, Central Time, while the challenge is open) with an
+  optional note and one optional photo (at most 20 per member per challenge). Entries add up; daily habits count
+  distinct days.
+- **Review**: a per-challenge table of entries. Members may remove their own entries while the challenge is open;
+  the Leadership Officer may remove any entry, with a required reason. Removed entries are kept with who removed them
+  and why.
+- **Scoring**: each participant's progress toward the target capped at 100%, averaged per group. No points are
+  awarded. Ended challenges show group standings in a results history, including later audited corrections (they are
+  not frozen snapshots). No goal text, photos or attendance are included.
+- **Activity history**: appointments, revocations, challenge publications and entry removals, 50 rows per page
+  (`GET /api/leadership/{semester}/audit`), visible to Leadership Officers only.
+
+Challenge-entry photos are visible only to the entry owner's challenge group; the review table and standings never
+show them.
+
+## Responsibilities: CCA, Head CCA and GD
+
+Narrow roles that don't make anyone an officer (V33, decisions D1–D1d). None of them opens the Officer Portal, the
+roster, exports, settings or other groups' goals.
+
+| Role | What it gives |
+|---|---|
+| **Class Candidate Advisor (CCA)** | Me → Your responsibilities: their assigned members' names, photos, class, and those members' points and attendance this semester |
+| **Head CCA** | Everything a CCA sees, for every advisor's members; appoints and removes CCAs; decides which members each CCA is assigned to |
+| **GD Marketing**, **GD Logistics** | One GD role with two titles: record Gladiator Dash for every member and review GD requests ([points-and-requests.md](points-and-requests.md#gladiator-dash)) |
+
+- Given in Officer Portal → Roles → **Responsibilities**, with a preview of exactly what the role grants. Admins and
+  the `positions` switch can give any role; a Head CCA can give CCA only.
+- Each role ends on **May 31** (the elections) unless given another date; a lapsed role gives nothing.
+- Every grant, removal and assignment is audited.
+
+## Photos
+
+All photos go through `PhotoProcessor`: JPEG or PNG up to 20 MB and 60 megapixels (checked from the file header
+before decoding), scaled to at most 1600 px on the longest edge, turned upright using the EXIF orientation, and saved
+as a fresh JPEG (quality 0.85) with no metadata, so GPS location and camera details are dropped. A typical phone
+photo is stored at about 220 KB. Photos are stored in Postgres and served only through signed-in endpoints that check
+who may see them. Uploaders can delete their own photos.
+
+## Tests
+
+`GoalServiceTest`, `GoalMonthTest`, `GroupPostsTest`, `PlacementTest`, `LeadershipChallengeTest`,
+`ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `group-feed`, `my-month`, `placement`,
+`challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser.

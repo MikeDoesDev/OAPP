@@ -1,7 +1,7 @@
 # Decision log
 
 One line per organizational decision: what was decided, who decided it, and when. The D-numbers match
-`docs/product-plan.md` §9. Newer entries win over older ones and over anything the plan says.
+`docs/archive/product-plan.md` §9. Newer entries win over older ones and over anything the plan says.
 
 ## 26 November 2026 (Andrew, owner, answering the product-plan questions)
 

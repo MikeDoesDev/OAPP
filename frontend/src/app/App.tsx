@@ -10,6 +10,8 @@ import {matchPath, usePath} from '@/lib/router';
 
 // The privacy notice is rarely opened, so it isn't part of the first download either.
 const PrivacyPage = onDemand(() => import('@/features/privacy/PrivacyPage'), (m) => m.PrivacyPage);
+// Officer-only, like the Officer Portal.
+const EventDisplay = onDemand(() => import('@/features/officer/EventDisplay'), (m) => m.EventDisplay);
 
 const SEMESTER_KEY = 'semester';
 
@@ -148,7 +150,16 @@ function MemberApp({path}: {path: string}) {
   );
 
   if (loading) return <Starting />;
-  if (!session) return <SignIn error={error} next={path} />;
+  // A check-in keeps its rotating QR code (?c=) through sign-in; other screens come back without their query.
+  if (!session) return <SignIn error={error} next={matchPath('/check-in/:token', path) ? path + window.location.search : path} />;
+  // The rotating QR display fills the whole screen, without the app's navigation.
+  const display = session.isOfficer && matchPath('/officer/events/:id/display', path);
+  if (display)
+    return (
+      <Suspense fallback={<Starting />}>
+        <EventDisplay id={display.id} />
+      </Suspense>
+    );
   return (
     <SessionContext.Provider value={session}>
       <GroupUnreadProvider semester={session.semester || null} enabled={!session.member.alumnus}>

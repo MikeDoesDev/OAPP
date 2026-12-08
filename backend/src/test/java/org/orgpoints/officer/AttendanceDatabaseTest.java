@@ -326,7 +326,7 @@ class AttendanceDatabaseTest {
  @Test void everyOfficerEndpointRejectsAnOrdinaryMember(){
   var access=context.getBean(MemberAccess.class);var service=context.getBean(OfficerService.class);
   var exports=org.mockito.Mockito.mock(OfficerExports.class);
-  var controller=new OfficerController(access,service,events,new AuditLog(db),exports);var user=identity("member@example.com","google-member",true);var event=event();
+  var controller=new OfficerController(access,service,events,new org.orgpoints.events.RotatingQr(db,Clock.systemUTC(),events),new AuditLog(db),exports);var user=identity("member@example.com","google-member",true);var event=event();
   var correction=new OfficerService.Correction(UUID.randomUUID(),member,semester,"Test");
   var adjustment=new OfficerService.Adjustment(UUID.randomUUID(),member,semester,"Service",1,"Test");
   var state=new OfficerService.StateChange(UUID.randomUUID(),true,"Test");
@@ -335,6 +335,7 @@ class AttendanceDatabaseTest {
    ()->controller.member(user,member,semester),()->controller.password(user,event.id(),new OfficerController.PasswordRequest("secret")),
    ()->controller.add(user,event.id(),correction),()->controller.state(user,UUID.randomUUID(),state),()->controller.adjust(user,adjustment),
    ()->controller.share(user,event.id()),()->controller.replaceShare(user,event.id()),
+   ()->controller.qrMode(user,event.id(),new OfficerController.QrModeRequest(org.orgpoints.events.RotatingQr.Mode.ROTATING)),
    ()->controller.eventCsv(user,event.id()),()->controller.memberPointsCsv(user,semester));
   for(var call:calls)assertEquals("FORBIDDEN",assertThrows(ApiException.class,call).code);
   org.mockito.Mockito.verifyNoInteractions(exports);

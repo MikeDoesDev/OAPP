@@ -22,7 +22,10 @@ export type EventRow = {
   location?: string | null;
   late_after?: string | null;
   restricted?: boolean;
+  /** STATIC: the lasting link and printed QR codes. ROTATING: a code on a screen that changes every 30 s. */
+  qr_mode?: QrMode;
 };
+export type QrMode = 'STATIC' | 'ROTATING';
 export type MemberRow = {
   id: string;
   display_name: string;

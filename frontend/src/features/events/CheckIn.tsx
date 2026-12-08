@@ -1,9 +1,9 @@
 import {useEffect, useState, type FormEvent} from 'react';
-import {Check, Clock, MapPin, QrCode} from 'lucide-react';
+import {Check, Clock, MapPin, QrCode, ScanLine} from 'lucide-react';
 import {Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {checkIn, loadCheckIn, type CheckInEvent, type CheckInResult} from '@/features/events/api';
-import {isOffline} from '@/lib/api';
+import {ApiError, isOffline} from '@/lib/api';
 import {formatTime, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 
@@ -18,10 +18,11 @@ const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
 
 /**
  * The screen a member lands on after scanning an event's QR code.
- * The server decides everything (window, password, duplicates); this screen only reports what it said.
+ * The server decides everything (window, password, code, duplicates); this screen only reports what it said.
  * A failed or offline request never shows success: the member is told they are not checked in yet.
+ * `code` comes from a QR code shown on a screen (?c=); once it has expired the member is asked to scan again.
  */
-export function CheckIn({token}: {token: string}) {
+export function CheckIn({token, code}: {token: string; code: string | null}) {
   const [event, setEvent] = useState<CheckInEvent | null>(null);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
@@ -30,6 +31,7 @@ export function CheckIn({token}: {token: string}) {
   const [awarded, setAwarded] = useState<number | null>(null);
   const [password, setPassword] = useState('');
   const [celebrate, setCelebrate] = useState(false);
+  const [expired, setExpired] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [attempt, setAttempt] = useState(0);
 
@@ -55,7 +57,7 @@ export function CheckIn({token}: {token: string}) {
     setBusy(true);
     setError('');
     try {
-      const response = await checkIn(token, password);
+      const response = await checkIn(token, password, code);
       setResult(response.status);
       setAwarded(response.awardedPoints ?? null);
       if (response.status !== 'ALREADY_RECORDED' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -63,7 +65,8 @@ export function CheckIn({token}: {token: string}) {
         window.setTimeout(() => setCelebrate(false), 2500);
       }
     } catch (err) {
-      setError(isOffline(err) ? "You're not checked in yet. We couldn't reach the server. Check your connection and try again." : (err as Error).message);
+      if (err instanceof ApiError && err.code === 'CODE_EXPIRED') setExpired(true);
+      else setError(isOffline(err) ? "You're not checked in yet. We couldn't reach the server. Check your connection and try again." : (err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -193,7 +196,18 @@ export function CheckIn({token}: {token: string}) {
         </p>
       )}
 
-      {!done && phase === 'OPEN' && (
+      {expired && (
+        <p className="board-rescan" role="alert">
+          <ScanLine size={26} aria-hidden="true" />
+          <span>
+            <strong>This code has expired.</strong>
+            <br />
+            You're not checked in yet. Scan the code on the screen again.
+          </span>
+        </p>
+      )}
+
+      {!done && !expired && phase === 'OPEN' && (
         <form onSubmit={submit} className="board-form">
           {event.password_required && (
             <label className="board-field">

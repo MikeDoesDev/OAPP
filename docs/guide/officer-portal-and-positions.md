@@ -166,6 +166,7 @@ Closing it (after the last event):
 | "Check-in isn't open" | The event's check-in window (Edit event) |
 | The first scan at an event takes a minute | The free Render plan sleeps when unused. The uptime monitor keeps it awake; otherwise open the site a few minutes before check-in ([deploy-render.md](deploy-render.md)) |
 | "This check-in link is unavailable" | Someone replaced the event's link. Use Show link and QR again; old printed QR codes stop working on purpose |
+| "This code has expired" when a member checks in | The event's QR code is on a screen and the member used an old code or a screenshot. They scan the screen again. If sign-in is slow at your venue, raise Settings → Attendance → Rotating QR codes keep working for |
 | An invitation link "was replaced" or "reached its member limit" | Roster → Invitations: copy the current link, or make a new one with a higher limit |
 | A leaked invitation link | Replace link (or Revoke) on that invitation. If the signing key leaked, set a new `INVITE_LINK_KEY`; every link must then be replaced |
 | A member says their points are wrong | Their Progress category card opens the ledger, every record behind the total. Officers correct points from Member points |

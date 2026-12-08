@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.orgpoints.events.EventService;
 import org.orgpoints.events.PasswordGate;
+import org.orgpoints.events.RotatingQr;
 import org.orgpoints.events.Semesters;
 import org.orgpoints.officer.Settings;
 import org.orgpoints.platform.ApiException;
@@ -27,14 +28,18 @@ public class AttendanceService {
  public Result checkIn(UUID memberId,String token) {
   return checkIn(memberId,token,null);
  }
+ @Transactional(noRollbackFor=ApiException.class) // a call within this class skips the proxy, so the overload opens the transaction itself
+ public Result checkIn(UUID memberId,String token,String password) {
+  return checkIn(memberId,token,password,null);
+ }
  /**
   * One database connection per check-in, even during an event-start rush. The password check joins this
   * transaction (it used to open a second one, which starved the connection pool under load). Rejections are
   * ApiExceptions that must still commit the failed-password count, hence noRollbackFor; no other writes happen
-  * before any rejection.
+  * before any rejection. code is the ?c= of a rotating QR code (RotatingQr); lasting links have none.
   */
  @Transactional(noRollbackFor=ApiException.class)
- public Result checkIn(UUID memberId,String token,String password) {
+ public Result checkIn(UUID memberId,String token,String password,String code) {
   // Row locks serialize event closure and roster deactivation against credit acceptance.
   var members=db.queryForList("SELECT active FROM members WHERE id=? FOR SHARE",memberId);
   if(members.isEmpty() || !Boolean.TRUE.equals(members.getFirst().get("active"))) throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Active membership is required.");
@@ -50,6 +55,7 @@ public class AttendanceService {
   }
   if(!AttendancePolicy.canCheckIn(true,(Boolean)event.get("closed"),((Timestamp)event.get("opens_at")).toInstant(),((Timestamp)event.get("closes_at")).toInstant(),clock.instant()))
    throw new ApiException(HttpStatus.GONE,"CHECK_IN_CLOSED","The check-in window is closed.");
+  RotatingQr.requireCode(db,event,code,clock.instant()); // before the password, so an old code never uses up password attempts
   String passwordResult=event.get("password_hash")==null?"OK":passwords.validate(memberId,(UUID)event.get("id"),((Number)event.get("password_version")).intValue(),(String)event.get("password_hash"),password);
   if(!passwordResult.equals("OK"))throw new ApiException(passwordResult.equals("PASSWORD_RATE_LIMITED")?HttpStatus.TOO_MANY_REQUESTS:HttpStatus.UNPROCESSABLE_ENTITY,passwordResult,passwordResult.equals("PASSWORD_RATE_LIMITED")?"Too many incorrect attempts. Wait five minutes or contact an officer.":"The event password is incorrect.");
   UUID id=UUID.randomUUID();

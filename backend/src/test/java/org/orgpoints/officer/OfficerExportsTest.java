@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.orgpoints.TestDatabase;
 import org.orgpoints.events.EventService;
+import org.orgpoints.events.RotatingQr;
 import org.orgpoints.members.MemberAccess;
 import org.orgpoints.platform.ApiErrors;
 import org.orgpoints.platform.AuditLog;
@@ -41,7 +42,7 @@ class OfficerExportsTest {
     officer = database.member("Olive Officer", "officer");
     ada = database.member("Ada Member", "member");
     mvc = MockMvcBuilders.standaloneSetup(new OfficerController(database.bean(MemberAccess.class), database.bean(OfficerService.class),
-            database.bean(EventService.class), database.bean(AuditLog.class), database.bean(OfficerExports.class)))
+            database.bean(EventService.class), database.bean(RotatingQr.class), database.bean(AuditLog.class), database.bean(OfficerExports.class)))
         .setControllerAdvice(new ApiErrors()).setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
   }
 

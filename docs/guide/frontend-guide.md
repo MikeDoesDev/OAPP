@@ -1,23 +1,27 @@
 # Front-end guide
 
-Where things live and how to add to them. The look and the shared parts are in `docs/design-system.md`.
+Where things live and how to add to them. The look and the shared parts are in [design-system.md](design-system.md); how the screens talk to the server is in [architecture.md](architecture.md#how-the-screens-talk-to-the-server).
 
 ## Folders (`frontend/src/`)
 
 ```
-app/         the shell: App.tsx (routes), session, tab bar, theme toggle, install hint, offline banner
+app/         the shell: App.tsx (routes), session, tab bar, theme toggle, install hint, offline banner, error boundary
 components/  shared parts: Dialog and Sheet, feedback (confirm, toast), kit (PageHeader, Field, DataTable ...)
 lib/         api.ts (requests), router.tsx (addresses), useLiveQuery.ts (loading and refresh), format.ts (dates)
 features/
   auth/           sign-in, invitation landing
-  progress/       My progress: scoreboard, pace, Gladiator Dash, eligibility
-  events/         Events, calendar, event page, check-in, My attendance, point requests, absence requests
-  group/          Group tab (goals, activity, challenges) and the Leadership Portal
-  me/             Me, profile, member directory, More
-  community/      bulletin, polls, documents
-  notifications/  bell, notification list, preferences, calendar link
+  progress/       Progress: scoreboard, ledger, pace, attendance strip, requirements, My record
+  events/         Events list and calendar views, event page, check-in, past event cards, history,
+                  point requests, absence requests, officer tools on the event page
+  gd/             Gladiator Dash requests (member rows, request sheet, reviewer queue)
+  group/          Group tab (goals, activity and posts, challenges, My month, joining) and the Leadership Portal
+  me/             Me, profile and photo cropper, work profile, People and the alumni map, More, responsibilities
+  onboarding/     Getting started
+  community/      bulletin, polls, documents, Slack links
+  notifications/  bell, update list, preferences, calendar link
+  finance/        reimbursements (member page, home card, reviewer queue)
   officer/        Officer Portal and every officer screen
-styles.css, styles/kit.css, styles/screens.css
+styles.css, styles/kit.css, styles/screens.css, styles/cards.css
 ```
 
 Each feature folder has an `api.ts` with its request and response types and its calls. Screens import from there
@@ -30,13 +34,13 @@ Every screen has a real path, handled in `app/App.tsx` (`Screen`). `lib/router.t
 
 | Path | Screen |
 |---|---|
-| `/progress` | My progress |
-| `/events`, `/events/calendar`, `/events/:id` | Events list, month calendar, one event |
-| `/attendance` | My attendance and point requests |
+| `/progress` | Progress (My record is at the bottom) |
+| `/events`, `/events/calendar`, `/events/:id` | Events list, calendar views (`?mode=day\|3day\|week&day=…`; month without a mode), one event |
+| `/attendance` | Old address: lands on My record on Progress |
 | `/check-in/:token` | QR landing |
 | `/group`, `/group/activity`, `/group/challenges`, `/group/portal` | Group tab, Leadership Portal |
 | `/me`, `/members`, `/members/:id` | Me, directory, a profile |
-| `/more`, `/more/bulletin`, `/more/polls`, `/more/docs`, `/notifications` | More |
+| `/more`, `/more/docs`, `/more/bulletin`, `/more/polls`, `/more/reimbursements`, `/notifications` | More and what it lists |
 | `/officer/<screen>`, `/officer/events/:id`, `/officer/members/:id` | Officer Portal |
 | `/join/:token` | Invitation |
 
@@ -47,7 +51,8 @@ if the two server lists disagree. The server returns the app shell for these pat
 ## Loading data
 
 `useLiveQuery<T>(path, interval)` loads, refreshes while the page is visible, and refreshes when the member returns
-to the app. Intervals: `LIVE` (5 s, officer live views), `STANDARD` (15 s, member pages), `ONCE`.
+to the app. Intervals: `LIVE` (5 s: only the officer event list and an event's live attendance), `STANDARD` (15 s,
+the default: member pages and most officer lists), `ONCE` (load once, refresh on return or after a save).
 Screens must tolerate a missing or oddly shaped response without crashing (`Array.isArray(...)`, optional
 chaining); one bad response should cost one section, not the whole app.
 
@@ -69,9 +74,6 @@ http://localhost:8080. The running app is a packaged copy: changes appear only a
 
 ## Tests
 
-- `npx vitest run`: the request layer.
-- `npx playwright test`: browser tests on desktop and an iPhone-sized screen. The API is mocked.
-  New specs should use `e2e/support/demo.ts` (`mockApi`) and `e2e/support/layout.ts` (`expectNoSidewaysScroll`).
-- `TOUR=1 TOUR_OUT=<folder> npx playwright test e2e/tour.spec.ts`: screenshots of every screen.
-- Browser tests prove the screens against a mocked server. The server rules are proven separately by the
-  database tests in `backend/src/test`. Neither replaces trying a flow while signed in with a real account.
+How to run every suite, and what each one proves, is in [testing.md](testing.md). In short: `npm test` (unit tests
+with Vitest), `npx playwright test` (browser tests against a mocked API, desktop and phone). New specs use
+`e2e/support/demo.ts` (`mockApi`) and `e2e/support/layout.ts` (`expectNoSidewaysScroll`).

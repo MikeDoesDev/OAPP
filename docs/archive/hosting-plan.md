@@ -30,7 +30,7 @@ Heroku has no spending cap or billing alert (none found in its billing docs), so
 4. **Monthly two-minute check.** Billing page (dashboard.heroku.com/account/billing): confirm "Platform credits" covered everything and $0 was charged. Then run the cost check.
 5. **The end date.** Credit runs 24 months from when it was claimed. Calendar reminder at **month 23**: decide to pay ~$12/month, move the app, or shut it down (`heroku apps:destroy`) before the credit ends. Unused credit does not roll over, so there is nothing to save up.
 
-## 1. Code prep (Claude, about one session, no accounts needed): done 23 Nov 2026 on `feature/hosting-prep`; commands in [`deploy-heroku.md`](deploy-heroku.md)
+## 1. Code prep (Claude, about one session, no accounts needed): done 23 Nov 2026 on `feature/hosting-prep`; commands in [`deploy-heroku.md`](../guide/deploy-heroku.md)
 - **Dockerfile + `heroku.yml`** (container stack): builds frontend + backend into one image; only a `web` process.
 - **Heroku runtime config:** listen on `$PORT` at `0.0.0.0`; `FORWARD_HEADERS_STRATEGY=framework` (Heroku's router sends HTTPS info in headers; needed for Google sign-in redirects and real client IPs in rate limits); `COOKIE_SECURE=true`; JVM sized for the Basic dyno's 512 MB.
 - **Database URL:** Heroku provides `DATABASE_URL` as `postgres://user:pass@host:port/db`; convert it to JDBC at startup with SSL required. Connection pool capped at **5** (Essential-0 allows 20; leaves room for backups, `heroku pg:psql` and restarts overlapping).

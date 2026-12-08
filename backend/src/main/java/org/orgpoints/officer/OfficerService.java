@@ -108,7 +108,7 @@ public class OfficerService {
  }
  public List<Map<String,Object>> events(UUID semester){return db.queryForList("SELECT e.id,e.title,e.semester_id,e.category,e.points,e.opens_at,e.closes_at,e.starts_at,e.ends_at,e.closed,e.mandatory,e.location,e.late_after,e.kind,e.all_day,(e.password_hash IS NOT NULL) AS password_required,(SELECT count(*) FROM attendance a WHERE a.event_id=e.id AND NOT a.revoked) AS attendee_count,EXISTS(SELECT 1 FROM event_requirements q WHERE q.event_id=e.id) AS restricted FROM events e WHERE e.semester_id=? ORDER BY e.opens_at DESC",semester);}
  public Map<String,Object> event(UUID id){
-  var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,starts_at,ends_at,closed,mandatory,location,late_after,kind,all_day,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
+  var rows=db.queryForList("SELECT id,title,semester_id,category,points,opens_at,closes_at,starts_at,ends_at,closed,mandatory,location,late_after,kind,all_day,qr_mode,(password_hash IS NOT NULL) AS password_required FROM events WHERE id=?",id);
   if(rows.isEmpty())throw new ApiException(HttpStatus.NOT_FOUND,"NOT_FOUND","Event not found.");
   var list=db.queryForList("SELECT a.id,a.member_id,m.display_name,m.email,a.recorded_at,a.awarded_points,a.category,a.revoked,a.late,a.source,(SELECT reason FROM point_audit p WHERE p.attendance_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS reason FROM attendance a JOIN members m ON m.id=a.member_id WHERE a.event_id=? ORDER BY a.recorded_at DESC",id);
   return Map.of("event",rows.getFirst(),"attendance",list,"validCount",list.stream().filter(a->!Boolean.TRUE.equals(a.get("revoked"))).count());

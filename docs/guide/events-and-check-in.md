@@ -66,11 +66,33 @@ Attendance (streak, last 8 mandatory events, semester percentage) is on **Progre
    checked in yet". Nothing is queued.
 
 Tokens are 256-bit random values stored hashed. **Replace link** (decision D11: any officer who runs that event's
-category, after a warning) turns off the old link and every printed QR code. QR possession isn't proof of presence.
+category, after a warning) turns off the old link and every printed QR code. A lasting QR code isn't proof of
+presence: a photo of it works from anywhere. A code on a screen (below) makes that much harder.
 
 **Check-in passwords** (optional). An officer can require a password when creating an event, or set or replace it
 from the event. 4–72 bytes, case-sensitive, stored as a BCrypt hash, never in the link or the QR. Five wrong tries
 lock that member out of that event for up to five minutes. Replacing it resets the count.
+
+**QR code on a screen** (rotating, T10, V42). On the officer event page, **QR code** chooses between *Printed/shared
+link (lasting)*, the default, and *On a screen (changes every 30 s)*. Switching to a screen warns that printed QR codes
+and shared links stop working for the event; switching back makes them work again. Both are audited
+(`QR_MODE_CHANGED`).
+- **Open display screen** (`/officer/events/:id/display`) replaces Show link and QR: the code as large as the screen
+  allows, the event's name, a ring counting down to the next code, and the live check-in count. It follows the
+  server's clock, keeps the screen awake where the browser allows (Wake Lock), offers **Full screen**, and after a
+  network blip keeps the last code up and reconnects by itself.
+- Each code is the first 8 characters of base32(HMAC-SHA256(event secret, event id ‖ 30-second window)), carried as
+  `?c=` on the check-in link (`RotatingQr`). The secret (`events.rotation_secret`, 32 random bytes) is made the first
+  time an event switches and never leaves the server. `GET /api/officer/events/{id}/rotating` gives the display the
+  current link, when it changes and the server's time; `GET /api/officer/events/{id}/qr?rotating=1` draws it. Both,
+  and the switch (`POST /api/officer/events/{id}/qr-mode`), are for officers who can run the event.
+- A check-in to such an event needs a code that first appeared at most **90 seconds** ago (Settings → Attendance,
+  `checkin.rotating_qr_grace_seconds`, 60–600), so a slow sign-in still counts but a shared screenshot soon stops
+  working. Otherwise the member sees "This code has expired. Scan the code on the screen again." (`422
+  CODE_EXPIRED`), never a success. The code is checked before the password, so an old code never uses up password
+  tries. The code survives Google sign-in.
+- Officers adding missed attendance and members' point requests work as before. Events on their lasting link ignore
+  codes.
 
 **Restricted events.** An event can carry a point bar (Semi and others). See
 [points-and-requests.md](points-and-requests.md#requirements-on-restricted-events).
@@ -89,11 +111,12 @@ lock that member out of that event for up to five minutes. Replacing it resets t
 - **Edit events** (bulk): select events with checkboxes and search, then set the type and points on all of them, or
   make them mandatory. Events your position doesn't run show **Locked**. Members who already checked in keep their
   points.
-- **Officer tools** on the ordinary event page: Show link and QR, Change type or points, Edit event, and
+- **Officer tools** on the ordinary event page: Show link and QR (or Open display screen), Change type or points, Edit event, and
   **N checked in**, for officers who run that kind of event. Members never see it.
 - **Live attendance** (Officer Portal → Events → an event): names, times, points given, how each was recorded, and
   removed or valid status. It refreshes every 5 seconds while the check-in window is open (from 2 minutes before it
-  opens until it closes or an officer closes it), and every 2 minutes otherwise.
+  opens until it closes or an officer closes it), and every 2 minutes otherwise. **Download CSV** adds who missed or
+  was excused once a mandatory event has ended ([officer-portal-and-positions.md](officer-portal-and-positions.md#downloads-csv)).
 - **Corrections**: add a missed check-in (needs a reason; records when the officer added it, not a made-up scan time),
   remove or restore credit, and mark a record late or on time. All audited. See
   [officer-portal-and-positions.md](officer-portal-and-positions.md#corrections).

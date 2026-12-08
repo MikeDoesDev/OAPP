@@ -111,8 +111,9 @@ export const eventPaths = {
 
 export const loadCheckIn = (token: string) => api.get<CheckInEvent>('/api/check-ins/' + encodeURIComponent(token));
 
-export const checkIn = (token: string, password: string) =>
-  api.post<CheckInResult>('/api/check-ins/' + encodeURIComponent(token), {password});
+/** code: the ?c= of a rotating QR code shown on a screen; null for a lasting link. */
+export const checkIn = (token: string, password: string, code: string | null) =>
+  api.post<CheckInResult>('/api/check-ins/' + encodeURIComponent(token), {password, code});
 
 export const requestAbsence = (eventId: string, reason: string) => api.post<{id: string}>('/api/me/absences', {eventId, reason});
 

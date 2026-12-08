@@ -112,7 +112,8 @@ public class MemberEvents {
     return result;
   }
 
-  static String status(Map<String, Object> row, Instant now) {
+  /** One event row's status for one member (see the class comment); the officer attendance download uses it too. */
+  public static String status(Map<String, Object> row, Instant now) {
     Instant opens = ((java.sql.Timestamp) row.get("opens_at")).toInstant();
     Instant closes = ((java.sql.Timestamp) row.get("closes_at")).toInstant();
     boolean closed = Boolean.TRUE.equals(row.get("closed"));

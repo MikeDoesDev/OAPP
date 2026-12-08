@@ -6,7 +6,8 @@ Where things live and how to add to them. The look and the shared parts are in [
 
 ```
 app/         the shell: App.tsx (routes), session, tab bar, theme toggle, install hint, offline banner, error boundary
-components/  shared parts: Dialog and Sheet, feedback (confirm, toast), kit (PageHeader, Field, DataTable ...)
+components/  shared parts: Dialog and Sheet, feedback (confirm, toast), kit (PageHeader, Field, DataTable ...),
+              DownloadCsv (the officer screens' one CSV button)
 lib/         api.ts (requests), router.tsx (addresses), useLiveQuery.ts (loading and refresh), format.ts (dates)
 features/
   auth/           sign-in, invitation landing

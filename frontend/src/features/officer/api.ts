@@ -1,4 +1,4 @@
-import type {AbsenceRow, Attendance, EventRow, MemberDetail, MemberRow} from '@/features/officer/types';
+import type {AbsenceRow, Attendance, EventRow, MemberDetail, MemberRow, QrMode} from '@/features/officer/types';
 import {api, withQuery} from '@/lib/api';
 
 /* Typed requests for the Officer Portal. Every one of these is refused by the server for non-officers. */
@@ -29,7 +29,9 @@ export type InvitationLink = {token: string; path: string};
 export const officerPaths = {
   events: (semesterId: string) => withQuery('/api/officer/events', {semesterId}),
   eventAttendance: (eventId: string) => `/api/officer/events/${eventId}/attendance`,
+  attendanceCsv: (eventId: string) => `/api/officer/events/${eventId}/attendance.csv`,
   members: (semesterId: string) => withQuery('/api/officer/members', {semesterId}),
+  memberPointsCsv: (semesterId: string) => `/api/officer/semesters/${semesterId}/member-points.csv`,
   member: (memberId: string, semesterId: string) => withQuery(`/api/officer/members/${memberId}`, {semesterId}),
   absences: (semesterId: string) => withQuery('/api/officer/absences', {semesterId}),
   pointRequests: (semesterId: string) => withQuery('/api/officer/point-requests', {semesterId}),
@@ -39,7 +41,13 @@ export const officerPaths = {
   invitations: '/api/officer/invitations',
   /** The event's check-in QR (PNG). The server looks up the token, so it never appears in this address. */
   qr: (eventId: string, version = 0) => `/api/officer/events/${eventId}/qr` + (version ? `?v=${version}` : ''),
+  /** A rotating event's code right now, and its QR (PNG). */
+  rotating: (eventId: string) => `/api/officer/events/${eventId}/rotating`,
+  rotatingQr: (eventId: string) => `/api/officer/events/${eventId}/qr?rotating=1`,
 };
+
+/** When the shown code changes (expiresAt) and the server's clock, so the display counts down by the server's time. */
+export type RotatingCode = {url: string; expiresAt: string; serverTime: string};
 
 /** "Firesides: Nov 19" → "firesides-nov-19-check-in.png", for the Download QR button. */
 export function qrFileName(title: string): string {
@@ -69,6 +77,7 @@ export const closeEvent = (id: string) => api.post<unknown>(`/api/officer/events
 export const shareEvent = (id: string) => api.post<{token: string}>(`/api/officer/events/${id}/share`, {});
 /** A new check-in link; the old link and printed QR codes stop working. */
 export const replaceEventShare = (id: string) => api.post<{token: string}>(`/api/officer/events/${id}/share/replace`, {});
+export const setQrMode = (id: string, mode: QrMode) => api.post<{qrMode: QrMode}>(`/api/officer/events/${id}/qr-mode`, {mode});
 export const setEventPassword = (id: string, password: string | null) => api.post<unknown>(`/api/officer/events/${id}/password`, {password});
 export type EventEdit = {
   title: string;
@@ -162,4 +171,4 @@ export type Storage = {
   retentionDays: number;
 };
 
-export type {AbsenceRow, Attendance, EventRow, MemberDetail, MemberRow};
+export type {AbsenceRow, Attendance, EventRow, MemberDetail, MemberRow, QrMode};

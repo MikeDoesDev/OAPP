@@ -128,7 +128,8 @@ class OfficerWaitingTest {
   }
 
   @Test void membersAndSignedOutCallersAreRefused() {
-    var controller = new OfficerController(database.bean(MemberAccess.class), database.bean(OfficerService.class), database.bean(EventService.class), database.bean(AuditLog.class));
+    var controller = new OfficerController(database.bean(MemberAccess.class), database.bean(OfficerService.class), database.bean(EventService.class),
+        database.bean(org.orgpoints.events.RotatingQr.class), database.bean(AuditLog.class), database.bean(OfficerExports.class));
     var user = mock(OidcUser.class);
     when(user.getEmailVerified()).thenReturn(true); when(user.getEmail()).thenReturn("alex.member@example.com"); when(user.getSubject()).thenReturn("alex-subject");
     for (OidcUser caller : new OidcUser[] {user, null}) {

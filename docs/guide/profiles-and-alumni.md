@@ -9,7 +9,8 @@ On phones, **your photo** in the top bar opens Me (`/me`); on desktop it's in th
 Four parts:
 - **Profile**: your profile and **Edit profile** (`/me?edit=1`; `&field=<key>` focuses one field).
 - **Work**: work details and how to reach you (folded for current members, open for alumni).
-- **Settings**: notification preferences, the private calendar link, install, and appearance (Light, Dark, System).
+- **Settings**: **Privacy** (contact sharing, below), notification preferences, the private calendar link, install,
+  and appearance (Light, Dark, System).
 - **Account**: sign out. **Your responsibilities** appears for CCAs, the Head CCA and the GD role
   ([group-and-leadership.md](group-and-leadership.md#responsibilities-cca-head-cca-and-gd)).
 
@@ -22,14 +23,35 @@ Four parts:
 - **Status** (optional): Active, Away or custom text (up to 120 characters). **Bio** up to 150 words.
 - **CC class** (a two-digit year, "CC 26"), **major**, **graduation** month and year, **birthday** (month and day, no
   year).
-- **Phone**: shown to other members only if "Show my phone in the member directory" is on.
-- **Contact emails**: an optional personal and school/work email, owner-only, like the Google sign-in email.
+- **Phone** and **contact emails** (an optional personal and school/work email): only the owner sees them unless they
+  share them (below).
+- **Contact** (others' profiles): only what the owner shares, with tap to open (mail, phone, Venmo) and **Copy**.
 - **Socials**: Instagram, LinkedIn, Snapchat, X, TikTok. Usernames only (a leading @ is fine); links are built from a
   fixed address per platform, and other URLs are refused.
 - **Positions** show as chips on profiles and in the directory.
 
-Endpoints: `GET`/`POST /api/me/profile`, `POST /api/me/profile/photo`, `POST /api/me/profile/photo/delete`,
-`GET /api/members`, `GET /api/members/{id}`, `GET /api/members/{id}/photo`. Tables from V11 and V25.
+Endpoints: `GET`/`POST /api/me/profile`, `POST /api/me/profile/sharing`, `POST /api/me/profile/photo`,
+`POST /api/me/profile/photo/delete`, `GET /api/members`, `GET /api/members/{id}`, `GET /api/members/{id}/photo`.
+Tables from V11, V25 and V44.
+
+## Contact sharing (T25, decision D18)
+
+Me → Settings → **Privacy** → **Share my contact info with members**: one switch for everything, and a box per item
+under it. All are off until the member turns them on (V44: `email_visible`, `payout_visible`; `phone_visible` from
+V11).
+- **Email**: the member's contact emails if they set any, otherwise the Google sign-in email.
+- **Phone**: the phone on their profile.
+- **Venmo or Zelle**: their saved payout method (`member_payout`), read live. If they remove it, it simply stops
+  showing; the choice is kept. Nothing from a reimbursement request is ever shared.
+- **Who sees it**: signed-in members and alumni, in the **Contact** section of the profile. Officers see the same as
+  members (their roster tools are unchanged). Never in the directory list, never signed out.
+- The switch and the boxes stay in step: the switch is on when all three are, and partly on ("mixed" to screen
+  readers, and spelled out under it) when some are. A member saves one payout method, so Venmo and Zelle are one box,
+  named after the saved method.
+- Each change saves at once (`POST /api/me/profile/sharing` with only the items that change) and is put back, with
+  a message, if the server refuses it. Saving the profile never changes these choices.
+- Screens: `ContactSharing.tsx` (the choices), `ContactSection.tsx` (the profile section), `contact.ts` (rows and
+  wording). Tests: `ContactSharingTest`, `e2e/contact-sharing.spec.ts`.
 
 ## Getting started
 
@@ -47,7 +69,8 @@ A member can hide the list ("hide for now"); Me still links to it.
 - Search covers names, positions, employer and city. Filters: position, major, current members or alumni, industry,
   and "open to mentoring", with a count of matches and **Clear filters**. Filters (not the search text) are remembered
   on that device.
-- **Who sees what**: phone only when the owner opted in; email only to its owner, never in the directory.
+- **Who sees what**: email, phone and Venmo or Zelle only when the owner shares them (D18), on the profile, never in
+  the directory list.
 
 ## Alumni
 

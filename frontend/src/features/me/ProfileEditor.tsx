@@ -27,7 +27,6 @@ export function ProfileEditor({profile: p, onSaved, onCancel, focusField}: {prof
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [phoneVisible, setPhoneVisible] = useState(p.phone_visible);
   const [status, setStatus] = useState<StatusChoice>(p.status_kind ?? 'NONE');
   const [statusText, setStatusText] = useState(p.status_text ?? '');
   const [bio, setBio] = useState(p.bio ?? '');
@@ -88,7 +87,6 @@ export function ProfileEditor({profile: p, onSaved, onCancel, focusField}: {prof
         gradMonth: num('gradMonth'),
         gradYear: num('gradYear'),
         phone: f.get('phone') || null,
-        phoneVisible,
         birthdayMonth: num('birthdayMonth'),
         birthdayDay: num('birthdayDay'),
         socials,
@@ -183,20 +181,17 @@ export function ProfileEditor({profile: p, onSaved, onCancel, focusField}: {prof
           <p className="field-hint">How you sign in. It comes from the officer roster and doesn't change here.</p>
         </div>
         <div className="form-pair">
-          <Field label="Personal email" optional error={errors.personalEmail} hint="Only you can see it.">
+          <Field label="Personal email" optional error={errors.personalEmail} hint="Only you, unless you share it.">
             <input name="personalEmail" type="email" inputMode="email" maxLength={254} autoComplete="email" defaultValue={p.personal_email ?? ''}/>
           </Field>
-          <Field label="School/work email" optional error={errors.schoolWorkEmail} hint="Only you can see it.">
+          <Field label="School/work email" optional error={errors.schoolWorkEmail} hint="Only you, unless you share it.">
             <input name="schoolWorkEmail" type="email" inputMode="email" maxLength={254} defaultValue={p.school_work_email ?? ''}/>
           </Field>
-          <Field label="Phone" optional>
+          <Field label="Phone" optional hint="Only you, unless you share it.">
             <input name="phone" type="tel" inputMode="tel" maxLength={25} defaultValue={p.phone ? formatPhone(p.phone) : ''} placeholder="(979) 555-0100"/>
           </Field>
         </div>
-        <label className="checkbox-label">
-          <input type="checkbox" checked={phoneVisible} onChange={e => setPhoneVisible(e.target.checked)}/>
-          Show my phone in the member directory
-        </label>
+        <p className="muted small">Choose what members see in Settings, Privacy.</p>
         <h4 className="profile-subhead">Socials</h4>
         <p className="muted small">Add your username for any you want to share.</p>
         <div className="form-pair">

@@ -28,6 +28,8 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Photos:** the retention setting is officer decision #13 (`docs/officer-decisions.md`); the page names no number.
 - **Receipts and payout handles:** officers can set the app to delete them a set number of days after a reimbursement
   is paid, denied or withdrawn (officer decision #16, T18). The default keeps them; the page names no number.
+- **Contact sharing (T25, D18):** "Who can see what" says email, phone and Venmo or Zelle show only if the member
+  shares them, to members and alumni, and that reimbursement requests are never shared.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

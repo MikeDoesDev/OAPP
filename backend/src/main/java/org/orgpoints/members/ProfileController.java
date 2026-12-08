@@ -39,6 +39,12 @@ public class ProfileController {
     return Map.of("status", "SAVED");
   }
 
+  /** What you share with other members and alumni (D18). Send only the items that change. */
+  @PostMapping("/me/profile/sharing")
+  Object share(@AuthenticationPrincipal OidcUser user, @RequestBody ProfileService.Sharing input) {
+    return profiles.share(access.require(user).id(), input);
+  }
+
   @PostMapping("/me/profile/photo")
   Object uploadPhoto(@AuthenticationPrincipal OidcUser user, @RequestParam("photo") MultipartFile photo) throws java.io.IOException {
     UUID me = access.require(user).id();

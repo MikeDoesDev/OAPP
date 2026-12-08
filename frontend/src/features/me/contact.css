@@ -1,0 +1,17 @@
+/* Contact sharing (T25): the Contact section on a profile and the Privacy choices on Me. */
+.contact-list{margin-top:4px}
+.contact-list li{gap:8px}
+.contact-text{display:grid;gap:2px;min-width:0;padding-block:6px}
+.contact-text>a,.contact-text>span:last-child{font-weight:650;overflow-wrap:anywhere}
+.contact-text>a{position:relative;justify-self:start}
+.contact-text>a::after{content:"";position:absolute;inset:-12px -6px}
+.contact-copy{flex:none;gap:6px;padding-inline:10px;font-size:.88rem}
+.contact-copy.copied{color:var(--success)}
+
+.share-all{min-height:44px;font-weight:650}
+.share-summary{margin:0 0 4px}
+.share-items{list-style:none;margin:0;padding:0 0 0 32px;display:grid}
+.share-items li{border-top:1px solid var(--line)}
+.share-items label{min-height:50px;padding-block:6px}
+.share-text{display:grid;gap:2px;min-width:0}
+.share-text .muted{overflow-wrap:anywhere}

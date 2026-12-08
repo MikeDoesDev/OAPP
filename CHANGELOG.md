@@ -1,0 +1,54 @@
+# Changelog
+
+What changed in One Army Points, newest first, one line per merged change. Merging to `main` deploys to production
+once CI passes, so the date is the day it went live.
+
+How to add a line: a pull request adds one line under **Unreleased** saying what changes for members or officers.
+When it merges, the line moves under that day's date with the pull request or merge commit.
+
+## Unreleased
+
+- CI runs in about 3 minutes instead of 8, with the browser tests split over 4 machines; three timing-sensitive tests
+  fixed (T1a, [MikeDoesDev/OAPP#8](https://github.com/MikeDoesDev/OAPP/pull/8))
+- Docs: one set of current docs. `docs/README.md` is the index, current pages are in `docs/guide/`, history is in
+  `docs/archive/`, the README is short and correct, and this changelog starts.
+  ([MikeDoesDev/OAPP#4](https://github.com/MikeDoesDev/OAPP/pull/4))
+- Docs: the deploy pages say what is true since CI: `main` deploys automatically after CI passes, and the testing page
+  explains the five CI checks, their reports and re-running a known flaky test.
+  ([MikeDoesDev/OAPP#4](https://github.com/MikeDoesDev/OAPP/pull/4))
+
+## 7 December 2026
+
+- **CI on GitHub**: every pull request and push to `main` runs five checks (backend, frontend, e2e, docker,
+  migrations), `main` needs all five green to merge, and Render deploys `main` only after they pass.
+  ([MikeDoesDev/OAPP#5](https://github.com/MikeDoesDev/OAPP/pull/5), `6646089`)
+- Officer decision sheet: the open questions only the officers can answer, in `docs/officer-decisions.md`.
+  ([MikeDoesDev/OAPP#7](https://github.com/MikeDoesDev/OAPP/pull/7), `ca43497`)
+- Delivery plan: how work gets done now (branches, reviewed pull requests, the deploy checklist) and the task list, in
+  `docs/delivery-plan.md`. ([MikeDoesDev/OAPP#3](https://github.com/MikeDoesDev/OAPP/pull/3), `99c46d0`)
+- **Request points right from the event**: past event cards offer "I was there: request points", and the request form
+  opens already set to that event. (`d05d6fa`)
+- **Navy & Gold palette**, matched to the OA icon: navy scoreboard, royal links, gold main button. (`f133fe9`)
+- **Card redesign**: home cards share one style; past events are cards that show your semester total building up.
+  (`608ab72`)
+- **Finance reimbursements**: members ask to be paid back by Venmo or Zelle, with an optional receipt photo; the
+  Treasurer and President approve, deny and mark paid. Migrations V40 and V41. (`8e47dcc`)
+
+## 6 December 2026
+
+- `/api/health/database` for the uptime monitor; it answers 503 when the database can't be reached. (`266be84`,
+  directly on `main`)
+- Bulk Edit events can make events mandatory and keep or clear the type. (`aacf3b6`, directly on `main`)
+
+## 3 December 2026
+
+- **Render now deploys `main`.** Every push to `main` goes live. (`3897bec`)
+- **The December plan, Phases 1–3**, plus everything that had been live from `feature/hosting-prep`: hosting on Render
+  and Supabase, sessions in Postgres (V28), invitation links that can be copied again (V29), goal history (V30), event times separate from
+  check-in (V31), roles and the resource hub (V32, V33), alumni and the alumni map (V34), Slack links (V35), group
+  posts (V36, V37), mobile UX items 1–15, one Progress page and the new tab bar, event types (V38) and Gladiator Dash
+  requests (V39). Release notes are in [docs/archive/](docs/archive/README.md). (`552a784`)
+
+## Before December
+
+Earlier work is described in the release notes in [docs/archive/](docs/archive/README.md) and in `git log`.

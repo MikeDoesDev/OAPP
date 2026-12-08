@@ -843,13 +843,13 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | S0 | n/a (already on `main`) | Mike | **Done** 7 Dec | n/a | Backend 273 ✓, unit ✓, build ✓, browser 465 ✓; live build matches; backup taken |
 | S1 | `docs/delivery-plan` | lead | **Merged** 7 Dec | n/a | this file |
 | T1 | `ci/github-actions` | OAPP · T1 | **Merged** 7 Dec | #5 | CI live; ruleset requires its 5 checks |
-| T1a | `ci/faster-browser-tests` | OAPP · T1a | In progress | | fix flaky browser tests; 4 parallel shards |
-| T2 | `docs/consolidate` | OAPP · T2 | Ready to merge | #4 | CI green; merge before T4 |
+| T1a | `ci/faster-browser-tests` | OAPP · T1a | **Merged** 8 Dec | #8 | 3 flaky tests fixed; 4 parallel shards; CI ~3 min |
+| T2 | `docs/consolidate` | OAPP · T2 | **Merged** 7 Dec | #4 | docs index, guide/, archive/, CHANGELOG |
 | T3 | `docs/officer-decisions` | OAPP · T3 | **Merged** 7 Dec | #7 | for the officers' meeting (M5) |
-| T4 | `feat/privacy-notice` | OAPP · T4 | In review | #6 | after T2; 8 Needs Mike items (not blocking) |
-| T5 | `refactor/backend-packages` | n/a | Waiting for T2 and T4 (they touch files it moves) | | |
-| T6 | `refactor/frontend-split` | OAPP · T6 | In progress | | |
-| T7 | `test/frontend-unit` | OAPP · T7 | In progress | | |
+| T4 | `feat/privacy-notice` | OAPP · T4 | Approved | #6 | merge after #11; 8 Needs Mike items (not blocking) |
+| T5 | `refactor/backend-packages` | n/a | Waiting for T4 (it touches files T5 moves) | | |
+| T6 | `refactor/frontend-split` | OAPP · T6 | Approved | #10 | merges last in Wave 2 (keeps /privacy in App.tsx) |
+| T7 | `test/frontend-unit` | OAPP · T7 | Approved | #11 | 161 unit tests; fixes "+0 point" label |
 | T8 | `perf/lighter-app` | n/a | Waiting for T6 | | |
 | T9 | `feat/web-push` | n/a | Waiting for T5 | | |
 | T10 | `feat/rotating-qr` | n/a | Waiting for T5, T6 | | |

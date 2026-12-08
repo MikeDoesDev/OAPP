@@ -52,7 +52,7 @@ without dates Progress shows plain totals.
 - **On track**: at or above expected. **Behind**: below, and catching up needs at most 1.5× the normal weekly rate.
   **At risk**: catching up needs more than 1.5×, or behind with fewer than 14 days left. Also Complete, Not started,
   Ended short, No dates.
-- Officers see Behind and At risk flags in Member points, with filters, and the CSV export has a pace column per
+- Officers see Behind and At risk flags in Member points, with filters, and the Download CSV file has a pace column per
   category.
 
 The 1.5× and 14-day thresholds are product choices, not organization policy. Change them in `PacePolicy` (with

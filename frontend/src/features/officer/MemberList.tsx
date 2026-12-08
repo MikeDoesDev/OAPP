@@ -1,10 +1,9 @@
 import {useState} from 'react';
-import {Download} from 'lucide-react';
-import {DataTable, SkeletonRows} from '@/components/kit';
+import {DownloadCsv} from '@/components/DownloadCsv';
+import {Badge, DataTable, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {Badge} from '@/components/kit';
 import {gdPaths, officerPaths, type MemberRow} from '@/features/officer/api';
-import {exportRows, LiveStatus, PaceFlag, paces} from '@/features/officer/shared';
+import {LiveStatus, PaceFlag, paces} from '@/features/officer/shared';
 import {Link} from '@/lib/router';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -34,7 +33,7 @@ function matches(m: MemberRow, filter: Filter, gdDone: boolean): boolean {
   }
 }
 
-/** Every member with category totals, pace flags and unexcused absences; filterable and exportable. */
+/** Every member with category totals, pace flags and unexcused absences; filterable, and downloadable as a CSV. */
 export function MemberList({semester}: {semester: string}) {
   const live = useLiveQuery<MemberRow[]>(officerPaths.members(semester), CALM);
   const [search, setSearch] = useState('');
@@ -48,10 +47,7 @@ export function MemberList({semester}: {semester: string}) {
     <section className="panel" aria-labelledby="member-points">
       <div className="section-heading">
         <h2 id="member-points">Member points</h2>
-        <Button variant="outline" disabled={rows.length === 0} onClick={() => exportRows('member-points', rows)}>
-          <Download size={16} aria-hidden="true" />
-          Export displayed totals
-        </Button>
+        <DownloadCsv href={officerPaths.memberPointsCsv(semester)} />
       </div>
       <div className="filter-row">
         <label>

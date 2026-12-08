@@ -38,6 +38,7 @@ export function ReimbursementCard({r, level = 3, children}: {r: Reimbursement; l
             View receipt<span className="sr-only"> for {r.purpose}</span>
           </a>
         )}
+        {r.payout_handle === null && <p className="money-note">Payout details and any receipt were removed for privacy.</p>}
         {children}
       </div>
     </article>

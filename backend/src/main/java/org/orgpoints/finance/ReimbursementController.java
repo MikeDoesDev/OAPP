@@ -1,5 +1,6 @@
 package org.orgpoints.finance;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 import jakarta.validation.Valid;
@@ -89,6 +90,13 @@ public class ReimbursementController {
   Object queue(@AuthenticationPrincipal OidcUser user) {
     access.finance(user);
     return reimbursements.queue();
+  }
+
+  /** The Treasurer's spreadsheet: same finance switch as the queue; never payout handles or receipts. */
+  @GetMapping("/officer/reimbursements.csv")
+  ResponseEntity<byte[]> export(@AuthenticationPrincipal OidcUser user, @RequestParam(required = false) LocalDate from,
+      @RequestParam(required = false) LocalDate to) {
+    return reimbursements.export(access.finance(user), from, to).download();
   }
 
   @PostMapping("/finance/reimbursements/{id}/decide")

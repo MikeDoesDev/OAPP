@@ -1,5 +1,6 @@
 package org.orgpoints.finance;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import org.orgpoints.members.MemberAccess;
 import org.orgpoints.officer.Positions;
 import org.orgpoints.platform.ApiException;
 import org.orgpoints.platform.AuditLog;
+import org.orgpoints.platform.Csv;
 import org.orgpoints.platform.PhotoProcessor;
 import org.orgpoints.points.AttendanceService;
 
@@ -145,10 +147,12 @@ public class Reimbursements {
     return dollars((Integer) r.get("amount_cents")) + " for " + r.get("purpose");
   }
 
+  /** After ReimbursementCleanup, payout_handle reads null, never the stored marker. */
   private static final String COLUMNS = """
-      r.id, r.purpose, r.amount_cents, r.spent_on, r.payout_method, r.payout_handle, r.status, r.submitted_at,
+      r.id, r.purpose, r.amount_cents, r.spent_on, r.payout_method, r.status, r.submitted_at,
+      NULLIF(r.payout_handle, '%s') AS payout_handle,
       r.decided_at, r.decision_note, d.display_name AS decided_by_name, r.paid_at, r.paid_note, p.display_name AS paid_by_name,
-      EXISTS (SELECT 1 FROM reimbursement_receipts x WHERE x.request_id = r.id) AS has_receipt""";
+      EXISTS (SELECT 1 FROM reimbursement_receipts x WHERE x.request_id = r.id) AS has_receipt""".formatted(ReimbursementCleanup.REMOVED);
 
   /** The member's own requests from the last year, newest first (withdrawn ones included). */
   public List<Map<String, Object>> mine(UUID member) {
@@ -172,5 +176,34 @@ public class Reimbursements {
                  CASE WHEN r.status IN ('PENDING', 'APPROVED') THEN r.submitted_at END ASC,
                  COALESCE(r.paid_at, r.decided_at) DESC
         LIMIT 300""".formatted(COLUMNS));
+  }
+
+  private static final Map<String, String> STATUS = Map.of("PENDING", "Waiting", "APPROVED", "Approved", "PAID", "Paid", "DENIED", "Denied");
+
+  /**
+   * The Treasurer's record: every request submitted from {@code from} through {@code to} (Central dates; either may be
+   * left out), oldest first, without withdrawn ones. Never payout handles or receipts. Audited.
+   */
+  @Transactional
+  public Csv export(MemberAccess.Member reviewer, LocalDate from, LocalDate to) {
+    if (from != null && to != null && from.isAfter(to)) throw bad("The start date must be on or before the end date.");
+    var csv = new Csv(Csv.fileName("reimbursements", attendance.today().toString()),
+        "Member", "Purpose", "Amount (USD)", "Spent on", "Status", "Submitted on", "Decided on", "Decided by", "Paid on", "Paid by");
+    db.queryForList("""
+        SELECT m.display_name AS member_name, r.purpose, r.amount_cents, r.spent_on, r.status, r.submitted_at,
+               r.decided_at, d.display_name AS decided_by_name, r.paid_at, p.display_name AS paid_by_name
+        FROM reimbursements r
+        JOIN member_public_identity m ON m.id = r.member_id
+        LEFT JOIN member_public_identity d ON d.id = r.decided_by LEFT JOIN member_public_identity p ON p.id = r.paid_by
+        WHERE r.status <> 'WITHDRAWN'
+          AND (?::date IS NULL OR (r.submitted_at AT TIME ZONE 'America/Chicago')::date >= ?::date)
+          AND (?::date IS NULL OR (r.submitted_at AT TIME ZONE 'America/Chicago')::date <= ?::date)
+        ORDER BY r.submitted_at, r.id""", from, from, to, to).forEach(r -> csv.row(
+        r.get("member_name"), r.get("purpose"), BigDecimal.valueOf((Integer) r.get("amount_cents"), 2),
+        r.get("spent_on").toString(), STATUS.get((String) r.get("status")), Csv.centralDate(r.get("submitted_at")),
+        Csv.centralDate(r.get("decided_at")), r.get("decided_by_name"), Csv.centralDate(r.get("paid_at")), r.get("paid_by_name")));
+    String range = from == null && to == null ? "" : " submitted " + (from == null ? "" : "from " + from + " ") + (to == null ? "" : "through " + to);
+    audit.record(reviewer.id(), "DATA_EXPORTED", null, null, "Downloaded reimbursements" + range.stripTrailing() + " as CSV (" + csv.rows() + " rows).");
+    return csv;
   }
 }

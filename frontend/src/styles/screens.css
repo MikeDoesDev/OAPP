@@ -32,6 +32,9 @@
 .board-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--done-on-board);color:var(--done-ink)}
 .check-in-board.done .board-award-number{color:var(--done-on-board)}
 .board-error{margin:0 0 14px;padding:12px 14px;border-radius:var(--radius);background:rgba(255,120,135,.2);color:#ffd9dd;font-size:.92rem;font-weight:600}
+.board-rescan{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:var(--radius);background:rgba(255,255,255,.1);color:var(--board-muted);line-height:1.4}
+.board-rescan strong{color:var(--board-text)}
+.board-rescan svg{flex:none;color:var(--gold)}
 .board-actions{display:grid;justify-items:center;gap:10px;margin-top:20px}
 .board-link{color:var(--board-muted);font-size:.92rem;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .board-link:hover{color:var(--board-text)}
@@ -342,6 +345,9 @@
 .event-summary .event-tags{align-items:center}
 .share-panel{margin-top:var(--space-5);padding-top:var(--space-5);border-top:1px solid var(--line)}
 .share-panel>.form-stack{flex:1;min-width:0}
+/* "QR code" choice on the officer event page (T10): lasting link or a code on a screen. */
+.qr-mode{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px;margin-top:var(--space-5)}
+@media (max-width:640px){.qr-mode{grid-template-columns:1fr}}
 .change-preview{margin:0;padding:10px 14px;border-radius:var(--radius);background:var(--surface-2);font-size:.95rem}
 .total-cell{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px}
 .total{font-variant-numeric:tabular-nums}
@@ -838,3 +844,26 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
 .recap-banner-text span{color:var(--muted);font-size:.9rem}
 .recap-banner>svg{flex:none;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.recap-banner{transition:none}}
+
+/* Rotating QR display (T10): one full screen for a projector or TV. Large, centered, readable across a room, in either theme. */
+.qr-display{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:12px clamp(16px,3vw,40px) 16px;background:var(--bg);color:var(--ink)}
+.qr-display-bar{display:flex;justify-content:space-between;gap:12px}
+.qr-display-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,22px);text-align:center}
+.qr-display-eyebrow{margin:0;color:var(--muted);font-weight:700;font-size:clamp(.95rem,2vmin,1.25rem);letter-spacing:.12em;text-transform:uppercase}
+.qr-display h1{margin:0;max-width:24ch;font-size:clamp(1.75rem,4.6vmin,3.5rem);line-height:1.1;overflow-wrap:anywhere}
+.qr-display-code{width:min(88vw,max(220px,calc(100dvh - 20rem)));aspect-ratio:1;padding:clamp(10px,2vmin,20px);background:#fff;border-radius:clamp(16px,2.5vmin,28px);box-shadow:0 1px 2px rgba(17,20,43,.08),0 18px 48px rgba(17,20,43,.14);transition:opacity .3s}
+.qr-display-code img{display:block;width:100%;height:100%;image-rendering:pixelated}
+.qr-display-code.stale{opacity:.45}
+.qr-display-closed{margin:0;padding:clamp(24px,6vmin,64px);font-size:clamp(1.25rem,3vmin,2rem);font-weight:650;color:var(--muted)}
+.qr-display-stats{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px clamp(28px,6vw,80px)}
+.countdown,.qr-display-count{display:flex;align-items:center;gap:14px;margin:0;color:var(--muted);font-weight:600;font-size:clamp(.95rem,2vmin,1.2rem)}
+.countdown-ring{position:relative;width:clamp(64px,10vmin,96px);aspect-ratio:1}
+.countdown-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.countdown-ring circle{fill:none;stroke-width:8}
+.countdown-track{stroke:var(--line)}
+.countdown-left{stroke:var(--primary);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.countdown-ring strong,.qr-display-count strong{color:var(--ink);font-weight:750;font-variant-numeric:tabular-nums}
+.countdown-ring strong{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(1.4rem,3.6vmin,2.2rem)}
+.qr-display-count strong{font-size:clamp(2.4rem,7vmin,4rem);line-height:1}
+.qr-display-status{min-height:1.4em;margin:0;color:var(--muted);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){.countdown-left,.qr-display-code{transition:none}}

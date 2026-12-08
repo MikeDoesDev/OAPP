@@ -26,8 +26,8 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   delete feature yet, so this is done by hand in the database; deactivating a member alone deletes nothing.
 - **Alumni and deactivated members:** records stay while the app is in use. The officers may revisit this.
 - **Photos:** the retention setting is officer decision #13 (`docs/officer-decisions.md`); the page names no number.
-- **Receipts and payout handles:** to be cleaned up automatically once a semester's repayments are done. Not built yet
-  (planned task T18); the page does not promise it until it ships.
+- **Receipts and payout handles:** officers can set the app to delete them a set number of days after a reimbursement
+  is paid, denied or withdrawn (officer decision #16, T18). The default keeps them; the page names no number.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

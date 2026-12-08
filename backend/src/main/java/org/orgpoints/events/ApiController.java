@@ -19,9 +19,9 @@ import org.orgpoints.points.MemberProgress;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
- private final MemberAccess access; private final EventService events; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl; private final MemberEvents memberEvents; private final MemberProgress memberProgress; private final Semesters semesterList; private final EventRequirements requirements;
- public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl,MemberEvents memberEvents,MemberProgress memberProgress,Semesters semesterList,EventRequirements requirements) {
-  this.memberEvents=memberEvents;this.requirements=requirements;this.memberProgress=memberProgress;this.semesterList=semesterList;
+ private final MemberAccess access; private final EventService events; private final RotatingQr rotating; private final AttendanceService attendance; private final JdbcTemplate db; private final String publicUrl; private final MemberEvents memberEvents; private final MemberProgress memberProgress; private final Semesters semesterList; private final EventRequirements requirements;
+ public ApiController(MemberAccess access,EventService events,AttendanceService attendance,JdbcTemplate db,@Value("${app.public-url}") String publicUrl,MemberEvents memberEvents,MemberProgress memberProgress,Semesters semesterList,EventRequirements requirements,RotatingQr rotating) {
+  this.rotating=rotating;this.memberEvents=memberEvents;this.requirements=requirements;this.memberProgress=memberProgress;this.semesterList=semesterList;
   this.access=access; this.events=events; this.attendance=attendance; this.db=db; this.publicUrl=publicUrl.replaceAll("/$","");
  }
  @GetMapping("/csrf") Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(),"headerName",token.getHeaderName()); }
@@ -50,11 +50,12 @@ public class ApiController {
  @GetMapping("/me/attendance") Object history(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.history(access.require(user).id(),semesterId); }
  @GetMapping("/me/changes") Object changes(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return attendance.changes(access.require(user).id(),semesterId); }
  @GetMapping("/check-ins/{token}") Object preview(@AuthenticationPrincipal OidcUser user,@PathVariable String token) { access.require(user); return events.preview(token); }
- public record CheckInRequest(@jakarta.validation.constraints.Size(max=100) String password){}
+ /** code: the ?c= of a rotating QR code (RotatingQr). */
+ public record CheckInRequest(@jakarta.validation.constraints.Size(max=100) String password,@jakarta.validation.constraints.Size(max=16) String code){}
  @PostMapping("/check-ins/{token}") Object checkIn(@AuthenticationPrincipal OidcUser user,@PathVariable String token,@Valid @RequestBody(required=false) CheckInRequest request) {
   UUID member=access.require(user).id();
   requirements.requireAllowed(member,token); // only when officers chose to block members who don't meet the event's point requirement
-  return attendance.checkIn(member,token,request==null?null:request.password());
+  return attendance.checkIn(member,token,request==null?null:request.password(),request==null?null:request.code());
  }
  /** Restricted events this semester and whether the caller meets each one's point requirement. Own standing only. */
  @GetMapping("/me/requirements") Object myRequirements(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId) { return requirements.mine(access.require(user).id(),semesterId); }
@@ -68,14 +69,22 @@ public class ApiController {
  /**
   * The event's check-in QR code. Same rule as the link itself: only officers who can run this event's category.
   * The token never travels in this address; the server looks it up (docs/product-plan.md, B2).
+  * rotating=1: the code a rotating event's display screen shows right now (RotatingQr).
   */
  @GetMapping(value="/officer/events/{id}/qr",produces=MediaType.IMAGE_PNG_VALUE)
- ResponseEntity<byte[]> qr(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id) throws Exception {
+ ResponseEntity<byte[]> qr(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@RequestParam(defaultValue="0") boolean rotating) throws Exception {
   access.event(user,id);
-  String token=(String)events.share(id).get("token");
-  var matrix=new MultiFormatWriter().encode(publicUrl+"/check-in/"+token,BarcodeFormat.QR_CODE,360,360);
+  String path=rotating?this.rotating.current(id).path():"/check-in/"+events.share(id).get("token");
+  var matrix=new MultiFormatWriter().encode(publicUrl+path,BarcodeFormat.QR_CODE,360,360);
   var output=new ByteArrayOutputStream(); MatrixToImageWriter.writeToStream(matrix,"PNG",output);
   return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG).body(output.toByteArray());
+ }
+ /** For a rotating event's display screen: the current check-in address, when it changes, and the server's clock. */
+ @GetMapping("/officer/events/{id}/rotating")
+ Map<String,Object> rotating(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id) {
+  access.event(user,id);
+  var current=rotating.current(id);
+  return Map.of("url",publicUrl+current.path(),"expiresAt",current.expiresAt(),"serverTime",current.serverTime());
  }
  /** Retired: it carried the token in the address and only checked for an officer. */
  @GetMapping("/officer/qr/{token}")

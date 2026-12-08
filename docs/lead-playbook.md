@@ -169,7 +169,12 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   screen uses the logo already in `docs/brand/`.
 - **T8b dropped:** production already compresses. Render's edge serves gzip and brotli, so the main script downloads
   as about 117 KB. Measure with `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Next, in order:** Wave 5.1 (T19, T21, T25), then 5.2–5.4 from `docs/plan-wave-5.md`. T12 and T14 are unblocked but come after Wave 5
+- **Wave 5.1:** T21 (#31) and T25 (#28, V44) merged 8 Dec; T19 running. Next free migration: V45.
+- **Next, in order:** T19, then 5.2–5.4 from `docs/plan-wave-5.md`.
+- **Follow-ups from 5.1:** the service worker waits up to 3 s on a sleeping server before using its saved page, so
+  the launch screen isn't instant on a cold reopen (`public/sw.js`, fits T24); iPad startup images; name one canonical
+  navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method
+  (`AlumniGate`) and Me has no preview of the Contact section as others see it. T12 and T14 are unblocked but come after Wave 5
   unless Mike says otherwise.
 - **Follow-ups found:** officers removing group posts; an audit entry for the old client-side Export CSV; a
   `withdrawn_at` column for reimbursements; an off switch for the RECAP item (T12); icons still sent no-store; hide

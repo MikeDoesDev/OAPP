@@ -54,5 +54,5 @@ export function eventMeta(e: MemberEvent, timeOf: (iso: string) => string): stri
 export function pointsText(e: MemberEvent): string {
   const earned = (e.status === 'ATTENDED' || e.status === 'LATE') && e.awarded_points !== null;
   const n = earned ? e.awarded_points! : e.points;
-  return `${earned ? '+' : ''}${n} ${e.points === 1 ? 'point' : 'points'}`;
+  return `${earned ? '+' : ''}${n} ${n === 1 ? 'point' : 'points'}`;
 }

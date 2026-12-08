@@ -849,7 +849,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T4 | `feat/privacy-notice` | OAPP · T4 | Approved | #6 | merge after #11; 8 Needs Mike items (not blocking) |
 | T5 | `refactor/backend-packages` | n/a | Waiting for T4 (it touches files T5 moves) | | |
 | T6 | `refactor/frontend-split` | OAPP · T6 | Approved | #10 | merges last in Wave 2 (keeps /privacy in App.tsx) |
-| T7 | `test/frontend-unit` | OAPP · T7 | Approved | #11 | 161 unit tests; fixes "+0 point" label |
+| T7 | `test/frontend-unit` | OAPP · T7 | **Merged** 8 Dec | #11 | 161 unit tests; fixes "+0 point" label |
 | T8 | `perf/lighter-app` | n/a | Waiting for T6 | | |
 | T9 | `feat/web-push` | n/a | Waiting for T5 | | |
 | T10 | `feat/rotating-qr` | n/a | Waiting for T5, T6 | | |

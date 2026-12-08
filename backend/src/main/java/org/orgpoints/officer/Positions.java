@@ -232,8 +232,13 @@ public class Positions {
     var rows = db.queryForList("SELECT COALESCE(r.category, e.category) FROM point_requests r LEFT JOIN events e ON e.id = r.event_id WHERE r.id = ?", String.class, request);
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Point request not found.");
     String category = rows.getFirst();
-    if (category != null && perms.contains("requests_" + category.toLowerCase())) return;
+    if (canDecidePointRequest(perms, category)) return;
     throw notInPosition(category == null ? "deciding point requests" : "deciding " + category + " point requests");
+  }
+
+  /** May decide a point request in this category: requests_all, or the category's own switch. */
+  static boolean canDecidePointRequest(java.util.Set<String> perms, String category) {
+    return perms.contains("requests_all") || (category != null && perms.contains("requests_" + category.toLowerCase()));
   }
 
   /** May decide requests in this area: requests_all; a point type's own switch; Gladiator Dash and Blitz with gd. */

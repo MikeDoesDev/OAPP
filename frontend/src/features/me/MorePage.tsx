@@ -7,7 +7,7 @@ import {Link} from '@/lib/router';
 /** The More tab (spec decision 23): Officer Portal first for officers, then resources and notifications. */
 export function MorePage() {
   const {isOfficer, semester} = useSession();
-  const waiting = useOfficerWaiting(semester || null, isOfficer);
+  const waiting = useOfficerWaiting(semester || null, isOfficer).count;
   return (
     <>
       <PageHeader title="More" description="Officer tools, documents, reimbursements, the bulletin, polls and your updates." />

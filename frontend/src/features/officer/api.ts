@@ -35,6 +35,7 @@ export const officerPaths = {
   member: (memberId: string, semesterId: string) => withQuery(`/api/officer/members/${memberId}`, {semesterId}),
   absences: (semesterId: string) => withQuery('/api/officer/absences', {semesterId}),
   pointRequests: (semesterId: string) => withQuery('/api/officer/point-requests', {semesterId}),
+  waiting: (semesterId: string) => withQuery('/api/officer/waiting', {semesterId}),
   roster: '/api/officer/roster',
   joinRequests: '/api/officer/join-requests',
   invitations: '/api/officer/invitations',

@@ -23,6 +23,8 @@ public class OfficerController {
  @PostMapping("/events/{id}/qr-mode") Object qrMode(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody QrModeRequest request){rotating.setMode(access.event(user,id),id,request.mode(),audit);return Map.of("qrMode",request.mode());}
  @GetMapping("/events") Object events(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId){access.officer(user);return officers.events(semesterId);}
  @GetMapping("/events/{id}/attendance") Object event(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){access.officer(user);return officers.event(id);}
+ /** The officer's waiting count for the badge on More: one small request instead of every queue. */
+ @GetMapping("/waiting") Object waiting(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId){return officers.waiting(access.officer(user),semesterId);}
  /** Downloads for the same people as the screens (any officer), audited (OfficerExports). */
  @GetMapping("/events/{id}/attendance.csv") ResponseEntity<byte[]> eventCsv(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){return exports.attendance(access.officer(user),id).download();}
  @GetMapping("/semesters/{id}/member-points.csv") ResponseEntity<byte[]> memberPointsCsv(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){return exports.memberPoints(access.officer(user),id).download();}

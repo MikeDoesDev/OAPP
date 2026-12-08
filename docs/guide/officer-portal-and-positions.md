@@ -7,7 +7,10 @@ Screens: `frontend/src/features/officer/`.
 ## The Officer Portal
 
 Officers open it from **More** on phones (it's first, with "N decisions waiting") or the desktop sidebar
-(`/officer/<screen>`). Every officer can view it; switches decide what they can change. Sections:
+(`/officer/<screen>`). Every officer can view it; switches decide what they can change. The "N decisions waiting"
+count (the badge on More, and the Requests tab) comes from one small request, `GET /api/officer/waiting`, which counts
+only what this officer may decide, by the same rules as each queue; the queues themselves load on the Requests
+screen. Sections:
 
 | Section | What's there |
 |---|---|

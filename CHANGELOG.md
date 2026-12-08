@@ -8,6 +8,7 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- Repeat visits load faster, and the officer badge uses one small request (T8a, [MikeDoesDev/OAPP#23](https://github.com/MikeDoesDev/OAPP/pull/23))
 - Officers download event attendance, semester points and reimbursements as spreadsheets (T11, [MikeDoesDev/OAPP#18](https://github.com/MikeDoesDev/OAPP/pull/18))
 - Officers can show a check-in QR code that changes every 30 seconds, so shared screenshots stop working
   (T10, [MikeDoesDev/OAPP#16](https://github.com/MikeDoesDev/OAPP/pull/16))

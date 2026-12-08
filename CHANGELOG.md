@@ -8,6 +8,8 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- Public privacy notice at `/privacy`, linked from sign-in and Me (T4).
+  ([MikeDoesDev/OAPP#6](https://github.com/MikeDoesDev/OAPP/pull/6))
 - Docs: one set of current docs. `docs/README.md` is the index, current pages are in `docs/guide/`, history is in
   `docs/archive/`, the README is short and correct, and this changelog starts.
   ([MikeDoesDev/OAPP#4](https://github.com/MikeDoesDev/OAPP/pull/4))

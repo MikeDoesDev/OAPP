@@ -29,6 +29,8 @@ notes, hand-offs, old plans) is in [archive/](archive/README.md).
 - [guide/profiles-and-alumni.md](guide/profiles-and-alumni.md): Me, profiles, Getting started, People, alumni and
   the alumni map.
 - [guide/finance.md](guide/finance.md): reimbursements for members and the Treasurer.
+- [guide/privacy-notice.md](guide/privacy-notice.md): the public privacy notice at `/privacy`: where its text lives,
+  keeping it true when the code changes, and the Google sign-in link.
 - [guide/officer-portal-and-positions.md](guide/officer-portal-and-positions.md): the Officer Portal, corrections,
   positions and switches, Admin, the audit history, and running the app year to year.
 

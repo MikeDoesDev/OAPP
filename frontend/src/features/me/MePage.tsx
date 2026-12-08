@@ -10,7 +10,10 @@ import {IosInstallSteps, useInstall} from '@/app/InstallHint';
 import {PaceBadge, type Standing} from '@/features/progress/Pace';
 import {useTheme, type ThemeChoice} from '@/lib/theme';
 import {WorkProfile} from '@/features/me/WorkProfile';
-import {Avatar, PhotoControls, ProfileEditor, ProfileView, type MemberProfile} from '@/features/me/Profile';
+import {Avatar, type MemberProfile} from '@/features/me/Profile';
+import {ProfileView} from '@/features/me/ProfileView';
+import {ProfileEditor} from '@/features/me/ProfileEditor';
+import {PhotoControls} from '@/features/me/PhotoControls';
 import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
 

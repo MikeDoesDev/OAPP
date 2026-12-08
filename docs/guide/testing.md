@@ -17,26 +17,34 @@ Run `npm ci` in `frontend` first. CI runs all four on every pull request (below)
 ## CI on GitHub
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request into `main`, every push to `main`, and by hand
-(**Run workflow**). A newer push to a pull request cancels its older run; runs on `main` always finish. Five jobs, and
-the `main` ruleset requires all five plus "branch up to date" before a merge:
+(**Run workflow**). A newer push to a pull request cancels its older run; runs on `main` always finish. A whole run
+takes about 3 minutes. The `main` ruleset requires these five checks plus "branch up to date" before a merge:
 
 | Job | What it runs |
 |---|---|
 | `backend` | `mvn -B test` on Java 21 |
 | `frontend` | `npm ci`, `npm test`, `npm run build` on Node 24 |
-| `e2e` | The full Playwright suite (`--workers=2 --retries=1`), then `e2e/notifications.config.ts` and `e2e/offline-shell.config.ts` |
+| `e2e` | The gate for the browser tests: passes only if all 4 `e2e-shard` jobs passed (below) |
 | `docker` | `docker build .`: the same image Render builds. Nothing is pushed |
 | `migrations` | No two migrations share a version, and on a pull request, no migration already on `main` was changed or deleted |
 
+**Browser tests in 4 shards.** The Playwright suite is split over four `e2e-shard (1)`–`(4)` jobs that run side by
+side, each running about a quarter of the tests (`--shard=N/4 --workers=2 --retries=1`, desktop and phone). Shard 1
+also runs `e2e/offline-shell.config.ts`. `notifications.spec.ts` is part of the main suite, so its own config isn't run
+in CI. The required check is the small `e2e` job after them. It always runs, even when a shard failed or the run was
+cancelled, so it is never "skipped" (which GitHub would count as passing), and it fails unless every shard passed.
+Don't add the shard jobs to the ruleset: `e2e` covers them, and their names change if the shard count does. To run one
+shard yourself: `cd frontend && npx playwright test --shard=2/4`.
+
 - **Where to see results**: the checks at the bottom of the pull request (**Details** opens the log), or the
   repository's **Actions** tab. The README badge shows the state of `main`.
-- **Failed runs attach reports**: `surefire-reports` from `backend` and `playwright-reports` (HTML reports and
-  test results) from `e2e`, under **Artifacts** on the run page, kept 7 days.
+- **Failed runs attach reports**, under **Artifacts** on the run page, kept 7 days: `surefire-reports` from
+  `backend`; from the browser tests, **`playwright-report`**, one HTML report that `e2e` merges from all four shards,
+  plus `playwright-results-N` (screenshots and error context) from each failed shard.
 - **Retries**: a browser test that fails once and passes on retry is listed as "flaky" in the log, and the job stays
-  green. One known-flaky test, `e2e/challenges.spec.ts:160` ("member attaches a photo when logging and sees group
-  photos"), can still fail both tries; until its fix lands, use **Re-run failed jobs** on the run (or
-  `gh api -X POST repos/MikeDoesDev/OAPP/actions/runs/<run_id>/rerun-failed-jobs`). Re-run only for a known flake;
-  any other failure is real.
+  green. There are no known flaky tests (the three from T1 were fixed in
+  [MikeDoesDev/OAPP#8](https://github.com/MikeDoesDev/OAPP/pull/8)), so treat a flaky or failed browser test as real
+  and look at it.
 - **Deploys wait for CI**: Render deploys `main` only after these checks pass on it (`autoDeployTrigger: checksPass`
   in `render.yaml`). A red build never reaches production.
 

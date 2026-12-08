@@ -30,12 +30,22 @@ test('with no channel set, there is no Discuss link', async ({page}) => {
 
 test('officers set a channel link from Documents', async ({page}) => {
   let saved: {path: string; body: unknown} | null = null;
-  await mockApi(page, {role: 'officer', overrides: {'/api/slack/links': {}},
+  // A link is already set, so the test can see when the form has loaded: the form is drawn empty first and redrawn
+  // with the saved values once /api/slack/links answers, which would wipe anything typed before then.
+  const existing = {Service: {label: '#svc-old', url: 'https://onearmy.slack.com/archives/C0'}};
+  await mockApi(page, {role: 'officer', overrides: {'/api/slack/links': existing},
     onWrite: (path, body) => { if (path.startsWith('/api/officer/slack/links/')) saved = {path, body}; return undefined; }});
   await page.goto('/more/docs');
   const form = page.getByRole('form', {name: 'Service channel'});
-  await form.getByLabel('Service: channel name (optional)').fill('#service');
+  const label = form.getByLabel('Service: channel name (optional)');
+  await expect(label).toHaveValue('#svc-old');
+  await label.fill('#service');
   await form.getByLabel('Service: link (optional)').fill('https://onearmy.slack.com/archives/C3');
+  // Saving reloads the links; wait for that reload too, so it is answered by the mock and not by the dev server's proxy
+  // while the page closes.
+  const reloaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/slack/links');
   await form.getByRole('button', {name: 'Save Service channel'}).click();
   await expect.poll(() => saved).toEqual({path: '/api/officer/slack/links/Service', body: {label: '#service', url: 'https://onearmy.slack.com/archives/C3'}});
+  await expect(page.getByText('Link saved')).toBeVisible();
+  await reloaded;
 });

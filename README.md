@@ -47,9 +47,9 @@ sign-in to the server on port 8080. Use one origin for real Google sign-in; don'
 ## Tests
 
 GitHub Actions runs every check on each pull request into `main` and each push to `main`
-(`.github/workflows/ci.yml`): `backend` (Maven tests), `frontend` (unit tests, type check, build), `e2e` (every
-Playwright config), `docker` (the image Render builds) and `migrations` (no duplicate version numbers, no edits to
-migrations already on `main`). Each check shows on the pull request; open **Details** for the log, and a failed run
+(`.github/workflows/ci.yml`): `backend` (Maven tests), `frontend` (unit tests, type check, build), `e2e` (the browser
+tests, split into 4 shards that run side by side; see `docs/guide/testing.md`), `docker` (the image Render builds)
+and `migrations` (no duplicate version numbers, no edits to migrations already on `main`). Each check shows on the pull request; open **Details** for the log, and a failed run
 attaches test reports under **Artifacts**. Render deploys `main` only after all of them pass.
 
 To run them yourself:

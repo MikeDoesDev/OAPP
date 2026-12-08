@@ -12,6 +12,8 @@ Members ask to be paid back for something they bought for the organization. The 
   - a receipt photo, if they want (optional).
 - The member's name comes from their account.
 - **Save this for next time** (on by default) keeps their Venmo or Zelle, which is filled in on the next request.
+  A member can also share the saved method on their profile (Me → Settings → Privacy, decision D18); requests are
+  never shared.
 - Each request is its own card (with **View receipt** when one is attached): what it was for, a status tag in the top-right corner, the amount, the payout, and one line on what happens next. A waiting request can be withdrawn.
 - **Home page:** once a member has sent a request, a Reimbursements card shows their open requests (up to three). It also keeps finished ones for two weeks after they're paid or denied. When nothing is open, the card is hidden.
 - **Updates:** "Reimbursement approved", "Reimbursement denied" and "Reimbursement paid" appear in their updates. They're covered by the existing request-decision preference.

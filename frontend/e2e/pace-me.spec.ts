@@ -115,7 +115,7 @@ test('Me tab shows profile, semester, install status and appearance', async ({pa
   await openMe(page);
 
   await expect(page.getByRole('heading', {name: 'Alex Member'})).toBeVisible();
-  await expect(page.getByText('alex@example.com')).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Profile'}).getByText('alex@example.com')).toBeVisible();
   await expect(page.getByRole('region', {name: 'Profile'}).locator('.avatar')).toHaveText('AM');
   await expect(page.locator('.role-chips')).toContainText('Leadership Officer');
 

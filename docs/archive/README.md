@@ -40,4 +40,5 @@ now, start at [../README.md](../README.md). Each file was moved here with `git m
   [decisions.md](../decisions.md).
 - [fable-brief.md](fable-brief.md): a brief for a coding session.
 - [superpowers/](superpowers/): the December design spec and its implementation plans.
-- [design/](design/): mockups and palette reviews (the blue and sunset palettes, replaced by Navy & Gold).
+- [design/](design/): mockups and palette reviews (the blue and sunset palettes, replaced by Navy & Gold), and the
+  launch screen review (T21: screenshots at 375 px and the logo trace laid over the original at 2×).

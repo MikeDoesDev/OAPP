@@ -96,6 +96,8 @@ export function createLiveStore(get: (path: string) => Promise<unknown>, paused:
     read: (path: string) => entries.get(path)?.result ?? EMPTY,
     /** Refreshes every path in use. */
     resume: () => entries.forEach((_, path) => void load(path)),
+    /** Resolves once every load on its way now has answered or failed. */
+    settled: () => Promise.all([...entries.values()].map((entry) => entry.loading)).then(() => undefined),
   };
 }
 
@@ -107,6 +109,9 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('online', store.resume);
 }
+
+/** Resolves once every query loading now has answered or failed: the launch screen waits for the first screen's data. */
+export const liveQueriesSettled = store.settled;
 
 /**
  * Loads `path` (null: nothing yet) and keeps it fresh at `tier`, which may depend on the data (e.g. LIVE only while an

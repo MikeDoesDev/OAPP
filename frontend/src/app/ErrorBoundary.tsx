@@ -1,4 +1,5 @@
 import {Component, type ErrorInfo, type ReactNode} from 'react';
+import {launchReady} from '@/app/launch';
 
 /**
  * Last line of defense: if any screen throws while rendering, show a recovery message instead of a blank page.
@@ -13,6 +14,7 @@ export class ErrorBoundary extends Component<{children: ReactNode}, {failed: boo
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Screen failed to render', error, info.componentStack);
+    launchReady(); // the recovery message must not wait behind the launch screen
   }
 
   render() {

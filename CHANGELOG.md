@@ -14,6 +14,8 @@ When it merges, the line moves under that day's date with the pull request or me
 - Docs: the deploy pages say what is true since CI: `main` deploys automatically after CI passes, and the testing page
   explains the five CI checks, their reports and re-running a known flaky test.
   ([MikeDoesDev/OAPP#4](https://github.com/MikeDoesDev/OAPP/pull/4))
+- Event points read "+0 points", not "+0 point", when a late check-in earns nothing; 152 new unit tests for dates, pace,
+  requirements and money (T7, [MikeDoesDev/OAPP#11](https://github.com/MikeDoesDev/OAPP/pull/11))
 
 ## 7 December 2026
 

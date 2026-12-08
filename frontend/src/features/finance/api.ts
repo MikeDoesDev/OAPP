@@ -10,7 +10,8 @@ export type Reimbursement = {
   amount_cents: number;
   spent_on: string;
   payout_method: PayoutMethod;
-  payout_handle: string;
+  /** Null once the clean-up removed it (officer decision 16). */
+  payout_handle: string | null;
   status: ReimbursementStatus;
   submitted_at: string;
   decided_at: string | null;
@@ -21,6 +22,8 @@ export type Reimbursement = {
   paid_by_name: string | null;
   /** An optional receipt photo is attached (open it at receiptUrl). */
   has_receipt?: boolean;
+  /** Set once the receipt and payout handle were removed: the clean-up setting in days. */
+  removed_after_days?: number | null;
   /** Reviewer queue only. */
   member_name?: string;
   member_id?: string;
@@ -68,5 +71,9 @@ export const STATUS: Record<ReimbursementStatus, {label: string; tone: 'warning'
   WITHDRAWN: {label: 'Withdrawn', tone: 'neutral'},
 };
 
-export const payoutLabel = (method: PayoutMethod, handle: string) =>
-  method === 'VENMO' ? `Venmo @${handle}` : `Zelle ${/^\d{10}$/.test(handle) ? `(${handle.slice(0, 3)}) ${handle.slice(3, 6)}-${handle.slice(6)}` : handle}`;
+export const payoutLabel = (method: PayoutMethod, handle: string | null) =>
+  handle === null ? `${method === 'VENMO' ? 'Venmo' : 'Zelle'}: Removed`
+  : method === 'VENMO' ? `Venmo @${handle}` : `Zelle ${/^\d{10}$/.test(handle) ? `(${handle.slice(0, 3)}) ${handle.slice(3, 6)}-${handle.slice(6)}` : handle}`;
+
+/** Shown on a request whose receipt and payout handle the clean-up removed. */
+export const removedLabel = (days: number | null | undefined) => (days ? `Receipt removed after ${days} days` : 'Receipt removed');

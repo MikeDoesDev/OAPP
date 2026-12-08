@@ -179,6 +179,11 @@ export function PrivacyPage() {
                 aren't affected by that setting, and you can remove your profile photo yourself at any time.
               </li>
               <li>
+                <strong>Receipts and payout details:</strong> officers can set the app to delete reimbursement receipts
+                and the Venmo or Zelle details copied onto a request a set number of days after the reimbursement is
+                finished. The request and its amount stay.
+              </li>
+              <li>
                 <strong>Deactivated members:</strong> when officers deactivate a membership, that person can no longer
                 use the app as a member and their calendar link stops working. Their past records are kept, not deleted.
               </li>

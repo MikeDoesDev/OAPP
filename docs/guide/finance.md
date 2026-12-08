@@ -52,8 +52,8 @@ few minutes after each start and every 6 hours) clears every paid, denied or wit
 that many days ago: its receipt photo is deleted and its copied handle is replaced by a marker. Finished means
 `paid_at` for paid requests and `decided_at` for denied ones; a withdrawal has no time of its own, so withdrawn requests
 count from when they were sent. The request, amount, dates and decisions stay. Waiting and approved requests, and the
-member's saved payout method, are never touched. The API then returns `payout_handle: null` and `removed_after_days`,
-and the card says "Venmo: Removed" and "Receipt removed after N days" (N is the current setting).
+member's saved payout method, are never touched. The API then returns `payout_handle: null` (never the marker), and the
+card says "Venmo: Removed" (or "Zelle: Removed") and "Payout details and any receipt were removed for privacy."
 
 ## Audit
 

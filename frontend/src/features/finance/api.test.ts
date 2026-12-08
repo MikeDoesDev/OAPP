@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {formatCents, parseDollars, payoutLabel, removedLabel} from '@/features/finance/api';
+import {formatCents, parseDollars, payoutLabel} from '@/features/finance/api';
 
 describe('money', () => {
   it('parses what people type without float errors', () => {
@@ -101,9 +101,5 @@ describe('payout details', () => {
     expect(payoutLabel('ZELLE', '9795550101')).toBe('Zelle (979) 555-0101');
     expect(payoutLabel('VENMO', null)).toBe('Venmo: Removed');
     expect(payoutLabel('ZELLE', null)).toBe('Zelle: Removed');
-  });
-  it('names how long a removed receipt was kept', () => {
-    expect(removedLabel(365)).toBe('Receipt removed after 365 days');
-    expect(removedLabel(0)).toBe('Receipt removed'); // officers set it back to "keep" since
   });
 });

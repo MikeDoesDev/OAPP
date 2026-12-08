@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import {Check, Receipt} from 'lucide-react';
 import {Badge} from '@/components/kit';
-import {STATUS, formatCents, payoutLabel, receiptUrl, removedLabel, type Reimbursement} from '@/features/finance/api';
+import {STATUS, formatCents, payoutLabel, receiptUrl, type Reimbursement} from '@/features/finance/api';
 import {calendarDay, dateOnly, relativeTime} from '@/lib/format';
 import './finance.css';
 
@@ -38,7 +38,7 @@ export function ReimbursementCard({r, level = 3, children}: {r: Reimbursement; l
             View receipt<span className="sr-only"> for {r.purpose}</span>
           </a>
         )}
-        {r.payout_handle === null && <p className="money-note">{removedLabel(r.removed_after_days)}</p>}
+        {r.payout_handle === null && <p className="money-note">Payout details and any receipt were removed for privacy.</p>}
         {children}
       </div>
     </article>

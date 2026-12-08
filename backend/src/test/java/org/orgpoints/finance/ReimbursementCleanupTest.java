@@ -112,7 +112,7 @@ class ReimbursementCleanupTest {
     assertFalse(detail.contains("Alex") || detail.contains("alex-member") || detail.contains("Snacks"), "count only, no member details");
   }
 
-  @Test void screensGetNoHandleAndHowLongInsteadOfTheMarker() {
+  @Test void screensGetNoHandleInsteadOfTheMarker() {
     UUID old = request("PAID", "2026-08-20T12:00:00Z", "2026-08-25T12:00:00Z", "2026-09-01T12:00:00Z");
     UUID waiting = request("PENDING", "2026-11-09T12:00:00Z", null, null);
     keepFor(60);
@@ -120,11 +120,9 @@ class ReimbursementCleanupTest {
     var mine = database.bean(Reimbursements.class).mine(alex.id());
     var cleared = mine.stream().filter(r -> old.equals(r.get("id"))).findFirst().orElseThrow();
     assertNull(cleared.get("payout_handle"));
-    assertEquals(60, cleared.get("removed_after_days"));
     assertEquals(false, cleared.get("has_receipt"));
     var open = mine.stream().filter(r -> waiting.equals(r.get("id"))).findFirst().orElseThrow();
     assertEquals("alex-member", open.get("payout_handle"));
-    assertNull(open.get("removed_after_days"));
     assertTrue(database.bean(Reimbursements.class).queue().stream().allMatch(r -> !ReimbursementCleanup.REMOVED.equals(r.get("payout_handle"))));
   }
 }

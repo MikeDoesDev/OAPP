@@ -157,7 +157,7 @@ test('the Treasurer opens the receipt from the card', async ({page}) => {
 });
 
 test('a request cleared by the clean-up setting reads plainly for the member and the Treasurer', async ({page}) => {
-  const cleared = (r: Record<string, unknown>) => ({...r, status: 'PAID', payout_handle: null, removed_after_days: 365, has_receipt: false});
+  const cleared = (r: Record<string, unknown>) => ({...r, status: 'PAID', payout_handle: null, has_receipt: false});
   const mine = demoData('/api/me/reimbursements') as Array<Record<string, unknown>>;
   const queue = demoData('/api/finance/reimbursements') as Array<Record<string, unknown>>;
   await mockApi(page, {role: 'officer', overrides: {
@@ -169,7 +169,7 @@ test('a request cleared by the clean-up setting reads plainly for the member and
     if (path.startsWith('/officer')) await page.getByText('Recent (1)').click(); // finished requests sit in a closed group
     const card = page.getByRole('article', {name});
     await expect(card.getByText(/^(Venmo|Zelle): Removed$/)).toBeVisible();
-    await expect(card.getByText('Receipt removed after 365 days')).toBeVisible();
+    await expect(card.getByText('Payout details and any receipt were removed for privacy.')).toBeVisible();
     await expect(card.getByRole('link', {name: /View receipt/})).toHaveCount(0);
     await expect(card).not.toContainText('(removed)');
     await expect(card).not.toContainText('null');

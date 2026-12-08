@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {formatCents, parseDollars} from '@/features/finance/api';
+import {formatCents, parseDollars, payoutLabel} from '@/features/finance/api';
 
 describe('money', () => {
   it('parses what people type without float errors', () => {
@@ -92,5 +92,14 @@ describe('showing cents as dollars', () => {
 
   it('round-trips what people type', () => {
     for (const typed of ['$0.01', '$12.50', '$1,234.56', '$5,000.00']) expect(formatCents(parseDollars(typed)!)).toBe(typed);
+  });
+});
+
+describe('payout details', () => {
+  it('formats handles, and says plainly when the clean-up removed one', () => {
+    expect(payoutLabel('VENMO', 'alex-member')).toBe('Venmo @alex-member');
+    expect(payoutLabel('ZELLE', '9795550101')).toBe('Zelle (979) 555-0101');
+    expect(payoutLabel('VENMO', null)).toBe('Venmo: Removed');
+    expect(payoutLabel('ZELLE', null)).toBe('Zelle: Removed');
   });
 });

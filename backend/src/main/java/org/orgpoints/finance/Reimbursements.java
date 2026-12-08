@@ -147,10 +147,12 @@ public class Reimbursements {
     return dollars((Integer) r.get("amount_cents")) + " for " + r.get("purpose");
   }
 
+  /** After ReimbursementCleanup, payout_handle reads null, never the stored marker. */
   private static final String COLUMNS = """
-      r.id, r.purpose, r.amount_cents, r.spent_on, r.payout_method, r.payout_handle, r.status, r.submitted_at,
+      r.id, r.purpose, r.amount_cents, r.spent_on, r.payout_method, r.status, r.submitted_at,
+      NULLIF(r.payout_handle, '%s') AS payout_handle,
       r.decided_at, r.decision_note, d.display_name AS decided_by_name, r.paid_at, r.paid_note, p.display_name AS paid_by_name,
-      EXISTS (SELECT 1 FROM reimbursement_receipts x WHERE x.request_id = r.id) AS has_receipt""";
+      EXISTS (SELECT 1 FROM reimbursement_receipts x WHERE x.request_id = r.id) AS has_receipt""".formatted(ReimbursementCleanup.REMOVED);
 
   /** The member's own requests from the last year, newest first (withdrawn ones included). */
   public List<Map<String, Object>> mine(UUID member) {

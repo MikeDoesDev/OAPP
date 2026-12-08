@@ -44,14 +44,23 @@ Members ask to be paid back for something they bought for the organization. The 
 | Zelle | A US phone (stored as 10 digits) or an email (stored lower-case). |
 | Payout copy | The method and handle are copied onto each request, so changing the saved one later doesn't change what was asked. |
 | Semester | Not tied to one. Money owed carries over. |
+| Clean-up | Kept forever by default. Officers can set Settings → Privacy → "Delete receipts and payout details this many days after a reimbursement is finished" (0–1095 days; [officer decision 16](../officer-decisions.md#16-how-long-are-receipts-and-payout-details-kept-after-a-reimbursement-is-finished)). |
 
 ## Privacy
 
 Venmo and Zelle details and receipt photos are read by the member themselves (`/api/me/payout`, `/api/me/reimbursements`) and by finance reviewers (`/api/finance/reimbursements`). Profiles, the directory and other officers never see them. Alumni can't reach these routes (`AlumniGate` allow-list).
 
+**Clean-up (T18).** With the setting above 0, a nightly job (`ReimbursementCleanup`: 3:30 AM Central, plus a catch-up a
+few minutes after each start and every 6 hours) clears every paid, denied or withdrawn request that finished more than
+that many days ago: its receipt photo is deleted and its copied handle is replaced by a marker. Finished means
+`paid_at` for paid requests and `decided_at` for denied ones; a withdrawal has no time of its own, so withdrawn requests
+count from when they were sent. The request, amount, dates and decisions stay. Waiting and approved requests, and the
+member's saved payout method, are never touched. The API then returns `payout_handle: null` (never the marker), and the
+card says "Venmo: Removed" (or "Zelle: Removed") and "Payout details and any receipt were removed for privacy."
+
 ## Audit
 
-Approvals, denials and payments are recorded with the amount, for example "Reimbursement $23.50 for Snacks paid by Venmo." The actions are `REIMBURSEMENT_APPROVED`, `REIMBURSEMENT_DENIED` and `REIMBURSEMENT_PAID`. Each download of the CSV is recorded as `DATA_EXPORTED`.
+Approvals, denials and payments are recorded with the amount, for example "Reimbursement $23.50 for Snacks paid by Venmo." The actions are `REIMBURSEMENT_APPROVED`, `REIMBURSEMENT_DENIED` and `REIMBURSEMENT_PAID`. Each download of the CSV is recorded as `DATA_EXPORTED`. Each clean-up run that removed something writes one `REIMBURSEMENT_DETAILS_DELETED_BY_POLICY` entry with counts only, attributed to the officer who set the policy.
 
 ## Server
 
@@ -68,11 +77,11 @@ Approvals, denials and payments are recorded with the amount, for example "Reimb
 | POST `/api/me/reimbursements/{id}/receipt` (multipart `receipt`) | the member, while waiting |
 | GET `/api/reimbursements/{id}/receipt` | the member, or finance |
 
-Tables: V40 `member_payout`, `reimbursements`, and the `finance` switch for Treasurer; V41 `reimbursement_receipts`, and finance for President. Back up `reimbursement_receipts` with the other photo tables. Code: `Payouts`, `Reimbursements`, `ReimbursementController`, `MemberAccess.finance`, and `frontend/src/features/finance/`.
+Tables: V40 `member_payout`, `reimbursements`, and the `finance` switch for Treasurer; V41 `reimbursement_receipts`, and finance for President. Back up `reimbursement_receipts` with the other photo tables. Code: `Payouts`, `Reimbursements`, `ReimbursementCleanup`, `ReimbursementController`, `MemberAccess.finance`, and `frontend/src/features/finance/`.
 
 ## Tests
 
-`ReimbursementsTest`, `PayoutsTest` and `PositionPermissionsTest` on the server; `frontend/src/features/finance/api.test.ts` (money parsing); `frontend/e2e/reimbursements.spec.ts` in the browser.
+`ReimbursementsTest`, `ReimbursementCleanupTest`, `PayoutsTest` and `PositionPermissionsTest` on the server; `frontend/src/features/finance/api.test.ts` (money parsing, payout labels); `frontend/e2e/reimbursements.spec.ts` in the browser.
 
 ## Decisions (Michael, December 7, 2026)
 

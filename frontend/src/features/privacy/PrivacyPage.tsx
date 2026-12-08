@@ -159,6 +159,10 @@ export function PrivacyPage() {
                 turns on specific tools, and the server checks the position on every request, not just the screen.
               </li>
               <li>
+                <strong>Downloads:</strong> officers can download attendance, points and reimbursement records as
+                spreadsheets for the organization's records. Each download is recorded.
+              </li>
+              <li>
                 <strong>Alumni</strong> can use the directory and alumni map and keep their own profile up to date. They
                 never see points, attendance, pace, requests or rankings, their own or anyone else's. An alumnus's work
                 contact email is shown to members and alumni unless they hide it.
@@ -177,6 +181,11 @@ export function PrivacyPage() {
                 <strong>Photos:</strong> officers can set the app to delete proof photos and challenge photos a set number
                 of days after a semester ends. The requests and points themselves stay. Profile photos and goal photos
                 aren't affected by that setting, and you can remove your profile photo yourself at any time.
+              </li>
+              <li>
+                <strong>Receipts and payout details:</strong> officers can set the app to delete reimbursement receipts
+                and the Venmo or Zelle details copied onto a request a set number of days after the reimbursement is
+                finished. The request and its amount stay.
               </li>
               <li>
                 <strong>Deactivated members:</strong> when officers deactivate a membership, that person can no longer

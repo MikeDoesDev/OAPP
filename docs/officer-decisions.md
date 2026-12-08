@@ -31,6 +31,7 @@ today's behavior) and fill in the three lines. The table is the whole meeting; t
 | 12 | Are polls anonymous by default? | No | Turn on | Setting |
 | 13 | How long are proof photos kept? | Forever | 180 days after the semester ends | Setting |
 | 14 | How long do members stay signed in? | 30 minutes idle; 30 days on their own phone | Keep both | Setting |
+| 16 | How long are receipts and payout details kept after a reimbursement is finished? | Forever | 365 days, unless the university or the bylaws require longer | Setting |
 | **Community** | | | | |
 | 15 | Should the app show short community rules? | No rules page; officers can remove bulletin posts and replies | Yes: a short plain page, linked from sign-in | Code |
 
@@ -314,6 +315,27 @@ shared computers.
 
 Decision: ______________________ Decided by: ______________ Date: ________
 
+### 16. How long are receipts and payout details kept after a reimbursement is finished?
+
+**Question.** How long after a reimbursement is paid, denied or withdrawn should its receipt photo and the Venmo or
+Zelle handle copied onto it be kept?
+
+**Why it matters.** Receipts and payout handles are personal and financial details that nobody needs once the money is
+settled, but a student organization may have to keep financial records for a while. Only the receipt and the handle
+are deleted; the request, amount, dates and decisions stay. A member's saved payout method isn't affected.
+
+**Options.** 0 (keep forever), or any number of days from 1 to 1095 after the reimbursement is finished.
+
+**Today.** 0: kept forever. Settings → **Privacy** → "Delete receipts and payout details this many days after a
+reimbursement is finished".
+
+**Recommendation.** First check whether the university or the organization's bylaws require keeping receipts. If not,
+365 days, so a full year of records exists for the officer transition.
+
+**Change by.** Setting.
+
+Decision: ______________________ Decided by: ______________ Date: ________
+
 ---
 
 ## Community
@@ -365,6 +387,6 @@ These came up in the same sources. They belong to the owner or Mike, not this me
 
 1. **Record each answer** in `docs/decisions.md` as a new D-entry (next free number), with who decided and the date.
    Include the answers that confirm today's behavior; "confirmed" is a decision too.
-2. **Change the settings** on Officer Portal → Admin → Settings (decisions 2, 4, 6, 9 to 14), and set the bar on the
+2. **Change the settings** on Officer Portal → Admin → Settings (decisions 2, 4, 6, 9 to 14, and 16), and set the bar on the
    Semi event (decision 3). Each change appears in Audit history.
 3. **Give code changes to the lead** (decisions 1, 5, 7 and 8 if changed, the Blitz rule in 2, and the rules wording in 15), with the D-number.

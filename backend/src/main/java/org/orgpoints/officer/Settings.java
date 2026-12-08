@@ -64,6 +64,7 @@ public class Settings {
   public static final String POLL_ANONYMOUS = "polls.default_anonymous";
   public static final String AMENDMENT_THRESHOLD = "polls.amendment_threshold";
   public static final String PHOTO_RETENTION_DAYS = "photos.retention_days";
+  public static final String REIMBURSEMENT_CLEANUP_DAYS = "reimbursements.cleanup_days";
   public static final String SESSION_IDLE_MINUTES = "session.idle_minutes";
   /** For members who chose "Keep me signed in on this device" (docs/mobile-ux-plan.md, item 1). */
   public static final String SESSION_KEPT_DAYS = "session.kept_days";
@@ -97,6 +98,8 @@ public class Settings {
       Definition.number(PHOTO_RETENTION_DAYS, "Privacy", "Delete proof and challenge photos after a semester ends",
           "0 keeps photos. Any other number deletes point-request proof photos and challenge photos that many days "
               + "after their semester's end date. Profile photos and goal photos are never deleted by this.", 0, 0, 730),
+      Definition.number(REIMBURSEMENT_CLEANUP_DAYS, "Privacy", "Delete receipts and payout details this many days after a reimbursement is finished",
+          "Finished means paid, denied or withdrawn. The request, amount and decisions stay. 0 keeps everything.", 0, 0, 1095),
       Definition.choice(SESSION_IDLE_MINUTES, "Sign-in", "Sign out after this long without activity",
           "Shorter is safer on shared computers. Longer is more convenient for the installed app on a member's own phone.",
           "30",

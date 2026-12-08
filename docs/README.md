@@ -7,6 +7,8 @@ notes, hand-offs, old plans) is in [archive/](archive/README.md).
 
 - [delivery-plan.md](delivery-plan.md): the December 2026 delivery plan: how we work, the deploy checklist, the
   PR template, and every task.
+- [plan-wave-5.md](plan-wave-5.md): Wave 5, "feels like a real app": Mike's list, the lead's view on each idea,
+  the order of work and the task specs (T19–T27).
 - [lead-playbook.md](lead-playbook.md): how the lead engineer works, how to hand off to a new lead each wave,
   and the current handoff.
 - [decisions.md](decisions.md): the decision log. Every organizational decision, who made it and when.

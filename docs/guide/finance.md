@@ -23,6 +23,9 @@ Members ask to be paid back for something they bought for the organization. The 
 - **Approve** or **Deny** (a denial needs a reason for the member). Then **Mark paid**, with an optional note such as "Venmo sent 12/8".
 - The Requests tab and the More badge count both steps: waiting plus approved-but-unpaid.
 - Each card shows the member, the amount and where to send it ("Venmo @name" or "Zelle (979) 555-0100").
+- **Download CSV** gives every request except withdrawn ones, for the Treasurer's records: member, purpose, amount,
+  dates, status and who decided and paid. Never payout handles or receipts. See
+  [officer-portal-and-positions.md](officer-portal-and-positions.md#downloads-csv).
 
 ## Rules
 
@@ -57,7 +60,7 @@ card says "Venmo: Removed" (or "Zelle: Removed") and "Payout details and any rec
 
 ## Audit
 
-Approvals, denials and payments are recorded with the amount, for example "Reimbursement $23.50 for Snacks paid by Venmo." The actions are `REIMBURSEMENT_APPROVED`, `REIMBURSEMENT_DENIED` and `REIMBURSEMENT_PAID`. Each clean-up run that removed something writes one `REIMBURSEMENT_DETAILS_DELETED_BY_POLICY` entry with counts only, attributed to the officer who set the policy.
+Approvals, denials and payments are recorded with the amount, for example "Reimbursement $23.50 for Snacks paid by Venmo." The actions are `REIMBURSEMENT_APPROVED`, `REIMBURSEMENT_DENIED` and `REIMBURSEMENT_PAID`. Each download of the CSV is recorded as `DATA_EXPORTED`. Each clean-up run that removed something writes one `REIMBURSEMENT_DETAILS_DELETED_BY_POLICY` entry with counts only, attributed to the officer who set the policy.
 
 ## Server
 
@@ -68,6 +71,7 @@ Approvals, denials and payments are recorded with the amount, for example "Reimb
 | GET `/api/me/reimbursements` (the last year) | the member |
 | POST `/api/me/reimbursements/{id}/withdraw` | the member, while waiting |
 | GET `/api/finance/reimbursements` | finance |
+| GET `/api/officer/reimbursements.csv?from=&to=` (both optional) | finance |
 | POST `/api/finance/reimbursements/{id}/decide` `{approve, note}` | finance |
 | POST `/api/finance/reimbursements/{id}/paid` `{note}` | finance, once approved |
 | POST `/api/me/reimbursements/{id}/receipt` (multipart `receipt`) | the member, while waiting |

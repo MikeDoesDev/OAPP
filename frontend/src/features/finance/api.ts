@@ -33,6 +33,8 @@ export const financePaths = {
   mine: '/api/me/reimbursements',
   payout: '/api/me/payout',
   queue: '/api/finance/reimbursements',
+  /** The Treasurer's spreadsheet (finance switch). Payout handles and receipts are never in it. */
+  queueCsv: '/api/officer/reimbursements.csv',
 };
 
 export const submitReimbursement = (body: {purpose: string; amountCents: number; spentOn: string; payoutMethod: PayoutMethod; payoutHandle: string; savePayout: boolean}) =>

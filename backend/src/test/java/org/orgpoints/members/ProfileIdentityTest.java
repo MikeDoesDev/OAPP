@@ -34,6 +34,7 @@ import org.orgpoints.events.ApiController;
 import org.orgpoints.events.EventRequirements;
 import org.orgpoints.events.EventService;
 import org.orgpoints.events.MemberEvents;
+import org.orgpoints.events.RotatingQr;
 import org.orgpoints.events.Semesters;
 import org.orgpoints.group.ChallengeService;
 import org.orgpoints.group.GoalService;
@@ -65,7 +66,7 @@ class ProfileIdentityTest {
     var controller = new ProfileController(database.bean(ProfileService.class), access);
     var session = new ApiController(access, database.bean(EventService.class), database.bean(AttendanceService.class),
         database.db(), "https://example.test", database.bean(MemberEvents.class), database.bean(MemberProgress.class),
-        database.bean(Semesters.class), database.bean(EventRequirements.class));
+        database.bean(Semesters.class), database.bean(EventRequirements.class), database.bean(RotatingQr.class));
     mvc = MockMvcBuilders.standaloneSetup(controller, session)
         .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
         .setControllerAdvice(new ApiErrors()).build();

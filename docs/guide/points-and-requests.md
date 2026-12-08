@@ -148,7 +148,7 @@ Semi and any other event can carry a point bar (V18, `EventRequirements.java`).
 
 ## Settings
 
-Defined in `backend/src/main/java/org/orgpoints/Settings.java`. Only officers can read settings; only an Admin can
+Defined in `backend/src/main/java/org/orgpoints/officer/Settings.java`. Only officers can read settings; only an Admin can
 change them (any officer until the first Admin exists).
 
 | Setting (Settings screen group) | Default | What it changes |

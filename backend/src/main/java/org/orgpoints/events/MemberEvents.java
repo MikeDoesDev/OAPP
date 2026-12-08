@@ -97,6 +97,9 @@ public class MemberEvents {
     summary.put("excused", stats.excused());
     summary.put("unexcused", stats.unexcused());
     summary.put("streak", stats.streak());
+    summary.put("longestStreak", stats.longestStreak());
+    // The whole semester's mandatory events (ratePercent covers only the most recent few).
+    summary.put("mandatoryPercent", AttendanceStats.semester(endedMandatory, 0).percent());
     summary.put("ratePercent", stats.ratePercent());
     summary.put("recent", stats.recent());
     int highPercent = settings.number(Settings.ATTENDANCE_HIGH_PERCENT);

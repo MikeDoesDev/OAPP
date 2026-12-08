@@ -134,6 +134,21 @@ class NotificationCalendarTest {
     assertEquals(1, notifications.feed(member, semester).unreadCount());
   }
 
+  @Test void recapItemArrivesTwoWeeksBeforeTheEndAndCannotBeTurnedOff() {
+    database.clock().set("2026-12-17T05:00:00Z"); // still 16 December in Central Time
+    assertTrue(notifications.feed(member, semester).items().stream().noneMatch(n -> n.type() == NotificationService.Type.RECAP));
+    database.clock().set("2026-12-17T06:00:00Z"); // midnight on 17 December, 14 days before 31 December
+    var recap = notifications.feed(member, semester).items().stream().filter(n -> n.type() == NotificationService.Type.RECAP).toList();
+    assertEquals(1, recap.size());
+    assertEquals("Your Fall recap is ready", recap.getFirst().title());
+    assertEquals("/recap", recap.getFirst().href());
+    assertFalse(notifications.preferences(member).containsKey(NotificationService.Type.RECAP), "no toggle for it");
+    assertEquals("NOTIFICATIONS", assertThrows(ApiException.class,
+        () -> notifications.preference(member, NotificationService.Type.RECAP, false)).code);
+    notifications.read(member, semester, List.of(recap.getFirst().key()));
+    assertTrue(notifications.feed(member, semester).items().stream().filter(n -> n.type() == NotificationService.Type.RECAP).allMatch(NotificationService.Item::read));
+  }
+
   @Test void communitySourcesAreIdempotentAndRespectRemovalAndPollOpening() {
     UUID post = UUID.randomUUID(), poll = UUID.randomUUID();
     database.db().update("INSERT INTO communication_posts(id,author_id,title,body,created_at,updated_at) VALUES (?,?,'News','body','2026-11-10T17:00:00Z','2026-11-10T17:00:00Z')", post, other);

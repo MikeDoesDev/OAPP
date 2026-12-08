@@ -20,7 +20,7 @@ public class SecurityConfig {
    .addFilterAfter(new SessionIdleFilter(settings,cookies.getIfAvailable()),AnonymousAuthenticationFilter.class)
    .authorizeHttpRequests(a->a
    .requestMatchers(request -> "GET".equals(request.getMethod()) && request.getServletPath().matches("/api/calendar/feeds/[A-Za-z0-9_-]{43}\\.ics")).permitAll()
-   .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/manifest.json","/sw.js","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/error","/api/health","/api/health/database","/sign-in","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
+   .requestMatchers("/","/index.html","/assets/**","/favicon.ico","/favicon-32.png","/favicon-64.png","/apple-touch-icon.png","/oa-mark.png","/manifest.json","/sw.js","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/error","/api/health","/api/health/database","/sign-in","/privacy","/oauth2/**","/login/**","/check-in/**","/join/**").permitAll()
    // Screen addresses return only the public app shell; every /api call behind them still requires sign-in and role.
    .requestMatchers(AppRoutes.patterns()).permitAll()
    .anyRequest().authenticated())

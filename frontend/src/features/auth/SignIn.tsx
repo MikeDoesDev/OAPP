@@ -3,6 +3,7 @@ import {ChevronRight} from 'lucide-react';
 import {ThemeToggle} from '@/app/ThemeToggle';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Button} from '@/components/ui/button';
+import {Link} from '@/lib/router';
 
 /**
  * Signed-out landing page. After Google sign-in the member returns to the screen they asked for.
@@ -38,6 +39,9 @@ export function SignIn({error, next}: {error: string; next: string}) {
         </label>
         <p className="muted small">
           Use the Google account on your organization’s roster. On a shared computer, untick “Keep me signed in”.
+        </p>
+        <p className="small entry-links">
+          <Link to="/privacy">Privacy</Link>
         </p>
       </div>
     </main>

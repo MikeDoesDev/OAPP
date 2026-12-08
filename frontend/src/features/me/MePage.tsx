@@ -264,6 +264,9 @@ export function MePage() {
           you choose, and your contact emails only to you.
           Personal goals and goal photos are only visible to your group. Officers can see attendance and points.
         </p>
+        <p className="small">
+          <Link className="privacy-link" to="/privacy">Privacy</Link>: what the app stores, who sees it, and how long it's kept.
+        </p>
         <Button variant="outline" onClick={() => void signOut()}>
           <LogOut size={17} />
           Sign out

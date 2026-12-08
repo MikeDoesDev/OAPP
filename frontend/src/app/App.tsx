@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useState} from 'react';
 import {SessionContext, type Member, type Semester, type Session, permissionChecks} from '@/app/session';
 import {Shell} from '@/app/Shell';
 import {Join} from '@/features/auth/Join';
@@ -6,6 +6,9 @@ import {SignIn} from '@/features/auth/SignIn';
 import {GroupUnreadProvider} from '@/features/group/unread';
 import {api, ApiError} from '@/lib/api';
 import {matchPath, usePath} from '@/lib/router';
+
+// The privacy notice is rarely opened, so it isn't part of the first download either.
+const PrivacyPage = lazy(() => import('@/features/privacy/PrivacyPage').then((m) => ({default: m.PrivacyPage})));
 
 const SEMESTER_KEY = 'semester';
 
@@ -19,6 +22,21 @@ function rememberedSemester(): string {
 
 export function App() {
   const path = usePath();
+  // The privacy notice is public and static: it shows before (and without) asking the server who you are.
+  if (path === '/privacy')
+    return (
+      <Suspense
+        fallback={
+          <div className="legal">
+            <p role="status" className="sr-only">
+              Opening the privacy notice…
+            </p>
+          </div>
+        }
+      >
+        <PrivacyPage />
+      </Suspense>
+    );
   const join = matchPath('/join/:token', path);
   return join ? <Join token={join.token} /> : <MemberApp path={path} />;
 }

@@ -58,9 +58,9 @@ them. Items marked **(Q n)** are open questions in section 6.
 9. **"Smaller" reactions keep 44 px tap targets.** The chips look smaller; the tappable area around them stays 44 px
    (plan 2.5). Only reactions someone used are shown, plus one "add" button that opens the five. Comments fold to
    "2 comments" until tapped.
-10. **The tracker replaces My month (Q4).** Two history screens for the same goals would compete. The tracker cards
-    show the semester so far, and tapping a week shows what My month shows today ("2 of 4"). My month's rules (target
-    in force that week, a week in progress is never a miss, no combined score) carry over.
+10. **The tracker replaces My month (Q4).** Two history screens for the same goals would compete. The tracker has a
+    **Day | Month | Semester** switch, as in Mike's reference; its Month view shows what My month shows today ("2 of 4"),
+    with the same rules (target in force that week, a week in progress is never a miss, no combined score).
 11. **An optional emoji instead of an icon set (Q7).** Mike's reference has an icon per habit. An emoji gives the same
     look with the phone's own keyboard: no icon library to ship, nothing to maintain.
 12. **Semester at a glance lives where friends look:** the teammate sheet (T31) and the profile (T26), shown only to
@@ -250,7 +250,9 @@ whole goals section. What it shows:
   rows: done days in the habit's color, the rest grey, so the card fills up over time
 - top right of each card: a flame streak count, a day count, and a square check button in the habit's color (a
   number on it when a habit is checked more than once a day)
-- a view switch at the top (Single, Weekly, Yearly) and a round "+" button to add a habit
+- a three-way switch at the top that changes how much time every card shows. The reference says Single, Weekly,
+  Yearly; Mike wants **Day | Month | Semester** (8 Dec: "pay close attention to the top"), and a round "+" button to
+  add a habit
 
 **How it makes the app better.** Your own goals become a visible record of a semester's work. Checking in on the card
 is logging, so the tracker is the place you already go, not a second screen. And no score compares anyone.
@@ -261,14 +263,22 @@ is logging, so the tracker is the place you already go, not a second screen. And
     **Check-in** square in the goal's color
   - **Check-in** = today's quick log from T29. Once today is logged it shows a tick; a Times habit checked more than
     once today shows the count ("2"); long-press opens the Log more sheet
-  - a dot grid for the **whole semester**, month initials on top: **weeks as columns × 7 days as rows** (about
-    16 × 7 dots, 230 px wide). Past days without a log and future days are grey, so the card visibly fills up as the
-    semester goes
-  - the unit and this week's boxes from T29 ("☑☑☐ this week") in small type under the grid
-- **View switch** at the top of My goals: **Week** (today's T29 list: boxes and bars, best for logging) and
-  **Semester** (the tracker cards, the default). Mike's reference has three views; "Single" is tapping a card, which
-  opens that goal's detail sheet (history, photos, edit), and "Yearly" is Semester, since a student's year is two
-  semesters.
+  - the card's body depends on the Day | Month | Semester switch (below). Past days without a log and future days are
+    grey, so the card visibly fills up
+  - in Month and Semester, the unit and this week's boxes from T29 ("☑☑☐ this week") in small type under the grid
+- **Day | Month | Semester switch** at the top of My goals (a segmented control, T20 style). It changes the time span
+  on every card at once; the header row and Check-in stay the same in all three. It remembers your last choice and
+  starts on **Semester**, the reference's look.
+  - **Day:** compact cards for logging: today's Check-in, this week's T29 boxes or bar ("☑☑☐", "90 of 150 min"), and
+    the deadline chip. The fastest way through "did I do it today?".
+  - **Month:** one month as a calendar grid (Monday to Sunday columns, 4–6 week rows, larger dots with the date
+    inside), each week's result at the row's end ("2 of 4", the target in force that week). Arrows or a swipe on the
+    grid step through the semester's months (days outside the semester are blank). This is My month's content, now
+    inside the tracker (Q4).
+  - **Semester:** the reference's view: **weeks as columns × 7 days as rows**, month initials on top, covering the
+    whole semester from its dates (about 16 × 7 dots, 230 px wide, so it fits 320 px with no sideways scrolling;
+    the dots aren't tap targets, the card is). Goals belong to a semester's group, so this is a goal's whole life.
+  - Tapping a card in any view opens that goal's detail sheet (history, photos, edit).
 - **Add** stays the existing "New goal" button, as a round "+" in the bottom corner on My goals (above the tab bar,
   out of the way of the last card).
 - **Both themes:** the cards are dark in dark mode as in the reference, and the same layout on light cards in light
@@ -279,13 +289,15 @@ is logging, so the tracker is the place you already go, not a second screen. And
     (none, some, a lot), not a gradient
   - Do it once: a single dot on its done date
   - Times habits also mark each week's column top with the week's boxes (☑☑☐)
-- **Tap a week** to see what My month shows today ("2 of 4", the target in force that week). **My month is retired**
-  (Q4): its rules carry over, its screen and endpoint go, and the guide says so.
+- **My month is retired** (Q4): its rules (target in force that week, a week in progress is never a miss, no combined
+  score) move into the Month view; its screen and endpoint go, and the guide says so.
 - **Color and emoji** in the goal sheet: the presets from T26 (section 4) and one optional emoji. Goals without a color
   take the next preset in order.
-- **Teammates see your tracker cards** read-only in their week sheet (T31): same group, never Only me goals.
-- **Server:** one endpoint for a member's semester of per-day amounts per goal:
+- **Teammates see your tracker cards** read-only in their week sheet (T31), with the same Day | Month | Semester
+  switch, limited to the goals of the group you share and never Only me goals.
+- **Server:** one endpoint for a member's per-day amounts per goal in a semester:
   `GET /api/group/{semester}/tracker?member=<id>` (yourself, or a same-group teammate; Only me filtered for others).
+  One response serves all three views, so switching views needs no new request.
   Streaks and shading are computed in one place (Java), with the week rules from `GoalMonth`.
 - **Migration:** `V<next>__goal_tracker.sql` adds to `personal_goals`: `color` (TEXT, one of the preset keys,
   nullable) and `emoji` (TEXT, nullable, one emoji, at most 16 bytes). Additive. No history table: the logs already
@@ -294,7 +306,7 @@ is logging, so the tracker is the place you already go, not a second screen. And
 
 **Tests.** Java: per-day amounts and shading steps per kind, streaks (current week never breaks it, the creation week
 neither, a target change mid-semester), same-group access only, Only me filtered, alumni 403. Unit tests for the grid
-layout (weeks of a semester that starts mid-week). Playwright: check in from a card and see the dot, the count on a second check-in, the Week/Semester switch, streak chip,
+layout (weeks of a semester that starts mid-week). Playwright: check in from a card and see the dot, the count on a second check-in, the Day | Month | Semester switch (each view at 320 px, and the choice remembered), stepping back a month, streak chip,
 tapping a week, a teammate's read-only cards, 320 px, reduced motion. Axe scan, including the grid's text label.
 
 **Done when.** Your goals show as color cards with a semester dot grid, Check-in logs, streaks count weeks, teammates
@@ -327,20 +339,21 @@ the sheet tab, the profile section shown to a teammate and hidden from another g
 
 **Done when.** Teammates see a goals-by-weeks grid in the sheet and on the profile, and no one outside the group does.
 
-## 6. Open questions for Mike (8 December)
+## 6. Mike's answers (8 December)
 
-The plan above already uses the suggested answers. Reply "1 yes, 2 yes …" or overrule any.
+All eight answered **yes**, as suggested. He also asked for the **Day | Month | Semester** switch from his reference to be
+followed closely; T32 is built around it.
 
-1. **"Only me" per goal**, before the group can see trackers? *Suggested: yes, in T29, on by default for the group as
-   today.*
-2. **Cards as the main tracker**, with the goals-by-weeks grid in the teammate sheet and on profiles (same group
-   only)? *Suggested: yes.*
-3. **Challenge unit**: its own short typed label ("lb"), separate from the four goal units? *Suggested: yes.*
-4. **The tracker replaces My month** (one history screen, not two)? *Suggested: yes.*
-5. **Streaks in weeks** ("3 weeks in a row"), not days? *Suggested: yes.*
-6. **Teammate strip** alphabetical with a "something new" dot, no progress rings? *Suggested: yes.*
-7. **An optional emoji** as each goal's icon, instead of an icon set? *Suggested: yes.*
-8. **Build the habit tracker inside One Army Points, not as a second app.** *Suggested: inside (T32).* Mike asked
+1. **"Only me" per goal**, before the group can see trackers? **Yes** (T29; goals show to the group by default, as
+   today).
+2. **Cards as the main tracker** (with a Day | Month | Semester switch), and the goals-by-weeks grid in the teammate
+   sheet and on profiles (same group only)? **Yes.**
+3. **Challenge unit**: its own short typed label ("lb"), separate from the four goal units? **Yes.**
+4. **The tracker replaces My month** (one history screen, not two)? **Yes.**
+5. **Streaks in weeks** ("3 weeks in a row"), not days? **Yes.**
+6. **Teammate strip** alphabetical with a "something new" dot, no progress rings? **Yes.**
+7. **An optional emoji** as each goal's icon, instead of an icon set? **Yes.**
+8. **Build the habit tracker inside One Army Points, not as a second app.** **Yes** (T32). Mike asked
    (8 Dec) whether to build a separate, simple habit app that links to this one. Inside wins on every count that
    matters here:
    - **One login and one set of data.** A second app needs its own sign-in, hosting and database, and a sync with this

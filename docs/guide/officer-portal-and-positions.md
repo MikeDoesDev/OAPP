@@ -1,7 +1,7 @@
 # Officer Portal and positions
 
 What officers can do, how positions and switches decide who can do it, and how to run the app year to year.
-Services: `Positions`, `MemberAccess`, `OfficerService`, `OfficerDashboard`, `OfficerRoles`, `AuditService`.
+Services: `Positions`, `MemberAccess`, `OfficerService`, `OfficerDashboard`, `OfficerRoles`, `OfficerExports`, `AuditService`.
 Screens: `frontend/src/features/officer/`.
 
 ## The Officer Portal
@@ -13,12 +13,37 @@ Officers open it from **More** on phones (it's first, with "N decisions waiting"
 |---|---|
 | **Overview** | At-risk members (behind pace or at risk), waiting requests, mandatory events in the next 7 days, the last event's attendance, the storage meter, and a Leadership Portal shortcut for those with challenge powers. Join requests are organization-wide; the rest is for the selected semester |
 | **Events** | Create event, Edit events (bulk), filters (all, upcoming and open, past and closed, calendar only), and each event's live attendance (`/officer/events/:id`). See [events-and-check-in.md](events-and-check-in.md) |
-| **Member points** | Totals per category, pace flags, unexcused absences, a Gladiator Dash column and filters; one member's history and corrections (`/officer/members/:id`); CSV export |
+| **Member points** | Totals per category, pace flags, unexcused absences, a Gladiator Dash column and filters; one member's history and corrections (`/officer/members/:id`); **Download CSV** |
 | **Requests** | Tabs **All · Service · Brotherhood · Leadership · Gladiator Dash · Absences**, plus **Reimbursements** for finance reviewers. An officer sees only what their position decides |
 | **Admin** | **Roster** (members, invitations, join requests, graduates; [roster.md](roster.md)), **Roles** (positions and access, responsibilities), **Semester** (dates, start a semester, close or reopen, Leadership Officer appointments), **Settings**, **Audit history** |
 
 Ordinary members never receive officer data: every officer endpoint checks the account's active roster role and the
 needed switch on the server.
+
+## Downloads (CSV)
+
+Three screens have a **Download CSV** button for records kept outside the app. The file opens cleanly in Excel and
+Google Sheets (UTF-8 with a byte-order mark, so accents survive; text that would run as a formula starts with `'`).
+The server checks the same permissions as the screen, and every download is written to Audit history
+(`DATA_EXPORTED`, with what and how many rows). Times and dates are Central.
+
+| Where | Who | File | Columns |
+|---|---|---|---|
+| Events → an event → Attendance | any officer | `one-army-attendance-<event>-<event date>.csv` | Member, Email, Status (Attended, Late, Revoked, Excused, Missed), Checked in (Central), Points, How recorded |
+| Member points | any officer | `one-army-member-points-<semester>-<today>.csv` | Member, Email, Active, then per category earned, required and pace, Unexcused absences, Gladiator Dash |
+| Requests → Reimbursements | finance switch | `one-army-reimbursements-<today>.csv` | Member, Purpose, Amount (USD), Spent on, Status, Submitted on, Decided on, Decided by, Paid on, Paid by |
+
+- **Attendance** lists everyone with a check-in record, and, once a mandatory event has ended, every active member
+  without one (Excused when an absence was approved, otherwise Missed), the same rule as the member's own Events list.
+- **Member points** is the whole semester, every member on the screen, whatever filter is showing.
+- **Reimbursements** is every request ever submitted except withdrawn ones, oldest first. Payout handles and receipts
+  are never in it. `?from=YYYY-MM-DD&to=YYYY-MM-DD` limits it to requests submitted in that range.
+- Emails appear only where the screen already shows them to officers (attendance and member points, as described
+  on `/privacy`); the reimbursement queue shows no emails, so neither does its file.
+
+Server: `GET /api/officer/events/{id}/attendance.csv`, `GET /api/officer/semesters/{id}/member-points.csv`,
+`GET /api/officer/reimbursements.csv`. All three answer `Cache-Control: no-store` and `Content-Disposition:
+attachment`. The shared writer is `platform/Csv`.
 
 ## Corrections
 
@@ -117,7 +142,7 @@ Setting it up (Officer Portal → Semester):
 
 Closing it (after the last event):
 1. Decide waiting point requests, GD requests and excused absences. After closing they can't change.
-2. Export member points if you keep records outside the app (Member points → Export).
+2. Download member points if you keep records outside the app (Member points → Download CSV).
 3. Close the semester (Admin only). An Admin can reopen it to correct a mistake.
 
 ### Every May (elections)
@@ -141,6 +166,7 @@ Closing it (after the last event):
 | "Check-in isn't open" | The event's check-in window (Edit event) |
 | The first scan at an event takes a minute | The free Render plan sleeps when unused. The uptime monitor keeps it awake; otherwise open the site a few minutes before check-in ([deploy-render.md](deploy-render.md)) |
 | "This check-in link is unavailable" | Someone replaced the event's link. Use Show link and QR again; old printed QR codes stop working on purpose |
+| "This code has expired" when a member checks in | The event's QR code is on a screen and the member used an old code or a screenshot. They scan the screen again. If sign-in is slow at your venue, raise Settings → Attendance → Rotating QR codes keep working for |
 | An invitation link "was replaced" or "reached its member limit" | Roster → Invitations: copy the current link, or make a new one with a higher limit |
 | A leaked invitation link | Replace link (or Revoke) on that invitation. If the signing key leaked, set a new `INVITE_LINK_KEY`; every link must then be replaced |
 | A member says their points are wrong | Their Progress category card opens the ledger, every record behind the total. Officers correct points from Member points |

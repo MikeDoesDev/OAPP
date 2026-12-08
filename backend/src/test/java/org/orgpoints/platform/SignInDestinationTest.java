@@ -16,6 +16,15 @@ class SignInDestinationTest {
     assertEquals("/check-in/Abc_123-xyz", SignInDestination.safe("/check-in/Abc_123-xyz"));
   }
 
+  /** T10: a rotating QR code (?c=) survives Google sign-in, so the member lands back on a check-in that still works. */
+  @Test
+  void keepsARotatingQrCodeOnCheckInLinksOnly() {
+    assertEquals("/check-in/Abc_123-xyz?c=ABCD2345", SignInDestination.safe("/check-in/Abc_123-xyz?c=ABCD2345"));
+    for (String value : new String[] {"/check-in/Abc?c=abcd2345", "/check-in/Abc?c=ABCD234", "/check-in/Abc?c=ABCD23456", "/check-in/Abc?c=ABCD1890",
+        "/check-in/Abc?c=ABCD2345&next=https://example.com", "/check-in/Abc?x=ABCD2345", "/join/Abc?c=ABCD2345", "/events?c=ABCD2345"})
+      assertEquals("/", SignInDestination.safe(value), value);
+  }
+
   @Test
   void keepsSignedInvitationLinks() {
     String signed = "/join/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab.2." + "A".repeat(42) + "_";

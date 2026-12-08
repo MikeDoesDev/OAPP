@@ -1,10 +1,14 @@
 type Transport = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** A failed request. `status` is the HTTP status, or 0 when the server couldn't be reached at all. */
+/**
+ * A failed request. `status` is the HTTP status, or 0 when the server couldn't be reached at all. `code` is the
+ * server's error code (e.g. CODE_EXPIRED), or '' when it gave none.
+ */
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code = '',
   ) {
     super(message);
     this.name = 'ApiError';
@@ -47,11 +51,9 @@ export function createApi(transport: Transport) {
       data = undefined;
     }
     if (!response.ok) {
-      const message =
-        typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
-          ? data.message
-          : 'The server could not complete the request. Try again.';
-      throw new ApiError(response.status, message);
+      const body = typeof data === 'object' && data !== null ? (data as {message?: unknown; code?: unknown}) : {};
+      const message = typeof body.message === 'string' ? body.message : 'The server could not complete the request. Try again.';
+      throw new ApiError(response.status, message, typeof body.code === 'string' ? body.code : '');
     }
     return data as T;
   }

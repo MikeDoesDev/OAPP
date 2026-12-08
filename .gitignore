@@ -11,3 +11,5 @@ playwright-report/
 test-results/
 test-results-notifications/
 test-results-offline/
+blob-report/
+all-blob-reports/

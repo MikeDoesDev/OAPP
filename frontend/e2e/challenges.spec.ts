@@ -178,7 +178,8 @@ test('member attaches a photo when logging and sees group photos', async ({page}
   await card.getByText(/Your group's entries/).click();
   const img = card.getByRole('img', {name: /Alex's photo/});
   await expect(img).toBeVisible();
-  expect(await img.evaluate(i => (i as HTMLImageElement).naturalWidth)).toBe(1);
+  // The photo is loading="lazy", so it may still be downloading when it first shows: wait for it to decode.
+  await expect.poll(() => img.evaluate(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth)).toBe(1);
   await expect(card.getByRole('button', {name: 'Delete photo'})).toHaveCount(1);
   await card.screenshot({path: `test-results/challenge-photo-${test.info().project.name}.png`});
   expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

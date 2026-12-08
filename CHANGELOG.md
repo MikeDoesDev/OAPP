@@ -8,6 +8,7 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- Pull requests are labelled by type and by database change, and each wave is a milestone (S6, #<PR>)
 - Members see a recap of their semester and can share a card of it (T15, [MikeDoesDev/OAPP#21](https://github.com/MikeDoesDev/OAPP/pull/21))
 - Officers can set the app to clear old receipts and payout details after reimbursements are finished (T18, [MikeDoesDev/OAPP#20](https://github.com/MikeDoesDev/OAPP/pull/20))
 - Repeat visits load faster, and the officer badge uses one small request (T8a, [MikeDoesDev/OAPP#23](https://github.com/MikeDoesDev/OAPP/pull/23))

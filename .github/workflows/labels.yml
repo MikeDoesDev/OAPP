@@ -1,0 +1,38 @@
+# Labels each pull request when it opens or changes: its type from the branch name (plan 2.2), and `migration` when it
+# touches the database migrations. `needs Mike` and the wave milestone are set by hand (plan 2.2a).
+name: Labels
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Add type and migration labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$BRANCH" in
+            feat/*|feature/*) labels=feature ;;
+            fix/*) labels=fix ;;
+            perf/*) labels=performance ;;
+            docs/*) labels=docs ;;
+            ci/*|test/*|refactor/*|ops/*) labels=chore ;;
+            *) labels= ;;
+          esac
+          if gh pr diff "$PR" --name-only | grep -q '^backend/src/main/resources/db/migration/'; then
+            labels="${labels:+$labels,}migration"
+          fi
+          if [ -n "$labels" ]; then gh pr edit "$PR" --add-label "$labels"; fi
+          echo "Labels: ${labels:-none}"

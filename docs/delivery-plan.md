@@ -60,6 +60,7 @@ its pull request and its row on the tracking board are always easy to match:
 | Pull request title | `<ID>: <what it does>` | `T6: Split the largest screens` |
 | Deploy checklist heading | `Deploy checklist: <ID> <title>` | `Deploy checklist: T6 Split the largest screens` |
 | Changelog line | `<what changed for people> (<ID>, #<PR>)` | `Officers download attendance as CSV (T11, #14)` |
+| Labels and milestone | the type (`feature`, `fix`, `performance`, `docs`, `chore`) and `migration` are added automatically; the thread adds `needs Mike` when the deploy checklist has a step for Mike; the lead sets the milestone `Wave <N>` | `feature`, `migration`, `needs Mike`, Wave 3 |
 
 The lead names and tags each thread when it starts, and adds `done` when its pull request is merged.
 

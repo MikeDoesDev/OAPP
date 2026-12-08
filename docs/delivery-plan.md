@@ -60,6 +60,7 @@ its pull request and its row on the tracking board are always easy to match:
 | Pull request title | `<ID>: <what it does>` | `T6: Split the largest screens` |
 | Deploy checklist heading | `Deploy checklist: <ID> <title>` | `Deploy checklist: T6 Split the largest screens` |
 | Changelog line | `<what changed for people> (<ID>, #<PR>)` | `Officers download attendance as CSV (T11, #14)` |
+| Labels and milestone | `what-changed:` (feature, fix, performance, docs, chore, migration) is added automatically. `who-needed:` is automatic too: engineer while it's a draft, lead once it's ready, removed on merge. After review the lead moves it to Mike or back to engineer; officers is set by hand when a decision is waiting. The lead sets the milestone `Wave <N>` | `what-changed: ✨ feature`, `who-needed: 🔎 lead`, Wave 3 |
 
 The lead names and tags each thread when it starts, and adds `done` when its pull request is merged.
 

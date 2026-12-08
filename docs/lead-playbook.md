@@ -52,7 +52,7 @@ build things he didn't think were possible. The lead's job is to steer him there
    - Confirm it with `gh api`.
    - Check `/api/health/database`, and the change itself on the live site once Render deploys (about 10 minutes).
    - Tag the thread `done`.
-   - Update the board in the next docs PR.
+   - Update the board on the wave's docs branch (section 5).
    - Name what's next.
 
 ## 5. Merge order
@@ -61,7 +61,10 @@ build things he didn't think were possible. The lead's job is to steer him there
   3 minutes). Merge **one at a time**. When two are ready, merge the one that is already clean; don't wait.
 - Big moves (refactors) go first, so feature branches rebase onto them early.
 - **A PR with a migration waits for Mike's backup** (`scripts/backup.ps1`). Remind him in the "ready" message.
-- Docs-only PRs can go any time. They cost the other branches one CI run.
+- **Fewer PRs** (Mike, 8 Dec): one PR per task, opened when it's finished (plan 2.4). The lead's own docs (board,
+  plan, handoff) go as commits on one branch per wave, `docs/wave-N`, and reach `main` in **one PR at the end of the
+  wave** with the handoff. Each merge costs every other open PR a CI run, so this saves runs and Mike's clicks. Open
+  it earlier only when an engineer must read something from `main`; the task card usually carries it instead.
 - CHANGELOG conflicts are normal: keep both lines, newest on top.
 
 ## 6. Talking to Mike
@@ -110,7 +113,8 @@ curl -s https://one-army-points.onrender.com/api/health/database
 ## 9. Handing off to a new lead
 
 **Outgoing lead:**
-1. Update the tracking board (plan section 9) and the handoff below in one docs PR, and have Mike merge it.
+1. Finish the tracking board (plan section 9) and the handoff below on `docs/wave-N`, open its one PR, and have Mike
+   merge it.
 2. Add one to three lines to the recommendations log.
 3. Give Mike this message to paste into a new cloud thread on `MikeDoesDev/OAPP`. The outgoing lead fills in the
    wave and names the threads still running. The new lead names itself `OAPP · lead · wave-N` and tags itself `oapp`

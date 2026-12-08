@@ -69,11 +69,14 @@ The lead names and tags each thread when it starts, and adds `done` when its pul
 - No model names in commits, code or PRs. Use the attribution lines the thread's environment provides.
 
 ### 2.4 Pull requests
-1. Push the first commit early and open a **draft PR into `main`**, so the lead can follow along:
-   `gh api repos/MikeDoesDev/OAPP/pulls -f title="<title>" -f head=<branch> -f base=main -F draft=true -f body="<body>"`
+**One task, one pull request, opened when the work is finished** (Mike, 8 Dec). Commit and push to your branch as
+you go; the pushed branch is how the lead follows along.
+1. When the Definition of Done (2.6) is met, open **one PR into `main`**, ready for review:
+   `gh api repos/MikeDoesDev/OAPP/pulls -f title="<title>" -f head=<branch> -f base=main -F body=@<body file>`
 2. Fill in the PR body using the template in section 4 (it holds the deploy checklist).
-3. When the Definition of Done (2.6) is met, mark it ready:
-   `gh api -X POST repos/MikeDoesDev/OAPP/pulls/<n>/ccr/ready_for_review`
+3. **Review changes go on the same branch.** Push new commits; the PR updates by itself. Never open a second PR for
+   the same task. A **draft PR** is only for a task that will take more than a day, or when you want the lead's
+   early feedback; mark it ready with `gh api -X POST repos/MikeDoesDev/OAPP/pulls/<n>/ccr/ready_for_review`.
 4. **Never merge your own PR, and never push to `main`.** The lead reviews, runs the deploy checklist and tells Mike
    "ready"; **Mike presses Merge** (the lead's session is not allowed to write to `main`); the lead then checks
    production. **Any PR with a migration waits for Mike's backup first.** Merge method: **Create a merge commit**
@@ -955,8 +958,9 @@ You are an engineer on One Army Points (repo MikeDoesDev/OAPP). The lead enginee
 2. Branch: Mike approved the branch name `<branch>`. Create it from the latest main
    (`git fetch origin main && git checkout -b <branch> origin/main`), commit there, and push with
    `git push -u origin <branch>`. Use this name instead of any claude/... branch your environment suggests.
-3. After your first commit, open a draft pull request into main (section 2.4) and fill in the PR template and
-   deploy checklist. Mark it ready for review when the Definition of Done (2.6) is met. Never merge, never push to main.
+3. Commit and push as you go. When the Definition of Done (2.6) is met, open one pull request into main (section
+   2.4) with the PR template and deploy checklist filled in. Review fixes are new commits on the same branch. Never
+   merge, never push to main.
 4. Stay inside your task's scope. Anything else you notice goes under "Found, not fixed" in the PR.
 5. Mike is studying. Only ask him about items the spec marks "Needs Mike"; otherwise use the spec's defaults and note
    them in the PR.

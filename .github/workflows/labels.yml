@@ -1,10 +1,12 @@
-# Labels each pull request when it opens or changes: its type from the branch name (plan 2.2), and `migration` when it
-# touches the database migrations. `needs Mike` and the wave milestone are set by hand (plan 2.2a).
+# Keeps each pull request's labels current (plan 2.2a):
+#   what-changed: the type from the branch name (plan 2.2), plus migration when the database migrations change.
+#   who-needed:   engineer while it's a draft, lead once it's ready for review, removed when it closes.
+#                 The lead moves it to Mike (or back to engineer) after reviewing; officers is set by hand.
 name: Labels
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
     branches: [main]
 
 permissions:
@@ -16,23 +18,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Add type and migration labels
+      - name: Update labels
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           BRANCH: ${{ github.head_ref }}
+          ACTION: ${{ github.event.action }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
-          case "$BRANCH" in
-            feat/*|feature/*) labels=feature ;;
-            fix/*) labels=fix ;;
-            perf/*) labels=performance ;;
-            docs/*) labels=docs ;;
-            ci/*|test/*|refactor/*|ops/*) labels=chore ;;
-            *) labels= ;;
+          # who-needed: replace any current one with $1 (or just remove them when $1 is empty).
+          set_who_needed() {
+            gh pr view "$PR" --json labels --jq '.labels[].name | select(startswith("who-needed:"))' |
+              while read -r old; do [ "$old" = "$1" ] || gh pr edit "$PR" --remove-label "$old"; done
+            if [ -n "$1" ]; then gh pr edit "$PR" --add-label "$1"; fi
+          }
+
+          case "$ACTION" in
+            opened|reopened) if [ "$DRAFT" = true ]; then set_who_needed "who-needed: 🛠️ engineer"; else set_who_needed "who-needed: 🔎 lead"; fi ;;
+            ready_for_review) set_who_needed "who-needed: 🔎 lead" ;;
+            converted_to_draft) set_who_needed "who-needed: 🛠️ engineer" ;;
+            closed) set_who_needed ""; exit 0 ;;
           esac
+
+          case "$BRANCH" in
+            feat/*|feature/*) changed="what-changed: ✨ feature" ;;
+            fix/*) changed="what-changed: 🐛 fix" ;;
+            perf/*) changed="what-changed: ⚡ performance" ;;
+            docs/*) changed="what-changed: 📝 docs" ;;
+            ci/*|test/*|refactor/*|ops/*) changed="what-changed: 🧹 chore" ;;
+            *) changed= ;;
+          esac
+          if [ -n "$changed" ]; then gh pr edit "$PR" --add-label "$changed"; fi
           if gh pr diff "$PR" --name-only | grep -q '^backend/src/main/resources/db/migration/'; then
-            labels="${labels:+$labels,}migration"
+            gh pr edit "$PR" --add-label "what-changed: 🗃️ migration"
           fi
-          if [ -n "$labels" ]; then gh pr edit "$PR" --add-label "$labels"; fi
-          echo "Labels: ${labels:-none}"

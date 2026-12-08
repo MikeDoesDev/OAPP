@@ -14,7 +14,8 @@ import org.orgpoints.platform.ApiException;
 /** Query-derived, current-source notifications: no scheduler, duplicate delivery, or stale removed posts. */
 @Service
 public class NotificationService {
-  public enum Type { REQUEST_DECISION, POST, POLL, MANDATORY_EVENT }
+  /** RECAP ("your semester recap is ready", T15) comes once a semester and has no on/off preference. */
+  public enum Type { REQUEST_DECISION, POST, POLL, MANDATORY_EVENT, RECAP }
   public record Item(String key, Type type, String title, String href, Instant occurredAt, boolean read) {}
   public record Feed(List<Item> items, long unreadCount) {}
   private final JdbcTemplate db;
@@ -24,7 +25,7 @@ public class NotificationService {
 
   public Map<Type, Boolean> preferences(UUID member) {
     Map<Type, Boolean> result = new EnumMap<>(Type.class);
-    for (Type type : Type.values()) result.put(type, true);
+    for (Type type : Type.values()) if (type != Type.RECAP) result.put(type, true);
     db.query("SELECT type,enabled FROM notification_preferences WHERE member_id=?", rs -> {
       result.put(Type.valueOf(rs.getString("type")), rs.getBoolean("enabled"));
     }, member);
@@ -32,6 +33,7 @@ public class NotificationService {
   }
 
   public void preference(UUID member, Type type, boolean enabled) {
+    if (type == Type.RECAP) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOTIFICATIONS", "The semester recap can't be turned off.");
     db.update("""
         INSERT INTO notification_preferences(member_id,type,enabled) VALUES (?,?,?)
         ON CONFLICT(member_id,type) DO UPDATE SET enabled=excluded.enabled
@@ -66,6 +68,9 @@ public class NotificationService {
           UNION ALL
           SELECT 'event:'||id||':'||opens_at, 'MANDATORY_EVENT', title, '/events/'||id, opens_at
           FROM events WHERE semester_id=? AND mandatory AND NOT closed AND opens_at>=? AND opens_at<=?
+          UNION ALL
+          SELECT 'recap:'||id, 'RECAP', 'Your '||name||' recap is ready', '/recap', (ends_on-14)::timestamp AT TIME ZONE 'America/Chicago'
+          FROM semesters WHERE id=? AND ends_on IS NOT NULL AND (ends_on-14)::timestamp AT TIME ZONE 'America/Chicago'<=?
         )
         SELECT s.*, (r.notification_key IS NOT NULL) AS is_read FROM source s
         LEFT JOIN notification_preferences p ON p.member_id=? AND p.type=s.type
@@ -75,7 +80,7 @@ public class NotificationService {
         """, (rs, n) -> new Item(rs.getString("key"), Type.valueOf(rs.getString("type")), rs.getString("title"),
             rs.getString("href"), rs.getTimestamp("occurred_at").toInstant(), rs.getBoolean("is_read")),
         member, semester, member, semester, member, member, Timestamp.from(now), Timestamp.from(now), Timestamp.from(now),
-        semester, Timestamp.from(now), Timestamp.from(now.plus(7, ChronoUnit.DAYS)), member, member, Timestamp.from(now.minus(90, ChronoUnit.DAYS)));
+        semester, Timestamp.from(now), Timestamp.from(now.plus(7, ChronoUnit.DAYS)), semester, Timestamp.from(now), member, member, Timestamp.from(now.minus(90, ChronoUnit.DAYS)));
     return new Feed(items, items.stream().filter(item -> !item.read()).count());
   }
 

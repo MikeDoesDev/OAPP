@@ -83,7 +83,7 @@ class AlumniTest {
     for (String path : List.of("/api/me", "/api/me/profile", "/api/me/profile/photo", "/api/me/work", "/api/members",
         "/api/members/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab", "/api/members/3f0c1a2b-aaaa-bbbb-cccc-1234567890ab/photo", "/api/alumni/map", "/api/csrf"))
       assertTrue(AlumniGate.allowed(path), path);
-    for (String path : List.of("/api/me/progress", "/api/me/events", "/api/me/attendance", "/api/me/points/Service", "/api/check-ins/x",
+    for (String path : List.of("/api/me/progress", "/api/me/recap", "/api/me/events", "/api/me/attendance", "/api/me/points/Service", "/api/check-ins/x",
         "/api/semesters", "/api/community/documents", "/api/leadership/x/group", "/api/officer/roster", "/api/me/workspace",
         "/api/members/x/y/z", "/api/me/profilex"))
       assertFalse(AlumniGate.allowed(path), path);

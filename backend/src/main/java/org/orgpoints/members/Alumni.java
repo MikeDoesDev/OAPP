@@ -37,7 +37,7 @@ public class Alumni {
 
   LocalDate today() { return LocalDate.now(clock.withZone(CENTRAL)); }
 
-  static boolean isAlumnus(JdbcTemplate db, UUID member) {
+  public static boolean isAlumnus(JdbcTemplate db, UUID member) {
     return Boolean.TRUE.equals(db.queryForObject("SELECT NOT active AND alumni_since IS NOT NULL FROM members WHERE id=?", Boolean.class, member));
   }
 

@@ -3,7 +3,8 @@ import {useSession} from '@/app/session';
 import {useState} from 'react';
 import {KeyRound, Lock, MapPin, Pencil, UserPlus} from 'lucide-react';
 import {useConfirm, useToast} from '@/components/feedback';
-import {Badge, DataTable, DownloadCsv, PageHeader, SkeletonRows} from '@/components/kit';
+import {DownloadCsv} from '@/components/DownloadCsv';
+import {Badge, DataTable, PageHeader, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {
   closeEvent,

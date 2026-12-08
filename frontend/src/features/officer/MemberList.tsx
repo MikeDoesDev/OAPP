@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {Badge, DataTable, DownloadCsv, SkeletonRows} from '@/components/kit';
+import {DownloadCsv} from '@/components/DownloadCsv';
+import {Badge, DataTable, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {gdPaths, officerPaths, type MemberRow} from '@/features/officer/api';
 import {LiveStatus, PaceFlag, paces} from '@/features/officer/shared';

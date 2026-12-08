@@ -1,6 +1,5 @@
 import {cloneElement, isValidElement, useId, type ReactElement, type ReactNode} from 'react';
-import {ArrowLeft, ChevronDown, Download, type LucideIcon} from 'lucide-react';
-import {Button} from '@/components/ui/button';
+import {ArrowLeft, ChevronDown, type LucideIcon} from 'lucide-react';
 import {Link} from '@/lib/router';
 
 /* Small building blocks shared by every screen. Layout and color come from styles.css tokens. */
@@ -242,23 +241,6 @@ export function DataTable<Row>({columns, rows, rowKey, label, empty}: {
         </tbody>
       </table>
     </div>
-  );
-}
-
-/* ---------- Downloads ---------- */
-
-/**
- * "Download CSV": a plain link to a server export. The server checks the same permissions as the screen, writes the
- * download to the audit log and names the file.
- */
-export function DownloadCsv({href}: {href: string}) {
-  return (
-    <Button variant="outline" asChild>
-      <a href={href}>
-        <Download size={16} aria-hidden="true" />
-        Download CSV
-      </a>
-    </Button>
   );
 }
 

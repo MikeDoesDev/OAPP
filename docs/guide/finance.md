@@ -1,6 +1,6 @@
 # Finance: reimbursements
 
-Members ask to be paid back for something they bought for the organization. The Treasurer approves or denies each request and marks it paid once the money is sent. Plan: `docs/superpowers/plans/2026-12-07-finance-reimbursements.md` (from Michael's Wispr Flow notes of December 6 and 7, 2026).
+Members ask to be paid back for something they bought for the organization. The Treasurer approves or denies each request and marks it paid once the money is sent. Plan: [2026-12-07-finance-reimbursements.md](../archive/superpowers/plans/2026-12-07-finance-reimbursements.md) (from Michael's Wispr Flow notes of December 6 and 7, 2026).
 
 ## Members
 
@@ -29,7 +29,7 @@ Members ask to be paid back for something they bought for the organization. The 
 | Rule | Value |
 |---|---|
 | Statuses | Submitted (Waiting) → Approved → Paid, or Submitted → Denied. Withdrawn by the member while waiting. |
-| Who reviews | The **finance** switch: Treasurer and President (Michael, Dec 7; V41), and every Admin. An Admin can change this in Settings. |
+| Who reviews | The **finance** switch: Treasurer and President (Michael, Dec 7; V41), and every Admin. An Admin can change this in Settings ([officer-portal-and-positions.md](officer-portal-and-positions.md#what-each-position-can-do)). |
 | Not implicit | Officers without a position, and all officers before the first Admin, don't get finance, because it shows payment details. |
 | Own requests | Nobody approves, denies or pays their own (`REIMBURSEMENT_SELF`, also a database check). |
 | Amount | $0.01 to $5,000.00, stored as whole cents (cap confirmed by Michael, Dec 7). |

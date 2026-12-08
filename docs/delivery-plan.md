@@ -60,6 +60,7 @@ its pull request and its row on the tracking board are always easy to match:
 | Pull request title | `<ID>: <what it does>` | `T6: Split the largest screens` |
 | Deploy checklist heading | `Deploy checklist: <ID> <title>` | `Deploy checklist: T6 Split the largest screens` |
 | Changelog line | `<what changed for people> (<ID>, #<PR>)` | `Officers download attendance as CSV (T11, #14)` |
+| Labels and milestone | `what-changed:` (feature, fix, performance, docs, chore, migration) is added automatically. `who-needed:` is automatic too: engineer while it's a draft, lead once it's ready, removed on merge. After review the lead moves it to Mike or back to engineer; officers is set by hand when a decision is waiting. The lead sets the milestone `Wave <N>` | `what-changed: ✨ feature`, `who-needed: 🔎 lead`, Wave 3 |
 
 The lead names and tags each thread when it starts, and adds `done` when its pull request is merged.
 
@@ -227,9 +228,7 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 4 | T15 | Semester recap and share card | `feat/semester-recap` | cloud | T5, T6 | M |
 | 3 | T8a | Faster repeat visits and fewer officer refreshes | `perf/cache-and-counts` | cloud | T8 | S |
 | 4 | T18 | Clean-up of old receipts and payout details | `feat/receipt-cleanup` | cloud | T5 | S |
-| 5 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
-| S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
-| T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
+| 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
 | 6 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
 | 6 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 
@@ -932,7 +931,14 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T16 | `feat/live-updates` | n/a | Conditional | | |
 | T17 | `feat/slack-dm` | n/a | Conditional | | |
 | T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
-| T19–T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5: feels like a real app |
+| T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
+| S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
+| S6 | `ci/pr-labels` | Lead2? | In review | #25 | type and `migration` labels on every PR |
+| T8b | n/a | n/a | **Dropped** 8 Dec | | Render's edge already serves gzip and brotli (main script 376 KB → 117 KB) |
+| T19 | `fix/locked-screens` | OAPP · T19 | Queued 8 Dec | | Wave 5.1 |
+| T21 | `feat/launch-screen` | OAPP · T21 | Queued 8 Dec | | Wave 5.1; logo from `docs/brand/` |
+| T25 | `feat/contact-sharing` | OAPP · T25 | Queued 8 Dec | | Wave 5.1; migration V44; alumni see shared details |
+| T20, T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.2–5.4 |
 
 ---
 

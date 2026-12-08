@@ -846,9 +846,10 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T1a | `ci/faster-browser-tests` | OAPP · T1a | **Merged** 8 Dec | #8 | 3 flaky tests fixed; 4 parallel shards; CI ~3 min |
 | T2 | `docs/consolidate` | OAPP · T2 | **Merged** 7 Dec | #4 | docs index, guide/, archive/, CHANGELOG |
 | T3 | `docs/officer-decisions` | OAPP · T3 | **Merged** 7 Dec | #7 | for the officers' meeting (M5) |
-| T4 | `feat/privacy-notice` | OAPP · T4 | Approved | #6 | merge after #11; 8 Needs Mike items (not blocking) |
-| T5 | `refactor/backend-packages` | n/a | Waiting for T4 (it touches files T5 moves) | | |
-| T6 | `refactor/frontend-split` | OAPP · T6 | Approved | #10 | merges last in Wave 2 (keeps /privacy in App.tsx) |
+| T4 | `feat/privacy-notice` | OAPP · T4 | **Merged** 8 Dec | #6 | `/privacy` live; Needs Mike items answered in T4b |
+| T4b | `fix/privacy-answers` | lead | In review | #12 | contact, deletion, backups, region (Mike's answers) |
+| T5 | `refactor/backend-packages` | OAPP · T5 | Queued 8 Dec | | Wave 3 held until it merges |
+| T6 | `refactor/frontend-split` | OAPP · T6 | **Merged** 8 Dec | #10 | 7 largest screens split; bundle unchanged |
 | T7 | `test/frontend-unit` | OAPP · T7 | **Merged** 8 Dec | #11 | 161 unit tests; fixes "+0 point" label |
 | T8 | `perf/lighter-app` | n/a | Waiting for T6 | | |
 | T9 | `feat/web-push` | n/a | Waiting for T5 | | |
@@ -860,6 +861,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T15 | `feat/semester-recap` | n/a | Waiting for T5, T6 | | |
 | T16 | `feat/live-updates` | n/a | Conditional | | |
 | T17 | `feat/slack-dm` | n/a | Conditional | | |
+| T18 | `feat/receipt-cleanup` | n/a | Waiting for T5 | | Mike 8 Dec: delete receipts and payout handles once a semester's repayments are done; update `/privacy` when it ships |
 
 ---
 

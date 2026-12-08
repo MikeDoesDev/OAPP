@@ -1,3 +1,5 @@
+import type {PayoutMethod} from '@/features/finance/api';
+
 /**
  * The member profile: its data, the limits shared with the server, and the small pieces every screen uses (avatar,
  * status line, directory summary). The screens built from them live beside this file: ProfileView, ProfileEditor,
@@ -30,8 +32,8 @@ export type MemberProfile = {
   grad_year: number | null;
   birthday_month: number | null;
   birthday_day: number | null;
-  phone: string | null;
-  phone_visible: boolean;
+  /** Only on your own profile. Others see it in `contact`, when you share it. */
+  phone?: string | null;
   has_photo: boolean;
   /** Changes whenever the photo is replaced; null without a photo. */
   photo_revision?: string | null;
@@ -49,7 +51,17 @@ export type MemberProfile = {
   career_questions?: boolean;
   /** Only when its owner shows it (D6c), and never in the directory list. */
   contact_email?: string | null;
+  /** What its owner shares with members and alumni (D18). On your own profile, what they see. */
+  contact?: SharedContact;
+  /** Your own profile only: which contact items you share. */
+  sharing?: Sharing;
+  /** Your own profile only: your saved Venmo or Zelle, shared only if you choose. */
+  payout?: {method: PayoutMethod; handle: string} | null;
 };
+
+/** The contact items a member shares (D18). Empty when they share nothing. */
+export type SharedContact = {emails: string[]; phone: string | null; payout: {method: PayoutMethod; handle: string} | null};
+export type Sharing = {email: boolean; phone: boolean; payout: boolean};
 
 export type DirectoryEntry = Pick<MemberProfile, 'id' | 'display_name' | 'role' | 'positions' | 'major' | 'cc_year' | 'grad_month' | 'grad_year' | 'has_photo' | 'photo_revision' | 'status_kind' | 'status_text'
   | 'alumnus' | 'employer' | 'job_title' | 'industry' | 'metro_id' | 'metro_name' | 'metro_state' | 'mentoring' | 'career_questions'>;

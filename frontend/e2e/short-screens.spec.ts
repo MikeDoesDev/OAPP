@@ -24,7 +24,7 @@ test('Me is Profile, Work, Settings and Account, with Work and Settings folded',
   await mockApi(page, {role: 'member'});
   await page.goto('/me');
   const settings = page.getByRole('region', {name: 'Settings'});
-  await expect(settings.locator('summary')).toContainText('Notifications, calendar sync, install, appearance');
+  await expect(settings.locator('summary')).toContainText('Privacy, notifications, calendar sync, install, appearance');
   await expect(page.getByRole('radio', {name: 'Dark'})).toBeHidden();
   await settings.locator('summary').click();
   await page.getByRole('radio', {name: 'Dark'}).click();

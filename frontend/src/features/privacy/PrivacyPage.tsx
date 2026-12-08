@@ -133,11 +133,11 @@ export function PrivacyPage() {
                 socials) is visible to signed-in members and alumni.
               </li>
               <li>
-                <strong>Your email addresses</strong> show on your profile only to you. Officers also see your sign-in email
-                in their tools (the roster, member lists and request queues), so they can match you to the roster.
-              </li>
-              <li>
-                <strong>Your phone number</strong> shows only if you turn on sharing it.
+                <strong>Your email, phone and Venmo or Zelle</strong> show on your profile only to you, unless you share
+                them. In Me, Settings, Privacy you choose each one; they're all off until you turn them on. What you share
+                is seen by signed-in members and alumni, under Contact on your profile. Your email means your contact
+                emails, or your sign-in email if you haven't added any. Officers also see your sign-in email in their
+                tools (the roster, member lists and request queues), so they can match you to the roster.
               </li>
               <li>
                 <strong>Attendance and points</strong> are seen by you and by officers. Your group sees each other's
@@ -152,7 +152,7 @@ export function PrivacyPage() {
               </li>
               <li>
                 <strong>Reimbursements, receipts and payout handles</strong> are seen only by you and the officers who
-                handle finance.
+                handle finance. Sharing your Venmo or Zelle shares only your saved method, never your requests.
               </li>
               <li>
                 <strong>Officers</strong> see what their position needs. Each position (President, Treasurer and so on)

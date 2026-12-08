@@ -13,6 +13,7 @@ import {WorkProfile} from '@/features/me/WorkProfile';
 import {Avatar, type MemberProfile} from '@/features/me/Profile';
 import {ProfileView} from '@/features/me/ProfileView';
 import {ProfileEditor} from '@/features/me/ProfileEditor';
+import {ContactSharing} from '@/features/me/ContactSharing';
 import {PhotoControls} from '@/features/me/PhotoControls';
 import {CalendarFeedSettings, NotificationPreferences, PhoneNotifications} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
@@ -67,7 +68,8 @@ export function MePage() {
           <>
             <h2>Edit profile</h2>
             <p className="muted small">
-              Signed-in members can see your profile. Your emails are only for you, and your phone shows only if you choose.
+              Signed-in members can see your profile. Your emails, phone and Venmo or Zelle show only if you share them
+              (Settings, Privacy).
             </p>
             <div className="profile-photo-edit">
               <Avatar member={p} size={72} version={photoVersion} />
@@ -195,8 +197,14 @@ export function MePage() {
       <Fold
         title="Settings"
         className="me-settings"
-        summary={[!member.alumnus && 'Notifications', semester && 'calendar sync', 'install', 'appearance'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}
+        summary={['privacy', !member.alumnus && 'notifications', semester && 'calendar sync', 'install', 'appearance'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}
       >
+      {p && (
+        <div className="fold-part" role="group" aria-labelledby="me-privacy">
+          <h2 id="me-privacy">Privacy</h2>
+          <ContactSharing profile={p} onSaved={profile.refresh} />
+        </div>
+      )}
       {!member.alumnus && (
         <div className="fold-part">
           <NotificationPreferences />
@@ -261,8 +269,8 @@ export function MePage() {
         <h2 id="me-account">Account</h2>
         <p className="muted small">Your Google sign-in comes from the officer roster. Ask an officer if it's wrong.</p>
         <p className="muted small">
-          Your profile (photo, name, status, bio, CC class, major, graduation, birthday, socials) is visible to signed-in members; your phone only if
-          you choose, and your contact emails only to you.
+          Your profile (photo, name, status, bio, CC class, major, graduation, birthday, socials) is visible to signed-in members and alumni;
+          your email, phone and Venmo or Zelle only if you share them under Settings, Privacy.
           Personal goals and goal photos are only visible to your group. Officers can see attendance and points.
         </p>
         <p className="small">

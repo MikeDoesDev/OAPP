@@ -1,5 +1,6 @@
 package org.orgpoints.platform;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
@@ -97,6 +98,14 @@ class StaticFileCachingTest {
     for (String path : new String[]{"/progress", "/officer/requests/gd", "/events/123", "/privacy"}) {
       mvc.perform(get(path).servletPath(path)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
     }
+  }
+
+  @Test
+  void theLaunchStartupImagesLoadSignedOut() throws Exception {
+    // T21: an iPhone fetches these when the app is added to the Home Screen, before anyone has signed in.
+    String path = "/startup/1170x2532.png";
+    mvc.perform(get(path).servletPath(path))
+        .andExpect(result -> assertNotEquals(401, result.getResponse().getStatus(), path + " must not need sign-in"));
   }
 
   @Test

@@ -12,7 +12,8 @@ import org.orgpoints.platform.ApiException;
 
 /**
  * How a member wants to be paid back (F2, F3): Venmo username or Zelle phone/email. Saved per member and copied onto
- * each reimbursement. Private: read only by the member and by finance reviewers (through the queue).
+ * each reimbursement. Private: read only by the member and by finance reviewers (through the queue), and by members and
+ * alumni on the member's profile only while the member shares it (docs/decisions.md D18).
  */
 @Service
 public class Payouts {

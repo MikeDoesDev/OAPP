@@ -15,8 +15,11 @@ const ev = (id: string, title: string, at: string, status: string, extra: Record
   awarded_points: status === 'ATTENDED' ? 2 : null, absence_status: null, absence_note: null, can_request_absence: false, ...extra,
 });
 const profile = {id: 'm', display_name: 'Alex Member', displayName: 'Alex Member', email: 'alex@example.com', role: 'officer', major: 'Kinesiology',
-  cc_year: 26, grad_month: 5, grad_year: 2028, birthday_month: 2, birthday_day: 14, phone: '9795550100', phone_visible: true, has_photo: false,
-  socials: {instagram: 'alex.member'}, self: true};
+  cc_year: 26, grad_month: 5, grad_year: 2028, birthday_month: 2, birthday_day: 14, phone: '9795550100', has_photo: false,
+  socials: {instagram: 'alex.member'}, self: true,
+  // Partly shared (T25), so the Privacy switch is scanned in its mixed state.
+  sharing: {email: true, phone: false, payout: false}, payout: {method: 'VENMO', handle: 'alex-member'},
+  contact: {emails: ['alex@example.com'], phone: null, payout: null}};
 
 function data(path: string): unknown {
   const map: Record<string, unknown> = {
@@ -39,7 +42,8 @@ function data(path: string): unknown {
     '/api/me/profile': profile,
     '/api/members': [{id: 'm', display_name: 'Alex Member', role: 'officer', major: 'Kinesiology', cc_year: 26, grad_month: 5, grad_year: 2028, has_photo: false},
       {id: 'b', display_name: 'Ben Hardy', role: 'member', major: 'ISEN', cc_year: 25, grad_month: null, grad_year: null, has_photo: true}],
-    '/api/members/b': {...profile, id: 'b', display_name: 'Ben Hardy', role: 'member', email: undefined, phone: null, phone_visible: false, has_photo: true, self: false},
+    '/api/members/b': {...profile, id: 'b', display_name: 'Ben Hardy', role: 'member', email: undefined, phone: undefined, sharing: undefined, payout: undefined, has_photo: true, self: false,
+      contact: {emails: ['ben.hardy.longer.address@example.com'], phone: '9795550188', payout: {method: 'ZELLE', handle: 'ben@bank.example'}}},
     '/api/leadership/s/access': {manager: true},
     '/api/group/s': {assigned: true, memberId: 'm', group: {id: 'g', name: 'Group A'}, members: [{id: 'm', display_name: 'Alex Member', has_photo: false}],
       goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', kind: 'COUNT', target: 3, progress: 1, week_progress: 1, due_on: '2026-12-01', completed_at: null, mine: true, photo_count: 0}],

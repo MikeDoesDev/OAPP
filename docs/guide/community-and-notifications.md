@@ -82,6 +82,8 @@ sends the real updates, following the same four preferences.
   endpoint is refused with 422. Messages hold only a title, a short line, a path on this site and a tag (no points,
   no other members' names), are encrypted (RFC 8291) and signed (VAPID, RFC 8292) with the JDK alone, and are sent
   from a small background pool with a 10-second timeout. Tapping a notification only ever opens a path on this site.
+- A message's `tag` is also sent as the `Topic` header (a newer message with the same topic replaces one still
+  waiting at the push service), so a tag must be 32 characters or fewer from the base64url alphabet (`A–Z a–z 0–9 - _`).
 - Endpoints: `GET /api/push/config`; `POST` and `DELETE /api/me/push-subscriptions`; `POST
   /api/me/push-subscriptions/test` (3 an hour per member). Writes need sign-in and CSRF. Code: `WebPushSender`,
   `PushSubscriptions`, `PushController`, `public/sw.js` (`push`, `notificationclick`),

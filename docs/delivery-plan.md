@@ -103,8 +103,8 @@ The lead's own way of working, and the handoff between leads, is in [lead-playbo
 - **Code style.** Match the file you are in. Several older Java files are written in dense one-line style. Don't
   reformat code you aren't otherwise changing (it hides the real diff). New files follow the readable style of
   `NotificationService.java` and `SlackLinks.java`.
-- **Member privacy rules still apply** (from `docs/launch-readiness.md` and `docs/decisions.md`): an email is shown only
-  to its owner; a phone only if they opted in; proof photos only to the requester and officers; **alumni never receive
+- **Member privacy rules still apply** (from `docs/launch-readiness.md` and `docs/decisions.md`): email, phone and Venmo
+  or Zelle are shown only to their owner unless the owner shares them (D18); proof photos only to the requester and officers; **alumni never receive
   points data of any kind (D6d)**; **no member rankings (D14)**.
 - **Every endpoint enforces permissions on the server**, using the existing `MemberAccess` and `Positions` checks. Every
   write is CSRF-protected and rate-limited by the existing filter. Every officer action that changes data or exports
@@ -937,11 +937,11 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
 | S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
 | S6 | `ci/pr-labels` | OAPP · SIDE LEAD | **Merged** 8 Dec | #25 | `what-changed:` and `who-needed:` labels set by a workflow |
-| S6a | `ci/pr-labels` | OAPP · SIDE LEAD | Draft | #29 | `area:` labels |
+| S6a | `ci/pr-labels` | OAPP · SIDE LEAD | **Merged** 8 Dec | #29 | `area:` labels, set once |
 | T8b | n/a | n/a | **Dropped** 8 Dec | | Render's edge already serves gzip and brotli (main script 376 KB → 117 KB) |
 | T19 | `fix/locked-screens` | OAPP · T19 | Running | | Wave 5.1 |
 | T21 | `feat/launch-screen` | OAPP · T21 | Running | | Wave 5.1; logo from `docs/brand/` |
-| T25 | `feat/contact-sharing` | OAPP · T25 | Draft | #28 | Wave 5.1; migration V44 (backup first); alumni see shared details |
+| T25 | `feat/contact-sharing` | OAPP · T25 | Ready, waits for backup | #28 | Wave 5.1; migration V44 (backup first); alumni see shared details |
 | T20, T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.2–5.4 |
 
 ---

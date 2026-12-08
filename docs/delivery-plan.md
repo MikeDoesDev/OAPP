@@ -232,8 +232,9 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 3 | T8a | Faster repeat visits and fewer officer refreshes | `perf/cache-and-counts` | cloud | T8 | S |
 | 4 | T18 | Clean-up of old receipts and payout details | `feat/receipt-cleanup` | cloud | T5 | S |
 | 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
-| 6 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
-| 6 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
+| 6 | T28–T33 | Group and goals (see [plan-wave-6.md](plan-wave-6.md)) | see that plan | cloud | Wave 5 (T20, T24, T26) | S–M each |
+| 7 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
+| 7 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 
 S is about one session, M is one or two.
 
@@ -248,7 +249,9 @@ S is about one session, M is one or two.
   check-in changes of rotating QR (T10).
 - **Wave 5 makes it feel like a phone app** (Mike, 8 Dec): its own plan, [plan-wave-5.md](plan-wave-5.md), with the
   order of work and the lead's view on each idea.
-- **Wave 6 is conditional**: T16 only if the pilot shows that faster polling isn't enough; T17 only if the
+- **Wave 6 is group and goals** (Mike, 8 Dec): challenge totals, goal units, quieter reactions, the teammate strip
+  and the semester tracker, in its own plan, [plan-wave-6.md](plan-wave-6.md).
+- **Wave 7 is conditional**: T16 only if the pilot shows that faster polling isn't enough; T17 only if the
   organization's Slack can install an app.
 
 At most **four threads** run at once, so reviews keep pace with the work.

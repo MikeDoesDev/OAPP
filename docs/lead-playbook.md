@@ -142,6 +142,12 @@ start the loop.
 
 Newest first. Each lead adds one to three when handing off; Mike reads them at the start of a wave.
 
+- **End of Waves 3–4 (8 Dec, evening):**
+  - Start a new lead for Wave 5 with the starter message in section 9; this lead's context is spent.
+  - Message each thread when it's its turn: threads don't wake on merges to `main`, and updating only the next PR in
+    the queue saves CI runs.
+  - Run the conflict-marker grep before pushing any merge from `main` (a marker reached `main` once, from #16).
+  - Run T8b (gzip) first in Wave 5: it's the biggest speed win left, and it's small.
 - **Wave 3 (8 Dec):**
   - Switch to a new lead per wave (this page makes it cheap).
   - Hold the officers' meeting (M5) soon: decisions 1–15 unblock real numbers in the app and the `/rules` page.
@@ -151,18 +157,19 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 8 December 2026 (overnight), Waves 3 and 4 built, waiting for Mike's merges.**
+**As of 8 December 2026, evening: Waves 3 and 4 merged. Wave 5 is next, with a new lead.**
 
-- **Merged:** T1, T1a, T2, T3, T4, T4b, T5, T6, T7, T8, T10 (#16), T11 (#18), S1–S3, the playbook. Production is healthy.
-- **Approved, merge in this order** (backup first; the threads update their own branches after each merge):
-  #19 this Wave 5 plan → #23 T8a cache and counts → #20 T18
-  receipt clean-up → #21 T15 semester recap → #22 T9 phone notifications (V43; push stays off until M2).
-- **Open question for Mike:** the Fall recap opens as soon as #21 merges (we're inside the last 14 days). Fine if
-  members used the app all semester; otherwise add an officer on/off setting first.
-- **Next:** T8b gzip (`server.compression`, main script 372 KB → about 116 KB); then Wave 5 from
-  `docs/plan-wave-5.md`, starting with 5.1 (T19, T21, T25) once Mike answers its questions.
+- **Merged:** T1, T1a, T1b, T2, T3, T4, T4b, T5, T6, T7, T8, T8a, T9, T10, T11, T15, T18, S1–S5. Migrations V1–V43.
+  Production is healthy; the Fall recap is open.
+- **Waiting on Mike for Wave 5.1:** the wordmark SVG and fill style (T21); alumni and shared contact details (T25);
+  where buddy "coming soon" sits; a pronouns field; pinch-zoom kept. Suggested answers are in `docs/plan-wave-5.md`
+  section 6.
+- **Next, in order:** T8b gzip (`server.compression`: main script 372 KB → about 116 KB, small); Wave 5.1 (T19, T21,
+  T25) once Mike answers; then 5.2–5.4 from `docs/plan-wave-5.md`. T12 and T14 are unblocked but come after Wave 5
+  unless Mike says otherwise.
 - **Follow-ups found:** officers removing group posts; an audit entry for the old client-side Export CSV; a
-  `withdrawn_at` column for reimbursements; a T12 toggle for the RECAP notification; icons still sent no-store.
-- **Mike's open steps:** M2 (VAPID keys; turns on phone notifications after #22 merges), M3 (Google service account,
-  before T13), M4 (privacy link in Google Branding), M5 (officers' meeting with `docs/officer-decisions.md`,
-  decisions 1–17), weekly backups, and deleting backups older than 90 days.
+  `withdrawn_at` column for reimbursements; an off switch for the RECAP item (T12); icons still sent no-store; hide
+  the recap for members with no attended events, if Mike finds the empty ones odd.
+- **Mike's open steps:** check M2 (VAPID keys) by seeing "Phone notifications" under Me → Settings → Notifications;
+  M3 (Google service account, before T13); M4 (privacy link in Google Branding); M5 (officers' meeting with
+  `docs/officer-decisions.md`, decisions 1–17); weekly backups; deleting backups older than 90 days.

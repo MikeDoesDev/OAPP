@@ -39,7 +39,7 @@ Replace `<app>` with the app name you choose; it becomes `https://<app>.herokuap
 | A new database has no roster | `INITIAL_OFFICER_EMAIL` adds that Google account as the first officer, once (`InitialOfficer.java`) |
 | 512 MB of memory | about 300 MB of heap, a small collector, capped caches; it exits cleanly if it ever runs out, and Heroku restarts it |
 
-**Checked locally on 23 Nov 2026** (the migrations then went up to V28; today a new database gets V1 to V41). The image was built from this Dockerfile and run as Heroku runs it: a `postgres://` address to a throwaway Postgres, `PORT=9090`, a 512 MB memory cap and `INITIAL_OFFICER_EMAIL` set.
+**Checked locally on 23 Nov 2026** (the migrations then went up to V28; today a new database gets V1 to V43). The image was built from this Dockerfile and run as Heroku runs it: a `postgres://` address to a throwaway Postgres, `PORT=9090`, a 512 MB memory cap and `INITIAL_OFFICER_EMAIL` set.
 
 - **Startup:** it started in 7.4 seconds, applied V1–V28, added the first officer once, and used about 207 MB.
 - **Pages and sign-in:** pages loaded, `/api/me` asked for sign-in, and the Google redirect set a `Secure`, `HttpOnly` session cookie.

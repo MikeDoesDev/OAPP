@@ -79,7 +79,7 @@ class goes in the package of the feature it belongs to.
 ## Database and migrations
 
 - Flyway runs every pending migration in `backend/src/main/resources/db/migration` when the server starts. There
-  are 40 today, V1 to V41 (there is no V14).
+  are 42 today, V1 to V43 (there is no V14).
 - New migrations are additive only, and a migration already on `main` is never edited. The rules are in
   `docs/delivery-plan.md` section 2.5.
 - Settings live in the `settings` table; a missing row means "use the default" (see below).

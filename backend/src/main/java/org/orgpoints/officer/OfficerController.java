@@ -7,15 +7,19 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.orgpoints.events.EventService;
+import org.orgpoints.events.RotatingQr;
 import org.orgpoints.members.MemberAccess;
 import org.orgpoints.platform.AuditLog;
 @RestController @RequestMapping("/api/officer")
 public class OfficerController {
- private final MemberAccess access;private final OfficerService officers;private final EventService events;private final AuditLog audit;
- public OfficerController(MemberAccess access,OfficerService officers,EventService events,AuditLog audit){this.access=access;this.officers=officers;this.events=events;this.audit=audit;}
+ private final MemberAccess access;private final OfficerService officers;private final EventService events;private final RotatingQr rotating;private final AuditLog audit;
+ public OfficerController(MemberAccess access,OfficerService officers,EventService events,RotatingQr rotating,AuditLog audit){this.access=access;this.officers=officers;this.events=events;this.rotating=rotating;this.audit=audit;}
  @PostMapping("/events/{id}/share") Object share(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){access.event(user,id);return events.share(id);}
  /** Same people as the link itself (docs/decisions.md D11). */
  @PostMapping("/events/{id}/share/replace") Object replaceShare(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){return events.replaceShare(access.event(user,id),id,audit);}
+ public record QrModeRequest(@jakarta.validation.constraints.NotNull RotatingQr.Mode mode){}
+ /** Lasting link or a code on a screen that changes every 30 seconds. Same people as the link itself. */
+ @PostMapping("/events/{id}/qr-mode") Object qrMode(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id,@Valid @RequestBody QrModeRequest request){rotating.setMode(access.event(user,id),id,request.mode(),audit);return Map.of("qrMode",request.mode());}
  @GetMapping("/events") Object events(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId){access.officer(user);return officers.events(semesterId);}
  @GetMapping("/events/{id}/attendance") Object event(@AuthenticationPrincipal OidcUser user,@PathVariable UUID id){access.officer(user);return officers.event(id);}
  @GetMapping("/members") Object members(@AuthenticationPrincipal OidcUser user,@RequestParam UUID semesterId){access.officer(user);return officers.members(semesterId);}

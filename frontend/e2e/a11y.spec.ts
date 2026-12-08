@@ -67,6 +67,10 @@ function data(path: string): unknown {
       has_photo: false, member_name: 'Ben Hardy', member_email: 'ben@example.com'}],
     '/api/officer/invitations': [],
     '/api/officer/join-requests': [],
+    // An event whose QR code is on a screen (T10), for the officer event page and its display screen.
+    '/api/officer/events/e1/attendance': {validCount: 12, attendance: [], event: {id: 'e1', semester_id: 's', title: 'Firesides', category: 'Service', points: 2,
+      opens_at: daysAgo(0.01), closes_at: daysAhead(0.1), closed: false, password_required: false, mandatory: true, location: 'MSC', attendee_count: 12, qr_mode: 'ROTATING'}},
+    '/api/officer/events/e1/rotating': {url: 'https://example.test/check-in/t?c=ABCDEFGH', expiresAt: new Date(Date.now() + 20000).toISOString(), serverTime: new Date().toISOString()},
   };
   return map[path] ?? [];
 }
@@ -74,7 +78,7 @@ function data(path: string): unknown {
 async function mock(page: Page, signedIn = true) {
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname;
-    if (path.includes('photo') && route.request().method() === 'GET') return route.fulfill({status: 200, contentType: 'image/png', body: PNG});
+    if ((path.includes('photo') || path.endsWith('/qr')) && route.request().method() === 'GET') return route.fulfill({status: 200, contentType: 'image/png', body: PNG});
     if (!signedIn && path === '/api/me') return route.fulfill({status: 401, json: {message: 'Sign in to continue.'}});
     return route.fulfill({json: data(path)});
   });
@@ -194,6 +198,12 @@ for (const theme of ['light', 'dark'] as const) {
       await scan(page, `officer: ${screen}`, findings);
     }
     if (mobile) await expect(page.getByRole('navigation', {name: 'App sections'})).toBeVisible();
+    await page.goto('/officer/events/e1');
+    await expect(page.getByRole('group', {name: 'QR code'})).toBeVisible();
+    await scan(page, 'officer: event', findings);
+    await page.goto('/officer/events/e1/display');
+    await expect(page.getByRole('img', {name: 'Check-in QR code'})).toBeVisible();
+    await scan(page, 'officer: rotating QR display', findings);
 
     const summary = findings.map(f => `- [${f.impact}] ${f.screen}: ${f.id} (${f.help}) -> ${f.targets.join(' | ')}`).join('\n');
     test.info().annotations.push({type: 'a11y', description: summary || 'no violations'});

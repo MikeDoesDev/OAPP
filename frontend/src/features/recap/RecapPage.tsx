@@ -181,18 +181,28 @@ function RecapStory({recap}: {recap: Recap}) {
   const list = cards(recap);
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  // The card a button or key is scrolling to. Until the scroll arrives there, the in-between positions don't change
+  // the current card, so a quick second press still counts from where the first one was going. A swipe or wheel takes over.
+  const heading = useRef<number | null>(null);
 
   const go = (to: number) => {
     const el = track.current;
     if (!el) return;
     const target = Math.max(0, Math.min(list.length - 1, to));
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    heading.current = target;
     el.scrollTo({left: target * el.clientWidth, behavior: reduced ? 'auto' : 'smooth'});
     setIndex(target);
   };
   const onScroll = () => {
     const el = track.current;
-    if (el && el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth));
+    if (!el || !el.clientWidth) return;
+    const position = el.scrollLeft / el.clientWidth;
+    if (heading.current !== null) {
+      if (Math.abs(position - heading.current) > 0.02) return;
+      heading.current = null;
+    }
+    setIndex(Math.round(position));
   };
 
   return (
@@ -203,6 +213,8 @@ function RecapStory({recap}: {recap: Recap}) {
         tabIndex={0}
         aria-label="Recap cards: use the arrow keys or swipe"
         onScroll={onScroll}
+        onPointerDown={() => (heading.current = null)}
+        onWheel={() => (heading.current = null)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1); }
           if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }

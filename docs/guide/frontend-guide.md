@@ -5,7 +5,7 @@ Where things live and how to add to them. The look and the shared parts are in [
 ## Folders (`frontend/src/`)
 
 ```
-app/         the shell: App.tsx (routes), session, tab bar, theme toggle, install hint, offline banner, error boundary
+app/         the shell: App.tsx (routes), session, launch screen, tab bar, theme toggle, install hint, offline banner, error boundary
 components/  shared parts: Dialog and Sheet, feedback (confirm, toast), kit (PageHeader, Field, DataTable ...),
               DownloadCsv (the officer screens' one CSV button)
 lib/         api.ts (requests), router.tsx (addresses), useLiveQuery.ts (loading and refresh), format.ts (dates)
@@ -63,6 +63,25 @@ Screens must tolerate a missing or oddly shaped response without crashing (`Arra
 chaining); one bad response should cost one section, not the whole app.
 
 Writes go through `api.post` (it fetches the CSRF token first) and then `refresh()`.
+
+## Launch screen
+
+`index.html` draws the One Army launch screen (`#launch`) from the first paint, before any script runs: the logo,
+traced from [`docs/brand/one-army-wordmark-original.png`](../brand/one-army-wordmark-original.png) with potrace
+(never redrawn or set in a font), white on OA Navy (`#070552`, the `theme-color`), filling left to right with gold
+on a loop. The app renders behind it, `inert`. `app/launch.ts` does the rest:
+
+- **Ready** (`launchReady()`, first call wins): `App.tsx` calls it once the session check has answered and the
+  first screen's data has loaded or failed (`liveQueriesSettled()`), at once for `/privacy` and `/join/…`, and the
+  error boundary calls it too. The fill completes and the screen fades out (300 ms) without blocking a tap. Lazy
+  screens load afterwards, behind their own skeleton. Reduced motion: no fill, only the fade.
+- **Slow start** (`watchLaunch()`, from `main.tsx`): after 4 s "Waking up the server…", after 60 s "Still waking
+  up…" with **Try again** (reloads).
+- **iPhone Home Screen app:** `public/startup/` holds plain OA Navy startup images, one per iPhone screen size, so
+  there's no white flash before the page draws. A new iPhone size needs one more image and `<link>`. The manifest's
+  `background_color` is OA Navy too (Android's splash).
+
+`src/app/launch.test.ts` keeps `index.html` under 10 KB compressed and the logo as traced paths.
 
 ## Adding things
 

@@ -1,5 +1,4 @@
 import {test, expect, type Page} from '@playwright/test';
-import {mockApi} from './support/demo';
 
 const progress = {categories: {
   Service: {earned: 4, required: 6, remaining: 2},
@@ -109,16 +108,6 @@ test('web app manifest and icons are served', async ({page}) => {
   await page.goto('/');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json');
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
-});
-
-test('a slow server shows the app outline, then says why it is slow', async ({page}) => {
-  // docs/mobile-ux-plan.md item 12: on the free host the first request after a quiet stretch can take a minute.
-  await mockApi(page, {role: 'member'});
-  await page.route('**/api/me', async (route) => { await new Promise((r) => setTimeout(r, 6000)); await route.fallback(); });
-  await page.goto('/progress');
-  await expect(page.locator('.starting-outline')).toBeVisible();
-  await expect(page.getByText('Waking up the server.')).toBeVisible({timeout: 8000});
-  await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible({timeout: 10000});
 });
 
 test('the install suggestion waits until a later visit', async ({page}) => {

@@ -1,5 +1,7 @@
 # Organization Points
 
+[![CI](https://github.com/MikeDoesDev/OAPP/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MikeDoesDev/OAPP/actions/workflows/ci.yml)
+
 Java 21 / Spring Boot + React/TypeScript attendance portal. PostgreSQL owns new attendance records; Google Sheets reporting is planned and the existing workbook remains unchanged.
 
 ## Implemented
@@ -34,6 +36,8 @@ Build frontend before packaging backend: `cd frontend`, `npm ci`, `npm run build
 Vite (`npm run dev` in frontend) is useful for UI development and browser fixture tests. Use the integrated Spring Boot origin for real OAuth testing; do not mix localhost and 127.0.0.1 cookies/callbacks.
 
 ## Tests
+
+GitHub Actions runs all of these on every pull request into `main` and every push to `main` (`.github/workflows/ci.yml`): `backend` (Maven tests), `frontend` (unit tests, type check, build), `e2e` (every Playwright config), `docker` (the image Render builds) and `migrations` (no duplicate version numbers, no edits to migrations already on `main`). Each check shows on the pull request; open **Details** for the log, and a failed run attaches test reports under **Artifacts**. Render deploys `main` only after all of them pass.
 
 - Backend: `mvn test` in backend. Includes Java policy tests and real temporary PostgreSQL 17 tests; Docker is not required for these tests. Test data and extracted binaries stay under backend/target.
 - Frontend: `npm test` and `npm run build` in frontend.

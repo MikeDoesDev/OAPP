@@ -4,7 +4,7 @@ Owner: the lead engineer (a Claude thread). Decisions: Mike. Work: one Claude cl
 
 This plan turns the improvement list into tasks that can each ship on their own. Every task has its own branch, its own
 thread and its own pull request, and each one reaches `main` within days, not weeks. It also adapts the
-`/deploy-checklist` method to this app. **Merging to `main` deploys to production automatically**, so every merge is a
+`/deploy-checklist` method to this app. **Merging to `main` deploys to production automatically once CI passes**, so every merge is a
 deploy and gets the deploy checklist.
 
 ---
@@ -13,7 +13,7 @@ deploy and gets the deploy checklist.
 
 | Area | Fact | Source |
 |---|---|---|
-| Production | **Live** on Render's free web service plus a Supabase free database. **Every push to `main` deploys automatically.** | `docs/deploy-render.md`, `render.yaml` |
+| Production | **Live** on Render's free web service plus a Supabase free database. **`main` deploys automatically once CI passes** (since T1, 7 Dec; Render Auto-Deploy "After CI checks pass"). | `docs/guide/deploy-render.md`, `render.yaml` |
 | Host limits | Render free sleeps after 15 idle minutes, has about 0.1 CPU and 512 MB, and 750 free hours a month. Supabase free has 500 MB, pauses after a week without activity, and has **no automatic backups**. | `docs/deploy-render.md` |
 | Heroku | Fully prepared ($12/month on the Student credit) but **not in use**, saved for later. | `docs/hosting-plan.md` |
 | Latest work | Finance reimbursements (migrations V40 and V41), the Navy & Gold palette, card redesigns and "request points right from the event" reached `main` on 7 Dec (19:40–21:40 UTC). Production serves exactly that build (`index-Cc3q69Ov.js`), and `/api/health` plus `/api/health/database` answer 200 in about 0.3 s. | checked 7 Dec |
@@ -47,6 +47,21 @@ What that means in practice:
 `<kind>/<short-name>`, lower-case and hyphenated. Kinds: `ci/`, `docs/`, `refactor/`, `test/`, `perf/`, `feat/`,
 `fix/`, `ops/`. Each task below fixes its branch name; **Mike has approved every name in this plan.** Cloud threads may
 be assigned a `claude/...` branch by their environment. For these tasks, use the plan's name instead.
+
+### 2.2a Names that tie everything together
+Every task has **one ID** (`T1`, `T6` …; follow-ups add a letter: `T1a`), used everywhere, so a thread, its branch,
+its pull request and its row on the tracking board are always easy to match:
+
+| Thing | Pattern | Example |
+|---|---|---|
+| Thread title | `OAPP · <ID> · <branch> · <what it does>` | `OAPP · T6 · refactor/frontend-split · Split the largest screens` |
+| Thread tags | `oapp`, the wave (`wave-1` … `wave-5`), and `done` once merged; the lead's thread is `lead` | `oapp`, `wave-2` |
+| Branch | `<kind>/<short-name>` (2.2) | `refactor/frontend-split` |
+| Pull request title | `<ID>: <what it does>` | `T6: Split the largest screens` |
+| Deploy checklist heading | `Deploy checklist: <ID> <title>` | `Deploy checklist: T6 Split the largest screens` |
+| Changelog line | `<what changed for people> (<ID>, #<PR>)` | `Officers download attendance as CSV (T11, #14)` |
+
+The lead names and tags each thread when it starts, and adds `done` when its pull request is merged.
 
 ### 2.3 Commits
 - Present tense and plain, in the repo's existing style ("Add V42 push subscriptions", "Officers download attendance as CSV").
@@ -104,7 +119,7 @@ be assigned a `claude/...` branch by their environment. For these tasks, use the
 
 ## 3. Deploy checklist (from `/deploy-checklist`, adapted to this app)
 
-`main` auto-deploys to production on Render, so **merging is deploying**. There is no staging server (the free plan
+`main` auto-deploys to production on Render once CI passes, so **merging is deploying**. There is no staging server (the free plan
 would cost hours we need for production), so **CI plus feature switches plus a production smoke test** take its place.
 Copy this into every PR body and tick it as you go. The lead checks it before merge.
 
@@ -827,13 +842,14 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 |---|---|---|---|---|---|
 | S0 | n/a (already on `main`) | Mike | **Done** 7 Dec | n/a | Backend 273 ✓, unit ✓, build ✓, browser 465 ✓; live build matches; backup taken |
 | S1 | `docs/delivery-plan` | lead | **Merged** 7 Dec | n/a | this file |
-| T1 | `ci/github-actions` | n/a | Ready to start | | |
-| T2 | `docs/consolidate` | n/a | Ready to start | | |
-| T3 | `docs/officer-decisions` | n/a | Ready to start | | |
-| T4 | `feat/privacy-notice` | n/a | Ready to start | | |
-| T5 | `refactor/backend-packages` | n/a | Waiting for T1 | | |
-| T6 | `refactor/frontend-split` | n/a | Waiting for T1 | | |
-| T7 | `test/frontend-unit` | n/a | Waiting for T1 | | |
+| T1 | `ci/github-actions` | OAPP · T1 | **Merged** 7 Dec | #5 | CI live; ruleset requires its 5 checks |
+| T1a | `ci/faster-browser-tests` | OAPP · T1a | **Merged** 8 Dec | #8 | 3 flaky tests fixed; 4 parallel shards; CI ~3 min |
+| T2 | `docs/consolidate` | OAPP · T2 | **Merged** 7 Dec | #4 | docs index, guide/, archive/, CHANGELOG |
+| T3 | `docs/officer-decisions` | OAPP · T3 | **Merged** 7 Dec | #7 | for the officers' meeting (M5) |
+| T4 | `feat/privacy-notice` | OAPP · T4 | Approved | #6 | merge after #11; 8 Needs Mike items (not blocking) |
+| T5 | `refactor/backend-packages` | n/a | Waiting for T4 (it touches files T5 moves) | | |
+| T6 | `refactor/frontend-split` | OAPP · T6 | Approved | #10 | merges last in Wave 2 (keeps /privacy in App.tsx) |
+| T7 | `test/frontend-unit` | OAPP · T7 | **Merged** 8 Dec | #11 | 161 unit tests; fixes "+0 point" label |
 | T8 | `perf/lighter-app` | n/a | Waiting for T6 | | |
 | T9 | `feat/web-push` | n/a | Waiting for T5 | | |
 | T10 | `feat/rotating-qr` | n/a | Waiting for T5, T6 | | |

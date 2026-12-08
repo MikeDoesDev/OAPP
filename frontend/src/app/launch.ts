@@ -37,6 +37,9 @@ export function launchReady() {
   ready = true;
   timers.forEach((timer) => window.clearTimeout(timer));
   document.getElementById('root')?.removeAttribute('inert');
+  // Gone for screen readers, focus and taps at once; the fade is only for the eye.
+  launch.inert = true;
+  launch.setAttribute('aria-hidden', 'true');
   launch.style.pointerEvents = 'none';
   const gold = launch.querySelector('.launch-gold');
   gold?.getAnimations().forEach((loop) => loop.pause());

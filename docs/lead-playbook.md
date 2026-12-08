@@ -171,8 +171,8 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   as about 117 KB. Measure with `curl -H 'Accept-Encoding: gzip'` before planning speed work.
 - **Wave 5.1:** T21 (#31) and T25 (#28, V44) merged 8 Dec; T19 running. Next free migration: V45.
 - **Next, in order:** T19, then 5.2–5.4 from `docs/plan-wave-5.md`.
-- **Wave 6 (group and goals):** Mike's ideas, his answers and the Wave 5 lead's suggestions are in
-  `docs/plan-wave-6.md`. Mike wants to shape the plan with the Wave 6 lead; don't start it during Wave 5.
+- **Wave 6 (group and goals) is planned and approved by Mike** (`docs/plan-wave-6.md`, T28–T33, written by the
+  "OAPP · plan · wave-6" thread). It starts after T20, T24 and T26 merge. T16 and T17 move to Wave 7.
 - **Follow-ups from 5.1:** the service worker waits up to 3 s on a sleeping server before using its saved page, so
   the launch screen isn't instant on a cold reopen (`public/sw.js`, fits T24); iPad startup images; name one canonical
   navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method

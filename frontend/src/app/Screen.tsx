@@ -35,7 +35,7 @@ function ToMyRecord() {
 export function Screen({path}: {path: string}) {
   const {member, isOfficer, semester} = useSession();
   const checkIn = matchPath('/check-in/:token', path);
-  if (checkIn) return <CheckIn token={checkIn.token} />;
+  if (checkIn) return <CheckIn token={checkIn.token} code={new URLSearchParams(window.location.search).get('c')} />;
   if (member.alumnus && !isWithin('/members', path) && !isWithin('/me', path)) return <AlumniOnly />;
   if (path === '/me/responsibilities') return <WorkspacePage />;
   if (isWithin('/me', path)) return <MePage />;

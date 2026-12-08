@@ -69,6 +69,8 @@ public class Settings {
   public static final String SESSION_KEPT_DAYS = "session.kept_days";
   public static final String STORAGE_LIMIT_MB = "storage.limit_mb";
   public static final String ATTENDANCE_HIGH_PERCENT = "attendance.high_percent";
+  /** Events whose QR code changes every 30 seconds on a screen (RotatingQr). */
+  public static final String ROTATING_QR_GRACE_SECONDS = "checkin.rotating_qr_grace_seconds";
 
   static final List<Definition> DEFINITIONS = List.of(
       Definition.number(GD_CALLS, "Points rules", "Gladiator Dash: calls required",
@@ -119,6 +121,10 @@ public class Settings {
           new Option("80", "80% of events"),
           new Option("85", "85% of events"),
           new Option("90", "90% of events")),
+      Definition.number(ROTATING_QR_GRACE_SECONDS, "Attendance", "Rotating QR codes keep working for (seconds)",
+          "For events that show their QR code on a screen. A code still works this long after it first appears, so a "
+              + "slow sign-in on a weak connection still counts. Shorter makes shared screenshots stop working sooner.",
+          90, 60, 600),
       Definition.number(STORAGE_LIMIT_MB, "Storage", "Database size limit (MB)",
           "The size your database plan allows. The storage meter warns as the database approaches it.", 1024, 100, 1048576));
 

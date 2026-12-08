@@ -80,6 +80,10 @@ The lead names and tags each thread when it starts, and adds `done` when its pul
    (matches the history: "Merge X into main"). The branch is deleted automatically afterwards.
 
 ### 2.5 Shared rules that prevent collisions
+- **Simple, neat, thorough.** Mike's standard for every task: the simplest design that fully meets the spec, done
+  correctly and completely, and clean to look at, both in the app (consistent spacing, type and wording with the
+  screens around it, light and dark themes) and in the code (small, well-named pieces, no dead code, no leftover
+  debugging). If a spec seems to need something complicated, say so in the PR and propose the simpler version.
 - **Database migrations.** Name a new migration with the **next free number on `main`** when you open the PR. If `main`
   gains a migration before you merge, renumber yours. **Never edit a migration that is already on `main`**: production
   has run it, and Flyway refuses to start when its checksum changes. Migrations are **additive only** (new tables, new

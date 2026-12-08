@@ -1,19 +1,19 @@
-import {useState, type FormEvent} from 'react';
+import {useState} from 'react';
 import {PageHeader, TabLinks, Badge, EmptyState, Field, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {Sheet} from '@/components/Dialog';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
 import {useLiveQuery} from '@/lib/useLiveQuery';
-import {api} from '@/lib/api';
 import {calendarDay, formatTime} from '@/lib/format';
-import {communityApi, communityBase, type CommunitySummary, type Post, type Poll, type DocumentLink, type Reply} from './api';
+import {communityApi, communityBase, type CommunitySummary, type Post, type Poll, type DocumentLink} from './api';
 import {PostForm, PollForm, DocumentForm} from './CommunityForms';
 import {CopyForSlack} from '@/lib/slack';
 import {SlackLinksSettings} from './SlackLinksSettings';
+import {PollCard} from './PollCard';
+import {Replies, type Removal} from './Replies';
 import './community.css';
 
-type Removal = {kind: 'posts' | 'replies' | 'documents'; id: string};
 export function CommunityPage({path}: {path: string}) {
   const tab = path.endsWith('/polls') ? 'polls' : path.endsWith('/docs') ? 'docs' : 'bulletin';
   return (
@@ -267,147 +267,5 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
         </Sheet>
       )}
     </div>
-  );
-}
-
-type Act = (work: () => Promise<unknown>, message: string) => Promise<boolean>;
-function Replies({
-  post,
-  memberId,
-  officer,
-  removing,
-  act,
-  busy,
-}: {
-  post: Post;
-  memberId?: string;
-  officer: boolean;
-  removing: (r: Removal) => void;
-  act: Act;
-  busy: boolean;
-}) {
-  const [offset, setOffset] = useState(0);
-  const live = useLiveQuery<Reply[]>(offset ? `${communityBase}/posts/${post.id}/replies?offset=${offset}` : null);
-  const replies = offset ? (Array.isArray(live.data) ? live.data : []) : (post.replies ?? []);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const body = String(new FormData(form).get('reply'));
-    if (await act(() => communityApi.reply(post.id, body), 'Reply posted')) {
-      form.reset();
-      setOffset(0);
-      live.refresh();
-    }
-  }
-  return (
-    <div className="community-replies">
-      <h3>Replies</h3>
-      {live.error && <ErrorMessage message={live.error} />}
-      <ul>
-        {replies.map((reply) => (
-          <li key={reply.id}>
-            <strong>{reply.author}</strong>
-            <p className="community-body">{reply.body}</p>
-            {(officer || reply.author_id === memberId) && (
-              <Button variant="ghost" onClick={() => removing({kind: 'replies', id: reply.id})}>
-                Remove reply
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {(offset > 0 || replies.length === 20) && (
-        <div className="community-actions">
-          <Button variant="outline" disabled={!offset} onClick={() => setOffset((v) => Math.max(0, v - 20))}>
-            Earlier replies
-          </Button>
-          <Button variant="outline" disabled={replies.length < 20} onClick={() => setOffset((v) => v + 20)}>
-            Later replies
-          </Button>
-        </div>
-      )}
-      <form onSubmit={submit} className="community-form">
-        <Field label={'Reply to ' + post.title}>
-          <textarea name="reply" required maxLength={2000} rows={2} />
-        </Field>
-        <Button disabled={busy}>Post reply</Button>
-      </form>
-    </div>
-  );
-}
-
-function PollCard({poll, busy, act}: {poll: Poll; busy: boolean; act: Act}) {
-  const [choice, setChoice] = useState('');
-  return (
-    <article className="panel community-card" aria-label={poll.question}>
-      <h2>{poll.question}</h2>
-      <div className="community-actions">
-        <Badge tone={poll.status === 'open' ? 'info' : 'neutral'}>{poll.status === 'open' ? 'Open' : poll.status === 'closed' ? 'Closed' : 'Opens soon'}</Badge>
-        {/* A tally is not an adopted amendment: adoption is ratified outside the app (docs/decisions.md D4). */}
-        {poll.outcome === 'passed' && <Badge tone="success">Reached {poll.threshold}%</Badge>}
-        {poll.outcome === 'not_passed' && <Badge tone="danger">Below {poll.threshold}%</Badge>}
-        <Badge>{poll.anonymous ? 'Anonymous results' : 'Named results'}</Badge>
-      </div>
-      <p className="muted small">
-        Opens {formatTime(poll.opens_at)} · Closes {formatTime(poll.closes_at)}
-      </p>
-      {poll.threshold != null && (
-        <p>
-          Amendment vote: needs {poll.threshold}% Yes of the votes cast.
-          {poll.outcome === 'no_votes' ? ' No votes were cast.' : ''}
-          {poll.outcome === 'passed' ? ' Tally complete: the amendment takes effect only once it is ratified.' : ''}
-        </p>
-      )}
-      {poll.voted ? (
-        <p role="status">Your vote is recorded.</p>
-      ) : (
-        poll.status === 'open' && (
-          <form
-            className="community-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void act(() => communityApi.vote(poll.id, choice), 'Vote recorded');
-            }}
-          >
-            <fieldset>
-              <legend>Choose one option. Your vote is final.</legend>
-              {poll.options.map((o) => (
-                <label className="community-check" key={o.id}>
-                  <input type="radio" required name={'vote-' + poll.id} value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} />
-                  {o.label}
-                </label>
-              ))}
-            </fieldset>
-            <Button disabled={busy || !choice}>Submit vote</Button>
-          </form>
-        )
-      )}
-      {poll.resultsVisible ? (
-        <div>
-          <h3>Results · {poll.total ?? 0} votes</h3>
-          <ul className="poll-results">
-            {poll.options.map((o) => {
-              const share = poll.total ? Math.round(((o.count ?? 0) / poll.total) * 100) : 0;
-              return (
-                <li key={o.id}>
-                  <p className="poll-result-line">
-                    <strong>{o.label}</strong>
-                    <span>
-                      {o.count ?? 0} · {share}%
-                    </span>
-                  </p>
-                  <span className="poll-bar" aria-hidden="true">
-                    <span style={{width: `${share}%`}} />
-                  </span>
-                  {o.voters && <p className="muted small">{o.voters.map((v) => v.name).join(', ') || 'No votes'}</p>}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : (
-        <p className="muted">Results are hidden until this poll closes.</p>
-      )}
-    </article>
   );
 }

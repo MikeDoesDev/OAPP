@@ -325,7 +325,7 @@ class AttendanceDatabaseTest {
  }
  @Test void everyOfficerEndpointRejectsAnOrdinaryMember(){
   var access=context.getBean(MemberAccess.class);var service=context.getBean(OfficerService.class);
-  var controller=new OfficerController(access,service,events,new AuditLog(db));var user=identity("member@example.com","google-member",true);var event=event();
+  var controller=new OfficerController(access,service,events,new org.orgpoints.events.RotatingQr(db,Clock.systemUTC(),events),new AuditLog(db));var user=identity("member@example.com","google-member",true);var event=event();
   var correction=new OfficerService.Correction(UUID.randomUUID(),member,semester,"Test");
   var adjustment=new OfficerService.Adjustment(UUID.randomUUID(),member,semester,"Service",1,"Test");
   var state=new OfficerService.StateChange(UUID.randomUUID(),true,"Test");
@@ -333,7 +333,8 @@ class AttendanceDatabaseTest {
    ()->controller.events(user,semester),()->controller.event(user,event.id()),()->controller.members(user,semester),
    ()->controller.member(user,member,semester),()->controller.password(user,event.id(),new OfficerController.PasswordRequest("secret")),
    ()->controller.add(user,event.id(),correction),()->controller.state(user,UUID.randomUUID(),state),()->controller.adjust(user,adjustment),
-   ()->controller.share(user,event.id()),()->controller.replaceShare(user,event.id()));
+   ()->controller.share(user,event.id()),()->controller.replaceShare(user,event.id()),
+   ()->controller.qrMode(user,event.id(),new OfficerController.QrModeRequest(org.orgpoints.events.RotatingQr.Mode.ROTATING)));
   for(var call:calls)assertEquals("FORBIDDEN",assertThrows(ApiException.class,call).code);
   assertEquals(0,db.queryForObject("SELECT count(*) FROM attendance",Integer.class));
   assertEquals(0,db.queryForObject("SELECT count(*) FROM point_audit",Integer.class));

@@ -32,7 +32,7 @@ export function eventPhase(e: EventRow, now = new Date()): {label: string; tone:
  */
 export function EventManager({semester}: {semester: string}) {
   const {perms} = useSession();
-  const live = useLiveQuery<EventRow[]>(officerPaths.events(semester), (rows) => checkInTier(rows ?? []));
+  const live = useLiveQuery<EventRow[]>(officerPaths.events(semester), (rows) => checkInTier(Array.isArray(rows) ? rows : []));
   const toast = useToast();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');

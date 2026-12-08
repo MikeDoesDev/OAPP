@@ -109,9 +109,20 @@ describe('sharing', () => {
     store.subscribe('/attendance', CALM, () => {});
     expect(store.read('/attendance').data).toEqual({path: '/attendance', answer: 1});
     await wait(LIVE);
-    expect(server.requests).toHaveLength(1); // no LIVE polling any more
-    await wait(CALM - LIVE);
+    await wait(LIVE);
+    expect(server.requests).toHaveLength(2); // the re-subscribe refreshed once; no LIVE polling any more
+  });
+
+  it('loads again for a newly opened screen, even if the screen just closed used the same path', async () => {
+    const {server, store} = fakeServer();
+    const stop = store.subscribe('/onboarding', ONCE, () => {});
+    await wait(0);
+    server.answer = 2; // e.g. the member un-hid the checklist, then opened Progress
+    stop();
+    store.subscribe('/onboarding', ONCE, () => {});
+    await wait(0);
     expect(server.requests).toHaveLength(2);
+    expect(store.read('/onboarding').data).toEqual({path: '/onboarding', answer: 2});
   });
 
   it('gives a component that arrives later the answer already there, without another request', async () => {

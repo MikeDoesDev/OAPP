@@ -70,13 +70,14 @@ export function createLiveStore(get: (path: string) => Promise<unknown>, paused:
 
   /** Starts using a path at a tier; returns the function that stops. */
   function subscribe(path: string, tier: Tier, notify: () => void): () => void {
-    const known = entries.get(path);
-    const entry = known ?? {result: EMPTY, tiers: new Map(), loading: null, version: 0, failures: 0, denied: false};
+    const entry = entries.get(path) ?? {result: EMPTY, tiers: new Map(), loading: null, version: 0, failures: 0, denied: false};
+    // Components already on screen share what is there or on its way. A path nobody was using (new, or left behind
+    // by the screen just closed) loads again, so a newly opened screen never starts from old data.
+    const unused = entry.tiers.size === 0;
     entries.set(path, entry);
     entry.tiers.set(notify, tier);
-    // The first user loads the path. Later ones share what is there or on its way, and may speed up the polling.
-    if (!known) void load(path);
-    else if (!entry.loading) schedule(path, entry);
+    if (unused) void load(path);
+    else if (!entry.loading) schedule(path, entry); // may poll faster now
     return () => {
       entry.tiers.delete(notify);
       schedule(path, entry);

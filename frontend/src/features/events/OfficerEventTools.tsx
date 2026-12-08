@@ -18,7 +18,7 @@ import {useLiveQuery} from '@/lib/useLiveQuery';
 export function OfficerEventTools({event, onChanged}: {event: MemberEvent; onChanged: () => void}) {
   const {perms} = useSession();
   const allowed = perms.canEvent({kind: event.kind, category: event.category});
-  const live = useLiveQuery<EventAttendanceResponse>(allowed ? officerPaths.eventAttendance(event.id) : null, (data) => checkInTier(data ? [data.event] : []));
+  const live = useLiveQuery<EventAttendanceResponse>(allowed ? officerPaths.eventAttendance(event.id) : null, (data) => checkInTier(data?.event ? [data.event] : []));
   const [editing, setEditing] = useState<'points' | 'event' | null>(null);
   if (!allowed) return null;
   const row = live.data?.event;

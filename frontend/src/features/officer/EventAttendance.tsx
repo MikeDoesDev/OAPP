@@ -26,7 +26,7 @@ type Panel = 'details' | 'password' | 'add' | null;
 
 /** One event for officers: live attendance, QR and password, close check-in, corrections, missed attendance. */
 export function EventAttendance({id, semester}: {id: string; semester: string}) {
-  const live = useLiveQuery<EventAttendanceResponse>(officerPaths.eventAttendance(id), (data) => checkInTier(data ? [data.event] : []));
+  const live = useLiveQuery<EventAttendanceResponse>(officerPaths.eventAttendance(id), (data) => checkInTier(data?.event ? [data.event] : []));
   const members = useLiveQuery<MemberRow[]>(officerPaths.members(semester), CALM);
   const confirm = useConfirm();
   const toast = useToast();

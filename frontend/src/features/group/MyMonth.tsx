@@ -4,7 +4,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, PageHeader, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {calendarDay, todayCentral} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {Target} from 'lucide-react';
 
 type Week = {weekOf: string; logged: number; target?: number | null; onTarget?: boolean; inProgress?: boolean};
@@ -89,7 +89,7 @@ function GoalRow({g}: {g: MonthGoal}) {
 export function MyMonthPage() {
   const thisMonth = todayCentral().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
-  const live = useLiveQuery<Month>(`/api/me/goals/month?month=${month}`);
+  const live = useLiveQuery<Month>(`/api/me/goals/month?month=${month}`, CALM);
   const data = live.data;
   return (
     <>

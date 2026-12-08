@@ -18,16 +18,16 @@ import {RequirementPanel} from '@/features/officer/RequirementPanel';
 import {CalendarEventPage} from '@/features/officer/CalendarEventPage';
 import {EditEventSheet} from '@/features/officer/EditEventSheet';
 import {SharePanel} from '@/features/officer/SharePanel';
-import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
+import {checkInTier, exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
 import {formatTime, timeOnly} from '@/lib/format';
-import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Panel = 'details' | 'password' | 'add' | null;
 
 /** One event for officers: live attendance, QR and password, close check-in, corrections, missed attendance. */
 export function EventAttendance({id, semester}: {id: string; semester: string}) {
-  const live = useLiveQuery<EventAttendanceResponse>(officerPaths.eventAttendance(id), LIVE);
-  const members = useLiveQuery<MemberRow[]>(officerPaths.members(semester));
+  const live = useLiveQuery<EventAttendanceResponse>(officerPaths.eventAttendance(id), (data) => checkInTier(data ? [data.event] : []));
+  const members = useLiveQuery<MemberRow[]>(officerPaths.members(semester), CALM);
   const confirm = useConfirm();
   const toast = useToast();
   const correct = useCorrections();

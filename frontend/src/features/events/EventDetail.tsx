@@ -14,17 +14,17 @@ import {RequirementBox} from '@/features/progress/Requirements';
 import {EVENT_STATUS, EventBadges, eventEnd, eventStart, isCalendarOnly, pointsText, windowDiffers} from '@/features/events/status';
 import {longDay, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {CopyForSlack, DiscussInSlack, useSlackLinks} from '@/lib/slack';
 
 /** One event for a member: when and where, what it's worth, their status, and what they can do about it. */
 export function EventDetail({semester, id}: {semester: string; id: string}) {
-  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester), CALM);
   const slack = useSlackLinks();
   const [requesting, setRequesting] = useState(false);
   const [askingPoints, setAskingPoints] = useState(false);
-  const pointRequests = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester));
-  const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
+  const pointRequests = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester), CALM);
+  const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester), CALM);
   const event = live.data?.events.find((e) => e.id === id);
   const back = {to: '/events', label: 'Events'};
 

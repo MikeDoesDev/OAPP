@@ -7,7 +7,7 @@ import {Button} from '@/components/ui/button';
 import type {DirectoryEntry} from '@/features/me/Profile';
 import {api} from '@/lib/api';
 import {calendarDay} from '@/lib/format';
-import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
 type RoleKey = 'head_cca' | 'cca' | 'gd_marketing' | 'gd_logistics';
 type Holder = {member_id: string; display_name: string; role: RoleKey; title: string; ends_on: string; expired: boolean; granted_by_name: string | null};
@@ -20,7 +20,7 @@ type Described = Record<RoleKey, {title: string; grants: string[]; notGranted: s
 export function ResponsibilitiesSection() {
   const {perms} = useSession();
   const canGrant = perms.can('positions');
-  const live = useLiveQuery<{holders: Holder[]; roles: Described}>('/api/officer/responsibilities');
+  const live = useLiveQuery<{holders: Holder[]; roles: Described}>('/api/officer/responsibilities', CALM);
   const directory = useLiveQuery<DirectoryEntry[]>('/api/members', ONCE);
   const people = useMemo(() => (Array.isArray(directory.data) ? directory.data : []).slice().sort((a, b) => a.display_name.localeCompare(b.display_name)), [directory.data]);
   const toast = useToast();

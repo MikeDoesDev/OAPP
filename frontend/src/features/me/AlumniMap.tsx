@@ -6,7 +6,7 @@ import statesUrl from 'us-atlas/states-albers-10m.json?url';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {SkeletonRows} from '@/components/kit';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
 type MapMember = {id: string; display_name: string; employer: string | null; job_title: string | null; industry: string | null};
 type Metro = {id: string; name: string; state: string; lat: number; lon: number; people: number; members: MapMember[]};
@@ -21,7 +21,7 @@ const HEIGHT = 610;
  * lists them. The same information is always available as a list below the map, so nothing depends on seeing it.
  */
 export default function AlumniMap({industry}: {industry: string}) {
-  const live = useLiveQuery<Metro[]>('/api/alumni/map');
+  const live = useLiveQuery<Metro[]>('/api/alumni/map', ONCE);
   const [shapes, setShapes] = useState<{land: string; borders: string} | null>(null);
   const [mapError, setMapError] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);

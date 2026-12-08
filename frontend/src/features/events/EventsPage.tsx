@@ -12,7 +12,7 @@ import {TimeGrid, type GridMode} from '@/features/events/TimeGrid';
 import {eventStart} from '@/features/events/status';
 import {dayKey, longDay, todayCentral} from '@/lib/format';
 import {navigate} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 const UPCOMING_FIRST = 12;
 
@@ -65,8 +65,8 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
     }
     navigate(eventsAddress(next, next === 'list' ? null : day), {replace: true, keepScroll: true});
   };
-  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
-  const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester));
+  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester), CALM);
+  const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester), CALM);
   // Search as you type (mobile-ux-plan item 13): title, category or place. While searching, every match shows.
   const [query, setQuery] = useState('');
   const needle = query.trim().toLocaleLowerCase();

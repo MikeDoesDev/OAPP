@@ -92,7 +92,8 @@ lock that member out of that event for up to five minutes. Replacing it resets t
 - **Officer tools** on the ordinary event page: Show link and QR, Change type or points, Edit event, and
   **N checked in**, for officers who run that kind of event. Members never see it.
 - **Live attendance** (Officer Portal → Events → an event): names, times, points given, how each was recorded, and
-  removed or valid status. It refreshes every 5 seconds while open.
+  removed or valid status. It refreshes every 5 seconds while the check-in window is open (from 2 minutes before it
+  opens until it closes or an officer closes it), and every 2 minutes otherwise.
 - **Corrections**: add a missed check-in (needs a reason; records when the officer added it, not a made-up scan time),
   remove or restore credit, and mark a record late or on time. All audited. See
   [officer-portal-and-positions.md](officer-portal-and-positions.md#corrections).

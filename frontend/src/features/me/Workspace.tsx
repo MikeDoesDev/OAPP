@@ -12,7 +12,7 @@ import type {Standing} from '@/features/progress/Pace';
 import type {GdStatus} from '@/features/progress/api';
 import {api, withQuery} from '@/lib/api';
 import {calendarDay, shortDate} from '@/lib/format';
-import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {ACTIVE, CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {Users} from 'lucide-react';
 
 /** One member as an advisor sees them (Responsibilities.memberCard): identity, class, and this semester's points. */
@@ -71,7 +71,7 @@ function MemberRows({members, empty, actions}: {members: MemberCard[]; empty: st
  */
 export function WorkspacePage() {
   const {semester} = useSession();
-  const live = useLiveQuery<Workspace>(withQuery('/api/me/workspace', semester ? {semesterId: semester} : {}));
+  const live = useLiveQuery<Workspace>(withQuery('/api/me/workspace', semester ? {semesterId: semester} : {}), CALM);
   const data = live.data;
   return (
     <>
@@ -222,8 +222,8 @@ function HeadCca({advisors, onChange}: {advisors: NonNullable<Workspace['advisor
 
 /** GD role: record each member's Gladiator Dash checklist and manage the activity list. */
 function GdWork({semester}: {semester: string}) {
-  const live = useLiveQuery<Array<{id: string; display_name: string; gd: GdStatus}>>(withQuery('/api/workspace/gd', {semesterId: semester}));
-  const queue = useLiveQuery<GdRequest[]>(gdRequestPaths.queue(semester));
+  const live = useLiveQuery<Array<{id: string; display_name: string; gd: GdStatus}>>(withQuery('/api/workspace/gd', {semesterId: semester}), CALM);
+  const queue = useLiveQuery<GdRequest[]>(gdRequestPaths.queue(semester), ACTIVE);
   const [open, setOpen] = useState<{id: string; display_name: string; gd: GdStatus} | null>(null);
   const [search, setSearch] = useState('');
   const rows = (Array.isArray(live.data) ? live.data : []).filter((r) => r.display_name.toLowerCase().includes(search.trim().toLowerCase()));

@@ -3,7 +3,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {DataTable, EmptyState, Field, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {formatTime} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {toolsPaths, type AuditPage, type RoleMember} from './toolsApi';
 
 export function AuditTab({semester}: {semester: string}) {
@@ -13,8 +13,8 @@ export function AuditTab({semester}: {semester: string}) {
   Object.entries(filters).forEach(([key, value]) => {
     if (value) params.set(key, value);
   });
-  const live = useLiveQuery<AuditPage>(`/api/officer/audit?${params}`);
-  const members = useLiveQuery<RoleMember[]>(toolsPaths.roles(semester));
+  const live = useLiveQuery<AuditPage>(`/api/officer/audit?${params}`, CALM);
+  const members = useLiveQuery<RoleMember[]>(toolsPaths.roles(semester), CALM);
   const people = Array.isArray(members.data) ? members.data : [];
   const data = live.data?.rows ? live.data : null;
   function filter(key: keyof typeof filters, value: string) {

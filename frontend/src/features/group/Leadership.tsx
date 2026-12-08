@@ -13,7 +13,7 @@ import {approvePlacement, declinePlacement, groupPaths, type PendingPlacement} f
 import {ccLabel} from '@/features/me/Profile';
 import {ApiError, api} from '@/lib/api';
 import {shortDate} from '@/lib/format';
-import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {ACTIVE, CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {Link} from '@/lib/router';
 
 /**
@@ -50,7 +50,7 @@ type GroupRow = {id: string; name: string; member_id: string | null; display_nam
  * confirm, or decline with an optional note the member sees. Shown above the less frequent group tools.
  */
 function PendingPlacements({semester, groups, onPlaced}: {semester: string; groups: GroupRow[]; onPlaced: () => void}) {
-  const live = useLiveQuery<PendingPlacement[]>(groupPaths.placements(semester));
+  const live = useLiveQuery<PendingPlacement[]>(groupPaths.placements(semester), ACTIVE);
   const pending = Array.isArray(live.data) ? live.data : [];
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -162,7 +162,7 @@ function PendingPlacements({semester, groups, onPlaced}: {semester: string; grou
 /** Leadership Officer tools: create groups, assign members, publish challenges. */
 function Management({semester}: {semester: string}) {
   const base = '/api/leadership/' + semester;
-  const groups = useLiveQuery<GroupRow[]>(base + '/groups');
+  const groups = useLiveQuery<GroupRow[]>(base + '/groups', CALM);
   const roster = useLiveQuery<Array<{id: string; display_name: string}>>(base + '/roster', ONCE);
   const toast = useToast();
   const [busy, setBusy] = useState(false);

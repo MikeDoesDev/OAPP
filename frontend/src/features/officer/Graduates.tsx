@@ -5,7 +5,7 @@ import {useConfirm, useToast} from '@/components/feedback';
 import {Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Graduate = {id: string; display_name: string; grad_month: number; grad_year: number; role: string; has_position: boolean};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -17,7 +17,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  */
 export function GraduatesSection() {
   const {perms} = useSession();
-  const live = useLiveQuery<Graduate[]>('/api/officer/graduates');
+  const live = useLiveQuery<Graduate[]>('/api/officer/graduates', CALM);
   const toast = useToast();
   const confirm = useConfirm();
   const [picked, setPicked] = useState<Set<string>>(new Set());

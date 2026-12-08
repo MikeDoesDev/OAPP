@@ -24,6 +24,15 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import tools.jackson.databind.ObjectMapper;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import org.orgpoints.events.ApiController;
+import org.orgpoints.events.CalendarFeedSecurityTest;
+import org.orgpoints.group.GoalController;
+import org.orgpoints.group.PlacementController;
+import org.orgpoints.members.OnboardingController;
+import org.orgpoints.members.ProfileController;
+import org.orgpoints.officer.Positions;
+import org.orgpoints.platform.ApiErrors;
+import org.orgpoints.platform.SecurityConfig;
 
 /** Real MVC, CSRF, roster access, services and temporary Postgres. Only the two OAuth sessions are synthetic. */
 class MemberExperienceJourneyTest {

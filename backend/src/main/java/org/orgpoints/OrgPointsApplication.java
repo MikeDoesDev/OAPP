@@ -3,6 +3,7 @@ import java.time.Clock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.orgpoints.platform.HostedDatabase;
 @SpringBootApplication
 @org.springframework.scheduling.annotation.EnableScheduling // nightly photo retention (PhotoRetention); off unless officers set it
 public class OrgPointsApplication {

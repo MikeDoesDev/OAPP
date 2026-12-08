@@ -8,6 +8,7 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- Backend code organized into feature packages; no change for members (T5, [MikeDoesDev/OAPP#14](https://github.com/MikeDoesDev/OAPP/pull/14))
 - Privacy notice names a contact (the President's address) and says what a deletion removes and keeps, how long
   backups are kept, and where the data is hosted (T4b, [MikeDoesDev/OAPP#12](https://github.com/MikeDoesDev/OAPP/pull/12))
 - The seven largest screen files are split into smaller parts; nothing visible changes

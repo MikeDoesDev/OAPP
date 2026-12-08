@@ -13,6 +13,19 @@ import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.orgpoints.events.EventService;
+import org.orgpoints.events.MemberEvents;
+import org.orgpoints.events.PasswordGate;
+import org.orgpoints.members.MemberAccess;
+import org.orgpoints.members.ProfileService;
+import org.orgpoints.officer.OfficerService;
+import org.orgpoints.officer.Settings;
+import org.orgpoints.platform.ApiException;
+import org.orgpoints.platform.AuditLog;
+import org.orgpoints.platform.PhotoProcessor;
+import org.orgpoints.points.AbsenceService;
+import org.orgpoints.points.AttendanceService;
+import org.orgpoints.points.PointRequestService;
 
 /**
  * Launch-scale smoke test: a full semester for ~110 members, then the busiest read paths and an event-start

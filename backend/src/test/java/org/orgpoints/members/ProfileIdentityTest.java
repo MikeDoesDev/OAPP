@@ -140,7 +140,8 @@ class ProfileIdentityTest {
     assertFalse(publicProfile.has("roster_name"));
     assertEquals("In class", publicProfile.get("status_text").asString());
     assertEquals("Hi there", publicProfile.get("bio").asString());
-    assertTrue(publicProfile.get("phone").isNull());
+    assertFalse(publicProfile.has("phone"), "a phone reaches others only through shared contact");
+    assertTrue(publicProfile.get("contact").get("phone").isNull());
     var entries = read("/api/members");
     assertEquals(2, entries.size());
     for (var row : entries) {
@@ -163,7 +164,7 @@ class ProfileIdentityTest {
     signIn("roster.reader@example.com", officer.id().toString());
     var attributed = read("/api/members/" + owner);
     assertPrivate(attributed);
-    assertTrue(attributed.get("phone").isNull());
+    assertFalse(attributed.has("phone"), "officers see what members see");
     assertEquals("Roster One", attributed.get("roster_name").asString());
     for (var entry : read("/api/members")) {
       assertPrivate(entry);

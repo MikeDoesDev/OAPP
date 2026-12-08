@@ -153,9 +153,9 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 **As of 8 December 2026 (overnight), Waves 3 and 4 built, waiting for Mike's merges.**
 
-- **Merged:** T1, T1a, T2, T3, T4, T4b, T5, T6, T7, T8, S1–S3, the playbook. Production is healthy.
+- **Merged:** T1, T1a, T2, T3, T4, T4b, T5, T6, T7, T8, T10 (#16), T11 (#18), S1–S3, the playbook. Production is healthy.
 - **Approved, merge in this order** (backup first; the threads update their own branches after each merge):
-  #16 T10 rotating QR (V42) → #18 T11 CSV exports → #19 this Wave 5 plan → #23 T8a cache and counts → #20 T18
+  #19 this Wave 5 plan → #23 T8a cache and counts → #20 T18
   receipt clean-up → #21 T15 semester recap → #22 T9 phone notifications (V43; push stays off until M2).
 - **Open question for Mike:** the Fall recap opens as soon as #21 merges (we're inside the last 14 days). Fine if
   members used the app all semester; otherwise add an officer on/off setting first.

@@ -109,7 +109,28 @@ describe('sharing', () => {
     store.subscribe('/attendance', CALM, () => {});
     expect(store.read('/attendance').data).toEqual({path: '/attendance', answer: 1});
     await wait(LIVE);
-    expect(server.requests).toHaveLength(2); // the re-subscribe refreshed once; LIVE polling has stopped
+    expect(server.requests).toHaveLength(1); // no LIVE polling any more
+    await wait(CALM - LIVE);
+    expect(server.requests).toHaveLength(2);
+  });
+
+  it('gives a component that arrives later the answer already there, without another request', async () => {
+    const {server, store} = fakeServer();
+    store.subscribe('/onboarding', ONCE, () => {});
+    await wait(0);
+    store.subscribe('/onboarding', ONCE, () => {});
+    await wait(CALM);
+    expect(server.requests).toEqual(['/onboarding']);
+    expect(store.read('/onboarding').data).toEqual({path: '/onboarding', answer: 1});
+  });
+
+  it('polls faster at once when a component that needs it joins', async () => {
+    const {server, store} = fakeServer();
+    store.subscribe('/requests', CALM, () => {});
+    await wait(0);
+    store.subscribe('/requests', ACTIVE, () => {});
+    await wait(ACTIVE);
+    expect(server.requests).toHaveLength(2);
   });
 });
 

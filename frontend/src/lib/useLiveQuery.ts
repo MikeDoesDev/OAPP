@@ -70,10 +70,13 @@ export function createLiveStore(get: (path: string) => Promise<unknown>, paused:
 
   /** Starts using a path at a tier; returns the function that stops. */
   function subscribe(path: string, tier: Tier, notify: () => void): () => void {
-    let entry = entries.get(path);
-    if (!entry) entries.set(path, (entry = {result: EMPTY, tiers: new Map(), loading: null, version: 0, failures: 0, denied: false}));
+    const known = entries.get(path);
+    const entry = known ?? {result: EMPTY, tiers: new Map(), loading: null, version: 0, failures: 0, denied: false};
+    entries.set(path, entry);
     entry.tiers.set(notify, tier);
-    void load(path);
+    // The first user loads the path. Later ones share what is there or on its way, and may speed up the polling.
+    if (!known) void load(path);
+    else if (!entry.loading) schedule(path, entry);
     return () => {
       entry.tiers.delete(notify);
       schedule(path, entry);

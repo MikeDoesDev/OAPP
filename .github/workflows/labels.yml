@@ -1,7 +1,7 @@
 # Keeps each pull request's labels current (plan 2.2a):
 #   what-changed: the type from the branch name (plan 2.2), plus migration when the database migrations change.
-#   area:         its main part of the app: the area with the most changed files (shared platform files count only
-#                 when nothing else changed), or whole app when nothing dominates.
+#   area:         set once, while it has none: the area with the most changed files (shared platform files count
+#                 only when nothing else changed), or whole app when nothing dominates. A hand-set area stays.
 #   who-needed:   engineer while it's a draft, lead once it's ready for review, removed when it closes.
 #                 The lead moves it to Mike (or back to engineer) after reviewing; officers is set by hand.
 name: Labels
@@ -34,7 +34,7 @@ jobs:
           ACTION: ${{ github.event.action }}
           DRAFT: ${{ github.event.pull_request.draft }}
         run: |
-          # Keep one label from a group ("who-needed:", "area:"): set_one <group> <label>, or an empty label to clear it.
+          # Keep one label from a group: set_one <group> <label>, or an empty label to clear the group.
           set_one() {
             gh pr view "$PR" --json labels --jq ".labels[].name | select(startswith(\"$1\"))" |
               while read -r old; do [ "$old" = "$2" ] || gh pr edit "$PR" --remove-label "$old"; done
@@ -82,4 +82,6 @@ jobs:
           main=$(echo "$areas" | grep -vx '🧱 platform' | sort | uniq -c | sort -rn | head -1 | sed -E 's/^ *[0-9]+ //')
           if [ -z "$main" ]; then main=$(echo "$areas" | head -1); fi
           if [ "$kinds" -ge 4 ] && [ $(( $(echo "$areas" | grep -cxF "$main") * 100 / total )) -lt 35 ]; then main="🌐 whole app"; fi
-          if [ -n "$main" ]; then set_one "area:" "area: $main"; fi
+          # Only when the PR has no area yet, so a lead's correction survives later pushes.
+          has_area=$(gh pr view "$PR" --json labels --jq '[.labels[].name | select(startswith("area:"))] | length')
+          if [ -n "$main" ] && [ "$has_area" = 0 ]; then gh pr edit "$PR" --add-label "area: $main"; fi

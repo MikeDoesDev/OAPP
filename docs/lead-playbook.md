@@ -135,6 +135,8 @@ start the loop.
 - **Playwright's browser version** doesn't match the container's. Use the `executablePath` config above.
 - **Strict up-to-date** means a watcher must key on `mergeable_state == clean`, not on green checks: a branch can be
   green but behind.
+- **Usage limit:** a thread that hits Mike's usage limit ("5-hour limit") stops mid-task and doesn't resume on its
+  own. After the reset, send it one message to carry on from where it stopped.
 
 ## 11. Recommendations log
 
@@ -149,13 +151,18 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 8 December 2026, Wave 3 in progress.**
+**As of 8 December 2026 (overnight), Waves 3 and 4 built, waiting for Mike's merges.**
 
-- **Merged:** T1, T1a, T2, T3, T4, T4b, T5, T6, T7, T8, S1–S3. Production is healthy. `/privacy` is live, and the main
-  script is 372 KB.
-- **Running:** T10 `feat/rotating-qr` (adds migration V42: Mike's backup before merge) and T11 `feat/csv-exports`.
-- **Next:** T9 `feat/web-push` after T10 merges. It needs Mike's step M2 (VAPID keys) before it merges. T18
-  `feat/receipt-cleanup` (Mike said yes on 8 Dec) updates `/privacy` when it ships. T8a (above).
-- **Mike's open steps:** M2 (VAPID keys, before T9 merges), M3 (Google service account, before T13), M4 (privacy link
-  in Google Branding), M5 (officers' meeting with `docs/officer-decisions.md`), weekly backups, and deleting backups
-  older than 90 days.
+- **Merged:** T1, T1a, T2, T3, T4, T4b, T5, T6, T7, T8, S1–S3, the playbook. Production is healthy.
+- **Approved, merge in this order** (backup first; the threads update their own branches after each merge):
+  #16 T10 rotating QR (V42) → #18 T11 CSV exports → #19 this Wave 5 plan → #23 T8a cache and counts → #20 T18
+  receipt clean-up → #21 T15 semester recap → #22 T9 phone notifications (V43; push stays off until M2).
+- **Open question for Mike:** the Fall recap opens as soon as #21 merges (we're inside the last 14 days). Fine if
+  members used the app all semester; otherwise add an officer on/off setting first.
+- **Next:** T8b gzip (`server.compression`, main script 372 KB → about 116 KB); then Wave 5 from
+  `docs/plan-wave-5.md`, starting with 5.1 (T19, T21, T25) once Mike answers its questions.
+- **Follow-ups found:** officers removing group posts; an audit entry for the old client-side Export CSV; a
+  `withdrawn_at` column for reimbursements; a T12 toggle for the RECAP notification; icons still sent no-store.
+- **Mike's open steps:** M2 (VAPID keys; turns on phone notifications after #22 merges), M3 (Google service account,
+  before T13), M4 (privacy link in Google Branding), M5 (officers' meeting with `docs/officer-decisions.md`,
+  decisions 1–17), weekly backups, and deleting backups older than 90 days.

@@ -121,7 +121,8 @@ down, the way a phone app behaves.
   - pinch-zoom stays (section 2.1)
 - **No stray scroll effects:** `overscroll-behavior` set so the page doesn't rubber-band or drag the whole app when a
   list hits its end; `-webkit-tap-highlight-color: transparent`; no text selection on buttons and tab bars.
-- Deliberately sideways things (a photo strip, a chip row) scroll inside their own box with momentum, never the page.
+- Deliberately sideways things (a photo strip, a chip row, the semester recap's swipeable cards from T15) scroll
+  inside their own box with momentum and `overscroll-behavior-x: contain`, never the page. Keep them working.
 
 **Tests.** A Playwright test that visits every screen (member, officer and alumni, with the existing mocks) at 320 and
 375 px and asserts `scrollWidth <= clientWidth`. A People test with long names and emails. The axe scan stays green.

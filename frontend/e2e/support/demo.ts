@@ -11,7 +11,7 @@ export const ev = (id: string, title: string, at: string, status: string, extra:
   awarded_points: status === 'ATTENDED' ? 2 : null, absence_status: null, absence_note: null, can_request_absence: false, ...extra,
 });
 const profile = {id: 'm', display_name: 'Alex Member', displayName: 'Alex Member', email: 'alex@example.com', role: 'officer', major: 'Kinesiology',
-  cc_year: 26, grad_month: 5, grad_year: 2028, birthday_month: 2, birthday_day: 14, phone: '9795550100', phone_visible: true, has_photo: false,
+  cc_year: 26, grad_month: 5, grad_year: 2028, birthday_month: 2, birthday_day: 14, phone: '9795550100', has_photo: false,
   socials: {instagram: 'alex.member', linkedin: 'alexmember'}, self: true};
 const names = ['Ben Hardy', 'Carlos Reyes', 'Daniel Okafor', 'Ethan Brooks', 'Frank Liu', 'Grant Walker', 'Henry Patel', 'Isaac Moore'];
 const members = names.map((n, i) => ({id: `x${i}`, display_name: n, role: i === 1 ? 'officer' : 'member', major: ['ISEN', 'Finance', 'Biology', 'CSCE'][i % 4],
@@ -85,7 +85,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/me/profile': profile,
     '/api/members': [{id: 'm', display_name: 'Alex Member', role: 'officer', positions: 'Admin', major: 'Kinesiology', cc_year: 26, grad_month: 5, grad_year: 2028, has_photo: false},
       ...members.map(m => (m.id === 'x1' ? {...m, positions: 'President'} : m))],
-    '/api/members/x0': {...profile, id: 'x0', display_name: 'Ben Hardy', role: 'member', email: undefined, phone: null, phone_visible: false, self: false},
+    '/api/members/x0': {...profile, id: 'x0', display_name: 'Ben Hardy', role: 'member', email: undefined, phone: null, self: false},
     '/api/me/requirements': [{eventId: 'u3', title: 'Semi Formal', opensAt: daysAhead(19), location: 'Hilton', deadline: '2026-12-01', deadlinePassed: false,
       blockCheckIn: false, note: 'Required to buy a Semi ticket', standing: {qualifies: false, gdRequired: false, gdComplete: false, categories: [
         {category: 'Service', required: 6, earned: 2, short: 4}, {category: 'Brotherhood', required: 3, earned: 3, short: 0}, {category: 'Leadership', required: 4, earned: 3, short: 1}]}}],

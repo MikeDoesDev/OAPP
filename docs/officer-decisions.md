@@ -31,6 +31,8 @@ today's behavior) and fill in the three lines. The table is the whole meeting; t
 | 12 | Are polls anonymous by default? | No | Turn on | Setting |
 | 13 | How long are proof photos kept? | Forever | 180 days after the semester ends | Setting |
 | 14 | How long do members stay signed in? | 30 minutes idle; 30 days on their own phone | Keep both | Setting |
+| **Community** | | | | |
+| 15 | Should the app show short community rules? | No rules page; officers can remove bulletin posts and replies | Yes: a short plain page, linked from sign-in | Code |
 
 ---
 
@@ -314,6 +316,36 @@ Decision: ______________________ Decided by: ______________ Date: ________
 
 ---
 
+## Community
+
+### 15. Should the app show short community rules?
+
+**Question.** Should members see a short, plain page of rules for what they post and upload in the app, and what
+should it say?
+
+**Why it matters.** Members post in groups, reply on the bulletin and upload photos that other members see. Rules
+written down before a problem make an officer's decision to remove something fair rather than personal. It is also
+the page Google's sign-in settings can link as "Terms of service" (optional there; the privacy notice is the
+required one).
+
+**Options.** (a) No rules page. (b) A short page in plain words, for example: the app is for One Army business; only
+upload photos that are yours and that you'd show at a meeting; be respectful in posts and replies; officers can remove
+posts and photos and turn off access; the app is run by volunteers and may be down at times. (c) A full legal-style
+terms of service (not recommended: promises the club can't keep, and nobody reads it).
+
+**Today.** No rules page. Officers can remove bulletin posts, replies and documents (with a reason), and deactivate a
+membership. Group posts can be deleted only by the member who wrote them; if officers want to remove those too, say
+so and the lead adds it (`GroupPosts.delete`).
+
+**Recommendation.** (b), with the officers editing the bullet list in the meeting. The lead then adds a public
+`/rules` page the same way as `/privacy` (a small task, about a day).
+
+**Change by.** Code (a new page). The wording is the officers' decision.
+
+Decision: ______________________ Decided by: ______________ Date: ________
+
+---
+
 ## Also open, but not officer rules
 
 These came up in the same sources. They belong to the owner or Mike, not this meeting:
@@ -335,4 +367,4 @@ These came up in the same sources. They belong to the owner or Mike, not this me
    Include the answers that confirm today's behavior; "confirmed" is a decision too.
 2. **Change the settings** on Officer Portal → Admin → Settings (decisions 2, 4, 6, 9 to 14), and set the bar on the
    Semi event (decision 3). Each change appears in Audit history.
-3. **Give code changes to the lead** (decisions 1, 5, 7 and 8 if changed, and the Blitz rule in 2), with the D-number.
+3. **Give code changes to the lead** (decisions 1, 5, 7 and 8 if changed, the Blitz rule in 2, and the rules wording in 15), with the D-number.

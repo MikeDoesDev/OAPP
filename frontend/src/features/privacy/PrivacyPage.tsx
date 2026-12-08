@@ -12,13 +12,16 @@ import {Link} from '@/lib/router';
  */
 
 /** Shown at the top of the page. Change it whenever the text changes. */
-export const LAST_UPDATED = 'December 7, 2026';
+export const LAST_UPDATED = 'December 8, 2026';
 
 /**
- * Who to ask for a correction or deletion. Officers fill this in; until then the page says to ask any officer.
- * Use a role address if there is one, so the page doesn't go stale when officers change.
+ * Who to ask for a correction or deletion: a role address, so the page doesn't go stale when officers change.
+ * Set to null to fall back to "ask any officer".
  */
-const PRIVACY_CONTACT: {name: string; email: string} | null = null;
+const PRIVACY_CONTACT: {name: string; email: string} | null = {
+  name: 'the One Army President',
+  email: 'onearmy.president@gmail.com',
+};
 
 const SECTIONS = [
   {id: 'what-we-store', title: 'What the app stores'},
@@ -49,7 +52,7 @@ export function PrivacyPage() {
           <p className="eyebrow">One Army · Texas Aggie Men United</p>
           <h1 id="privacy-title">Privacy notice</h1>
           <p className="muted">
-            Last updated <time dateTime="2026-12-07">{LAST_UPDATED}</time>
+            Last updated <time dateTime="2026-12-08">{LAST_UPDATED}</time>
           </p>
           <p>
             One Army Points is the app One Army uses for check-in, points, groups and the member directory. This page
@@ -211,7 +214,7 @@ export function PrivacyPage() {
                 <strong>Render</strong> runs the app, in its Ohio (United States) region.
               </li>
               <li>
-                <strong>Supabase</strong> holds the database, including uploaded photos.
+                <strong>Supabase</strong> holds the database, including uploaded photos, in its East US (Ohio) region.
               </li>
               <li>
                 <strong>Google</strong> handles sign-in.
@@ -219,7 +222,7 @@ export function PrivacyPage() {
             </ul>
             <p>
               Connections to the app are encrypted (HTTPS). The app's source code is public on GitHub, but no member data
-              is ever stored there.
+              is ever stored there. Backups of the database are kept privately, off GitHub, for 90 days.
             </p>
           </section>
 
@@ -240,8 +243,18 @@ export function PrivacyPage() {
                     contact {PRIVACY_CONTACT.name} at <a href={'mailto:' + PRIVACY_CONTACT.email}>{PRIVACY_CONTACT.email}</a>.
                   </>
                 ) : (
-                  <>ask any officer. A named contact will be added here.</>
-                )}
+                  <>ask any officer.</>
+                )}{' '}
+                You'll get an answer within 30 days.
+              </li>
+              <li>
+                <strong>What deletion removes:</strong> your profile and its photo, your work details, the photos you
+                uploaded, and your Venmo or Zelle payout details.
+              </li>
+              <li>
+                <strong>What stays:</strong> your attendance and points history and the log of officer actions. These are
+                the club's records of what happened, so your name stays on them. Backups taken before the deletion are
+                removed as they reach 90 days.
               </li>
             </ul>
             <p>If this notice changes, the date at the top changes with it.</p>

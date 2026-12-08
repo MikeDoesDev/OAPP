@@ -18,9 +18,18 @@ Every sentence is a fact in the code. When a change affects **what is stored, wh
 kept** (a new table with member data, a new photo, a visibility rule, a retention setting), update the page in the
 same pull request and change `LAST_UPDATED` at the top of the file.
 
-## Officers fill in
-- `PRIVACY_CONTACT` at the top of `PrivacyPage.tsx`: who handles correction and deletion requests. Until it is set, the
-  page says to ask any officer. A role address outlasts officer changes.
+## Decisions behind the page (8 December 2026, Mike)
+- **Contact:** `PRIVACY_CONTACT` at the top of `PrivacyPage.tsx` is the President's role address,
+  onearmy.president@gmail.com. When the address changes, change it there.
+- **Deletion requests:** answered within 30 days. Removed: profile and its photo, work details, uploaded photos and
+  payout details. Kept: attendance and points history and the officer action log (club records). The app has no
+  delete feature yet, so this is done by hand in the database; deactivating a member alone deletes nothing.
+- **Alumni and deactivated members:** records stay while the app is in use. The officers may revisit this.
+- **Photos:** the retention setting is officer decision #13 (`docs/officer-decisions.md`); the page names no number.
+- **Receipts and payout handles:** to be cleaned up automatically once a semester's repayments are done. Not built yet
+  (planned task T18); the page does not promise it until it ships.
+- **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
+- **Hosting:** Render and Supabase are both in East US (Ohio).
 
 ## Google sign-in (M4)
 Google Auth Platform → Branding → Privacy policy link: `https://<service>.onrender.com/privacy`.

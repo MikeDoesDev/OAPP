@@ -38,6 +38,10 @@ test('/privacy opens signed out, with every section, and calls no API and nothin
   await expect(page.getByText(/never see points/)).toBeVisible();
   await expect(page.getByRole('main').getByText('Render', {exact: true})).toBeVisible();
   await expect(page.getByRole('main').getByText('Supabase', {exact: true})).toBeVisible();
+  await expect(page.getByRole('link', {name: 'onearmy.president@gmail.com'})).toHaveAttribute(
+    'href',
+    'mailto:onearmy.president@gmail.com',
+  );
   await page.waitForLoadState('networkidle');
   expect(seen.api, 'the privacy notice must not call the API').toEqual([]);
   expect(seen.external, 'no external fonts, scripts or trackers').toEqual([]);

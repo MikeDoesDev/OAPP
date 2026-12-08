@@ -1,12 +1,15 @@
 import {Suspense, useCallback, useEffect, useMemo, useState} from 'react';
+import {launchReady} from '@/app/launch';
 import {onDemand} from '@/app/onDemand';
 import {SessionContext, type Member, type Semester, type Session, permissionChecks} from '@/app/session';
 import {Shell} from '@/app/Shell';
+import {ScreenSkeleton} from '@/components/kit';
 import {Join} from '@/features/auth/Join';
 import {SignIn} from '@/features/auth/SignIn';
 import {GroupUnreadProvider} from '@/features/group/unread';
 import {api, ApiError} from '@/lib/api';
 import {matchPath, usePath} from '@/lib/router';
+import {liveQueriesSettled} from '@/lib/useLiveQuery';
 
 // The privacy notice is rarely opened, so it isn't part of the first download either.
 const PrivacyPage = onDemand(() => import('@/features/privacy/PrivacyPage'), (m) => m.PrivacyPage);
@@ -25,6 +28,12 @@ function rememberedSemester(): string {
 
 export function App() {
   const path = usePath();
+  const join = matchPath('/join/:token', path);
+  // The privacy notice and an invitation don't wait for the server to say who you are, and neither does the launch screen.
+  const standalone = path === '/privacy' || !!join;
+  useEffect(() => {
+    if (standalone) launchReady();
+  }, [standalone]);
   // The privacy notice is public and static: it shows before (and without) asking the server who you are.
   if (path === '/privacy')
     return (
@@ -40,40 +49,7 @@ export function App() {
         <PrivacyPage />
       </Suspense>
     );
-  const join = matchPath('/join/:token', path);
   return join ? <Join token={join.token} /> : <MemberApp path={path} />;
-}
-
-/**
- * What shows while the app finds out who you are (mobile-ux-plan item 12): the outline of the app, never a blank
- * screen. On the free host the server sleeps after a quiet stretch, so after a few seconds it says why it's slow.
- */
-function Starting() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSlow(true), 4000);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <main className="starting">
-      <div className="starting-outline" aria-hidden="true">
-        <i className="s1" />
-        <i className="s2" />
-        <i className="s3" />
-        <i className="s4" />
-      </div>
-      <p role="status" className={slow ? 'starting-note' : 'sr-only'}>
-        {slow ? (
-          <>
-            <strong>Waking up the server.</strong> After a quiet stretch this can take up to a minute. You don't need to
-            refresh.
-          </>
-        ) : (
-          'Loading your membership…'
-        )}
-      </p>
-    </main>
-  );
 }
 
 /** Loads who is signed in, then shows either the sign-in page or the app shell. */
@@ -106,6 +82,12 @@ function MemberApp({path}: {path: string}) {
       live = false;
     };
   }, []);
+
+  // The launch screen (index.html) stays until the session check has answered and the first screen's data has loaded
+  // or failed. This effect runs after the first screen's own, so its queries are on their way by now.
+  useEffect(() => {
+    if (!loading) void liveQueriesSettled().then(launchReady);
+  }, [loading]);
 
   const setSemester = useCallback((id: string) => {
     setSemesterState(id);
@@ -149,14 +131,14 @@ function MemberApp({path}: {path: string}) {
     [member, semesters, semester, setSemester, reloadSemesters, signOut],
   );
 
-  if (loading) return <Starting />;
+  if (loading) return null;
   // A check-in keeps its rotating QR code (?c=) through sign-in; other screens come back without their query.
   if (!session) return <SignIn error={error} next={matchPath('/check-in/:token', path) ? path + window.location.search : path} />;
   // The rotating QR display fills the whole screen, without the app's navigation.
   const display = session.isOfficer && matchPath('/officer/events/:id/display', path);
   if (display)
     return (
-      <Suspense fallback={<Starting />}>
+      <Suspense fallback={<ScreenSkeleton label="Opening the check-in display" />}>
         <EventDisplay id={display.id} />
       </Suspense>
     );

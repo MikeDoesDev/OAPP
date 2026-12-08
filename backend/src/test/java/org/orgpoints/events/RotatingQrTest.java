@@ -29,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 import org.orgpoints.TestDatabase;
 import org.orgpoints.members.MemberAccess;
 import org.orgpoints.officer.OfficerController;
+import org.orgpoints.officer.OfficerExports;
 import org.orgpoints.officer.OfficerService;
 import org.orgpoints.officer.Settings;
 import org.orgpoints.platform.ApiErrors;
@@ -62,7 +63,7 @@ class RotatingQrTest {
         "https://example.test", database.bean(MemberEvents.class), database.bean(MemberProgress.class), database.bean(Semesters.class),
         database.bean(EventRequirements.class), database.bean(RotatingQr.class));
     var officer = new OfficerController(access, database.bean(OfficerService.class), database.bean(EventService.class),
-        database.bean(RotatingQr.class), database.bean(AuditLog.class));
+        database.bean(RotatingQr.class), database.bean(AuditLog.class), database.bean(OfficerExports.class));
     mvc = MockMvcBuilders.standaloneSetup(api, officer)
         .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
         .setControllerAdvice(new ApiErrors()).build();

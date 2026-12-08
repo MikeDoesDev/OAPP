@@ -161,11 +161,11 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 - **Merged:** T1, T1a, T1b, T2, T3, T4, T4b, T5, T6, T7, T8, T8a, T9, T10, T11, T15, T18, S1–S5. Migrations V1–V43.
   Production is healthy; the Fall recap is open.
-- **Waiting on Mike for Wave 5.1:** the wordmark SVG and fill style (T21); alumni and shared contact details (T25);
-  where buddy "coming soon" sits; a pronouns field; pinch-zoom kept. Suggested answers are in `docs/plan-wave-5.md`
-  section 6.
-- **Next, in order:** T8b gzip (`server.compression`: main script 372 KB → about 116 KB, small); Wave 5.1 (T19, T21,
-  T25) once Mike answers; then 5.2–5.4 from `docs/plan-wave-5.md`. T12 and T14 are unblocked but come after Wave 5
+- **Mike answered the Wave 5 questions** (8 Dec, `docs/plan-wave-5.md` section 6): all as suggested. The launch
+  screen uses the logo already in `docs/brand/`.
+- **T8b dropped:** production already compresses. Render's edge serves gzip and brotli, so the main script downloads
+  as about 117 KB. Measure with `curl -H 'Accept-Encoding: gzip'` before planning speed work.
+- **Next, in order:** Wave 5.1 (T19, T21, T25), then 5.2–5.4 from `docs/plan-wave-5.md`. T12 and T14 are unblocked but come after Wave 5
   unless Mike says otherwise.
 - **Follow-ups found:** officers removing group posts; an audit entry for the old client-side Export CSV; a
   `withdrawn_at` column for reimbursements; an off switch for the RECAP item (T12); icons still sent no-store; hide

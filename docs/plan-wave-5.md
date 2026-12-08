@@ -165,8 +165,11 @@ to wake with no explanation. A branded launch screen makes the first second feel
 and hands over to a ready Home screen with no flash or jump.
 
 **What changes and why.**
-- **The mark:** the "ONE ARMY" wordmark with a line above and a line below, as an SVG (Mike provides it; until then
-  the thread builds with a text placeholder in the same layout).
+- **The mark:** the full One Army logo (the OA mark, "ONE ARMY", a rule, "TEXAS AGGIE MEN UNITED"), white on navy.
+  The source is [`docs/brand/one-army-wordmark-original.png`](brand/one-army-wordmark-original.png) (1387 × 351).
+  Trace it to SVG paths with a tracer such as potrace; don't redraw it or set it in a font (docs rule: never redraw
+  the logo). Check the trace by overlaying it on the original at 2× scale. If a faithful trace doesn't fit the size
+  budget, say so in the PR with the sizes.
 - **Instant:** inline SVG and CSS in `index.html` (no JavaScript needed), centered on the navy background, matching
   `theme-color`, light and dark. It replaces today's grey placeholder blocks.
 - **The fill:** the wordmark fills left to right with gold on a loop until the app is ready, then completes and fades
@@ -181,8 +184,7 @@ and hands over to a ready Home screen with no flash or jump.
 - **Shown once per launch,** never on in-app navigation. iPhone Home Screen app: add startup images in the navy color,
   so there's no white flash before it.
 
-**Needs Mike.** The wordmark as an SVG (or a high-resolution PNG the thread traces). Left-to-right or water fill
-(left-to-right recommended).
+**Mike's answers (8 Dec).** Left-to-right fill. The logo is the existing original in `docs/brand/`.
 
 **Tests.** Playwright: the screen shows, then hands over to Home when the session and the first data answer. The slow
 message appears with a slowed API. Reduced motion shows no fill. A size check: `index.html` stays small (inline SVG
@@ -297,7 +299,7 @@ by default, clear, and easy to change.
 - **Me → Privacy → "Share my contact info with members":** one switch that turns all four on, with a checkbox per
   item under it.
 - **Shared items show on the profile** in a Contact section: tap to copy, or open mail, phone or Venmo.
-- **Who sees them:** active members, plus alumni if Mike chooses (Needs Mike). Officers keep what they see today.
+- **Who sees them:** active members and alumni (Mike, 8 Dec). Officers keep what they see today.
 - **Migration:** `V<next>__contact_sharing.sql` adds `email_visible` and `payout_visible` (BOOLEAN NOT NULL DEFAULT
   false). Keep `phone_visible`. Additive only.
 - **Which email:** the member's contact emails if they set any, otherwise the sign-in email.
@@ -306,7 +308,7 @@ by default, clear, and easy to change.
 - **Privacy:** update `/privacy` ("Who can see what"), `docs/guide/privacy-notice.md`, and add a D-entry in
   `docs/decisions.md` ("emails are shown only to their owner" becomes "unless the owner shares them").
 
-**Needs Mike.** Can alumni see shared contact details too? (Recommended: yes, it's who the directory is for.)
+**Mike's answer (8 Dec).** Alumni can see shared contact details too.
 
 **Tests.** Java: each item hidden by default, shown when on, never to signed-out users. Alumni follow Mike's answer.
 Payout sharing doesn't leak reimbursements. Playwright: the master switch and the per-item boxes, the Contact
@@ -338,7 +340,7 @@ section, copy. Axe scan.
   40 chars), both optional. Additive.
 - People list cards pick up the accent and badges (still fitting at 320 px, T19).
 
-**Needs Mike.** Pronouns: yes or no (recommended yes, optional). Which palette presets (the thread proposes six from
+**Needs Mike.** Pronouns: yes, optional (Mike, 8 Dec). Which palette presets (the thread proposes six from
 the brand colors).
 
 **Tests.** Java: field limits and presets. Playwright: viewing, editing with preview, the People card. Axe scan.
@@ -393,13 +395,13 @@ excluded. The nudge rate limit. Switch off means no endpoints answer. Playwright
 **Done when.** With the switch on, two members can pair, see exactly the listed data, nudge, and end it. With it off,
 only "coming soon" shows.
 
-## 6. Questions for Mike (batched, with suggested answers)
+## 6. Mike's answers (8 December)
 
-1. **Launch screen:** send the wordmark SVG, and choose left-to-right fill (suggested) or water.
-2. **Contact sharing:** can alumni see shared contact details? (Suggested: yes.)
-3. **Buddy "coming soon":** on Me (suggested) or on Home?
-4. **Profiles:** add pronouns as an optional field? (Suggested: yes.)
-5. **Pinch-zoom:** keep it, with only the accidental zooms removed? (Suggested: yes, section 2.1.)
+1. **Launch screen:** left-to-right fill, using the logo already in `docs/brand/` (T21).
+2. **Contact sharing:** alumni can see shared contact details too (T25).
+3. **Buddy "coming soon":** on Me, not Home (T27).
+4. **Profiles:** pronouns as an optional field (T26).
+5. **Pinch-zoom:** kept. Only the accidental zooms are removed (T19).
 
 ## 7. Officer sheet additions
 

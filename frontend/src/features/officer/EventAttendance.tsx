@@ -17,6 +17,7 @@ import {eventPhase} from '@/features/officer/EventManager';
 import {RequirementPanel} from '@/features/officer/RequirementPanel';
 import {CalendarEventPage} from '@/features/officer/CalendarEventPage';
 import {EditEventSheet} from '@/features/officer/EditEventSheet';
+import {QrModeChoice} from '@/features/officer/QrModeChoice';
 import {SharePanel} from '@/features/officer/SharePanel';
 import {exportRows, LiveStatus, useCorrections} from '@/features/officer/shared';
 import {formatTime, timeOnly} from '@/lib/format';
@@ -121,16 +122,19 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
           </div>
         </div>
         {manage ? (
-          <SharePanel event={event} manage>
-            <Button variant="outline" onClick={() => setPanel('details')}>
-              <Pencil size={16} aria-hidden="true" />
-              Edit event
-            </Button>
-            <Button variant="outline" onClick={() => setPanel('password')}>
-              <KeyRound size={16} aria-hidden="true" />
-              Change event password
-            </Button>
-          </SharePanel>
+          <>
+            <SharePanel event={event} manage>
+              <Button variant="outline" onClick={() => setPanel('details')}>
+                <Pencil size={16} aria-hidden="true" />
+                Edit event
+              </Button>
+              <Button variant="outline" onClick={() => setPanel('password')}>
+                <KeyRound size={16} aria-hidden="true" />
+                Change event password
+              </Button>
+            </SharePanel>
+            <QrModeChoice event={event} onChanged={live.refresh} />
+          </>
         ) : (
           <p className="muted small">Your position doesn't include running {event.category ?? 'these'} events, so you can see this event but not change it.</p>
         )}

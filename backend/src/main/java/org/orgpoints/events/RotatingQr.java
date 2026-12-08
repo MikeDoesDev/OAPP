@@ -30,7 +30,7 @@ import org.orgpoints.platform.AuditLog;
  */
 @Service
 public class RotatingQr {
-  public static final int PERIOD_SECONDS = 30;
+  static final int PERIOD_SECONDS = 30;
   private static final String BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
   public enum Mode { STATIC, ROTATING }

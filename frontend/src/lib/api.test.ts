@@ -14,6 +14,10 @@ describe('API boundary',()=>{
   await expect(createApi(fetcher).post('/api/officer/events',{})).rejects.toMatchObject({status:401,message:'Sign in to continue.'});
   expect(fetcher).toHaveBeenCalledTimes(1);
  });
+ it('carries the server error code, so a screen can react to it',async()=>{
+  await expect(createApi(async()=>new Response(JSON.stringify({code:'CODE_EXPIRED',message:'This code has expired.'}),{status:422})).get('/api/me')).rejects.toMatchObject({status:422,code:'CODE_EXPIRED',message:'This code has expired.'});
+  await expect(createApi(async()=>new Response('{}',{status:500})).get('/api/me')).rejects.toMatchObject({code:''});
+ });
  it('returns a useful error for a non-JSON upstream failure',async()=>{
   await expect(createApi(async()=>new Response('<html>Unavailable</html>',{status:502})).get('/api/me')).rejects.toMatchObject({status:502,message:'The server could not complete the request. Try again.'});
  });

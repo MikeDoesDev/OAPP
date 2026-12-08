@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.orgpoints.members.MemberAccess;
 import org.orgpoints.officer.Positions;
+import org.orgpoints.officer.Settings;
 import org.orgpoints.platform.ApiException;
 import org.orgpoints.platform.AuditLog;
 import org.orgpoints.platform.PhotoProcessor;
@@ -34,13 +35,16 @@ public class Reimbursements {
   private final Payouts payouts;
   private final AuditLog audit;
   private final PhotoProcessor photos;
+  private final Settings settings;
 
-  public Reimbursements(JdbcTemplate db, AttendanceService attendance, Payouts payouts, AuditLog audit, PhotoProcessor photos) {
+  public Reimbursements(JdbcTemplate db, AttendanceService attendance, Payouts payouts, AuditLog audit, PhotoProcessor photos,
+      Settings settings) {
     this.db = db;
     this.attendance = attendance;
     this.payouts = payouts;
     this.audit = audit;
     this.photos = photos;
+    this.settings = settings;
   }
 
   public record NewRequest(
@@ -145,10 +149,16 @@ public class Reimbursements {
     return dollars((Integer) r.get("amount_cents")) + " for " + r.get("purpose");
   }
 
+  /**
+   * After ReimbursementCleanup, payout_handle reads null (never the stored marker) and removed_after_days holds the
+   * setting, so screens can say what happened. Its one parameter is that setting.
+   */
   private static final String COLUMNS = """
-      r.id, r.purpose, r.amount_cents, r.spent_on, r.payout_method, r.payout_handle, r.status, r.submitted_at,
+      r.id, r.purpose, r.amount_cents, r.spent_on, r.payout_method, r.status, r.submitted_at,
+      NULLIF(r.payout_handle, '%1$s') AS payout_handle,
+      CASE WHEN r.payout_handle = '%1$s' THEN ?::int END AS removed_after_days,
       r.decided_at, r.decision_note, d.display_name AS decided_by_name, r.paid_at, r.paid_note, p.display_name AS paid_by_name,
-      EXISTS (SELECT 1 FROM reimbursement_receipts x WHERE x.request_id = r.id) AS has_receipt""";
+      EXISTS (SELECT 1 FROM reimbursement_receipts x WHERE x.request_id = r.id) AS has_receipt""".formatted(ReimbursementCleanup.REMOVED);
 
   /** The member's own requests from the last year, newest first (withdrawn ones included). */
   public List<Map<String, Object>> mine(UUID member) {
@@ -156,7 +166,7 @@ public class Reimbursements {
         SELECT %s FROM reimbursements r
         LEFT JOIN member_public_identity d ON d.id = r.decided_by LEFT JOIN member_public_identity p ON p.id = r.paid_by
         WHERE r.member_id = ? AND r.submitted_at > now() - interval '365 days'
-        ORDER BY r.submitted_at DESC""".formatted(COLUMNS), member);
+        ORDER BY r.submitted_at DESC""".formatted(COLUMNS), cleanupDays(), member);
   }
 
   /** Reviewer queue: waiting (oldest first), then approved and not yet paid (oldest first), then finished in the last 90 days. */
@@ -171,6 +181,10 @@ public class Reimbursements {
         ORDER BY CASE r.status WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END,
                  CASE WHEN r.status IN ('PENDING', 'APPROVED') THEN r.submitted_at END ASC,
                  COALESCE(r.paid_at, r.decided_at) DESC
-        LIMIT 300""".formatted(COLUMNS));
+        LIMIT 300""".formatted(COLUMNS), cleanupDays());
+  }
+
+  private int cleanupDays() {
+    return settings.number(Settings.REIMBURSEMENT_CLEANUP_DAYS);
   }
 }

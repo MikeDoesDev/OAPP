@@ -4,7 +4,7 @@ Owner: the lead engineer (a Claude thread). Decisions: Mike. Work: one Claude cl
 
 This plan turns the improvement list into tasks that can each ship on their own. Every task has its own branch, its own
 thread and its own pull request, and each one reaches `main` within days, not weeks. It also adapts the
-`/deploy-checklist` method to this app. **Merging to `main` deploys to production automatically**, so every merge is a
+`/deploy-checklist` method to this app. **Merging to `main` deploys to production automatically once CI passes**, so every merge is a
 deploy and gets the deploy checklist.
 
 ---
@@ -13,7 +13,7 @@ deploy and gets the deploy checklist.
 
 | Area | Fact | Source |
 |---|---|---|
-| Production | **Live** on Render's free web service plus a Supabase free database. **Every push to `main` deploys automatically.** | `docs/deploy-render.md`, `render.yaml` |
+| Production | **Live** on Render's free web service plus a Supabase free database. **`main` deploys automatically once CI passes** (since T1, 7 Dec; Render Auto-Deploy "After CI checks pass"). | `docs/guide/deploy-render.md`, `render.yaml` |
 | Host limits | Render free sleeps after 15 idle minutes, has about 0.1 CPU and 512 MB, and 750 free hours a month. Supabase free has 500 MB, pauses after a week without activity, and has **no automatic backups**. | `docs/deploy-render.md` |
 | Heroku | Fully prepared ($12/month on the Student credit) but **not in use**, saved for later. | `docs/hosting-plan.md` |
 | Latest work | Finance reimbursements (migrations V40 and V41), the Navy & Gold palette, card redesigns and "request points right from the event" reached `main` on 7 Dec (19:40–21:40 UTC). Production serves exactly that build (`index-Cc3q69Ov.js`), and `/api/health` plus `/api/health/database` answer 200 in about 0.3 s. | checked 7 Dec |
@@ -119,7 +119,7 @@ The lead names and tags each thread when it starts, and adds `done` when its pul
 
 ## 3. Deploy checklist (from `/deploy-checklist`, adapted to this app)
 
-`main` auto-deploys to production on Render, so **merging is deploying**. There is no staging server (the free plan
+`main` auto-deploys to production on Render once CI passes, so **merging is deploying**. There is no staging server (the free plan
 would cost hours we need for production), so **CI plus feature switches plus a production smoke test** take its place.
 Copy this into every PR body and tick it as you go. The lead checks it before merge.
 
@@ -844,7 +844,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | S1 | `docs/delivery-plan` | lead | **Merged** 7 Dec | n/a | this file |
 | T1 | `ci/github-actions` | OAPP · T1 | **Merged** 7 Dec | #5 | CI live; ruleset requires its 5 checks |
 | T1a | `ci/faster-browser-tests` | OAPP · T1a | In progress | | fix flaky browser tests; 4 parallel shards |
-| T2 | `docs/consolidate` | OAPP · T2 | In review | #4 | merge before T4 |
+| T2 | `docs/consolidate` | OAPP · T2 | Ready to merge | #4 | CI green; merge before T4 |
 | T3 | `docs/officer-decisions` | OAPP · T3 | **Merged** 7 Dec | #7 | for the officers' meeting (M5) |
 | T4 | `feat/privacy-notice` | OAPP · T4 | In review | #6 | after T2; 8 Needs Mike items (not blocking) |
 | T5 | `refactor/backend-packages` | n/a | Waiting for T2 and T4 (they touch files it moves) | | |

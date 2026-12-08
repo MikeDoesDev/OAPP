@@ -56,10 +56,36 @@ channel link. **Nothing is ever posted to Slack** by the app (V35).
 - The feed is built from the source records each time, so a removed post disappears and no background job makes
   duplicates. It holds up to 200 items from the last 90 days, plus mandatory events in the next 7 days. Unread counts
   refer to that window. Read markers belong to their owner.
-- **No email, SMS or push is sent.** Web Push is planned (delivery plan tasks T9 and T12).
+- **No email or SMS is sent.** Phone notifications (below) can be turned on per device; part 1 sends only a test.
 
 Endpoints: `GET /api/me/notifications`, `GET`/`POST /api/me/notifications/preferences`,
 `POST /api/me/notifications/read`.
+
+## Phone notifications (Web Push)
+
+Delivery plan T9 (part 1): a member turns notifications on for a device and sends themselves a test. Part 2 (T12)
+sends the real updates, following the same four preferences.
+- **Where:** Me → Settings → Notifications → **Phone notifications**. One plain line says the state of this device:
+  on, off, blocked in the browser, not available in this browser, or (on iPhone) add the app to the Home Screen
+  first (iOS 16.4+ only delivers push to Home Screen apps). Buttons: **Turn on**, **Send a test**, **Turn off on this
+  device**. Alumni can use it too; nothing sent carries points.
+- **Off until configured.** The server needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (both base64url) and
+  `VAPID_SUBJECT` (`mailto:` or the site's `https://` address). If any is missing or the two keys don't match, push
+  is off, `GET /api/push/config` answers `{"enabled": false}`, the block is hidden and the app runs normally.
+  Make a key pair with `cd backend && mvn -q compile && java -cp target/classes org.orgpoints.notifications.VapidKeys`.
+  A new pair means every device must turn notifications on again.
+- **What's stored (V43 `push_subscriptions`):** the push service's endpoint for the device, the two keys the server
+  encrypts with, a label such as "Chrome on Android", when it was saved, the last success and a failure count. At most
+  5 devices per member (the oldest is removed). A device the push service reports as gone (404/410) is deleted, and so
+  is one that fails 5 times in a row. A browser shared by two members belongs to whoever turned it on last.
+- **Safety:** the server only POSTs to known push services over HTTPS (Google, Mozilla, Apple, Microsoft); any other
+  endpoint is refused with 422. Messages hold only a title, a short line, a path on this site and a tag (no points,
+  no other members' names), are encrypted (RFC 8291) and signed (VAPID, RFC 8292) with the JDK alone, and are sent
+  from a small background pool with a 10-second timeout. Tapping a notification only ever opens a path on this site.
+- Endpoints: `GET /api/push/config`; `POST` and `DELETE /api/me/push-subscriptions`; `POST
+  /api/me/push-subscriptions/test` (3 an hour per member). Writes need sign-in and CSRF. Code: `WebPushSender`,
+  `PushSubscriptions`, `PushController`, `public/sw.js` (`push`, `notificationclick`),
+  `frontend/src/features/notifications/PhoneNotifications.tsx`.
 
 ## Private calendar link
 
@@ -76,5 +102,7 @@ subscribes in one tap.
 
 ## Tests
 
-`CommunicationTest`, `NotificationCalendarTest` and `CalendarFeedSecurityTest` on the server; `community`,
-`amendment-tally`, `resource-hub`, `slack` and `notifications` in the browser.
+`CommunicationTest`, `NotificationCalendarTest`, `CalendarFeedSecurityTest`, `WebPushSenderTest` (the RFC 8291
+Appendix A example), `PushSubscriptionsTest` and `PushSecurityTest` on the server; `push.test.ts` and `sw.test.ts`
+as unit tests; `community`, `amendment-tally`, `resource-hub`, `slack`, `notifications` and `phone-notifications` in
+the browser.

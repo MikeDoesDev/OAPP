@@ -149,5 +149,6 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 | `INITIAL_OFFICER_EMAIL` | Makes this account the first officer on an empty database; also the way back in if no officer is left |
 | `PORT`, `SERVER_ADDRESS`, `FORWARD_HEADERS_STRATEGY`, `COOKIE_SECURE`, `JAVA_TOOL_OPTIONS` | Server plumbing, already set by the Dockerfile and `render.yaml` |
 | `INVITE_LINK_KEY`, `INVITE_LINK_KEY_PREVIOUS` | Optional. Sign invitation links; without them the server keeps its own key in the database |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional. Phone notifications (Web Push); without all three, push is off and hidden ([community-and-notifications.md](community-and-notifications.md#phone-notifications-web-push)) |
 
 Values are never written in the repository, the docs or chat. The repository is public.

@@ -8,6 +8,7 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- Members can turn on phone notifications and send themselves a test (T9, [MikeDoesDev/OAPP#22](https://github.com/MikeDoesDev/OAPP/pull/22))
 - The app loads faster and refreshes member pages less often; officer tools load only for officers. Live attendance
   still updates every 5 seconds while check-in is open (T8, [MikeDoesDev/OAPP#15](https://github.com/MikeDoesDev/OAPP/pull/15))
 - Backend code organized into feature packages; no change for members (T5, [MikeDoesDev/OAPP#14](https://github.com/MikeDoesDev/OAPP/pull/14))

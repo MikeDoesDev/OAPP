@@ -248,3 +248,21 @@ describe('hidden or offline', () => {
     expect(server.requests).toHaveLength(5);
   });
 });
+
+describe('settled', () => {
+  it('waits for every load on its way, answered or failed, and not for later polls', async () => {
+    const answers = new Map<string, {ok: (v: unknown) => void; fail: (e: Error) => void}>();
+    const store = createLiveStore((path) => new Promise((ok, fail) => answers.set(path, {ok, fail})), () => false);
+    store.subscribe('/progress', CALM, () => {});
+    store.subscribe('/events', CALM, () => {});
+    let settled = false;
+    void store.settled().then(() => (settled = true));
+    answers.get('/progress')!.ok({points: 1});
+    await wait(0);
+    expect(settled).toBe(false);
+    answers.get('/events')!.fail(new ApiError(500, 'The server had a problem.'));
+    await wait(0);
+    expect(settled).toBe(true);
+    await expect(store.settled()).resolves.toBeUndefined(); // nothing loading: at once
+  });
+});

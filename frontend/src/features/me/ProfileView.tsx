@@ -1,6 +1,8 @@
 import type {ReactNode} from 'react';
 import {ExternalLink, Phone, Plus} from 'lucide-react';
 import {Avatar, ccLabel, formatPhone, gradLabel, MONTHS, SOCIALS, StatusLine, type MemberProfile} from '@/features/me/Profile';
+import {ContactSection} from '@/features/me/ContactSection';
+import {telHref} from '@/features/me/contact';
 
 const birthdayLabel = (month: number | null, day: number | null) => (month && day ? `${MONTHS[month - 1]} ${day}` : '');
 
@@ -36,7 +38,7 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
     ['Major', p.major, 'major'],
     ['Graduation', gradLabel(p.grad_month, p.grad_year), 'graduation'],
     ['Birthday', birthdayLabel(p.birthday_month, p.birthday_day), 'birthday'],
-    ['Phone', p.phone ? <a href={`tel:+${p.phone.length === 10 ? '1' + p.phone : p.phone}`}><Phone size={14} aria-hidden="true"/> {formatPhone(p.phone)}</a> : null, 'phone'],
+    ['Phone', p.phone ? <a href={telHref(p.phone)}><Phone size={14} aria-hidden="true"/> {formatPhone(p.phone)}</a> : null, 'phone'],
   ];
   const shown = own ? rows : rows.filter(([, value]) => value);
   // Work and contact (D6b-D6c). Your own are edited under "Work and how to reach you", so they're only listed for others.
@@ -95,7 +97,7 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
       )}
       {contact.length > 0 && (
         <>
-          <h3 className="profile-subhead">Contact <span className="muted small">· only you see your emails</span></h3>
+          <h3 className="profile-subhead">Contact <span className="muted small">· {p.sharing?.email ? 'shared with members' : 'only you see your emails'}</span></h3>
           <ul className="me-list profile-rows" aria-label="Contact">
             {contact.map(([label, value, field]) => (
               <li key={label}><span>{label}</span><span className="me-value small">{value || (field ? add(field, label) : null)}</span></li>
@@ -103,6 +105,7 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
           </ul>
         </>
       )}
+      {!own && <ContactSection contact={p.contact}/>}
       {(socials.length > 0 || own) && (
         <div className="socials" aria-label="Socials">
           {socials.length === 0

@@ -3,7 +3,7 @@ import {openMe} from './support/nav';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-const blank = {major: null, cc_year: null, grad_month: null, grad_year: null, birthday_month: null, birthday_day: null, phone: null, phone_visible: false,
+const blank = {major: null, cc_year: null, grad_month: null, grad_year: null, birthday_month: null, birthday_day: null, phone: null,
   has_photo: false, photo_revision: null, socials: {}, preferred_name: null, bio: null, status_kind: null, status_text: null};
 
 const me = {...blank, id: 'm', display_name: 'Alex Member', displayName: 'Alex Member', email: 'alex@example.com', role: 'member', self: true,
@@ -19,7 +19,8 @@ const directory = [
 ];
 
 const aaron = {...blank, id: 'a', display_name: 'Aaron Strittmatter', role: 'member', major: 'MSF', cc_year: 25, grad_month: 5, grad_year: 2027,
-  birthday_month: 7, birthday_day: 4, phone: '9405551555', phone_visible: true, has_photo: true, photo_revision: 'r1',
+  birthday_month: 7, birthday_day: 4, has_photo: true, photo_revision: 'r1',
+  contact: {emails: [], phone: '9405551555', payout: null},
   bio: 'Finance senior.\nAsk me about the ring dance.', status_kind: 'CUSTOM', status_text: 'Studying for finals',
   socials: {instagram: 'aaron.s', linkedin: 'aaron-strittmatter'}, self: false};
 const ben = {...blank, id: 'b', display_name: 'Ben Hardy', role: 'officer', major: 'Industrial Distribution', cc_year: 26, socials: {}, self: false};
@@ -129,7 +130,6 @@ test('members choose their name, status, bio and contact emails', async ({page})
   await form.getByLabel('Birthday month').selectOption({label: 'February'});
   await form.getByLabel('Birthday day').selectOption('29');
   await form.getByLabel(/^Phone/).fill('(979) 555-0100');
-  await form.getByLabel('Show my phone in the member directory').check();
   await form.getByLabel('Instagram').fill('@alex.member');
   await form.getByRole('button', {name: 'Save profile'}).click();
   await expect(form.getByText('Keep your bio to 150 words (you have 151).')).toBeVisible();
@@ -146,7 +146,7 @@ test('members choose their name, status, bio and contact emails', async ({page})
   await expect.poll(() => profileBody(m)).toEqual({
     preferredName: 'Álex "AJ" O’Neil-Martínez 🎓', statusKind: 'CUSTOM', statusText: 'Studying for finals',
     bio: 'Kinesiology junior from Waco.\n\nAsk me about intramurals.', personalEmail: 'alex.m@gmail.com', schoolWorkEmail: null,
-    major: 'Kinesiology', ccYear: 26, gradMonth: 5, gradYear: 2028, phone: '(979) 555-0100', phoneVisible: true,
+    major: 'Kinesiology', ccYear: 26, gradMonth: 5, gradYear: 2028, phone: '(979) 555-0100',
     birthdayMonth: 2, birthdayDay: 29,
     socials: {instagram: '@alex.member', linkedin: '', snapchat: '', x: '', tiktok: ''},
   });
@@ -234,7 +234,7 @@ test('a photo is cropped before it is uploaded, and the old one stays until it s
   expect(mean.red).toBeLessThan(130);
 });
 
-test('the member directory shows profiles with socials and opt-in phone, and never emails', async ({page}) => {
+test('the member directory shows profiles with socials and a shared phone, and no emails unless shared', async ({page}) => {
   await mock(page);
   await page.goto('/');
   await openMe(page);

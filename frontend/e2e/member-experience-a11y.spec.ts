@@ -11,7 +11,7 @@ type Finding = {screen: string; id: string; impact: string | null | undefined; h
 const profile = {id: 'm', display_name: 'Alex', preferred_name: 'Alex', email: 'alex@example.com', role: 'member', self: true,
   bio: 'Kinesiology junior from Waco.\nAsk me about intramurals.', status_kind: 'CUSTOM', status_text: 'Studying for finals',
   personal_email: 'alex.m@gmail.com', school_work_email: null, major: 'Kinesiology', cc_year: 26, grad_month: null, grad_year: null,
-  birthday_month: null, birthday_day: null, phone: null, phone_visible: false, has_photo: false, photo_revision: null, socials: {}};
+  birthday_month: null, birthday_day: null, phone: null, has_photo: false, photo_revision: null, socials: {}};
 
 const steps = [
   {key: 'PROFILE', state: 'TODO', missing: ['grad_month', 'grad_year'], to: '/me?edit=1&field=grad_month'},

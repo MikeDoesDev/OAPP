@@ -56,3 +56,9 @@ One line per organizational decision: what was decided, who decided it, and when
 | D4 | **Amendments are parked for later.** The likely direction is a tally, then waiting for ratification. |
 | D17 | **Slack:** first "Copy for Slack" and channel links. Later, officer-triggered posts through a webhook. |
 | D8 | **Accounts:** One Army already has a shared Google account. Move ownership of Google Cloud, Render, Supabase and GitHub there, and keep Andrew as a collaborator. |
+
+## 8 December 2026 (Mike, Wave 5 answers)
+
+| # | Decision |
+|---|---|
+| D18 | **Contact sharing (T25):** emails are shown only to their owner **unless the owner shares them**. Each member chooses, in Me → Settings → Privacy, whether other members and alumni see their email, phone and saved Venmo or Zelle; all are off by default. Alumni see shared details too. Officers see what members see; their roster tools are unchanged. Reimbursement requests are never shared, and nothing is shown signed out. Replaces "email only to its owner" (launch-readiness) and the single phone option. |

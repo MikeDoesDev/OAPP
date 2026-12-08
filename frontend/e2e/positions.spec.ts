@@ -92,7 +92,7 @@ test('positions show in the member directory and on profiles', async ({page}) =>
   await mockApi(page, {
     role: 'member',
     overrides: {'/api/members/x1': {id: 'x1', display_name: 'Carlos Reyes', role: 'officer', positions: 'President, Treasurer', major: 'Finance', cc_year: 25,
-      grad_month: 5, grad_year: 2028, birthday_month: null, birthday_day: null, phone: null, phone_visible: false, has_photo: false, socials: {}, self: false}},
+      grad_month: 5, grad_year: 2028, birthday_month: null, birthday_day: null, phone: null, has_photo: false, socials: {}, self: false}},
   });
   await page.goto('/members');
   await expect(page.getByRole('listitem').filter({hasText: 'Carlos Reyes'})).toContainText('President');

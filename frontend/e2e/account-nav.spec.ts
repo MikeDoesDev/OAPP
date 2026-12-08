@@ -4,7 +4,7 @@ import {expectNoSidewaysScroll} from './support/layout';
 
 const profile = {id: 'm', display_name: 'Alex', preferred_name: 'Alex', email: 'alex@example.com', role: 'member', self: true, bio: null,
   status_kind: null, status_text: null, personal_email: null, school_work_email: null, major: 'Kinesiology', cc_year: 26, grad_month: 5,
-  grad_year: 2028, birthday_month: null, birthday_day: null, phone: null, phone_visible: false, has_photo: false, photo_revision: null, socials: {}};
+  grad_year: 2028, birthday_month: null, birthday_day: null, phone: null, has_photo: false, photo_revision: null, socials: {}};
 
 async function open(page: Page, overrides: Record<string, unknown> = {}) {
   await mockApi(page, {role: 'member', overrides: {'/api/me/profile': profile, '/api/leadership/s/access': {manager: false}, ...overrides}});

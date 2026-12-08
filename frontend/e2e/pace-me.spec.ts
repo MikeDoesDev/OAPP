@@ -33,7 +33,7 @@ async function mock(page: Page, opts: {role?: string; progress?: unknown; semest
     }
     const json =
       path === '/api/me' ? {id: 'm', displayName: 'Alex Member', role: opts.role ?? 'member'} :
-      path === '/api/me/profile' ? {id: 'm', display_name: 'Alex Member', displayName: 'Alex Member', email: 'alex@example.com', role: opts.role ?? 'member', major: null, cc_year: null, grad_month: null, grad_year: null, birthday_month: null, birthday_day: null, phone: null, phone_visible: false, has_photo: false, socials: {}, self: true} :
+      path === '/api/me/profile' ? {id: 'm', display_name: 'Alex Member', displayName: 'Alex Member', email: 'alex@example.com', role: opts.role ?? 'member', major: null, cc_year: null, grad_month: null, grad_year: null, birthday_month: null, birthday_day: null, phone: null, has_photo: false, socials: {}, self: true} :
       path === '/api/csrf' ? {headerName: 'X-CSRF-TOKEN', token: 't'} :
       path === '/api/semesters' ? [{id: 's', name: 'Fall 2026', starts_on: opts.semesterDates ? '2026-08-24' : null, ends_on: opts.semesterDates ? '2026-12-13' : null}] :
       path === '/api/me/progress' ? (opts.progress ?? progressWithPace) :
@@ -115,7 +115,7 @@ test('Me tab shows profile, semester, install status and appearance', async ({pa
   await openMe(page);
 
   await expect(page.getByRole('heading', {name: 'Alex Member'})).toBeVisible();
-  await expect(page.getByText('alex@example.com')).toBeVisible();
+  await expect(page.getByRole('region', {name: 'Profile'}).getByText('alex@example.com')).toBeVisible();
   await expect(page.getByRole('region', {name: 'Profile'}).locator('.avatar')).toHaveText('AM');
   await expect(page.locator('.role-chips')).toContainText('Leadership Officer');
 

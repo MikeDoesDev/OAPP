@@ -729,7 +729,7 @@ ol.steps{margin:0;padding-left:1.25rem;display:grid;gap:4px}
   .scoreboard{padding-inline:16px}
   .progress-card,.progress-card+.progress-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"num" "top" "bar" "detail"}
   .progress-card .point-number{flex-direction:row;align-items:baseline;gap:8px;margin-bottom:8px}
-  .card-top,.req-head,.calendar-nav,.group-avatars,.chance-list a,.me-list li,.member-row{flex-wrap:wrap}
+  .card-top,.req-head,.calendar-nav,.group-avatars,.chance-list a,.me-list li{flex-wrap:wrap}
   .status{white-space:normal}
   .tab-label{display:none} /* icons only; each tab keeps its full name for screen readers */
   .tab-icon{width:100%;max-width:56px}

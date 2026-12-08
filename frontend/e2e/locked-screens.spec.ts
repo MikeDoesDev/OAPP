@@ -17,7 +17,8 @@ const TEXT = new Set(['title', 'goal_title', 'location', 'major', 'employer', 'j
 
 /** The same demo data with every name, email, handle and free-text field as long as real data gets. */
 function longer(value: unknown, key = ''): unknown {
-  if (Array.isArray(value)) return value.map((item) => longer(item, key));
+  // An officer with three positions; a directory entry lists them as one string.
+  if (Array.isArray(value)) return key === 'positions' && value.length ? [...value, 'vice_president', 'fundraising'] : value.map((item) => longer(item, key));
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, longer(v, k)]));
   if (typeof value !== 'string' || value === '') return value;
   if (value.includes('@')) return 'maximilian.throckmorton.' + value;

@@ -421,12 +421,12 @@ tbody tr:hover td{background:var(--surface-2)}
 .search-label:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .search-label svg{display:inline-block;color:var(--muted)}
 .member-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
-.member-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;text-align:left}
+.member-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;text-align:left}
 .member-row:hover{background:var(--surface-2);border-color:var(--line-strong)}
 .member-text{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-width:0;overflow-wrap:anywhere}
 .member-text strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* Officer positions can be a long list: the tag wraps inside the card instead of pushing it wider. */
-.member-row .status{min-width:0;max-width:45%;white-space:normal;overflow-wrap:anywhere}
+/* A long list of officer positions moves under the name instead of pushing the card wider. */
+.member-row .status{white-space:normal}
 
 /* ---------- Phone bottom tab bar ---------- */
 .tabbar{display:none}

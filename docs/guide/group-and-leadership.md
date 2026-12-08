@@ -31,7 +31,8 @@ week in progress is never a miss, and there is no combined score. Only you see i
 
 ### Activity and posts
 
-- **Say something to your group** posts to Activity. Posts appear for the rest of the group within about 15 seconds.
+- **Say something to your group** posts to Activity. Posts appear for the rest of the group within about 2 minutes,
+  or straight away when they open or come back to the app.
   Five reactions (👍 ❤️ 🔥 💪 😂), one tap to add or remove yours, with a line saying who reacted. Authors edit or
   delete their own posts. No photos in posts.
 - New posts put a small dot on the Group tab and a count on Activity; opening Activity clears it on every device

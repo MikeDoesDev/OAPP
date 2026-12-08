@@ -6,14 +6,14 @@ import {Button} from '@/components/ui/button';
 import {useToast} from '@/components/feedback';
 import {Link} from '@/lib/router';
 import {formatTime} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {ACTIVE, useLiveQuery} from '@/lib/useLiveQuery';
 import {markNotificationsRead, notificationLabels, notificationPaths, type NotificationFeed} from './api';
 import './notifications.css';
 
 /** Mount once in the shell. The bell and open center share one polling query. */
 export function NotificationBell({semester}: {semester: string}) {
   const [open, setOpen] = useState(false);
-  const live = useLiveQuery<NotificationFeed>(notificationPaths.feed(semester));
+  const live = useLiveQuery<NotificationFeed>(notificationPaths.feed(semester), ACTIVE);
   const count = live.data?.unreadCount ?? 0;
   return (
     <>
@@ -40,7 +40,7 @@ export function NotificationBell({semester}: {semester: string}) {
 
 /** Standalone route content; alternatively use NotificationBell for a sheet. */
 export function NotificationCenter({semester}: {semester: string}) {
-  const live = useLiveQuery<NotificationFeed>(notificationPaths.feed(semester));
+  const live = useLiveQuery<NotificationFeed>(notificationPaths.feed(semester), ACTIVE);
   return (
     <section aria-label="Notifications">
       <h2>Notifications</h2>

@@ -3,9 +3,10 @@ import {ArrowLeft, Maximize, Minimize} from 'lucide-react';
 import {Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {officerPaths, type EventAttendanceResponse, type RotatingCode} from '@/features/officer/api';
+import {checkInTier} from '@/features/officer/shared';
 import {api, ApiError} from '@/lib/api';
 import {Link} from '@/lib/router';
-import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
+import {useLiveQuery} from '@/lib/useLiveQuery';
 
 /** Seconds each code is shown (RotatingQr.PERIOD_SECONDS on the server). */
 const PERIOD = 30;
@@ -17,7 +18,8 @@ const RETRY_MS = 5_000;
  * screen awake where the browser allows, and recovers by itself after a network blip.
  */
 export function EventDisplay({id}: {id: string}) {
-  const live = useLiveQuery<EventAttendanceResponse>(officerPaths.eventAttendance(id), LIVE);
+  // The check-in count is LIVE while the window is open, like the event page.
+  const live = useLiveQuery<EventAttendanceResponse>(officerPaths.eventAttendance(id), (data) => checkInTier(data?.event ? [data.event] : []));
   const code = useRotatingCode(id);
   const now = useNow();
   const fullScreen = useFullScreen();

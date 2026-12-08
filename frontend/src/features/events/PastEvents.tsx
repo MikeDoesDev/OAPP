@@ -9,7 +9,7 @@ import {PointRequestSheet, canRequestPoints, myPointRequestsPath, pendingEventId
 import {EVENT_STATUS, eventStart, isCalendarOnly} from '@/features/events/status';
 import {timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type PastFilter = 'all' | 'attended' | 'missed' | 'mandatory';
 const PAST_FILTERS: Array<[PastFilter, string]> = [['all', 'All'], ['attended', 'Attended'], ['missed', 'Missed'], ['mandatory', 'Mandatory']];
@@ -28,7 +28,7 @@ export function PastEvents({semester, events, searching, onChange}: {semester: s
   const [more, setMore] = useState(false);
   const [requesting, setRequesting] = useState<string | null>(null);
   const [askingPoints, setAskingPoints] = useState<string | null>(null);
-  const requests = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester));
+  const requests = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester), CALM);
   const pending = pendingEventIds(requests.data);
   const now = Date.now();
 

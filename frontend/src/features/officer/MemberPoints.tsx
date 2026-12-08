@@ -11,11 +11,11 @@ import {progressPaths, type Progress} from '@/features/progress/api';
 import {GladiatorDashCard} from '@/features/progress/Standing';
 import {LiveStatus, useCorrections} from '@/features/officer/shared';
 import {formatTime} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** One member for officers: totals, an audited point adjustment, attendance and correction history. */
 export function MemberPoints({id, semester}: {id: string; semester: string}) {
-  const live = useLiveQuery<MemberDetail>(officerPaths.member(id, semester));
+  const live = useLiveQuery<MemberDetail>(officerPaths.member(id, semester), CALM);
   const confirm = useConfirm();
   const toast = useToast();
   const correct = useCorrections();
@@ -25,7 +25,7 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const standing = useLiveQuery<Progress>(progressPaths.ofMember(id, semester));
+  const standing = useLiveQuery<Progress>(progressPaths.ofMember(id, semester), CALM);
   const [editingGd, setEditingGd] = useState(false);
   const back = {to: '/officer/members', label: 'Member points'};
   const data = live.data;

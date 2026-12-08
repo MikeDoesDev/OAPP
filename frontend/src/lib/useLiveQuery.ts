@@ -1,53 +1,124 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useSyncExternalStore} from 'react';
 import {api, ApiError} from '@/lib/api';
 
-/** Refresh schedules. Polling only runs while the page is visible; returning to the app always refreshes. */
-export const LIVE = 5_000; // officer live views (check-ins arriving during an event)
-export const STANDARD = 15_000; // member pages
-export const ONCE = 0; // rarely-changing data: load once, refresh on return to the app or refresh()
+/**
+ * How often a query refreshes while its screen is open. Every call site picks a tier on purpose. Whatever the tier, a
+ * query also refreshes on refresh() after an action, when you return to the app, and when the device is back online.
+ */
+export const LIVE = 5_000; // officer views of an event whose check-in window is open right now
+export const ACTIVE = 30_000; // officer request queues and the notification bell
+export const CALM = 120_000; // member pages: progress, events, group, history
+export const ONCE = 0; // rarely-changing data: load once
+export type Tier = typeof LIVE | typeof ACTIVE | typeof CALM | typeof ONCE;
 
-export function useLiveQuery<T>(path: string | null, intervalMs: number = STANDARD) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState('');
-  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const [revision, setRevision] = useState(0);
-  const refresh = useCallback(() => setRevision(r => r + 1), []);
-  // Keep showing the last data during a manual refresh; only clear it when the query itself changes.
-  const lastPath = useRef(path);
+/** After a failed load the wait doubles (2×, 4× …) up to this, so a sleeping or broken server isn't hammered. */
+export const BACKOFF_LIMIT = 120_000;
 
-  useEffect(() => {
-    let live = true, busy = false, denied = false;
-    if (lastPath.current !== path) {
-      lastPath.current = path;
-      setData(null);
-      setError('');
-      setUpdatedAt(null);
-    }
-    async function load() {
-      if (!path || busy || denied || document.hidden) return;
-      busy = true;
-      try {
-        const result = await api.get<T>(path);
-        if (live) { setData(result); setError(''); setUpdatedAt(new Date()); }
-      } catch (e) {
-        if (live) {
-          setError((e as Error).message);
-          if (e instanceof ApiError && (e.status === 401 || e.status === 403)) { setData(null); denied = true; }
-        }
-      } finally {
-        busy = false;
-      }
-    }
-    void load();
-    const timer = intervalMs > 0 ? window.setInterval(() => void load(), intervalMs) : undefined;
-    const visible = () => { if (!document.hidden) void load(); };
-    document.addEventListener('visibilitychange', visible);
-    return () => {
-      live = false;
-      if (timer !== undefined) clearInterval(timer);
-      document.removeEventListener('visibilitychange', visible);
+export type LiveResult<T> = {data: T | null; error: string; updatedAt: Date | null};
+const EMPTY: LiveResult<never> = {data: null, error: '', updatedAt: null};
+
+type Entry = {
+  result: LiveResult<unknown>;
+  tiers: Map<() => void, Tier>; // each subscriber's change listener, and the tier it asked for
+  loading: Promise<void> | null;
+  version: number; // goes up with every load; only the newest load's answer counts
+  failures: number; // in a row, for the backoff
+  denied: boolean; // 401 or 403: no more polling until a fresh load
+  timer?: ReturnType<typeof setTimeout>;
+};
+
+/**
+ * Shared queries: however many components on screen ask for the same path, one request serves them all, refreshed at
+ * the fastest tier any of them asked for. `paused` says when polling should wait (app hidden or offline); call
+ * resume() when that ends.
+ */
+export function createLiveStore(get: (path: string) => Promise<unknown>, paused: () => boolean) {
+  const entries = new Map<string, Entry>();
+
+  function schedule(path: string, entry: Entry) {
+    clearTimeout(entry.timer);
+    const tiers = [...entry.tiers.values()].filter((tier) => tier !== ONCE);
+    if (!tiers.length || entry.denied || paused()) return;
+    const every = Math.min(...tiers);
+    const wait = entry.failures ? Math.min(every * 2 ** entry.failures, BACKOFF_LIMIT) : every;
+    entry.timer = setTimeout(() => void load(path), wait);
+  }
+
+  /** Loads a path now, or joins the load already on its way. `fresh` always starts a new one (after an action). */
+  function load(path: string, fresh = false): Promise<void> {
+    const entry = entries.get(path);
+    if (!entry || (!fresh && (entry.loading || entry.denied))) return entry?.loading ?? Promise.resolve();
+    clearTimeout(entry.timer);
+    if (paused()) return Promise.resolve();
+    const version = ++entry.version;
+    const done = (update: Pick<Entry, 'result' | 'failures' | 'denied'>) => {
+      if (version !== entry.version) return; // a newer load answers instead, or nobody is listening any more
+      Object.assign(entry, update, {loading: null});
+      entry.tiers.forEach((_, notify) => notify());
+      schedule(path, entry);
     };
-  }, [path, revision, intervalMs]);
+    entry.loading = get(path).then(
+      (data) => done({result: {data, error: '', updatedAt: new Date()}, failures: 0, denied: false}),
+      (e: Error) => {
+        const denied = e instanceof ApiError && (e.status === 401 || e.status === 403);
+        // Keep showing the last good data, unless access was taken away.
+        done({result: {...entry.result, data: denied ? null : entry.result.data, error: e.message}, failures: entry.failures + 1, denied});
+      },
+    );
+    return entry.loading;
+  }
 
-  return {data, error, updatedAt, refresh};
+  /** Starts using a path at a tier; returns the function that stops. */
+  function subscribe(path: string, tier: Tier, notify: () => void): () => void {
+    const entry = entries.get(path) ?? {result: EMPTY, tiers: new Map(), loading: null, version: 0, failures: 0, denied: false};
+    // Components already on screen share what is there or on its way. A path nobody was using (new, or left behind
+    // by the screen just closed) loads again, so a newly opened screen never starts from old data.
+    const unused = entry.tiers.size === 0;
+    entries.set(path, entry);
+    entry.tiers.set(notify, tier);
+    if (unused) void load(path);
+    else if (!entry.loading) schedule(path, entry); // may poll faster now
+    return () => {
+      entry.tiers.delete(notify);
+      schedule(path, entry);
+      // Forget the path a moment later if nobody uses it: a component that only changed tier is back by then.
+      setTimeout(() => {
+        if (entry.tiers.size || entries.get(path) !== entry) return;
+        entry.version++;
+        entries.delete(path);
+      });
+    };
+  }
+
+  return {
+    subscribe,
+    load,
+    read: (path: string) => entries.get(path)?.result ?? EMPTY,
+    /** Refreshes every path in use. */
+    resume: () => entries.forEach((_, path) => void load(path)),
+  };
+}
+
+const store = createLiveStore((path) => api.get(path), () => document.hidden || !navigator.onLine);
+// Catch up the moment the app is shown again or the device is back online. (Unit tests run without a window.)
+if (typeof window !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) store.resume();
+  });
+  window.addEventListener('online', store.resume);
+}
+
+/**
+ * Loads `path` (null: nothing yet) and keeps it fresh at `tier`, which may depend on the data (e.g. LIVE only while an
+ * event's check-in window is open). The last data stays on screen during a refresh and after a failed one.
+ */
+export function useLiveQuery<T>(path: string | null, tier: Tier | ((data: T | null) => Tier)) {
+  const read = () => (path ? store.read(path) : EMPTY) as LiveResult<T>;
+  const every = typeof tier === 'function' ? tier(read().data) : tier;
+  const subscribe = useCallback((notify: () => void) => (path ? store.subscribe(path, every, notify) : () => {}), [path, every]);
+  const result = useSyncExternalStore(subscribe, read);
+  const refresh = useCallback(() => {
+    if (path) void store.load(path, true);
+  }, [path]);
+  return {...result, every, refresh};
 }

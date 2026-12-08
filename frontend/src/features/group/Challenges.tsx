@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {Megaphone} from 'lucide-react';
 import {EmptyState} from '@/components/kit';
 import {ChallengeCard} from '@/features/group/ChallengeCard';
@@ -7,7 +7,7 @@ import type {Challenge} from '@/features/group/challengeModel';
 
 /** Public challenge list: active first, then upcoming, then past. */
 export function ChallengeBoard({semester, memberId, manager}: {semester: string; memberId?: string; manager: boolean}) {
-  const challenges = useLiveQuery<Challenge[]>('/api/leadership/' + semester + '/challenges');
+  const challenges = useLiveQuery<Challenge[]>('/api/leadership/' + semester + '/challenges', CALM);
   const [showPast, setShowPast] = useState(false);
   const all = Array.isArray(challenges.data) ? challenges.data : [];
   const active = all.filter(c => c.status === 'active');

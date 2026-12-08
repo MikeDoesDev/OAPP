@@ -1,4 +1,5 @@
-import {lazy, Suspense, useCallback, useEffect, useMemo, useState} from 'react';
+import {Suspense, useCallback, useEffect, useMemo, useState} from 'react';
+import {onDemand} from '@/app/onDemand';
 import {SessionContext, type Member, type Semester, type Session, permissionChecks} from '@/app/session';
 import {Shell} from '@/app/Shell';
 import {Join} from '@/features/auth/Join';
@@ -8,9 +9,9 @@ import {api, ApiError} from '@/lib/api';
 import {matchPath, usePath} from '@/lib/router';
 
 // The privacy notice is rarely opened, so it isn't part of the first download either.
-const PrivacyPage = lazy(() => import('@/features/privacy/PrivacyPage').then((m) => ({default: m.PrivacyPage})));
+const PrivacyPage = onDemand(() => import('@/features/privacy/PrivacyPage'), (m) => m.PrivacyPage);
 // Officer-only, like the Officer Portal.
-const EventDisplay = lazy(() => import('@/features/officer/EventDisplay').then((m) => ({default: m.EventDisplay})));
+const EventDisplay = onDemand(() => import('@/features/officer/EventDisplay'), (m) => m.EventDisplay);
 
 const SEMESTER_KEY = 'semester';
 

@@ -1,6 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {api} from '@/lib/api';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
 import {Badge, DataTable} from '@/components/kit';
@@ -10,7 +10,7 @@ import {amountText, shortDate, type Challenge, type LogEntry} from '@/features/g
 /** Leadership Officer review of every entry in a challenge. Shows challenge entries only, never personal goals. */
 export function ChallengeReview({challenge: c, onChange}: {challenge: Challenge; onChange: () => void}) {
   const [open, setOpen] = useState(false);
-  const review = useLiveQuery<LogEntry[]>(open ? '/api/leadership/challenges/' + c.id + '/review' : null);
+  const review = useLiveQuery<LogEntry[]>(open ? '/api/leadership/challenges/' + c.id + '/review' : null, CALM);
   const [removing, setRemoving] = useState<LogEntry | null>(null);
   const toast = useToast();
   const [reason, setReason] = useState('');

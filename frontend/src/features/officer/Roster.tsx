@@ -11,7 +11,7 @@ import {RosterImportPanel} from '@/features/officer/RosterImport';
 import {GraduatesSection} from '@/features/officer/Graduates';
 import {api} from '@/lib/api';
 import {addDays, calendarDay, formatTime, todayCentral} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {ACTIVE, CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Panel = 'add' | 'invite' | null;
 
@@ -19,9 +19,9 @@ type Panel = 'add' | 'invite' | null;
 export function Roster() {
   const {perms} = useSession();
   const manage = perms.can('roster');
-  const members = useLiveQuery<RosterMember[]>(officerPaths.roster);
-  const requests = useLiveQuery<JoinRequest[]>(officerPaths.joinRequests);
-  const invites = useLiveQuery<Invitation[]>(officerPaths.invitations);
+  const members = useLiveQuery<RosterMember[]>(officerPaths.roster, CALM);
+  const requests = useLiveQuery<JoinRequest[]>(officerPaths.joinRequests, ACTIVE);
+  const invites = useLiveQuery<Invitation[]>(officerPaths.invitations, CALM);
   const confirm = useConfirm();
   const toast = useToast();
   const [busy, setBusy] = useState(false);

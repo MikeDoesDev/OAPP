@@ -9,7 +9,7 @@ import {GD_STATUS_LABEL, gdRequestPaths, gdRequestSummary, withdrawGdRequest, ty
 import {GdRequestSheet} from '@/features/gd/GdRequestSheet';
 import type {GdStatus} from '@/features/progress/api';
 import {calendarDay, dateOnly} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 const TONE = {PENDING: 'warning', APPROVED: 'success', DENIED: 'danger', WITHDRAWN: 'neutral'} as const;
 
@@ -79,7 +79,7 @@ function GdRow({done, icon: Icon, title, tag, detail, action, requests, onChange
 /** The member's own Gladiator Dash rows: progress, a request button each, and their requests (spec decision 8). */
 export function GdOwnRows({gd}: {gd: GdStatus}) {
   const {semester, semesterClosed} = useSession();
-  const mine = useLiveQuery<GdRequest[]>(semester ? gdRequestPaths.mine(semester) : null);
+  const mine = useLiveQuery<GdRequest[]>(semester ? gdRequestPaths.mine(semester) : null, CALM);
   const [form, setForm] = useState<GdKind | null>(null);
   const rows = (Array.isArray(mine.data) ? mine.data : []).filter((r) => r.status !== 'WITHDRAWN');
   const of = (kind: GdKind) => rows.filter((r) => r.kind === kind);

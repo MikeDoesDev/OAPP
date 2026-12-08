@@ -1,25 +1,27 @@
-import {lazy, Suspense, useEffect} from 'react';
+import {Suspense, useEffect} from 'react';
+import {onDemand} from '@/app/onDemand';
 import {useSession} from '@/app/session';
 import {Button} from '@/components/ui/button';
 import {CheckIn} from '@/features/events/CheckIn';
-import {EventDetail} from '@/features/events/EventDetail';
-import {EventsPage} from '@/features/events/EventsPage';
-import {Leadership} from '@/features/group/Leadership';
-import {MyMonthPage} from '@/features/group/MyMonth';
-import {MorePage} from '@/features/me/MorePage';
-import {CommunityPage} from '@/features/community/CommunityPage';
-import {ReimbursementsPage} from '@/features/finance/ReimbursementsPage';
 import {NotificationCenter} from '@/features/notifications';
 import {PageHeader, SkeletonRows} from '@/components/kit';
-import {MePage} from '@/features/me/MePage';
-import {WorkspacePage} from '@/features/me/Workspace';
-import {MembersPage} from '@/features/me/MembersPage';
 import {ProgressPage} from '@/features/progress/ProgressPage';
 import {isWithin, Link, matchPath, navigate} from '@/lib/router';
 
-// Officer-only screens load on demand, so members' phones never download them.
-const OfficerPortal = lazy(() => import('@/features/officer/OfficerPortal').then((m) => ({default: m.OfficerPortal})));
-const SemesterCreator = lazy(() => import('@/features/officer/SemesterTab').then((m) => ({default: m.SemesterCreator})));
+// The first download holds only what opening the app needs: the shell, My progress and check-in. Every other screen
+// downloads the first time it opens (Shell shows a skeleton meanwhile), so members never download officer screens.
+const EventsPage = onDemand(() => import('@/features/events/EventsPage'), (m) => m.EventsPage);
+const EventDetail = onDemand(() => import('@/features/events/EventDetail'), (m) => m.EventDetail);
+const Leadership = onDemand(() => import('@/features/group/Leadership'), (m) => m.Leadership);
+const MyMonthPage = onDemand(() => import('@/features/group/MyMonth'), (m) => m.MyMonthPage);
+const MembersPage = onDemand(() => import('@/features/me/MembersPage'), (m) => m.MembersPage);
+const MePage = onDemand(() => import('@/features/me/MePage'), (m) => m.MePage);
+const WorkspacePage = onDemand(() => import('@/features/me/Workspace'), (m) => m.WorkspacePage);
+const MorePage = onDemand(() => import('@/features/me/MorePage'), (m) => m.MorePage);
+const CommunityPage = onDemand(() => import('@/features/community/CommunityPage'), (m) => m.CommunityPage);
+const ReimbursementsPage = onDemand(() => import('@/features/finance/ReimbursementsPage'), (m) => m.ReimbursementsPage);
+const OfficerPortal = onDemand(() => import('@/features/officer/OfficerPortal'), (m) => m.OfficerPortal);
+const SemesterCreator = onDemand(() => import('@/features/officer/SemesterTab'), (m) => m.SemesterCreator);
 
 /** My attendance moved onto Progress (Phase 1); old links still land on it. */
 function ToMyRecord() {
@@ -70,12 +72,7 @@ export function Screen({path}: {path: string}) {
   if (path === '/attendance') return <ToMyRecord />;
   if (path === '/group/month') return <MyMonthPage />;
   if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
-  if (isWithin('/officer', path) && isOfficer)
-    return (
-      <Suspense fallback={<SkeletonRows count={4} label="Loading the Officer Portal" />}>
-        <OfficerPortal key={semester} semester={semester} path={path} />
-      </Suspense>
-    );
+  if (isWithin('/officer', path) && isOfficer) return <OfficerPortal key={semester} semester={semester} path={path} />;
   return <NotFound />;
 }
 

@@ -20,7 +20,7 @@ import {GoalCard} from '@/features/group/GoalCard';
 import {AddGoalSheet, EditGoalSheet, GOAL_IDEAS, LogSheet} from '@/features/group/GoalSheets';
 import {GroupProgress} from '@/features/group/History';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Panel = {kind: 'add'; start?: NewGoal} | {kind: 'edit'; goal: GroupGoal} | {kind: 'log'; goal: GroupGoal} | null;
 
@@ -177,7 +177,7 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
 /** Your own archived goals, shown only when you have some, so one can be brought back. */
 function ArchivedGoals({semester, onRestore, busy}: {semester: string; onRestore: (id: string) => void; busy: boolean}) {
   const [open, setOpen] = useState(false);
-  const live = useLiveQuery<ArchivedGoal[]>(open ? groupPaths.archived(semester) : null);
+  const live = useLiveQuery<ArchivedGoal[]>(open ? groupPaths.archived(semester) : null, CALM);
   const rows = Array.isArray(live.data) ? live.data : [];
   return (
     <details className="archived-goals" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>

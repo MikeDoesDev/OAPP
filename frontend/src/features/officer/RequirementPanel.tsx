@@ -10,7 +10,7 @@ import {exportRows} from '@/features/officer/shared';
 import type {EventRow} from '@/features/officer/types';
 import {api} from '@/lib/api';
 import {calendarDay, dayKey} from '@/lib/format';
-import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Requirement = {
   service_min: number;
@@ -164,7 +164,7 @@ function shortText(m: QualifyingMember): string {
 }
 
 function QualifyingList({event}: {event: EventRow}) {
-  const live = useLiveQuery<Qualifying>(paths.qualifying(event.id));
+  const live = useLiveQuery<Qualifying>(paths.qualifying(event.id), CALM);
   const [filter, setFilter] = useState<'all' | 'yes' | 'no'>('all');
   const data = live.data && Array.isArray(live.data.members) ? live.data : null;
   const rows = (data?.members ?? []).filter((m) => filter === 'all' || (filter === 'yes') === m.qualifies);

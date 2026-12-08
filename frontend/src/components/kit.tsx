@@ -83,6 +83,19 @@ export function SkeletonRows({count = 3, label = 'Loading'}: {count?: number; la
   );
 }
 
+/** Placeholder for a whole screen while its code downloads: a page title, a line under it, and rows. */
+export function ScreenSkeleton({label}: {label: string}) {
+  return (
+    <>
+      <div className="page-header skeleton-header">
+        <Skeleton width="min(340px, 70%)" height={36} />
+        <Skeleton width="min(520px, 90%)" height={16} />
+      </div>
+      <SkeletonRows count={3} label={label} />
+    </>
+  );
+}
+
 /* ---------- Form field ---------- */
 
 type FieldProps = {

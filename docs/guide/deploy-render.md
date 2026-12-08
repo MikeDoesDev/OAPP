@@ -47,7 +47,7 @@ In the Google Cloud console (Google Auth Platform), in the same project as local
    | `INITIAL_OFFICER_EMAIL` | your Google address: you become the first officer |
    | `PUBLIC_URL` | `https://<service>.onrender.com` (correct it after the first deploy if Render picked a different name) |
 4. **Apply.** The first build takes about 10 minutes. In **Logs**, look for these lines:
-   - `Successfully applied 40 migrations` on a new, empty database (V1 to V41; there is no V14). Later deploys that add a migration show `Successfully applied 1 migration`.
+   - `Successfully applied 42 migrations` on a new, empty database (V1 to V43; there is no V14). Later deploys that add a migration show `Successfully applied 1 migration`.
    - `Added the first officer from INITIAL_OFFICER_EMAIL.`
    - `Started OrgPointsApplication`
 5. If Render changed the name, fix `PUBLIC_URL` and the Google redirect URI to match. Saving the setting redeploys.

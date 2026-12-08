@@ -228,7 +228,9 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 4 | T15 | Semester recap and share card | `feat/semester-recap` | cloud | T5, T6 | M |
 | 3 | T8a | Faster repeat visits and fewer officer refreshes | `perf/cache-and-counts` | cloud | T8 | S |
 | 4 | T18 | Clean-up of old receipts and payout details | `feat/receipt-cleanup` | cloud | T5 | S |
-| 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
+| 5 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
+| S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
+| T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
 | 6 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
 | 6 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 
@@ -920,17 +922,17 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T6 | `refactor/frontend-split` | OAPP · T6 | **Merged** 8 Dec | #10 | 7 largest screens split; bundle unchanged |
 | T7 | `test/frontend-unit` | OAPP · T7 | **Merged** 8 Dec | #11 | 161 unit tests; fixes "+0 point" label |
 | T8 | `perf/lighter-app` | OAPP · T8 | **Merged** 8 Dec | #15 | idle requests −85%; main script 537 → 372 KB |
-| T8a | `perf/cache-and-counts` | OAPP · T8a | In progress (overnight 8 Dec) | | cache headers; one officer waiting-count endpoint |
-| T9 | `feat/web-push` | OAPP · T9 | In progress (overnight 8 Dec) | | migration V43; M2 (VAPID keys) before merge |
-| T10 | `feat/rotating-qr` | OAPP · T10 | In progress | #16 | migration V42: backup before merge |
-| T11 | `feat/csv-exports` | OAPP · T11 | In progress | #18 | |
-| T12 | `feat/push-reminders` | n/a | Waiting for T9 | | |
+| T8a | `perf/cache-and-counts` | OAPP · T8a | **Merged** 8 Dec | #23 | repeat visit 595 → 24 KB; idle Officer Portal 11 → 5 requests/min |
+| T9 | `feat/web-push` | OAPP · T9 | **Merged** 8 Dec | #22 | migration V43; push is on only with the VAPID keys (M2) |
+| T10 | `feat/rotating-qr` | OAPP · T10 | **Merged** 8 Dec | #16 | migration V42 |
+| T11 | `feat/csv-exports` | OAPP · T11 | **Merged** 8 Dec | #18 | |
+| T12 | `feat/push-reminders` | n/a | Ready (T9 merged) | | add an off switch for the RECAP item |
 | T13 | `feat/sheets-export` | n/a | Waiting for T5, M3 | | |
-| T14 | `feat/offline-checkin` | n/a | Waiting for T10 | | |
-| T15 | `feat/semester-recap` | OAPP · T15 | In progress (overnight 8 Dec) | | |
+| T14 | `feat/offline-checkin` | n/a | Ready (T10 merged) | | |
+| T15 | `feat/semester-recap` | OAPP · T15 | **Merged** 8 Dec | #21 | Fall recap open now (Mike: fine if thin) |
 | T16 | `feat/live-updates` | n/a | Conditional | | |
 | T17 | `feat/slack-dm` | n/a | Conditional | | |
-| T18 | `feat/receipt-cleanup` | OAPP · T18 | In progress (overnight 8 Dec) | | off by default; decision 16 sets the days |
+| T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
 | T19–T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5: feels like a real app |
 
 ---

@@ -79,7 +79,7 @@ class goes in the package of the feature it belongs to.
 ## Database and migrations
 
 - Flyway runs every pending migration in `backend/src/main/resources/db/migration` when the server starts. There
-  are 40 today, V1 to V41 (there is no V14).
+  are 42 today, V1 to V43 (there is no V14).
 - New migrations are additive only, and a migration already on `main` is never edited. The rules are in
   `docs/delivery-plan.md` section 2.5.
 - Settings live in the `settings` table; a missing row means "use the default" (see below).
@@ -153,5 +153,6 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 | `INITIAL_OFFICER_EMAIL` | Makes this account the first officer on an empty database; also the way back in if no officer is left |
 | `PORT`, `SERVER_ADDRESS`, `FORWARD_HEADERS_STRATEGY`, `COOKIE_SECURE`, `JAVA_TOOL_OPTIONS` | Server plumbing, already set by the Dockerfile and `render.yaml` |
 | `INVITE_LINK_KEY`, `INVITE_LINK_KEY_PREVIOUS` | Optional. Sign invitation links; without them the server keeps its own key in the database |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional. Phone notifications (Web Push); without all three, push is off and hidden ([community-and-notifications.md](community-and-notifications.md#phone-notifications-web-push)) |
 
 Values are never written in the repository, the docs or chat. The repository is public.

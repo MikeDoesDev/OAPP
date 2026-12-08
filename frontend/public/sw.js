@@ -10,6 +10,9 @@
  *  - Pages: network first. Only if the server hasn't answered in 3 seconds is the saved shell used (the network
  *    answer still refreshes the copy for next time). After a deploy, the next fast load picks up the new shell.
  *  - /assets: their names change on every build, so a saved copy is always the right one.
+ *
+ * Phone notifications (T9): the server sends {title, body, url, tag}. A repeat with the same tag replaces the last
+ * one instead of stacking, and a tap only ever opens a path on this site.
  */
 const SHELL = 'oa-shell-v1';
 const STATIC = 'oa-static-v1';
@@ -80,4 +83,45 @@ async function staleWhileRevalidate(request) {
     })
     .catch(() => saved);
   return saved || network;
+}
+
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    // Not JSON: show the plain default below.
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'One Army Points', {
+      body: message.body || '',
+      icon: '/icon-192.png',
+      badge: '/favicon-64.png',
+      tag: message.tag || 'one-army',
+      data: {url: sameOriginPath(message.url)},
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(sameOriginPath(event.notification.data && event.notification.data.url), self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({type: 'window', includeUncontrolled: true}).then((windows) => {
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (!open) return self.clients.openWindow(url);
+      return open.focus().then((client) => client.navigate(url)).catch(() => self.clients.openWindow(url));
+    }),
+  );
+});
+
+/** A path on this site, or '/': never another site, a protocol-relative '//host' or a 'javascript:' URL. */
+function sameOriginPath(url) {
+  if (typeof url !== 'string' || !url.startsWith('/')) return '/';
+  try {
+    const parsed = new URL(url, self.location.origin);
+    return parsed.origin === self.location.origin ? parsed.pathname + parsed.search + parsed.hash : '/';
+  } catch {
+    return '/';
+  }
 }

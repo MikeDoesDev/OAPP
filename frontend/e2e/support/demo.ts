@@ -214,6 +214,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {key: 'n3', type: 'POST', title: 'New post: Service Saturday recap', href: '/more/bulletin', occurredAt: daysAgo(3), read: true}]},
     '/api/me/notifications/preferences': {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true},
     '/api/me/calendar-feed': {enabled: false, semesterId: null},
+    '/api/push/config': {enabled: false, publicKey: null},
     '/api/leadership/s/audit': [
       {id: 'la1', action: 'publish', actor_name: 'Alex Member', subject_name: 'Nickels and dimes', detail: null, created_at: daysAgo(6)},
       {id: 'la2', action: 'appoint', actor_name: 'Carlos Reyes', subject_name: 'Ethan Brooks', detail: null, created_at: daysAgo(20)}],

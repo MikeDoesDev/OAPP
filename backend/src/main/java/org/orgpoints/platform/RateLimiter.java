@@ -6,17 +6,19 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Fixed one-minute windows per (rule, caller). In-memory: right for a single server instance, which is the
+ * Fixed windows per (rule, caller): one minute, or an hour for the phone-notification test. In-memory: right for a single server instance, which is the
  * launch setup. If the app is ever scaled to several instances, move this to a shared store.
  */
 public class RateLimiter {
   public enum Rule {
-    SIGN_IN(20), CHECK_IN(30), UPLOAD(10), WRITE(120), READ(600);
-    final int perMinute;
-    Rule(int perMinute) { this.perMinute = perMinute; }
+    SIGN_IN(20), CHECK_IN(30), UPLOAD(10), WRITE(120), READ(600), PUSH_TEST(3, 60);
+    final int limit;
+    final int minutes;
+    Rule(int perMinute) { this(perMinute, 1); }
+    Rule(int limit, int minutes) { this.limit = limit; this.minutes = minutes; }
   }
 
-  private record Key(Rule rule, String caller, long minute) {}
+  private record Key(Rule rule, String caller, long window) {}
 
   private final Clock clock;
   private final Map<Key, AtomicInteger> counts = new ConcurrentHashMap<>();
@@ -31,15 +33,16 @@ public class RateLimiter {
     long now = clock.millis();
     long minute = now / 60_000;
     sweep(minute);
-    int n = counts.computeIfAbsent(new Key(rule, caller, minute), k -> new AtomicInteger()).incrementAndGet();
-    if (n <= rule.perMinute) return 0;
-    return Math.max(1, 60 - (now / 1000) % 60);
+    long windowSeconds = rule.minutes * 60L;
+    int n = counts.computeIfAbsent(new Key(rule, caller, now / 1000 / windowSeconds), k -> new AtomicInteger()).incrementAndGet();
+    if (n <= rule.limit) return 0;
+    return Math.max(1, windowSeconds - (now / 1000) % windowSeconds);
   }
 
   private void sweep(long minute) {
     if (minute == lastSweep) return;
     lastSweep = minute;
-    counts.keySet().removeIf(k -> k.minute() < minute);
+    counts.keySet().removeIf(k -> k.window() < minute / k.rule().minutes);
   }
 
   int trackedKeys() {

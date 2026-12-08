@@ -3,10 +3,10 @@ import {Inbox} from 'lucide-react';
 import {useSession} from '@/app/session';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
-import {Badge, EmptyState, Field, SkeletonRows} from '@/components/kit';
+import {Badge, DownloadCsv, EmptyState, Field, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {ReimbursementCard} from '@/features/finance/ReimbursementCard';
-import {decideReimbursement, formatCents, markReimbursementPaid, type Reimbursement} from '@/features/finance/api';
+import {decideReimbursement, financePaths, formatCents, markReimbursementPaid, type Reimbursement} from '@/features/finance/api';
 
 type Open = {id: string; kind: 'deny' | 'pay'} | null;
 
@@ -101,6 +101,7 @@ export function ReimbursementQueue({rows, error, refresh}: {rows: Reimbursement[
       <div className="section-heading">
         <h2 id="reimbursement-queue">Reimbursements</h2>
         {waiting.length + toPay.length > 0 && <Badge tone="warning">{waiting.length + toPay.length} to do</Badge>}
+        <DownloadCsv href={financePaths.queueCsv} />
       </div>
       <p className="muted small">Approve or deny each request, then mark it paid once you've sent the money.</p>
       {(error || actionError) && <ErrorMessage message={error || actionError} />}

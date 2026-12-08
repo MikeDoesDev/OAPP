@@ -74,7 +74,9 @@ here (delivery plan task T7).
 - Playwright specs in `frontend/e2e/*.spec.ts`. `playwright.config.ts` starts Vite on `127.0.0.1:5173` and runs two
   projects: **desktop** (Desktop Chrome) and **mobile** (iPhone 13 size, Chromium).
 - The API is **mocked**. `e2e/support/demo.ts` (`mockApi`) serves synthetic demo data; `e2e/support/layout.ts`
-  (`expectNoSidewaysScroll`) checks nothing scrolls sideways; `e2e/support/nav.ts` helps with navigation. Some cases
+  (`expectNoSidewaysScroll`) checks nothing scrolls sideways, with the page root's safety net turned off so the cause
+  still shows; `e2e/support/nav.ts` helps with navigation. `locked-screens.spec.ts` visits every member, officer and
+  alumni screen at 320 and 375 px with long names, emails and links, and checks form fields are 16 px or larger. Some cases
   run only on desktop or only on phone and are skipped on the other, by design.
 - **Accessibility**: `a11y.spec.ts`, `completion-a11y.spec.ts`, `member-experience-a11y.spec.ts` and
   `officer-tools.spec.ts` scan screens with axe (WCAG 2.1 AA) in light and dark, desktop and phone, and must report

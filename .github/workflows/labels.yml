@@ -9,6 +9,11 @@ on:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
     branches: [main]
 
+# One run at a time per PR, so overlapping events can't race each other's who-needed edits.
+concurrency:
+  group: labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
   pull-requests: write

@@ -52,7 +52,8 @@ channel link. **Nothing is ever posted to Slack** by the app (V35).
   at `/notifications`.
 - Four kinds, each with its own on/off preference in Me → Settings: **request decisions** (point requests, absences
   and reimbursements, including "Reimbursement paid"), **bulletin posts**, **open polls**, and **upcoming mandatory
-  events**.
+  events**. A fifth, **Semester recap**, comes once a semester when the recap opens and has no preference (see
+  [points-and-requests.md](points-and-requests.md#semester-recap)).
 - The feed is built from the source records each time, so a removed post disappears and no background job makes
   duplicates. It holds up to 200 items from the last 90 days, plus mandatory events in the next 7 days. Unread counts
   refer to that window. Read markers belong to their owner.

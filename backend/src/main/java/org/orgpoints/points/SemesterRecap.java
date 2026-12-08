@@ -18,7 +18,7 @@ import org.orgpoints.members.Alumni;
 import org.orgpoints.platform.ApiException;
 
 /**
- * "Your semester": one member's own recap, for the recap screen and its share card (docs/guide/semester-recap.md).
+ * "Your semester": one member's own recap, for the recap screen and its share card (docs/guide/points-and-requests.md).
  *
  * <p>Own data only, never anyone else's and never a comparison with other members (D14). Alumni get nothing (D6d).
  * It opens {@value #OPENS_DAYS_BEFORE_END} days before the semester's last day and stays available for past semesters.

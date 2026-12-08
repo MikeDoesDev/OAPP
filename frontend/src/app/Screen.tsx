@@ -21,6 +21,7 @@ const MorePage = onDemand(() => import('@/features/me/MorePage'), (m) => m.MoreP
 const CommunityPage = onDemand(() => import('@/features/community/CommunityPage'), (m) => m.CommunityPage);
 const ReimbursementsPage = onDemand(() => import('@/features/finance/ReimbursementsPage'), (m) => m.ReimbursementsPage);
 const OfficerPortal = onDemand(() => import('@/features/officer/OfficerPortal'), (m) => m.OfficerPortal);
+const RecapPage = onDemand(() => import('@/features/recap/RecapPage'), (m) => m.RecapPage);
 const SemesterCreator = onDemand(() => import('@/features/officer/SemesterTab'), (m) => m.SemesterCreator);
 
 /** My attendance moved onto Progress (Phase 1); old links still land on it. */
@@ -45,7 +46,7 @@ export function Screen({path}: {path: string}) {
   if (path === '/notifications') return <><PageHeader title="Your updates" back={{to: '/more', label: 'More'}} />{semester ? <NotificationCenter key={semester} semester={semester}/> : <p>Select a semester to view updates.</p>}</>;
   if (isWithin('/members', path)) return <MembersPage selected={matchPath('/members/:id', path)?.id ?? null} />;
 
-  const needsSemester = ['/', '/progress', '/events', '/attendance', '/group', '/officer'].some((base) => base === path || isWithin(base, path));
+  const needsSemester = ['/', '/progress', '/recap', '/events', '/attendance', '/group', '/officer'].some((base) => base === path || isWithin(base, path));
   // A brand-new server has no semester yet. Officers set one up right here; otherwise they could never reach the
   // Officer Portal's Semester page, which itself needs a semester.
   if (needsSemester && !semester && isOfficer)
@@ -66,6 +67,7 @@ export function Screen({path}: {path: string}) {
     );
 
   if (path === '/' || path === '/progress') return <ProgressPage semester={semester} name={member.displayName} />;
+  if (path === '/recap') return <RecapPage />;
   if (path === '/events' || path === '/events/calendar') return <EventsPage semester={semester} view={path === '/events' ? 'list' : 'calendar'} />;
   const eventId = matchPath('/events/:id', path)?.id;
   if (eventId) return <EventDetail semester={semester} id={eventId} />;

@@ -8,6 +8,7 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- Members see a recap of their semester and can share a card of it (T15, [MikeDoesDev/OAPP#21](https://github.com/MikeDoesDev/OAPP/pull/21))
 - The app loads faster and refreshes member pages less often; officer tools load only for officers. Live attendance
   still updates every 5 seconds while check-in is open (T8, [MikeDoesDev/OAPP#15](https://github.com/MikeDoesDev/OAPP/pull/15))
 - Backend code organized into feature packages; no change for members (T5, [MikeDoesDev/OAPP#14](https://github.com/MikeDoesDev/OAPP/pull/14))

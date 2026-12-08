@@ -58,6 +58,29 @@ without dates Progress shows plain totals.
 The 1.5× and 14-day thresholds are product choices, not organization policy. Change them in `PacePolicy` (with
 tests) if officers want different rules.
 
+## Semester recap
+
+"Your semester" at `/recap` (T15): a short run of cards about the member's own semester, ending with a card to share.
+
+- **When.** From 14 days before the semester's last day (Central Time), and for every past semester. A semester
+  without an end date has a recap once it is closed. My progress shows a banner then, and **Your updates** gets one
+  item ("Your Fall 2026 recap is ready"), which has no on/off preference.
+- **What.** Points per category against the requirement and how many categories are complete; events attended;
+  mandatory meetings attended (excused ones left out); the **longest streak** (same rules as the streak above, the
+  best run anywhere in the semester); the first event attended and the busiest month; Gladiator Dash complete or not;
+  group goals completed; and challenge rounds logged (removed logs don't count). The numbers come from the same
+  records as Progress and Events, so they can't disagree.
+- **Privacy.** Own data only: the endpoint takes no member id. No comparison with anyone (D14). Alumni get nothing:
+  the alumni gate refuses the path, and the service answers 404 (D6d).
+- **Share card.** A 1080×1350 PNG drawn in the browser on a `<canvas>` (`shareCard.ts`): the OA mark, the member's
+  first name and their numbers. Nothing is uploaded. **Share** uses the phone's share sheet where it can take files;
+  **Download** saves the PNG everywhere. Every card is text, and the PNG's alt text holds all its numbers, so screen
+  readers get the whole recap. Motion is off when the device asks for reduced motion.
+- **Picking a semester.** The recap follows the semester picker at the top; past semesters' recaps are also one tap
+  away under the cards.
+
+Endpoint: `GET /api/me/recap?semesterId=` (`SemesterRecap`). Before the recap opens it answers 404 `RECAP_NOT_READY`.
+
 ## Point requests
 
 QR check-in is the normal way to earn credit. Point requests cover what it can't, always with officer review.
@@ -183,5 +206,5 @@ Other things on the Settings screen: what each position can do
 ## Tests
 
 `EventRequirementsTest`, `PolicyDatabaseTest`, `PacePolicyTest`, `AttendanceStatsTest`, `GdRequestsTest`,
-`AbsenceRoutingTest` and `AttendanceDatabaseTest` on the server; `points-ledger`, `progress-record`,
-`requirements`, `point-requests`, `event-point-requests`, `gd-requests` and `requests-by-area` in the browser.
+`AbsenceRoutingTest`, `AttendanceDatabaseTest` and `SemesterRecapTest` on the server; `points-ledger`, `progress-record`,
+`requirements`, `point-requests`, `event-point-requests`, `gd-requests`, `requests-by-area` and `recap` in the browser.

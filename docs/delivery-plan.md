@@ -942,10 +942,11 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | S6 | `ci/pr-labels` | OAPP · SIDE LEAD | **Merged** 8 Dec | #25 | `what-changed:` and `who-needed:` labels set by a workflow |
 | S6a | `ci/pr-labels` | OAPP · SIDE LEAD | **Merged** 8 Dec | #29 | `area:` labels, set once |
 | T8b | n/a | n/a | **Dropped** 8 Dec | | Render's edge already serves gzip and brotli (main script 376 KB → 117 KB) |
-| T19 | `fix/locked-screens` | OAPP · T19 | Running | | Wave 5.1 |
+| T19 | `fix/locked-screens` | OAPP · T19 | **Merged** 8 Dec | #32 | no sideways overflow at 320/375 px for every screen; pinch-zoom kept |
 | T21 | `feat/launch-screen` | OAPP · T21 | **Merged** 8 Dec | #31 | traced logo 14 KB raw / 6 KB gzip; iPhone startup images |
 | T25 | `feat/contact-sharing` | OAPP · T25 | **Merged** 8 Dec | #28 | migration V44; email, phone and Venmo/Zelle sharing (D18) |
-| T20, T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.2–5.4 |
+| T20 | `design/spacing-system` | OAPP · T20 | Queued 8 Dec | | Wave 5.2, alone |
+| T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.3–5.4 |
 
 ---
 

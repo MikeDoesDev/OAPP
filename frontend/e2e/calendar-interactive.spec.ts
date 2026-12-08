@@ -67,6 +67,7 @@ test('on a phone, tapping a day opens its events in a sheet', async ({page, isMo
   await expect(sheet.getByRole('listitem')).toHaveCount(12);
   await sheet.getByRole('link', {name: /Crowded event 02/}).click();
   await expect(page).toHaveURL(/\/events\/c1$/);
+  await expect(page.getByRole('heading', {level: 1, name: /Crowded event 02/})).toBeVisible(); // the event page has opened
   await page.goBack();
   await expect(page).toHaveURL(/day=2026-12-03$/);
   await expect(page.getByRole('heading', {name: 'Thursday, December 3'})).toBeVisible();

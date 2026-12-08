@@ -9,7 +9,7 @@ import {PointRequestPanel} from '@/features/events/PointRequests';
 import {PointsReview} from '@/features/onboarding/GettingStarted';
 import {monthLabel, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
 
@@ -27,8 +27,8 @@ function groupByMonth(rows: AttendanceRecord[]): Array<[string, AttendanceRecord
 
 /** My attendance: every recorded check-in as a timeline by month, a semester recap, and officer corrections. */
 export function MyRecord({semester}: {semester: string}) {
-  const live = useLiveQuery<AttendanceRecord[]>(eventPaths.attendance(semester));
-  const changes = useLiveQuery<PointChange[]>(eventPaths.changes(semester));
+  const live = useLiveQuery<AttendanceRecord[]>(eventPaths.attendance(semester), CALM);
+  const changes = useLiveQuery<PointChange[]>(eventPaths.changes(semester), CALM);
   const rows = Array.isArray(live.data) ? live.data : null;
   const valid = rows?.filter((r) => !r.revoked) ?? [];
   const eventPoints = valid.reduce((n, r) => n + r.awarded_points, 0);

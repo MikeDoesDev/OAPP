@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import type {MemberEvent} from '@/features/events/api';
 import {EditEventSheet} from '@/features/officer/EditEventSheet';
 import {officerPaths, type EventAttendanceResponse} from '@/features/officer/api';
+import {checkInTier} from '@/features/officer/shared';
 import {SharePanel} from '@/features/officer/SharePanel';
 import {Link} from '@/lib/router';
 import {useLiveQuery} from '@/lib/useLiveQuery';
@@ -17,7 +18,7 @@ import {useLiveQuery} from '@/lib/useLiveQuery';
 export function OfficerEventTools({event, onChanged}: {event: MemberEvent; onChanged: () => void}) {
   const {perms} = useSession();
   const allowed = perms.canEvent({kind: event.kind, category: event.category});
-  const live = useLiveQuery<EventAttendanceResponse>(allowed ? officerPaths.eventAttendance(event.id) : null);
+  const live = useLiveQuery<EventAttendanceResponse>(allowed ? officerPaths.eventAttendance(event.id) : null, (data) => checkInTier(data?.event ? [data.event] : []));
   const [editing, setEditing] = useState<'points' | 'event' | null>(null);
   if (!allowed) return null;
   const row = live.data?.event;

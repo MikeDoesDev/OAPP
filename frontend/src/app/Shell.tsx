@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {Suspense, useEffect, useRef, useState} from 'react';
 import {
   CalendarDays,
   Menu,
@@ -21,8 +21,9 @@ import {useSession} from '@/app/session';
 import {TabBar, type Tab} from '@/app/TabBar';
 import {ThemeToggle} from '@/app/ThemeToggle';
 import {ErrorMessage} from '@/components/ErrorMessage';
+import {ScreenSkeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {eventsHome} from '@/features/events/EventsPage';
+import {eventsHome} from '@/features/events/views';
 import {unreadLabel, useGroupUnread} from '@/features/group/unread';
 import {useOfficerWaiting} from '@/features/officer/waiting';
 import {useScrollFade} from '@/app/useScrollFade';
@@ -180,7 +181,9 @@ export function Shell({path, error}: {path: string; error: string}) {
         )}
         {error && <ErrorMessage message={error} />}
         {(path === '/' || path === '/progress') && <InstallHint />}
-        <Screen path={path} />
+        <Suspense fallback={<ScreenSkeleton label="Opening this screen" />}>
+          <Screen path={path} />
+        </Suspense>
         <footer className="page-footer">Times shown in Central Time. Attendance credit is confirmed by the server.</footer>
       </main>
       <TabBar tabs={alumnus ? alumniTabs : tabs} />

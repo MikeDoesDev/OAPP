@@ -87,6 +87,7 @@
 /* ---------- Skeletons ---------- */
 .skeleton{display:block;max-width:100%;background:linear-gradient(90deg,var(--line) 25%,var(--surface-2) 50%,var(--line) 75%);background-size:200% 100%;border-radius:6px;animation:skeleton-shimmer 1.4s linear infinite}
 @keyframes skeleton-shimmer{to{background-position:-200% 0}}
+.skeleton-header{display:grid;gap:14px}
 .skeleton-rows{display:grid;gap:10px;margin:8px 0}
 .skeleton-row{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:14px}
 .skeleton-row>div{flex:1;display:grid;gap:8px}

@@ -7,10 +7,10 @@ import {Button} from '@/components/ui/button';
 import {BulkTypeSheet} from '@/features/officer/BulkTypeSheet';
 import {CreateEventSheet} from '@/features/officer/CreateEventSheet';
 import {officerPaths, qrFileName, type EventRow} from '@/features/officer/api';
-import {LiveStatus} from '@/features/officer/shared';
+import {checkInTier, LiveStatus} from '@/features/officer/shared';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {LIVE, useLiveQuery} from '@/lib/useLiveQuery';
+import {useLiveQuery} from '@/lib/useLiveQuery';
 
 type Filter = 'all' | 'current' | 'past' | 'points' | 'calendar';
 
@@ -32,7 +32,7 @@ export function eventPhase(e: EventRow, now = new Date()): {label: string; tone:
  */
 export function EventManager({semester}: {semester: string}) {
   const {perms} = useSession();
-  const live = useLiveQuery<EventRow[]>(officerPaths.events(semester), LIVE);
+  const live = useLiveQuery<EventRow[]>(officerPaths.events(semester), (rows) => checkInTier(Array.isArray(rows) ? rows : []));
   const toast = useToast();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');

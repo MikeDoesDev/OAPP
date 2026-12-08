@@ -3,7 +3,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {calendarDay, relativeTime} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Audit = {id: string; action: string; actor_name: string; subject_name: string | null; detail: string | null; created_at: string};
 type Result = {id: string; title: string; ends_on: string; standings: {name: string; completed: number; participants: number; score: number}[]};
@@ -17,7 +17,7 @@ const ACTIONS: Record<string, string> = {
 
 export function LeadershipAudit({semester}: {semester: string}) {
   const [offset, setOffset] = useState(0);
-  const query = useLiveQuery<Audit[]>(`/api/leadership/${semester}/audit?offset=${offset}`);
+  const query = useLiveQuery<Audit[]>(`/api/leadership/${semester}/audit?offset=${offset}`, CALM);
   const rows = Array.isArray(query.data) ? query.data : [];
   return (
     <section className="panel" aria-label="Leadership activity">
@@ -54,7 +54,7 @@ export function LeadershipAudit({semester}: {semester: string}) {
 
 export function ChallengeHistory({semester}: {semester: string}) {
   const [open, setOpen] = useState(false);
-  const query = useLiveQuery<Result[]>(open ? `/api/leadership/${semester}/results` : null);
+  const query = useLiveQuery<Result[]>(open ? `/api/leadership/${semester}/results` : null, CALM);
   const rows = Array.isArray(query.data) ? query.data : [];
   return (
     <section className="panel" aria-label="Challenge history">
@@ -91,7 +91,7 @@ export function ChallengeHistory({semester}: {semester: string}) {
 }
 
 export function GroupProgress({semester}: {semester: string}) {
-  const query = useLiveQuery<Progress>(`/api/leadership/${semester}/group-progress`);
+  const query = useLiveQuery<Progress>(`/api/leadership/${semester}/group-progress`, CALM);
   if (!query.data?.visible) return null;
   return (
     <section className="panel" aria-label="Group category progress">

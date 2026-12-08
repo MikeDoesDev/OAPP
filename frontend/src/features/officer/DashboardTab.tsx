@@ -2,14 +2,14 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, Section, SkeletonRows} from '@/components/kit';
 import {formatTime} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {Trophy} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {StorageMeter} from './SettingsTab';
 import {toolsPaths, type Dashboard} from './toolsApi';
 
 export function DashboardTab({semester}: {semester: string}) {
-  const live = useLiveQuery<Dashboard>(toolsPaths.dashboard(semester));
+  const live = useLiveQuery<Dashboard>(toolsPaths.dashboard(semester), CALM);
   const data = live.data?.atRisk ? live.data : null;
   const leadership = useLiveQuery<{manager: boolean}>('/api/leadership/' + semester + '/access', ONCE);
   return (

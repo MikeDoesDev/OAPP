@@ -6,7 +6,7 @@ import {Badge} from '@/components/kit';
 import {gdPaths, officerPaths, type MemberRow} from '@/features/officer/api';
 import {exportRows, LiveStatus, PaceFlag, paces} from '@/features/officer/shared';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Filter = 'all' | 'Service' | 'Brotherhood' | 'Leadership' | 'behind' | 'at-risk' | 'unexcused' | 'gd';
 
@@ -36,10 +36,10 @@ function matches(m: MemberRow, filter: Filter, gdDone: boolean): boolean {
 
 /** Every member with category totals, pace flags and unexcused absences; filterable and exportable. */
 export function MemberList({semester}: {semester: string}) {
-  const live = useLiveQuery<MemberRow[]>(officerPaths.members(semester));
+  const live = useLiveQuery<MemberRow[]>(officerPaths.members(semester), CALM);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const gd = useLiveQuery<Record<string, boolean>>(gdPaths.complete(semester));
+  const gd = useLiveQuery<Record<string, boolean>>(gdPaths.complete(semester), CALM);
   const gdDone = (m: MemberRow) => !!gd.data?.[m.id];
   const all = Array.isArray(live.data) ? live.data : [];
   const rows = all.filter((m) => (m.display_name + ' ' + m.email).toLowerCase().includes(search.trim().toLowerCase()) && matches(m, filter, gdDone(m)));

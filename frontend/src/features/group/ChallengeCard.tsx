@@ -1,6 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {api} from '@/lib/api';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {Plus} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
 import {useConfirm, useToast} from '@/components/feedback';
@@ -22,8 +22,8 @@ import {
 export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
   challenge: Challenge; memberId?: string; manager: boolean; onChange: () => void;
 }) {
-  const standings = useLiveQuery<Standing[]>('/api/leadership/challenges/' + c.id + '/standings');
-  const logs = useLiveQuery<LogEntry[]>(c.participating ? '/api/leadership/challenges/' + c.id + '/logs' : null);
+  const standings = useLiveQuery<Standing[]>('/api/leadership/challenges/' + c.id + '/standings', CALM);
+  const logs = useLiveQuery<LogEntry[]>(c.participating ? '/api/leadership/challenges/' + c.id + '/logs' : null, CALM);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [logging, setLogging] = useState(false);

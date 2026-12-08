@@ -6,7 +6,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Badge, DataTable, EmptyState, Field, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {changeRole, setPosition, toolsPaths, type Position, type RoleMember} from './toolsApi';
 
 /**
@@ -14,7 +14,7 @@ import {changeRole, setPosition, toolsPaths, type Position, type RoleMember} fro
  * access and taking away the last one ends it. Per-semester Leadership Officer appointments live under Semester.
  */
 export function RolesTab({semester}: {semester: string}) {
-  const live = useLiveQuery<RoleMember[]>(toolsPaths.roles(semester));
+  const live = useLiveQuery<RoleMember[]>(toolsPaths.roles(semester), CALM);
   const catalog = useLiveQuery<Position[]>(toolsPaths.positions, ONCE);
   const {member, canAdmin, perms} = useSession();
   const confirm = useConfirm();

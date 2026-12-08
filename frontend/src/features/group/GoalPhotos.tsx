@@ -4,11 +4,11 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** Optional photos on a goal. Only the group can see them; only the owner can add or delete. */
 export function GoalPhotos({goal, owner}: {goal: string; owner: boolean}) {
-  const live = useLiveQuery<Array<{id: string}>>('/api/leadership/goals/' + goal + '/photos');
+  const live = useLiveQuery<Array<{id: string}>>('/api/leadership/goals/' + goal + '/photos', CALM);
   const confirm = useConfirm();
   const toast = useToast();
   const [error, setError] = useState('');

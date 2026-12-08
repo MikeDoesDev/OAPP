@@ -7,7 +7,7 @@ import {Button} from '@/components/ui/button';
 import {PayoutFields} from '@/features/finance/PayoutFields';
 import {financePaths, parseDollars, submitReimbursement, uploadReceipt, type PayoutMethod, type SavedPayout} from '@/features/finance/api';
 import {todayCentral} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /**
  * The request form (F2). The member's name comes from their account and the date defaults to today. The saved
@@ -15,7 +15,7 @@ import {useLiveQuery} from '@/lib/useLiveQuery';
  */
 export function ReimbursementSheet({onClose, onSent}: {onClose: () => void; onSent: () => void}) {
   const toast = useToast();
-  const saved = useLiveQuery<SavedPayout>(financePaths.payout);
+  const saved = useLiveQuery<SavedPayout>(financePaths.payout, CALM);
   const today = todayCentral();
   const [method, setMethod] = useState<PayoutMethod>('VENMO');
   const [handle, setHandle] = useState('');

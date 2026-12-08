@@ -14,7 +14,7 @@ import {Avatar, type MemberProfile} from '@/features/me/Profile';
 import {ProfileView} from '@/features/me/ProfileView';
 import {ProfileEditor} from '@/features/me/ProfileEditor';
 import {PhotoControls} from '@/features/me/PhotoControls';
-import {CalendarFeedSettings, NotificationPreferences} from '@/features/notifications';
+import {CalendarFeedSettings, NotificationPreferences, PhoneNotifications} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
 
 type Progress = {categories: Record<string, Standing>};
@@ -200,6 +200,7 @@ export function MePage() {
       {!member.alumnus && (
         <div className="fold-part">
           <NotificationPreferences />
+          <PhoneNotifications />
         </div>
       )}
       {semester && (

@@ -14,12 +14,12 @@ import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
 import {GladiatorDashCard} from '@/features/progress/Standing';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 export function ProgressPage({semester, name}: {semester: string; name: string}) {
-  const {data, error} = useLiveQuery<Progress>(progressPaths.mine(semester));
-  const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester));
-  const events = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const {data, error} = useLiveQuery<Progress>(progressPaths.mine(semester), CALM);
+  const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester), CALM);
+  const events = useLiveQuery<EventsResponse>(eventPaths.list(semester), CALM);
   const eventList = Array.isArray(events.data?.events) ? events.data!.events : null;
   const daysLeft = data ? Object.values(data.categories)[0]?.pace?.daysLeft : undefined;
   // /attendance (old links, notifications) lands here scrolled to My record.
@@ -115,7 +115,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
  * categories they still need. Hidden once every requirement is met.
  */
 function NextChances({semester, needed}: {semester: string; needed: string[]}) {
-  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
+  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester), CALM);
   const events = Array.isArray(live.data?.events) ? live.data!.events : null;
   if (needed.length === 0 || !events) return null;
   const chances = events.filter((e) => (e.status === 'UPCOMING' || e.status === 'OPEN') && e.category !== null && needed.includes(e.category)).slice(0, 3);

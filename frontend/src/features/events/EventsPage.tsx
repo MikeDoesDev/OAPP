@@ -8,36 +8,14 @@ import {eventPaths, type AbsenceRequest, type EventsResponse, type MemberEvent} 
 import {EventCalendar} from '@/features/events/EventCalendar';
 import {EventList} from '@/features/events/EventList';
 import {PastEvents} from '@/features/events/PastEvents';
-import {TimeGrid, type GridMode} from '@/features/events/TimeGrid';
+import {TimeGrid} from '@/features/events/TimeGrid';
+import {eventsAddress, VIEW_KEY, type EventsView} from '@/features/events/views';
 import {eventStart} from '@/features/events/status';
 import {dayKey, longDay, todayCentral} from '@/lib/format';
 import {navigate} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 const UPCOMING_FIRST = 12;
-
-export type EventsView = 'list' | GridMode | 'month';
-const VIEW_KEY = 'events-view';
-const VIEWS: EventsView[] = ['list', 'day', '3day', 'week', 'month'];
-
-/** The address for a view, e.g. /events/calendar?mode=week&day=2026-12-03. Month without a mode stays /events/calendar. */
-export function eventsAddress(view: EventsView, day?: string | null): string {
-  if (view === 'list') return '/events';
-  const q = new URLSearchParams();
-  if (view !== 'month') q.set('mode', view);
-  if (day) q.set('day', day);
-  return '/events/calendar' + (q.toString() ? '?' + q.toString() : '');
-}
-
-/** Where the Events tab goes: the last view chosen on this device, Week to start (mobile-ux-plan item 3, decision U1). */
-export function eventsHome(): string {
-  try {
-    const saved = localStorage.getItem(VIEW_KEY) as EventsView | null;
-    return eventsAddress(saved && VIEWS.includes(saved) ? saved : 'week');
-  } catch {
-    return eventsAddress('week');
-  }
-}
 
 function viewFromAddress(view: 'list' | 'calendar'): EventsView {
   if (view === 'list') return 'list';
@@ -65,8 +43,8 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
     }
     navigate(eventsAddress(next, next === 'list' ? null : day), {replace: true, keepScroll: true});
   };
-  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester));
-  const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester));
+  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester), CALM);
+  const requests = useLiveQuery<AbsenceRequest[]>(eventPaths.absences(semester), CALM);
   // Search as you type (mobile-ux-plan item 13): title, category or place. While searching, every match shows.
   const [query, setQuery] = useState('');
   const needle = query.trim().toLocaleLowerCase();

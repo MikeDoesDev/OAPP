@@ -50,9 +50,14 @@ if the two server lists disagree. The server returns the app shell for these pat
 
 ## Loading data
 
-`useLiveQuery<T>(path, interval)` loads, refreshes while the page is visible, and refreshes when the member returns
-to the app. Intervals: `LIVE` (5 s: only the officer event list and an event's live attendance), `STANDARD` (15 s,
-the default: member pages and most officer lists), `ONCE` (load once, refresh on return or after a save).
+`useLiveQuery<T>(path, tier)` loads, refreshes while the page is visible, and refreshes when the member returns to
+the app or comes back online. Pick the tier on purpose: `LIVE` (5 s: only officer views of an event whose check-in
+window is open, via `checkInTier`), `ACTIVE` (30 s: officer request queues and the notification bell), `CALM`
+(2 min: member pages and most officer lists), `ONCE` (load once, refresh on return or after a save). Two components
+asking for the same path share one request. Failed refreshes back off (2×, 4× …, at most 2 minutes).
+
+**New screens load on demand.** Add them to `Screen.tsx` with `onDemand(() => import(...), (m) => m.Screen)`; only
+My progress and check-in belong in the first download. The build warns if the main script passes 500 KB.
 Screens must tolerate a missing or oddly shaped response without crashing (`Array.isArray(...)`, optional
 chaining); one bad response should cost one section, not the whole app.
 

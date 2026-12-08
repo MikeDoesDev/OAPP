@@ -5,7 +5,7 @@ import {useConfirm, useToast} from '@/components/feedback';
 import {Badge, CardChip, type Tone} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
-import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
+import {CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import type {MemberEvent} from '@/features/events/api';
 
 export type PointRequest = {
@@ -76,8 +76,8 @@ export const myPointRequestsPath = (semester: string) => '/api/me/point-requests
  * page); without, the member picks a recent event or describes another activity.
  */
 export function PointRequestSheet({semester, event, onClose, onSent}: {semester: string; event?: MemberEvent; onClose: () => void; onSent: () => void}) {
-  const mine = useLiveQuery<PointRequest[]>(event ? null : myPointRequestsPath(semester));
-  const events = useLiveQuery<{events: MemberEvent[]}>(event ? null : '/api/me/events?semesterId=' + semester);
+  const mine = useLiveQuery<PointRequest[]>(event ? null : myPointRequestsPath(semester), CALM);
+  const events = useLiveQuery<{events: MemberEvent[]}>(event ? null : '/api/me/events?semesterId=' + semester, CALM);
   const officers = useLiveQuery<Array<{id: string; display_name: string}>>('/api/me/point-requests/officers', ONCE);
   const [kind, setKind] = useState<'EVENT' | 'OTHER'>('EVENT');
   const [busy, setBusy] = useState(false);
@@ -197,7 +197,7 @@ export function PointRequestSheet({semester, event, onClose, onSent}: {semester:
 }
 
 export function PointRequestPanel({semester}: {semester: string}) {
-  const mine = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester));
+  const mine = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester), CALM);
   const [open, setOpen] = useState(false);
   const [listError, setListError] = useState('');
   const confirm = useConfirm();

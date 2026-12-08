@@ -9,7 +9,7 @@ import {useMarkPostsSeen} from '@/features/group/unread';
 import {Avatar} from '@/features/me/Profile';
 import {relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** What a feed entry says, e.g. "logged 2 on Read 3 books". */
 function activityText(item: FeedItem): string {
@@ -31,7 +31,7 @@ function activityText(item: FeedItem): string {
  * itself every few seconds while open, so new posts appear without reloading.
  */
 export function ActivityFeed({semester, feed, memberId, refresh}: {semester: string; feed: FeedItem[]; memberId: string; refresh: () => void}) {
-  const postsLive = useLiveQuery<GroupPost[]>(postPaths.list(semester));
+  const postsLive = useLiveQuery<GroupPost[]>(postPaths.list(semester), CALM);
   const posts = Array.isArray(postsLive.data) ? postsLive.data : [];
   // Opening Activity (and each newer post while it's open) clears the dot on the Group tab.
   useMarkPostsSeen(Array.isArray(postsLive.data) ? posts[0]?.id ?? 'none' : undefined);

@@ -79,6 +79,8 @@ The lead names and tags each thread when it starts, and adds `done` when its pul
    production. **Any PR with a migration waits for Mike's backup first.** Merge method: **Create a merge commit**
    (matches the history: "Merge X into main"). The branch is deleted automatically afterwards.
 
+The lead's own way of working, and the handoff between leads, is in [lead-playbook.md](lead-playbook.md).
+
 ### 2.5 Shared rules that prevent collisions
 - **Simple, neat, thorough.** Mike's standard for every task: the simplest design that fully meets the spec, done
   correctly and completely, and clean to look at, both in the app (consistent spacing, type and wording with the

@@ -121,13 +121,19 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 
 - `frontend/src/lib/api.ts` makes every request, adds the CSRF token to writes, and turns error responses into
   `ApiError`.
-- `useLiveQuery(path, interval)` (`frontend/src/lib/useLiveQuery.ts`) loads data and refreshes it while the page is
-  visible, and again when the member comes back to the app. Three speeds:
-  - `LIVE`, every 5 seconds: the officer event list and an event's live attendance;
-  - `STANDARD`, every 15 seconds: the default, used by member pages such as Progress and by most officer lists;
+- `useLiveQuery(path, tier)` (`frontend/src/lib/useLiveQuery.ts`) loads data and refreshes it while the page is
+  visible, again when the member comes back to the app or back online, and at once after a save (`refresh()`).
+  Every call names its tier:
+  - `LIVE`, every 5 seconds: officer views of an event whose check-in window is open right now (`checkInTier`);
+  - `ACTIVE`, every 30 seconds: officer request queues and the notification bell;
+  - `CALM`, every 2 minutes: member pages such as Progress, Events and Group, and most officer lists;
   - `ONCE`: load once, then refresh on return to the app or after a save.
-  Polling stops while the page is hidden. A failed refresh keeps the last data and shows a warning; a `401` or
-  `403` clears it.
+  Components on screen that ask for the same path share one request. Polling stops while the page is hidden or the
+  device is offline. After a failed refresh the wait doubles (2×, 4× …, at most 2 minutes) until one succeeds; the
+  last data stays on screen with a warning. A `401` or `403` clears it and stops polling.
+- Only the shell, My progress and check-in are in the first download. Every other screen (and the Leadership
+  Portal, officer tools on an event page, and the alumni map) downloads the first time it opens (`onDemand` in
+  `frontend/src/app/onDemand.tsx`), so members never download officer code.
 - Every screen has a real address. The server returns the app shell for those addresses only (`AppRoutes`,
   `PortalController`), never for `/api`. See [frontend-guide.md](frontend-guide.md).
 - A small service worker (`frontend/public/sw.js`) keeps the app's own files so it draws itself with no signal. It

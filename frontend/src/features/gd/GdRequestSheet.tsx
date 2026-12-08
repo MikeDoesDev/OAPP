@@ -7,7 +7,7 @@ import {Button} from '@/components/ui/button';
 import {eventPaths, type MemberEvent} from '@/features/events/api';
 import {submitGdRequest, type GdKind, type NewGdRequest} from '@/features/gd/api';
 import {shortDate, todayCentral} from '@/lib/format';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 const TITLES: Record<GdKind, string> = {CALL: 'Log a call', BLITZ: 'Sponsorship Blitz', ACTIVITY: 'Qualifying activity'};
 const DESCRIPTIONS: Record<GdKind, string> = {
@@ -21,7 +21,7 @@ const CHECKED_IN: string[] = ['ATTENDED', 'LATE', 'CREDIT_REMOVED'];
 /** The three Gladiator Dash request forms (spec Phase 3). Limits match the server: GdRequests.submit. */
 export function GdRequestSheet({kind, semester, onClose, onSent}: {kind: GdKind; semester: string; onClose: () => void; onSent: () => void}) {
   const toast = useToast();
-  const events = useLiveQuery<{events: MemberEvent[]}>(kind === 'CALL' ? null : eventPaths.list(semester));
+  const events = useLiveQuery<{events: MemberEvent[]}>(kind === 'CALL' ? null : eventPaths.list(semester), CALM);
   const [choice, setChoice] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);

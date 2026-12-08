@@ -9,7 +9,7 @@ import type {Standing} from '@/features/progress/Pace';
 import {withQuery} from '@/lib/api';
 import {formatTime, shortDate} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** One record behind a category total (GET /api/me/points/{category}). */
 export type LedgerRow = {
@@ -41,7 +41,7 @@ function why(r: LedgerRow): string {
  * to the number on the card. Requests still waiting are listed apart, because they don't count yet.
  */
 export function LedgerSheet({semester, category, onClose}: {semester: string; category: string; onClose: () => void}) {
-  const live = useLiveQuery<Ledger>(withQuery(`/api/me/points/${encodeURIComponent(category)}`, {semesterId: semester}));
+  const live = useLiveQuery<Ledger>(withQuery(`/api/me/points/${encodeURIComponent(category)}`, {semesterId: semester}), CALM);
   const data = live.data;
   return (
     <Sheet open onClose={onClose} title={`${category} points`} description={data ? `${data.total} ${data.total === 1 ? 'point' : 'points'} counted this semester` : undefined}>

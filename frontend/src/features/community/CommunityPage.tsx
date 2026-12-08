@@ -4,7 +4,7 @@ import {Button} from '@/components/ui/button';
 import {Sheet} from '@/components/Dialog';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {calendarDay, formatTime} from '@/lib/format';
 import {communityApi, communityBase, type CommunitySummary, type Post, type Poll, type DocumentLink} from './api';
 import {PostForm, PollForm, DocumentForm} from './CommunityForms';
@@ -37,11 +37,11 @@ export function CommunityPage({path}: {path: string}) {
 }
 
 function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
-  const summary = useLiveQuery<CommunitySummary>(communityBase + '/summary');
+  const summary = useLiveQuery<CommunitySummary>(communityBase + '/summary', CALM);
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState('');
   const endpoint = tab === 'bulletin' ? 'posts' : tab === 'docs' ? 'documents' : 'polls';
-  const query = useLiveQuery<Array<Post | Poll | DocumentLink>>(`${communityBase}/${endpoint}?offset=${offset}&search=${encodeURIComponent(search)}`);
+  const query = useLiveQuery<Array<Post | Poll | DocumentLink>>(`${communityBase}/${endpoint}?offset=${offset}&search=${encodeURIComponent(search)}`, CALM);
   const rows = Array.isArray(query.data) ? query.data : [];
   const [editing, setEditing] = useState<Post | DocumentLink | 'new' | null>(null);
   const [removing, setRemoving] = useState<Removal | null>(null);

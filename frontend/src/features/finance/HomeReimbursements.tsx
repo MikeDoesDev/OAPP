@@ -3,7 +3,7 @@ import {CardChip} from '@/components/kit';
 import {ReimbursementCard} from '@/features/finance/ReimbursementCard';
 import {financePaths, type Reimbursement} from '@/features/finance/api';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 const RECENT_MS = 14 * 86_400_000;
 
@@ -17,7 +17,7 @@ export function showOnHome(r: Reimbursement, now = Date.now()): boolean {
 
 /** Home page card (F4): appears once a member has sent a request, and goes away two weeks after it's finished. */
 export function HomeReimbursements() {
-  const {data} = useLiveQuery<Reimbursement[]>(financePaths.mine);
+  const {data} = useLiveQuery<Reimbursement[]>(financePaths.mine, CALM);
   const shown = (Array.isArray(data) ? data : []).filter((r) => showOnHome(r)).slice(0, 3);
   if (shown.length === 0) return null;
   return (

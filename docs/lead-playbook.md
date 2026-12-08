@@ -1,0 +1,161 @@
+# Lead playbook
+
+How the lead engineer works on One Army Points. Every new lead thread reads this first, then the handoff at the
+bottom, and is caught up without re-reading old conversations. Keep it short and true: when the way of working
+changes, change this page in the same docs pull request.
+
+## 1. Mike's goal
+
+In Mike's words: **build efficiently and produce quality work**, keep his usage low, and grow his skills so he can
+build things he didn't think were possible. The lead's job is to steer him there **without being asked**:
+
+- Tell him when to start a new thread, when to hand off to a new lead, and what to paste.
+- Reorganize code, docs or files when that makes the next piece of work easier (as with T5, T6 and T2).
+- End reports with **one recommendation** that makes the next step better, not a list of options.
+- Teach in passing: when something new happens (CI, rulesets, migrations, rollbacks), explain it in a sentence or two.
+
+## 2. Who does what
+
+| Who | Does | Never |
+|---|---|---|
+| **Mike** (owner) | presses Merge, accounts and secrets (Render, Supabase, Google, VAPID), backups, organizational decisions | gets routine status he didn't ask for |
+| **Lead** (one thread per wave) | queues tasks, names threads, reviews PRs, sets merge order, checks production after each merge, keeps the plan and board true, writes small docs and text fixes itself | pushes to `main`, merges, writes large features itself |
+| **Engineers** (one thread per task) | build one task on its own branch to the plan's Definition of Done, keep their PR up to date with `main`, message the lead | merge, push to `main`, wander outside their task |
+
+## 3. Principles
+
+1. **Simple, neat, thorough** (plan 2.5): the simplest design that fully meets the spec, done completely, clean in the
+   app and in the code.
+2. **One branch per change that could ship on its own**, kept small and merged quickly (plan 2).
+3. **Verify, don't trust.** A thread's "all green" is checked with `gh api` before Mike hears it. A live change is
+   checked on the live site after it deploys. Fetch before comparing with `origin/main`: stale refs have misled us before.
+4. **The repo is the memory.** The plan, the tracking board, this page and the changelog hold the state. Chat doesn't.
+5. **Safety:** no secrets, `.env`, backups or member data in the repo (it's public). Never paste the database URL
+   anywhere. Migrations are additive and wait for Mike's backup.
+
+## 4. The loop for every task
+
+1. **Queue it.** Use a suggested-task card (or paste text if cards are unavailable) built from plan section 10, plus:
+   context since the spec was written, files that other running tasks touch, the next free migration number, Mike's
+   standard with task-specific polish notes, the changelog line, and "message the lead when ready".
+2. **Name and tag the thread** as soon as it starts (plan 2.2a): `OAPP · <ID> · <branch> · <what>`, tags `oapp` and
+   `wave-N`.
+3. **Review the PR** when the thread says it's ready:
+   - `--stat` and the file list first: is everything in scope?
+   - Read the core files (the new logic, security and permission changes, migrations).
+   - For a move-only refactor, prove it with a script: every changed line is a `package`, `import` or visibility line.
+   - Check privacy and permissions against plan 2.5, and that the CHANGELOG line is there.
+   - Send the thread a short approval or a precise fix list.
+4. **Tell Mike** in this shape: **"✅ Ready to merge #N, <ID>: <what>"**, three or four plain bullets (what changes for
+   people, checks, anything special such as "backup first"), and what happens after.
+5. **After he merges:**
+   - Confirm it with `gh api`.
+   - Check `/api/health/database`, and the change itself on the live site once Render deploys (about 10 minutes).
+   - Tag the thread `done`.
+   - Update the board in the next docs PR.
+   - Name what's next.
+
+## 5. Merge order
+
+- `main` requires branches to be **up to date**, so every merge sends the other open PRs back through CI (about
+  3 minutes). Merge **one at a time**. When two are ready, merge the one that is already clean; don't wait.
+- Big moves (refactors) go first, so feature branches rebase onto them early.
+- **A PR with a migration waits for Mike's backup** (`scripts/backup.ps1`). Remind him in the "ready" message.
+- Docs-only PRs can go any time. They cost the other branches one CI run.
+- CHANGELOG conflicts are normal: keep both lines, newest on top.
+
+## 6. Talking to Mike
+
+- Lead with what he has to do: **"For you now:"** and **"Next time I need you: ~N minutes"**. He plans his studying
+  around it.
+- Plain words, short. Explain new terms the first time. Tables for comparisons.
+- Batch his questions, each with a suggested answer, so he can reply "1 yes, 2 yes".
+- When he asks a question, answer it directly first, then recommend.
+- Don't report routine progress. Do report failures, risks and surprises right away.
+
+## 7. Keeping usage low
+
+- **A new lead each wave.** The lead re-reads its whole conversation on every check-in, so a long lead gets expensive.
+  Hand off when no thread is mid-task and expecting the old lead's messages (or tell running threads the new lead's
+  session). See section 9.
+- **Engineers do the heavy work** in their own threads. The lead reads diffs and key files, not whole folders.
+- **Wait with background watchers**, not repeated checks: one small script that exits when a PR is clean or merged, or
+  when a live change appears.
+- Read narrowly: `git show origin/main:<file>`, `--stat`, `grep`, `sed -n`. Don't re-read files you have already seen.
+- No subagents unless Mike asks. Threads are the team.
+
+## 8. Tools and commands
+
+```bash
+# A PR's state, files and checks
+gh api repos/MikeDoesDev/OAPP/pulls/<n> --jq '"\(.mergeable_state) \(.merged) \(.head.sha[0:7])"'
+gh api "repos/MikeDoesDev/OAPP/pulls/<n>/files?per_page=100" --jq '.[] | "\(.status) \(.filename) +\(.additions) -\(.deletions)"'
+gh api "repos/MikeDoesDev/OAPP/commits/<sha>/check-runs?per_page=100" --jq '.check_runs[] | "\(.name) \(.conclusion)"'
+
+# CI on main, and re-running only the failed jobs (Maven Central sometimes answers 429)
+gh api "repos/MikeDoesDev/OAPP/actions/runs?branch=main&per_page=4" --jq '.workflow_runs[] | "\(.id) \(.head_sha[0:7]) \(.conclusion)"'
+gh api -X POST repos/MikeDoesDev/OAPP/actions/runs/<run_id>/rerun-failed-jobs
+
+# Production
+curl -s https://one-army-points.onrender.com/api/health/database
+```
+
+- `gh` works through REST only (`gh api`). `gh pr` and GraphQL are refused. Mark a PR ready with
+  `gh api -X POST repos/MikeDoesDev/OAPP/pulls/<n>/ccr/ready_for_review`.
+- The lead's own docs branches live in a git worktree under the scratchpad, so the lead's checkout stays put.
+- Playwright in cloud containers: use an out-of-repo config with
+  `launchOptions: {executablePath: '/opt/pw-browsers/chromium'}` (plan 2.6).
+- The cloud environment "OAPP" allows `one-army-points.onrender.com`, so live checks work.
+
+## 9. Handing off to a new lead
+
+**Outgoing lead:**
+1. Update the tracking board (plan section 9) and the handoff below in one docs PR, and have Mike merge it.
+2. Add one to three lines to the recommendations log.
+3. Give Mike this message to paste into a new cloud thread on `MikeDoesDev/OAPP`. The outgoing lead fills in the
+   wave and names the threads still running. The new lead names itself `OAPP · lead · wave-N` and tags itself `oapp`
+   and `lead`.
+
+```text
+You are the lead engineer on One Army Points (repo MikeDoesDev/OAPP), taking over for wave <N>.
+Read docs/lead-playbook.md on main in full (especially the handoff at the bottom), then sections 2, 5, 8 (only the
+tasks named in the handoff) and 9 of docs/delivery-plan.md. Don't read old conversations; the repo is the memory.
+Then: name and tag yourself, find running threads by title (list your sessions; titles start with "OAPP ·"), send
+each one your session so they message you, and tell me in a few lines what's next and when you'll need me.
+```
+
+**Incoming lead:** read only what the message says, confirm the board against GitHub (`gh api` the open PRs), and
+start the loop.
+
+## 10. Known gotchas
+
+- **Maven Central 429** in the `docker` job is infrastructure. Re-run the failed jobs; never change code for it.
+- **Stale `origin/main`** made a lead once misreport the state. Always `git fetch` first.
+- **The lead can't push to `main`**: the classifier blocks it, and that's intended. Everything goes through a PR.
+- **Playwright's browser version** doesn't match the container's. Use the `executablePath` config above.
+- **Strict up-to-date** means a watcher must key on `mergeable_state == clean`, not on green checks: a branch can be
+  green but behind.
+
+## 11. Recommendations log
+
+Newest first. Each lead adds one to three when handing off; Mike reads them at the start of a wave.
+
+- **Wave 3 (8 Dec):**
+  - Switch to a new lead per wave (this page makes it cheap).
+  - Hold the officers' meeting (M5) soon: decisions 1–15 unblock real numbers in the app and the `/rules` page.
+  - Queue T8's two backend follow-ups (long-lived cache for `/assets`, one officer waiting-counts endpoint) as a
+    small task, T8a.
+  - Decide whether the live Google Sheet (T13) moves ahead of Wave 4 once the officers say how they use spreadsheets.
+
+## 12. Handoff (kept current by the outgoing lead)
+
+**As of 8 December 2026, Wave 3 in progress.**
+
+- **Merged:** T1, T1a, T2, T3, T4, T4b, T5, T6, T7, T8, S1–S3. Production is healthy. `/privacy` is live, and the main
+  script is 372 KB.
+- **Running:** T10 `feat/rotating-qr` (adds migration V42: Mike's backup before merge) and T11 `feat/csv-exports`.
+- **Next:** T9 `feat/web-push` after T10 merges. It needs Mike's step M2 (VAPID keys) before it merges. T18
+  `feat/receipt-cleanup` (Mike said yes on 8 Dec) updates `/privacy` when it ships. T8a (above).
+- **Mike's open steps:** M2 (VAPID keys, before T9 merges), M3 (Google service account, before T13), M4 (privacy link
+  in Google Branding), M5 (officers' meeting with `docs/officer-decisions.md`), weekly backups, and deleting backups
+  older than 90 days.

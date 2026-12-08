@@ -9,7 +9,7 @@ import {ChallengeHistory} from '@/features/group/History';
 import {JoinGroup} from '@/features/group/JoinGroup';
 import {Avatar} from '@/features/me/Profile';
 import {Link} from '@/lib/router';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {useGroupUnread} from '@/features/group/unread';
 
 export type GroupView = 'goals' | 'activity' | 'challenges';
@@ -20,7 +20,7 @@ export type GroupView = 'goals' | 'activity' | 'challenges';
  * and Challenges (the weekly group challenge). Goals are private to the group and never affect points.
  */
 export function GroupPage({semester, view, manager}: {semester: string; view: GroupView; manager: boolean}) {
-  const live = useLiveQuery<GroupHome>(groupPaths.home(semester));
+  const live = useLiveQuery<GroupHome>(groupPaths.home(semester), CALM);
   const unread = useGroupUnread().count;
   const data = live.data && typeof live.data.assigned === 'boolean' ? live.data : null;
   const feed = Array.isArray(data?.feed) ? data!.feed! : [];

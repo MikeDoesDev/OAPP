@@ -7,12 +7,12 @@ import {Button} from '@/components/ui/button';
 import {ReimbursementCard} from '@/features/finance/ReimbursementCard';
 import {ReimbursementSheet} from '@/features/finance/ReimbursementSheet';
 import {financePaths, withdrawReimbursement, type Reimbursement} from '@/features/finance/api';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** More → Reimbursements (F4): ask to be paid back, then follow each request as its own card. */
 export function ReimbursementsPage() {
   const toast = useToast();
-  const {data, error, refresh} = useLiveQuery<Reimbursement[]>(financePaths.mine);
+  const {data, error, refresh} = useLiveQuery<Reimbursement[]>(financePaths.mine, CALM);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState('');
   const rows = Array.isArray(data) ? data.filter((r) => r.status !== 'WITHDRAWN') : null;

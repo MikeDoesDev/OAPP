@@ -2,7 +2,7 @@ import {useState, type FormEvent} from 'react';
 import {Field} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {ErrorMessage} from '@/components/ErrorMessage';
-import {useLiveQuery} from '@/lib/useLiveQuery';
+import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {communityApi, communityBase, type Post, type Reply} from './api';
 
 /** What an officer or a reply's author asks to remove; the page asks for the reason. */
@@ -26,7 +26,7 @@ export function Replies({
   busy: boolean;
 }) {
   const [offset, setOffset] = useState(0);
-  const live = useLiveQuery<Reply[]>(offset ? `${communityBase}/posts/${post.id}/replies?offset=${offset}` : null);
+  const live = useLiveQuery<Reply[]>(offset ? `${communityBase}/posts/${post.id}/replies?offset=${offset}` : null, CALM);
   const replies = offset ? (Array.isArray(live.data) ? live.data : []) : (post.replies ?? []);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

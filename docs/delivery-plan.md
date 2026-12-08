@@ -936,11 +936,12 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
 | S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
-| S6 | `ci/pr-labels` | Lead2? | In review | #25 | type and `migration` labels on every PR |
+| S6 | `ci/pr-labels` | OAPP · SIDE LEAD | **Merged** 8 Dec | #25 | `what-changed:` and `who-needed:` labels set by a workflow |
+| S6a | `ci/pr-labels` | OAPP · SIDE LEAD | Draft | #29 | `area:` labels |
 | T8b | n/a | n/a | **Dropped** 8 Dec | | Render's edge already serves gzip and brotli (main script 376 KB → 117 KB) |
-| T19 | `fix/locked-screens` | OAPP · T19 | Queued 8 Dec | | Wave 5.1 |
-| T21 | `feat/launch-screen` | OAPP · T21 | Queued 8 Dec | | Wave 5.1; logo from `docs/brand/` |
-| T25 | `feat/contact-sharing` | OAPP · T25 | Queued 8 Dec | | Wave 5.1; migration V44; alumni see shared details |
+| T19 | `fix/locked-screens` | OAPP · T19 | Running | | Wave 5.1 |
+| T21 | `feat/launch-screen` | OAPP · T21 | Running | | Wave 5.1; logo from `docs/brand/` |
+| T25 | `feat/contact-sharing` | OAPP · T25 | Draft | #28 | Wave 5.1; migration V44 (backup first); alumni see shared details |
 | T20, T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.2–5.4 |
 
 ---

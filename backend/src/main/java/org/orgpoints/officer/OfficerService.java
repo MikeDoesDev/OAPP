@@ -136,4 +136,27 @@ public class OfficerService {
   var changes=db.queryForList("SELECT p.id,p.action,p.category,p.delta,p.reason,p.created_at,m.display_name AS officer_name FROM point_audit p JOIN members m ON m.id=p.actor_id WHERE p.member_id=? AND p.semester_id=? ORDER BY p.created_at DESC",member,semester);
   return Map.of("member",rows.getFirst(),"progress",attendance.progress(member,semester),"attendance",attendance.history(member,semester),"changes",changes);
  }
+ /**
+  * How many decisions wait for this officer (the badge on More), by the same rules as each queue: point requests and
+  * absences in the areas they decide, GD requests if they review them, reimbursements (waiting or to pay) with finance.
+  * A queue they can't act on is left out. COUNT queries only; the queues themselves stay on the Requests screen.
+  */
+ public Map<String,Long> waiting(MemberAccess.Member officer,UUID semester){
+  var perms=Positions.permissions(db,officer);
+  var out=new LinkedHashMap<String,Long>();
+  if(perms.stream().anyMatch(p->p.startsWith("requests_")))
+   out.put("pointRequests",waitingIn("SELECT COALESCE(r.category,e.category) AS category,count(*) AS waiting FROM point_requests r LEFT JOIN events e ON e.id=r.event_id WHERE r.semester_id=? AND r.status='PENDING' GROUP BY 1",semester,c->Positions.canDecidePointRequest(perms,c)));
+  if(perms.contains("gd")||perms.stream().anyMatch(p->p.startsWith("requests_")))
+   out.put("absences",waitingIn("SELECT e.category,count(*) AS waiting FROM absence_requests r JOIN events e ON e.id=r.event_id WHERE e.semester_id=? AND r.status='PENDING' GROUP BY 1",semester,c->Positions.canDecideArea(perms,c)));
+  if(perms.contains("gd")||Responsibilities.holdsAny(db,officer.id(),Responsibilities.GD))
+   out.put("gd",db.queryForObject("SELECT count(*) FROM gd_requests WHERE semester_id=? AND status='PENDING'",Long.class,semester));
+  if(perms.contains("finance"))
+   out.put("reimbursements",db.queryForObject("SELECT count(*) FROM reimbursements WHERE status IN ('PENDING','APPROVED')",Long.class));
+  out.put("total",out.values().stream().mapToLong(Long::longValue).sum());
+  return out;
+ }
+ /** Sums per-category counts over the categories this officer decides. */
+ private long waitingIn(String countsByCategory,UUID semester,java.util.function.Predicate<String> decides){
+  return db.queryForList(countsByCategory,semester).stream().filter(r->decides.test((String)r.get("category"))).mapToLong(r->((Number)r.get("waiting")).longValue()).sum();
+ }
 }

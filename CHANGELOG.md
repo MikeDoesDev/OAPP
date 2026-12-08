@@ -8,6 +8,8 @@ When it merges, the line moves under that day's date with the pull request or me
 
 ## Unreleased
 
+- The seven largest screen files are split into smaller parts; nothing visible changes
+  (T6, [MikeDoesDev/OAPP#10](https://github.com/MikeDoesDev/OAPP/pull/10))
 - Public privacy notice at `/privacy`, linked from sign-in and Me (T4).
   ([MikeDoesDev/OAPP#6](https://github.com/MikeDoesDev/OAPP/pull/6))
 - CI runs in about 3 minutes instead of 8, with the browser tests split over 4 machines; three timing-sensitive tests

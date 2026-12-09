@@ -15,6 +15,8 @@ export type Member = {
   alumnus?: boolean;
   /** Scoped roles held today (docs/decisions.md D1): 'head_cca', 'cca', 'gd_marketing', 'gd_logistics'. Never officer access. */
   responsibilities?: string[];
+  /** Accountability buddies are switched on for them (T27); otherwise Me says they're coming soon. */
+  buddies?: boolean;
 };
 
 export const PERMISSIONS = ['events_all', 'events_brotherhood', 'events_service', 'events_leadership', 'requests_all', 'requests_brotherhood',

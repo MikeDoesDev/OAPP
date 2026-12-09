@@ -53,7 +53,9 @@ channel link. **Nothing is ever posted to Slack** by the app (V35).
 - Four kinds, each with its own on/off preference in Me → Settings: **request decisions** (point requests, absences
   and reimbursements, including "Reimbursement paid"), **bulletin posts**, **open polls**, and **upcoming mandatory
   events**. A fifth, **Semester recap**, comes once a semester when the recap opens and has no preference (see
-  [points-and-requests.md](points-and-requests.md#semester-recap)).
+  [points-and-requests.md](points-and-requests.md#semester-recap)). A sixth, **Accountability buddy**, appears only
+  while buddies are switched on: an invitation waiting for you, or your buddy's check-in. It has no preference either;
+  ending the pair stops it ([points-and-requests.md](points-and-requests.md#accountability-buddies-t27-decision-d19)).
 - The feed is built from the source records each time, so a removed post disappears and no background job makes
   duplicates. It holds up to 200 items from the last 90 days, plus mandatory events in the next 7 days. Unread counts
   refer to that window. Read markers belong to their owner.

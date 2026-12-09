@@ -30,6 +30,10 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   is paid, denied or withdrawn (officer decision #16, T18). The default keeps them; the page names no number.
 - **Contact sharing (T25, D18):** "Who can see what" says email, phone and Venmo or Zelle show only if the member
   shares them, to members and alumni, and that reimbursement requests are never shared.
+- **Accountability buddies (T27, D19):** "Who can see what" lists exactly what a buddy sees, only with consent from
+  both, and that alumni can't take part; "What the app stores" lists pairs and check-in messages. The feature is off
+  until the officers decide (officer decision 17), but the page describes it now so it is already true when they
+  switch it on.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

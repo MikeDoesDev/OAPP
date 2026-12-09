@@ -81,6 +81,8 @@ public class MemberAccess {
   out.put("permissions",Positions.PERMISSIONS.stream().filter(Positions.permissions(db,member)::contains).toList());
   // Scoped roles (D1): head_cca, cca, gd_marketing, gd_logistics. They never make someone an officer.
   out.put("alumnus",Alumni.isAlumnus(db,member.id()));
+  // Accountability buddies (T27): whether the setting lets this member take part; otherwise Me shows "Coming soon".
+  out.put("buddies",org.orgpoints.buddies.Buddies.available(db,member.id()));
   out.put("responsibilities",db.queryForList("SELECT role FROM responsibilities WHERE member_id=? AND revoked_at IS NULL AND ends_on>=(now() AT TIME ZONE 'America/Chicago')::date ORDER BY role",String.class,member.id()));
   return out;
  }

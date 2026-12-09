@@ -3,8 +3,14 @@ import {api} from '@/lib/api';
 import {Megaphone} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
+import {Segmented} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {centralToday, FORMAT_LABELS, type ChallengeFormat} from '@/features/group/challengeModel';
+import {centralToday, FORMAT_LABELS, type ChallengeFormat, type Scoring} from '@/features/group/challengeModel';
+
+const RANKINGS: Array<{value: Scoring; label: string}> = [
+  {value: 'TOTAL', label: 'Total'},
+  {value: 'PER_MEMBER', label: 'Per member'},
+];
 
 type Preset = {label: string; title: string; format: ChallengeFormat; unit: string; target: number; instructions: string};
 
@@ -41,6 +47,7 @@ export function weekRange(today: string, offset: number): [string, string] {
 /** Leadership Officer form for publishing a challenge, with reusable formats and presets. */
 export function PublishChallenge({semester, disabled}: {semester: string; disabled: boolean}) {
   const [format, setFormat] = useState<ChallengeFormat>('rounds');
+  const [scoring, setScoring] = useState<Scoring>('TOTAL');
   const [values, setValues] = useState({title: '', instructions: '', unit: 'rounds', target: '20'});
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
@@ -67,7 +74,9 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
         title: values.title,
         instructions: values.instructions,
         format,
-        unit: format === 'completion' || format === 'daily' ? null : values.unit,
+        // Completion challenges are scored by how many finish; the server keeps them on the capped average.
+        scoring: format === 'completion' ? null : scoring,
+        unit: format === 'completion' || format === 'daily' ? null : values.unit.trim() || null,
         target: format === 'completion' ? 1 : Number(values.target),
         startsOn: f.get('start'),
         endsOn: f.get('end'),
@@ -109,9 +118,10 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
           </select>
         </label>
         {(format === 'count' || format === 'rounds' || format === 'distance') && (
-          <label>{format === 'distance' ? 'Distance unit' : 'What is counted'}
-            <input value={values.unit} onChange={set('unit')} required maxLength={40}
-              placeholder={format === 'distance' ? 'miles' : format === 'rounds' ? 'rounds' : 'kind acts'}/>
+          <label>Unit (optional)
+            <input value={values.unit} onChange={set('unit')} maxLength={12} aria-describedby="publish-unit-hint"
+              placeholder={format === 'distance' ? 'miles' : 'lb'}/>
+            <span id="publish-unit-hint" className="small muted">Short, like lb, push-ups or miles. 12 characters at most.</span>
           </label>
         )}
         {format !== 'completion' && (
@@ -119,6 +129,17 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
             <input type="number" value={values.target} onChange={set('target')} required
               min={format === 'distance' ? 0.01 : 1} step={format === 'distance' ? 0.01 : 1} max={100000}/>
           </label>
+        )}
+        {format !== 'completion' && (
+          <div className="wide publish-ranking">
+            <span className="publish-ranking-label" aria-hidden="true">Rank groups by</span>
+            <Segmented label="Rank groups by" value={scoring} options={RANKINGS} onChange={setScoring}/>
+            <span className="small muted">
+              {scoring === 'TOTAL'
+                ? 'Everything each group logs, added up. Both numbers always show.'
+                : "Each group's total divided by its members when you publish, so groups of different sizes compete fairly."}
+            </span>
+          </div>
         )}
         <label className="wide">Rules and permitted modifications
           <textarea value={values.instructions} onChange={set('instructions')} required maxLength={2000}/>

@@ -68,8 +68,7 @@ public class ChallengeController {
 
   @GetMapping("/challenges/{id}/standings")
   Object standings(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
-    member(user);
-    return challenges.standings(id);
+    return challenges.standings(member(user), id);
   }
 
   @PostMapping("/challenges/{id}/logs")

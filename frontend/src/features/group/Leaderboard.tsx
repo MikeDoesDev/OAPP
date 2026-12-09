@@ -14,6 +14,8 @@ type Props = {
 export function Leaderboard({challenge: c, standings}: Props) {
   const scoring = scoringOf(c);
   const amount = (n: number | undefined | null) => challengeAmount(Number(n ?? 0), c);
+  // Per member is a share of whole numbers: "25,333 lb", not "25,333.33 lb". Distance keeps its decimals.
+  const perMember = (n: number | undefined) => amount(c.format === 'distance' ? n : Math.round(Number(n ?? 0)));
   const groups = rankGroups(standings, scoring);
 
   return (
@@ -30,14 +32,14 @@ export function Leaderboard({challenge: c, standings}: Props) {
               {g.mine && <Badge tone="brand">Your group</Badge>}
             </span>
             <strong className="leaderboard-value">
-              {scoring === 'TOTAL' ? amount(g.total) : scoring === 'PER_MEMBER' ? `${amount(g.per_member)} per member` : `${formatAmount(g.score)}%`}
+              {scoring === 'TOTAL' ? amount(g.total) : scoring === 'PER_MEMBER' ? `${perMember(g.per_member)} per member` : `${formatAmount(g.score)}%`}
             </strong>
             <span className="leaderboard-bar" aria-hidden="true">
               <span style={{inlineSize: `${g.share * 100}%`}} />
             </span>
             <span className="leaderboard-detail muted small">
               {scoring === 'TOTAL'
-                ? `${amount(g.per_member)} per member`
+                ? `${perMember(g.per_member)} per member`
                 : scoring === 'PER_MEMBER'
                   ? `${amount(g.total)} in total`
                   : `${g.completed} of ${g.participants} reached the target`}

@@ -10,6 +10,11 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+## v0.5.3 (9 December 2026)
+<!-- commit: c0ee965774df7751dc49578620e0b9d3c982a81c -->
+
+Wave 5.3, plus accountability buddies (T27, off until the officers switch it on).
+
 - Sheets swipe closed, tabs remember where you were, and screens change with a short transition (T24a, [MikeDoesDev/OAPP#41](https://github.com/MikeDoesDev/OAPP/pull/41))
 - Sheets swipe closed and the phone's Back closes them first; the app reopens instantly (T24, [MikeDoesDev/OAPP#39](https://github.com/MikeDoesDev/OAPP/pull/39))
 - Home shows the next three events with their points, and which are mandatory (T22, [MikeDoesDev/OAPP#37](https://github.com/MikeDoesDev/OAPP/pull/37))

@@ -255,7 +255,7 @@ class PlacementTest {
     UUID photo = UUID.randomUUID();
     db.update("INSERT INTO goal_photos(id,goal_id,member_id,image) VALUES (?,?,?,?)", photo, goal, ASSIGNED, new byte[]{1, 2, 3});
     UUID challenge = challenges.publish(manager, FALL,
-        new ChallengeService.NewChallenge("Read", "Read together", "count", "chapters", BigDecimal.ONE, today, today));
+        new ChallengeService.NewChallenge("Read", "Read together", "count", "chapters", BigDecimal.ONE, today, today, null));
 
     assertEquals(Map.of("assigned", false, "memberId", WAITING), goals.home(WAITING, FALL));
     assertError(403, () -> leadership.photo(viewer, photo));

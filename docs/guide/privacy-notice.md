@@ -34,6 +34,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   both, and that alumni can't take part; "What the app stores" lists pairs and check-in messages. The feature is off
   until the officers decide (officer decision 17), but the page describes it now so it is already true when they
   switch it on.
+- **Profiles v2 (T26, D20, 9 December):** "What we store" adds pronouns and a profile color; "Who can see what"
+  adds them to the profile members and alumni see, with the badges the app adds from its records (positions, group
+  this semester, "Member since").
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

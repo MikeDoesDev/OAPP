@@ -1,11 +1,12 @@
 import {lazy, Suspense, useEffect, useMemo, useState} from 'react';
 import {List, Map as MapIcon, Search, Users} from 'lucide-react';
-import {EmptyState, PageHeader, Segmented, SkeletonRows} from '@/components/kit';
+import {Badge, EmptyState, PageHeader, Segmented, SkeletonRows} from '@/components/kit';
 import {useLiveQuery,ONCE} from '@/lib/useLiveQuery';
 import {Link, navigate} from '@/lib/router';
 import {useStored} from '@/lib/stored';
-import {ccLabel, MemberSummary, type DirectoryEntry, type MemberProfile} from '@/features/me/Profile';
+import {ccLabel, MemberSummary, roleBadges, type DirectoryEntry, type MemberProfile} from '@/features/me/Profile';
 import {ProfileView} from '@/features/me/ProfileView';
+import {accentStyle} from '@/features/me/accents';
 
 /** Loaded only when someone opens the map, so the boundary data never slows the rest of the app. */
 const AlumniMap = lazy(() => import('@/features/me/AlumniMap'));
@@ -158,16 +159,26 @@ export function MembersPage({selected}: {selected: string | null}) {
         {view === 'list' && <ul className="member-list">
           {shown.map(m => (
             <li key={m.id}>
-              <Link className="member-row" to={'/members/' + m.id}>
+              <Link className="member-row accented" style={accentStyle(m.accent)} to={'/members/' + m.id}>
                 <MemberSummary member={m}/>
-                {(m.positions || m.role === 'officer') && <span className="status">{m.positions ?? 'Officer'}</span>}
-                {m.alumnus && <span className="status">Alumnus</span>}
+                <PeopleBadges member={m}/>
               </Link>
             </li>
           ))}
         </ul>}
       </section>
     </>
+  );
+}
+
+/** A People card's role badges: positions, group and CC class, the same as on the profile. Part of the link's name. */
+function PeopleBadges({member}: {member: DirectoryEntry}) {
+  const badges = roleBadges(member);
+  if (badges.length === 0) return null;
+  return (
+    <span className="role-chips">
+      {badges.map((b) => <Badge key={b.label} tone={b.tone}>{b.label}</Badge>)}
+    </span>
   );
 }
 

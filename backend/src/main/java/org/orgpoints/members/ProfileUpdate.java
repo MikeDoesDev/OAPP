@@ -64,6 +64,22 @@ public final class ProfileUpdate {
     edits.put("status_text", value(input, "Custom status", 120));
   }
 
+  @JsonSetter("pronouns")
+  void setPronouns(JsonNode input) {
+    String pronouns = value(input, "Pronouns", 40);
+    if (pronouns != null && pronouns.codePoints().anyMatch(Character::isISOControl)) {
+      throw ProfileService.bad("Pronouns contain a control character.");
+    }
+    edits.put("pronouns", pronouns);
+  }
+
+  @JsonSetter("accent")
+  void setAccent(JsonNode input) {
+    String accent = value(input, "Color", 20);
+    if (accent != null && !ProfileAccents.KEYS.contains(accent)) throw ProfileService.bad("Choose one of the profile colors.");
+    edits.put("accent", accent);
+  }
+
   @JsonSetter("personalEmail")
   void setPersonalEmail(JsonNode input) {
     edits.put("personal_email", value(input, "Personal email", 254));
@@ -78,7 +94,7 @@ public final class ProfileUpdate {
   @Email public String getSchoolWorkEmail() { return edits.get("school_work_email"); }
 
   record Identity(String preferredName, String bio, String statusKind, String statusText,
-                  String personalEmail, String schoolWorkEmail) {}
+                  String personalEmail, String schoolWorkEmail, String pronouns, String accent) {}
 
   Identity applyTo(Map<String, Object> current) {
     String about = edits.getOrDefault("bio", (String) current.get("bio"));
@@ -92,6 +108,8 @@ public final class ProfileUpdate {
     if (!"CUSTOM".equals(kind) && text != null) throw ProfileService.bad("Choose Custom to enter status text.");
     return new Identity(edits.getOrDefault("preferred_name", (String) current.get("preferred_name")),
         about, kind, text, edits.getOrDefault("personal_email", (String) current.get("personal_email")),
-        edits.getOrDefault("school_work_email", (String) current.get("school_work_email")));
+        edits.getOrDefault("school_work_email", (String) current.get("school_work_email")),
+        edits.getOrDefault("pronouns", (String) current.get("pronouns")),
+        edits.getOrDefault("accent", (String) current.get("accent")));
   }
 }

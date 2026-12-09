@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Profiles have a color band, pronouns, role badges and an About me, edited with a live preview (T26, [MikeDoesDev/OAPP#43](https://github.com/MikeDoesDev/OAPP/pull/43))
+
 ## v0.5.3 (9 December 2026)
 <!-- commit: c0ee965774df7751dc49578620e0b9d3c982a81c -->
 

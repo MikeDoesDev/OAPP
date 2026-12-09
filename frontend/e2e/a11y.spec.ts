@@ -186,7 +186,7 @@ for (const theme of ['light', 'dark'] as const) {
     await scan(page, 'me', findings);
     await page.getByRole('button', {name: 'Edit profile'}).click();
     await scan(page, 'me: edit profile', findings);
-    await page.getByRole('button', {name: 'Cancel'}).click();
+    await page.getByRole('dialog', {name: 'Edit profile'}).getByRole('button', {name: 'Done'}).click();
     await page.getByRole('main').getByRole('link',{name:/^People/}).click();
     await scan(page, 'members', findings);
     await page.getByRole('link', {name: /Ben Hardy/}).click();

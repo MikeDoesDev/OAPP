@@ -68,3 +68,9 @@ One line per organizational decision: what was decided, who decided it, and when
 | # | Decision |
 |---|---|
 | D19 | **Accountability buddies (T27):** a member's buddy sees exactly their points per category against the requirement, their pace, their attendance rate this semester and their next events in categories they still need, and nothing else (never requests, absences, photos or their record for any event). Only with consent from both: one invites, the other accepts, and either can end it at any time, quietly. Only the pair sees each other; no lists or rankings (D14). Alumni can't take part and never receive points data (D6d). Off until the officers decide (officer decision 17); built to the recommended defaults: member-chosen pairs, one buddy each, amber under 40% attendance. |
+
+## 9 December 2026 (T26, built on Mike's 8 December answer on pronouns)
+
+| # | Decision |
+|---|---|
+| D20 | **Profiles v2 (T26):** members may add **pronouns** (optional, up to 40 characters) and pick a **profile color** from six presets in the One Army palette (only the preset's key is stored, so the colors can change without a migration; the six are proposed in the T26 pull request and wait for Mike's choice). Both are visible to signed-in members and alumni, like the rest of the profile. Profiles and People cards also show **badges from the app's records**: officer positions, the member's group this semester and CC class, and "Member since" (the first semester in a group; the roster keeps no join date). **Alumni can add, change or remove their saved Venmo or Zelle**, so they can share it (D18); reimbursements stay closed to them (D6d). |

@@ -70,6 +70,10 @@ export function createApi(transport: Transport) {
       const headers = await csrfHeaders();
       return request<T>(url, {method: 'POST', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body)});
     },
+    put: async <T>(url: string, body: unknown): Promise<T> => {
+      const headers = await csrfHeaders();
+      return request<T>(url, {method: 'PUT', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body)});
+    },
     delete: async <T>(url: string, body: unknown): Promise<T> => {
       const headers = await csrfHeaders();
       return request<T>(url, {method: 'DELETE', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body)});

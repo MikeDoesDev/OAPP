@@ -3,18 +3,17 @@ import {announceProfileChange} from '@/app/Account';
 import {useSession} from '@/app/session';
 import {Link, navigate} from '@/lib/router';
 import {BookOpen, CalendarDays, Check, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun, Users} from 'lucide-react';
-import {Card, Fold, PageHeader, Row, SectionHeader, Skeleton} from '@/components/kit';
+import {Badge, Card, Fold, PageHeader, Row, SectionHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {IosInstallSteps, useInstall} from '@/app/InstallHint';
 import {PaceBadge, type Standing} from '@/features/progress/Pace';
 import {useTheme, type ThemeChoice} from '@/lib/theme';
 import {WorkProfile} from '@/features/me/WorkProfile';
-import {Avatar, type MemberProfile} from '@/features/me/Profile';
+import {type MemberProfile} from '@/features/me/Profile';
 import {ProfileView} from '@/features/me/ProfileView';
-import {ProfileEditor} from '@/features/me/ProfileEditor';
+import {ProfileSheet} from '@/features/me/ProfileSheet';
 import {ContactSharing} from '@/features/me/ContactSharing';
-import {PhotoControls} from '@/features/me/PhotoControls';
 import {CalendarFeedSettings, NotificationPreferences, PhoneNotifications} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
 import {BuddyEntry} from '@/features/buddies/BuddyEntry';
@@ -65,43 +64,33 @@ export function MePage() {
             <Skeleton width={88} height={88} radius="50%" />
             <Skeleton width="45%" height={22} />
           </div>
-        ) : editing ? (
+        ) : (
           <>
-            <h2>Edit profile</h2>
-            <p className="muted small">
-              Signed-in members can see your profile. Your emails, phone and Venmo or Zelle show only if you share them
-              (Settings, Privacy).
-            </p>
-            <div className="profile-photo-edit">
-              <Avatar member={p} size={72} version={photoVersion} />
-              <PhotoControls
-                hasPhoto={!!p.has_photo}
-                onChange={() => {
+            <ProfileView
+              profile={{...p, display_name: p.display_name || 'Your profile', socials: p.socials ?? {}, self: true}}
+              version={photoVersion}
+              extraChips={leadership.data?.manager ? <Badge tone="brand">Leadership Officer</Badge> : null}
+              actions={<Button onClick={() => setEditing({field: null})}>Edit profile</Button>}
+              onAdd={(field) => setEditing({field})}
+            />
+            {editing && (
+              <ProfileSheet
+                profile={p}
+                focusField={editing.field}
+                photoVersion={photoVersion}
+                onPhotoChange={() => {
                   setPhotoVersion((v) => v + 1);
                   profile.refresh();
                   announceProfileChange();
                 }}
+                onSaved={() => {
+                  profile.refresh();
+                  announceProfileChange();
+                }}
+                onClose={stopEditing}
               />
-            </div>
-            <ProfileEditor
-              profile={p}
-              focusField={editing.field}
-              onSaved={() => {
-                stopEditing();
-                profile.refresh();
-                announceProfileChange();
-              }}
-              onCancel={stopEditing}
-            />
+            )}
           </>
-        ) : (
-          <ProfileView
-            profile={{...p, display_name: p.display_name || 'Your profile', socials: p.socials ?? {}, self: true}}
-            version={photoVersion}
-            extraChips={leadership.data?.manager ? <span className="status">Leadership Officer</span> : null}
-            actions={<Button onClick={() => setEditing({field: null})}>Edit profile</Button>}
-            onAdd={(field) => setEditing({field})}
-          />
         )}
       </Card>
 
@@ -231,7 +220,8 @@ export function MePage() {
         <SectionHeader id="me-account" title="Account" />
         <p className="muted small">Your Google sign-in comes from the officer roster. Ask an officer if it's wrong.</p>
         <p className="muted small">
-          Your profile (photo, name, status, bio, CC class, major, graduation, birthday, socials) is visible to signed-in members and alumni;
+          Your profile (photo, name, pronouns, status, bio, color, CC class, major, graduation, birthday, socials, and your
+          positions, group and when you joined) is visible to signed-in members and alumni;
           your email, phone and Venmo or Zelle only if you share them under Settings, Privacy.
           Personal goals and goal photos are only visible to your group. Officers can see attendance and points.
         </p>

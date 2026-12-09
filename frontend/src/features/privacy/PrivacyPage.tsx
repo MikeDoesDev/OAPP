@@ -97,8 +97,9 @@ export function PrivacyPage() {
                 camera details and other hidden data in the original are removed before anything is stored.
               </li>
               <li>
-                <strong>Your profile:</strong> preferred name, status, bio, CC class, major, graduation, birthday
-                (month and day only), phone, contact emails and social media handles. Every one of these is optional.
+                <strong>Your profile:</strong> preferred name, pronouns, status, bio, a profile color, CC class, major,
+                graduation, birthday (month and day only), phone, contact emails and social media handles. Every one of
+                these is optional.
               </li>
               <li>
                 <strong>Work details</strong> (mostly for alumni): employer, job title, industry, city, a contact email,
@@ -133,8 +134,10 @@ export function PrivacyPage() {
             <p>Nothing in the app is public. Everything below needs a signed-in member account.</p>
             <ul>
               <li>
-                <strong>Your profile</strong> (photo, name, status, bio, CC class, major, graduation, birthday and
-                socials) is visible to signed-in members and alumni.
+                <strong>Your profile</strong> (photo, name, pronouns, status, bio, profile color, CC class, major,
+                graduation, birthday and socials) is visible to signed-in members and alumni. So are badges the app adds
+                from its records: your officer positions, your group this semester, and "Member since" (the first
+                semester you were in a group).
               </li>
               <li>
                 <strong>Your email, phone and Venmo or Zelle</strong> show on your profile only to you, unless you share

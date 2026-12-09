@@ -1,18 +1,38 @@
 import type {ReactNode} from 'react';
-import {ExternalLink, Phone, Plus} from 'lucide-react';
-import {Avatar, ccLabel, formatPhone, gradLabel, MONTHS, SOCIALS, StatusLine, type MemberProfile} from '@/features/me/Profile';
+import {Ghost, Instagram, Linkedin, Music2, Phone, Plus} from 'lucide-react';
+import {Avatar, ccLabel, formatPhone, gradLabel, MONTHS, roleBadges, SOCIALS, StatusLine, type MemberProfile, type SocialPlatform} from '@/features/me/Profile';
+import {accentStyle} from '@/features/me/accents';
 import {ContactSection} from '@/features/me/ContactSection';
-import {Row} from '@/components/kit';
+import {Badge, Row} from '@/components/kit';
 import {telHref} from '@/features/me/contact';
+import './profile.css';
 
 const birthdayLabel = (month: number | null, day: number | null) => (month && day ? `${MONTHS[month - 1]} ${day}` : '');
 
 /** The editor field an "Add" link opens. */
-export type ProfileField = 'preferredName' | 'bio' | 'ccYear' | 'major' | 'graduation' | 'birthday' | 'phone' | 'personalEmail' | 'schoolWorkEmail' | 'socials';
+export type ProfileField = 'preferredName' | 'pronouns' | 'bio' | 'ccYear' | 'major' | 'graduation' | 'birthday' | 'phone' | 'personalEmail' | 'schoolWorkEmail' | 'socials';
+
+/** X has no icon in the icon set: its mark, drawn in the same 24px stroke style. */
+function XMark({size}: {size: number}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 4l16 16M20 4L4 20" />
+    </svg>
+  );
+}
+
+const SOCIAL_ICON: Record<SocialPlatform, (props: {size: number}) => ReactNode> = {
+  instagram: ({size}) => <Instagram size={size} aria-hidden="true" />,
+  linkedin: ({size}) => <Linkedin size={size} aria-hidden="true" />,
+  snapchat: ({size}) => <Ghost size={size} aria-hidden="true" />,
+  x: XMark,
+  tiktok: ({size}) => <Music2 size={size} aria-hidden="true" />,
+};
 
 /**
- * Read-only profile: your own on Me, and other members' in the directory.
- * Leads with the picture, name, status and bio. On someone else's profile, empty details are left out;
+ * A profile: your own on Me, other members' on People, and the live preview in the editor. A band in the member's
+ * color, a large photo, name, pronouns and status, role badges from the data, About me, details, Contact (only what
+ * the owner shares), socials as chips, and when they joined. On someone else's profile empty details are left out;
  * on your own, each empty detail offers a way to add it.
  */
 export function ProfileView({profile: p, version = 0, extraChips, pageHeading = false, actions, onAdd}: {
@@ -28,6 +48,7 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
   const Name = pageHeading ? 'h1' : 'h2';
   const own = !!p.self;
   const socials = SOCIALS.filter(s => p.socials?.[s.key]);
+  const badges = roleBadges(p);
   const add = (field: ProfileField, label: string) =>
     own && onAdd ? (
       <button type="button" className="text-action" onClick={() => onAdd(field)}>
@@ -58,30 +79,35 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
     : [];
 
   return (
-    <>
+    <div className="profile accented" style={accentStyle(p.accent)}>
+      <div className="profile-band" aria-hidden="true" />
       <div className="profile-head">
-        <Avatar member={p} size={88} version={version}/>
+        <Avatar member={p} size={96} version={version}/>
         <div className="profile-identity">
           <Name className="profile-name">{p.display_name}</Name>
+          {p.pronouns
+            ? <p className="profile-pronouns"><span className="sr-only">Pronouns: </span>{p.pronouns}</p>
+            : own && onAdd && <p className="profile-pronouns">{add('pronouns', 'pronouns')}</p>}
           <StatusLine kind={p.status_kind} text={p.status_text}/>
-          <div className="role-chips">
-            {p.positions
-              ? p.positions.split(', ').map((title) => (
-                  <span key={title} className="status">
-                    {title}
-                  </span>
-                ))
-              : <span className="status">{p.alumnus ? 'Alumnus' : p.role === 'officer' ? 'Officer' : 'Member'}</span>}
-            {p.mentoring && <span className="status">Open to mentoring</span>}
-            {p.career_questions && <span className="status">Open to career questions</span>}
-            {extraChips}
-          </div>
         </div>
       </div>
-      {p.bio
-        ? <p className="profile-bio">{p.bio}</p>
-        : own && onAdd && <p className="profile-bio muted">Add a short bio so members know who you are. {add('bio', 'bio')}</p>}
+      {(badges.length > 0 || p.mentoring || p.career_questions || extraChips) && (
+        <ul className="role-chips" aria-label="Roles">
+          {badges.map((b) => <li key={b.label}><Badge tone={b.tone}>{b.label}</Badge></li>)}
+          {p.mentoring && <li><Badge>Open to mentoring</Badge></li>}
+          {p.career_questions && <li><Badge>Open to career questions</Badge></li>}
+          {extraChips && <li>{extraChips}</li>}
+        </ul>
+      )}
       {actions && <div className="profile-actions">{actions}</div>}
+      {(p.bio || (own && onAdd)) && (
+        <section className="profile-about" aria-label="About me">
+          <h3 className="profile-subhead">About me</h3>
+          {p.bio
+            ? <p className="profile-bio">{p.bio}</p>
+            : <p className="profile-bio muted">Add a few lines so members know who you are. {add('bio', 'About me')}</p>}
+        </section>
+      )}
       {shown.length > 0 && (
         <ul className="card-rows pairs profile-rows" aria-label="Details">
           {shown.map(([label, value, field]) => <Row key={label} title={label} trailing={value || add(field, label)} />)}
@@ -102,16 +128,25 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
       )}
       {!own && <ContactSection contact={p.contact}/>}
       {(socials.length > 0 || own) && (
-        <div className="socials" aria-label="Socials">
+        <section className="profile-socials" aria-label="Socials">
+          <h3 className="profile-subhead">Socials</h3>
           {socials.length === 0
             ? <p className="muted small">No socials linked yet. {add('socials', 'socials')}</p>
-            : socials.map(s => (
-              <a key={s.key} className="social-link" href={s.url(p.socials[s.key]!)} target="_blank" rel="noopener noreferrer">
-                {s.label} <span className="muted">@{p.socials[s.key]}</span> <ExternalLink size={13} aria-hidden="true"/>
-              </a>
-            ))}
-        </div>
+            : (
+              <ul className="socials">
+                {socials.map(s => (
+                  <li key={s.key}>
+                    <a className="social-link" href={s.url(p.socials[s.key]!)} target="_blank" rel="noopener noreferrer">
+                      <span className="social-icon">{SOCIAL_ICON[s.key]({size: 16})}</span>
+                      <span className="sr-only">{s.label} </span>@{p.socials[s.key]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </section>
       )}
-    </>
+      {p.member_since && <p className="muted small profile-since">Member since {p.member_since}</p>}
+    </div>
   );
 }

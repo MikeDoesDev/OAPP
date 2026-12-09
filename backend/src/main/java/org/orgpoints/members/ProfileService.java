@@ -121,14 +121,14 @@ public class ProfileService {
     save(member, update.profile);
     if (!update.editsIdentity()) return;
     var current = db.queryForMap("""
-        SELECT preferred_name, bio, status_kind, status_text, personal_email, school_work_email
+        SELECT preferred_name, bio, status_kind, status_text, personal_email, school_work_email, pronouns, accent
         FROM member_profiles WHERE member_id = ?""", member);
     var identity = update.applyTo(current);
     db.update("""
         UPDATE member_profiles SET preferred_name = ?, bio = ?, status_kind = ?, status_text = ?,
-          personal_email = ?, school_work_email = ? WHERE member_id = ?""",
+          personal_email = ?, school_work_email = ?, pronouns = ?, accent = ? WHERE member_id = ?""",
         identity.preferredName(), identity.bio(), identity.statusKind(), identity.statusText(),
-        identity.personalEmail(), identity.schoolWorkEmail(), member);
+        identity.personalEmail(), identity.schoolWorkEmail(), identity.pronouns(), identity.accent(), member);
   }
 
   /** Turns contact items on or off for other members and alumni. Returns what is shared now. */
@@ -172,9 +172,16 @@ public class ProfileService {
     return contact;
   }
 
+  /**
+   * The member's group this semester (the newest one, which the app opens on: the order of {@code Semesters.list}).
+   * Alumni have none.
+   */
   private static final String DIRECTORY_COLUMNS = """
       i.id, i.display_name, m.role, p.major, p.cc_year, p.grad_month, p.grad_year, i.has_photo, i.photo_revision,
-      p.status_kind, p.status_text,
+      p.status_kind, p.status_text, p.pronouns, p.accent,
+      CASE WHEN m.active THEN (SELECT g.name FROM group_members gm JOIN leadership_groups g ON g.id = gm.group_id
+           WHERE gm.member_id = m.id AND gm.semester_id =
+             (SELECT s.id FROM semesters s ORDER BY s.starts_on DESC NULLS LAST, s.name DESC LIMIT 1)) END AS group_name,
       CASE WHEN m.id = ? OR EXISTS (SELECT 1 FROM members viewer WHERE viewer.id = ? AND viewer.active AND viewer.role = 'officer')
            THEN m.display_name END AS roster_name,
       (SELECT string_agg(ps.title, ', ' ORDER BY ps.sort) FROM member_positions mp JOIN positions ps ON ps.key = mp.position_key WHERE mp.member_id = m.id) AS positions,
@@ -185,6 +192,15 @@ public class ProfileService {
       FROM members m JOIN member_public_identity i ON i.id = m.id
       LEFT JOIN member_profiles p ON p.member_id = m.id
       LEFT JOIN member_work w ON w.member_id = m.id LEFT JOIN metros mt ON mt.id = w.metro_id""";
+
+  /**
+   * "Member since": the first semester the member was placed in a group. The roster keeps no join date, so this is
+   * the earliest one the app knows; null until they've been in a group.
+   */
+  private static final String MEMBER_SINCE = """
+      (SELECT s.name FROM group_members gm JOIN semesters s ON s.id = gm.semester_id
+       WHERE gm.member_id = m.id ORDER BY s.starts_on NULLS LAST, s.name LIMIT 1)""";
+
   /** Active members, and alumni (who stay in the directory, D6). Deactivated members are neither. */
   private static final String LISTED = "(m.active OR m.alumni_since IS NOT NULL)";
 
@@ -192,11 +208,11 @@ public class ProfileService {
   public Map<String, Object> profile(UUID viewer, UUID member) {
     boolean self = viewer.equals(member);
     // Work contact email (D6c): shown to members and alumni unless its owner hides it; always to the owner.
-    String ownerColumns = (self ? ", m.email, p.personal_email, p.school_work_email, p.phone" : "")
+    String ownerColumns = (self ? ", m.email, p.personal_email, p.school_work_email, p.phone, COALESCE(w.contact_email_visible, true) AS contact_email_visible" : "")
         + ", CASE WHEN " + self + " OR COALESCE(w.contact_email_visible, true) THEN w.contact_email END AS contact_email, w.confirmed_at AS work_confirmed_at";
     var rows = db.queryForList("""
-        SELECT %s, p.preferred_name, p.bio, p.birthday_month, p.birthday_day %s
-        %s WHERE m.id = ? AND %s""".formatted(DIRECTORY_COLUMNS, ownerColumns, PROFILE_FROM, LISTED), viewer, viewer, member);
+        SELECT %s, p.preferred_name, p.bio, p.birthday_month, p.birthday_day, %s AS member_since %s
+        %s WHERE m.id = ? AND %s""".formatted(DIRECTORY_COLUMNS, MEMBER_SINCE, ownerColumns, PROFILE_FROM, LISTED), viewer, viewer, member);
     if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Member not found.");
     var row = rows.getFirst();
     row.remove("roster_name", null);

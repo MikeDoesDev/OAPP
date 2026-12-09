@@ -22,9 +22,10 @@ const currentPath = () => window.location.pathname;
 /** Go to another screen. Scrolls to the top like a normal page load, unless told otherwise. */
 export function navigate(to: string, options: {replace?: boolean; keepScroll?: boolean} = {}) {
   if (to !== window.location.pathname + window.location.search) {
-    // Leaving from an open sheet takes the sheet's place in the history, so Back returns to the screen under it.
+    // Leaving from a sheet (open or spent) takes its place in the history, so Back returns to the screen under it.
     if (options.replace || modalEntry()) window.history.replaceState(null, '', to);
     else window.history.pushState(null, '', to);
+    here = undefined;
     listeners.forEach((listener) => listener());
   }
   if (!options.keepScroll) window.scrollTo(0, 0);
@@ -77,8 +78,9 @@ export function Link({to, replace, onClick, ...rest}: LinkProps) {
 
 /*
  * The phone's Back closes the top sheet or dialog before it leaves the screen. Each open one adds a history entry with
- * the same address; Back removes it and closes the sheet. A sheet closed in the app (X, Escape, Save) takes its entry
- * back off, so Back never lands on a sheet that is already gone.
+ * the same address; Back removes it and closes the sheet. A sheet closed in the app (X, Escape, Save) leaves a spent
+ * entry behind instead of stepping back, which would race whatever happens next. The next screen or sheet reuses a
+ * spent entry, and Back over one takes the extra step itself, so Back always does something you can see.
  */
 const MODAL = 'oaModal';
 type OpenModal = {id: string; close: () => void};
@@ -89,19 +91,28 @@ function modalEntry(): string | undefined {
   return state && typeof state === 'object' && MODAL in state ? String((state as Record<string, unknown>)[MODAL]) : undefined;
 }
 
-/** Steps back over entries of sheets that were closed in the app (several can close at once, e.g. a confirm and its sheet). */
-function dropClosedEntries() {
-  const id = modalEntry();
-  if (id && !openModals.some((modal) => modal.id === id)) window.history.back();
-}
+/** The entry of a sheet that is no longer open. */
+const spent = (id: string | undefined) => !!id && !openModals.some((modal) => modal.id === id);
+
+let here: string | undefined; // the modal entry we are on, if any
+let stepping = false; // our own extra step back is on its way
 
 if (typeof window !== 'undefined') {
+  here = modalEntry();
   window.addEventListener('popstate', () => {
+    const left = here;
+    const leftSpent = spent(left);
+    here = modalEntry();
     // Close every sheet opened after the entry we are back on: the top one, or all of them.
-    const current = modalEntry();
-    const keep = openModals.findIndex((modal) => modal.id === current) + 1;
+    const keep = openModals.findIndex((modal) => modal.id === here) + 1;
     openModals.splice(keep).reverse().forEach((modal) => modal.close());
-    dropClosedEntries();
+    if (stepping) {
+      stepping = false;
+    } else if (leftSpent && left !== here) {
+      // Stepping off a spent entry changed nothing on screen: take the step that was meant.
+      stepping = true;
+      window.history.back();
+    }
   });
 }
 
@@ -116,13 +127,15 @@ export function useBackCloses(open: boolean, close: () => void) {
     if (!open) return;
     const modal = {id, close: () => latestClose.current()};
     openModals.push(modal);
-    if (modalEntry() !== id) window.history.pushState({[MODAL]: id}, '');
+    // Already on its entry when React runs this twice in development.
+    if (modalEntry() !== id) {
+      if (spent(modalEntry())) window.history.replaceState({[MODAL]: id}, '');
+      else window.history.pushState({[MODAL]: id}, '');
+      here = id;
+    }
     return () => {
       const at = openModals.indexOf(modal);
-      if (at < 0) return; // closed by Back: its entry is already gone
-      openModals.splice(at, 1);
-      // After this commit: the same sheet may be opening again straight away (React's development double run).
-      queueMicrotask(dropClosedEntries);
+      if (at >= 0) openModals.splice(at, 1);
     };
   }, [open, id]);
 }

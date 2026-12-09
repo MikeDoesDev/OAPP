@@ -117,6 +117,10 @@ curl -s https://one-army-points.onrender.com/api/health/database
 - Playwright in cloud containers: use an out-of-repo config with
   `launchOptions: {executablePath: '/opt/pw-browsers/chromium'}` (plan 2.6).
 - The cloud environment "OAPP" allows `one-army-points.onrender.com`, so live checks work.
+- **Releases** (S7, S7a): `.github/workflows/release.yml` tags and releases each new `## vX.Y.Z` heading in
+  CHANGELOG.md. It pushes tags with the repository secret `RELEASE_TOKEN` (Mike's fine-grained token: Contents and
+  Workflows, OAPP only, **expires December 2027**; GITHUB_TOKEN is refused because the tagged commits change workflow
+  files). To re-run: `gh api -X POST repos/MikeDoesDev/OAPP/actions/workflows/release.yml/dispatches -f ref=main`.
 
 ## 9. Handing off to a new lead
 
@@ -172,18 +176,18 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 9 December 2026: Wave 5.2 merged (v0.5.2). Lead: "OAPP · lead · wave-5.2–6" until Wave 6 ends.**
+**As of 9 December 2026, morning: Wave 5.3 merged (v0.5.3); 5.4 half done. Lead: "OAPP · lead · wave-5.2–6".**
 
-- **Merged:** T1, T1a, T1b, T2, T3, T4, T4b, T5, T6, T7, T8, T8a, T9, T10, T11, T15, T18, T19, T20, T21, T25, S1–S7.
-  Migrations V1–V44; next free: V45. Releases: v0.5.1 (through Wave 5.1) and v0.5.2 (T20, S7), published by the
-  S7 workflow when this docs PR merges.
+- **Merged:** everything through Wave 5.3 plus T27 (T19–T25, T24a, T27, S1–S7a). Migrations V1–V45; T26 takes V46,
+  so the next free is V47 after it. Releases v0.5.1, v0.5.2, v0.5.3 published by the workflow.
+- **Running:** T26 (profiles v2, `feat/profile-v2`, needs Mike's backup before merge); its merge completes 5.4 and
+  becomes v0.5.4.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
   `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Next, in order:** 5.3 = T22, T23, T24 on T20's parts (`Card`, `SectionHeader`, `Row`, `Button`; see
-  `docs/guide/design-system.md`); then 5.4 = T26, T27; then Wave 6 (`docs/plan-wave-6.md`, T28–T33, approved by
+- **Next, in order:** T26, then Wave 6 (`docs/plan-wave-6.md`, T28–T33, approved by
   Mike), which starts once T20, T24 and T26 have merged. T16 and T17 move to Wave 7.
-- **Follow-ups from 5.1:** the service worker waits up to 3 s on a sleeping server before using its saved page, so
-  the launch screen isn't instant on a cold reopen (`public/sw.js`, fits T24); iPad startup images; name one canonical
+- **Follow-ups from 5.1–5.3:** unused Gladiator Dash styles after T23 (`.gd-panel`, `.gd-text`, `.gd-list` in
+  styles.css; `.gd-row .check-text`, `.gd-row-action`, `.gd-request-list`, `.gd-summary` in screens.css); iPad startup images; name one canonical
   navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method
   (`AlumniGate`) and Me has no preview of the Contact section as others see it. T12 and T14 are unblocked but come after Wave 5
   unless Mike says otherwise.

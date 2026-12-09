@@ -947,7 +947,13 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T25 | `feat/contact-sharing` | OAPP · T25 | **Merged** 8 Dec | #28 | migration V44; email, phone and Venmo/Zelle sharing (D18) |
 | T20 | `design/spacing-system` | OAPP · T20 | **Merged** 9 Dec | #34 | tokens and Card, SectionHeader, Row, Button; release v0.5.2 |
 | S7 | `ci/release-tags` | OAPP · S7 | **Merged** 9 Dec | #33 | tags and releases each `## vX.Y.Z` heading in CHANGELOG; v0.5.1 = 376b725 |
-| T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.3–5.4 |
+| S7a | `ci/release-fix` | OAPP · S7a | **Merged** 9 Dec | #36 | tag pushed by git, then release; needs the `RELEASE_TOKEN` secret (GITHUB_TOKEN can't tag commits with workflow history) |
+| T22 | `feat/coming-up` | OAPP · T22 | **Merged** 9 Dec | #37 | Coming up card on Home; Row gained a `leading` slot |
+| T23 | `feat/gd-scoreboard` | OAPP · T23 | **Merged** 9 Dec | #38 | GD as the 4th scoreboard row with a sheet; unused GD styles left to clean up |
+| T24 | `feat/app-feel` | OAPP · T24 | **Merged** 9 Dec | #39 | part 1: swipeable sheets, Back closes sheets, pressed states, instant reopen (sw.js) |
+| T24a | `feat/app-feel-2` | OAPP · T24 | **Merged** 9 Dec | #41 | part 2: transitions, tab memory, idle prefetch, pull to refresh, optimistic updates; release v0.5.3 |
+| T27 | `feat/accountability-buddy` | OAPP · T27 | **Merged** 9 Dec | #40 | migration V45; setting Off / Officers only / Everyone, default Off (decision 17) |
+| T26 | `feat/profile-v2` | OAPP · T26 | Running 9 Dec | | migration V46; Wave 5.4; release v0.5.4 |
 
 ---
 

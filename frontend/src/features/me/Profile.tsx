@@ -26,6 +26,14 @@ export type MemberProfile = {
   bio?: string | null;
   status_kind?: StatusKind | null;
   status_text?: string | null;
+  /** Optional, up to 40 characters (T26). */
+  pronouns?: string | null;
+  /** The profile color's preset key (accents.ts); null for the default. */
+  accent?: string | null;
+  /** Their group this semester; null when they have none (always for alumni). */
+  group_name?: string | null;
+  /** The first semester they were in a group, e.g. "Spring 2026"; null when unknown. Not in the directory list. */
+  member_since?: string | null;
   major: string | null;
   cc_year: number | null;
   grad_month: number | null;
@@ -51,6 +59,10 @@ export type MemberProfile = {
   career_questions?: boolean;
   /** Only when its owner shows it (D6c), and never in the directory list. */
   contact_email?: string | null;
+  /** Your own profile only: whether members see your work contact email (D6c). */
+  contact_email_visible?: boolean;
+  /** Your own profile (and officers): the name on the roster, used when you clear your display name. */
+  roster_name?: string | null;
   /** What its owner shares with members and alumni (D18). On your own profile, what they see. */
   contact?: SharedContact;
   /** Your own profile only: which contact items you share. */
@@ -64,12 +76,31 @@ export type SharedContact = {emails: string[]; phone: string | null; payout: {me
 export type Sharing = {email: boolean; phone: boolean; payout: boolean};
 
 export type DirectoryEntry = Pick<MemberProfile, 'id' | 'display_name' | 'role' | 'positions' | 'major' | 'cc_year' | 'grad_month' | 'grad_year' | 'has_photo' | 'photo_revision' | 'status_kind' | 'status_text'
-  | 'alumnus' | 'employer' | 'job_title' | 'industry' | 'metro_id' | 'metro_name' | 'metro_state' | 'mentoring' | 'career_questions'>;
+  | 'pronouns' | 'accent' | 'group_name' | 'alumnus' | 'employer' | 'job_title' | 'industry' | 'metro_id' | 'metro_name' | 'metro_state' | 'mentoring' | 'career_questions'>;
 
 /** "Reservoir engineer, ExxonMobil · Houston" */
 export function workLine(m: Pick<MemberProfile, 'employer' | 'job_title' | 'metro_name'>): string {
   const job = [m.job_title, m.employer].filter(Boolean).join(', ');
   return [job, m.metro_name].filter(Boolean).join(' · ');
+}
+
+/** A role badge: what someone does here, from the data, never typed by the member. */
+export type RoleBadge = {label: string; tone: 'brand' | 'neutral'};
+
+/**
+ * The role badges on a profile and its People card, in order: officer positions (or the role), their group this
+ * semester, then their CC class.
+ */
+export function roleBadges(m: Pick<MemberProfile, 'role' | 'positions' | 'alumnus' | 'group_name' | 'cc_year'>): RoleBadge[] {
+  const positions = (m.positions ?? '').split(',').map((title) => title.trim()).filter(Boolean);
+  const badges: RoleBadge[] = positions.length > 0
+    ? positions.map((label) => ({label, tone: 'brand'}))
+    : m.alumnus ? [{label: 'Alumnus', tone: 'brand'}]
+    : m.role === 'officer' ? [{label: 'Officer', tone: 'brand'}] : [];
+  if (m.alumnus && positions.length > 0) badges.push({label: 'Alumnus', tone: 'brand'});
+  if (m.group_name) badges.push({label: m.group_name, tone: 'neutral'});
+  if (m.cc_year !== null && m.cc_year !== undefined) badges.push({label: ccLabel(m.cc_year), tone: 'neutral'});
+  return badges;
 }
 
 type AvatarMember = Pick<MemberProfile, 'id' | 'display_name' | 'has_photo'> & {photo_revision?: string | null};
@@ -78,6 +109,7 @@ type AvatarMember = Pick<MemberProfile, 'id' | 'display_name' | 'has_photo'> & {
 export const NAME_MAX = 160;
 export const STATUS_MAX = 120;
 export const BIO_MAX_WORDS = 150;
+export const PRONOUNS_MAX = 40;
 
 /** Words as the server counts them: runs of non-whitespace, so "don't" and "well-known" count once. */
 export const countWords = (text: string) => text.split(/\s+/u).filter(Boolean).length;
@@ -129,16 +161,16 @@ export function StatusLine({kind, text}: {kind?: StatusKind | null; text?: strin
   );
 }
 
-/** Name, status and class line: the same summary in the directory and in the editor's preview. */
+/** Name, pronouns, a short line and status: the summary on People and the alumni map. The CC class is a badge. */
 export function MemberSummary({member, size = 44}: {member: DirectoryEntry; size?: number}) {
   const line = member.alumnus
     ? ['Alumnus', workLine(member) || gradLabel(member.grad_month, member.grad_year)].filter(Boolean).join(' · ')
-    : [ccLabel(member.cc_year), member.major].filter(Boolean).join(' · ') || (member.role === 'officer' ? 'Officer' : 'Member');
+    : member.major || (member.role === 'officer' ? 'Officer' : 'Member');
   return (
     <>
       <Avatar member={member} size={size}/>
       <span className="member-text">
-        <strong>{member.display_name}</strong>
+        <strong>{member.display_name}{member.pronouns && <span className="member-pronouns"> {member.pronouns}</span>}</strong>
         <span className="muted small">{line}</span>
         <StatusLine kind={member.status_kind} text={member.status_text}/>
       </span>

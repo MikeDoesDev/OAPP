@@ -64,9 +64,9 @@ for (const theme of ['light', 'dark'] as const) {
     const form = page.getByRole('form', {name: 'Edit profile'});
     await form.getByRole('radio', {name: 'Custom'}).waitFor();
     await form.getByLabel('Personal email').fill('not-an-email');
-    await form.getByLabel('Bio').fill(Array.from({length: 151}, () => 'word').join(' '));
-    await form.getByRole('button', {name: 'Save profile'}).click();
-    await expect(form.getByText('Keep your bio to 150 words (you have 151).')).toBeVisible();
+    await form.getByLabel('About me').fill(Array.from({length: 151}, () => 'word').join(' '));
+    await page.getByRole('dialog', {name: 'Edit profile'}).getByRole('button', {name: 'Done'}).click();
+    await expect(form.getByText('Keep About me to 150 words (you have 151).')).toBeVisible();
     await scan(page, 'me: editor with errors', findings);
 
     const png = await page.evaluate(() => {

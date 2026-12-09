@@ -418,14 +418,11 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .leadership-shortcut p{margin:0}
 
 /* ---------- Profile: identity, editor and photo cropper ---------- */
-.profile-identity{min-width:0}
-.profile-identity .profile-name{overflow-wrap:anywhere}
 .member-status{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-1) 0 0;font-size:var(--text-caption);font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .member-text .member-status{font-weight:550;color:var(--muted)}
 .status-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--info);box-shadow:0 0 0 2px var(--surface)}
 .status-dot.active{background:var(--success)}
 .status-dot.away{background:var(--attention)}
-.profile-bio{margin:0 0 var(--space-4);white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
 .profile-subhead{margin:var(--gap-section) 0 var(--space-1);font-size:var(--text-body)}
 .text-action{display:inline-flex;align-items:center;gap:var(--space-1);min-height:44px;padding:0 var(--space-1);border:0;background:none;color:var(--primary);font:inherit;font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .text-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-xs)}
@@ -754,9 +751,7 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
   .event-chevron{display:none}
 }
 @media(max-width:340px){
-  /* Me: photo above the name; social links one per line; switches wrap their words. */
-  .profile-head{flex-direction:column;align-items:flex-start}
-  .profile-identity{min-width:0;max-width:100%}
+  /* Me: social links one per line; switches wrap their words. */
   .social-link{display:flex;width:100%;flex-wrap:wrap}
   .segment{white-space:normal;min-width:0;text-align:center;line-height:1.15;overflow-wrap:anywhere}
 }

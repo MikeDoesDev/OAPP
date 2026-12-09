@@ -99,7 +99,8 @@ test('People fits a 320 px phone with long names, emails, position lists and sha
   await open(page, '/members');
   const list = page.locator('.member-list');
   await expect(list.getByText('Carlos Reyes Throckmorton-Vanderbilt')).toBeVisible();
-  await expect(list.getByText('President, Vice President, Fundraising Chair')).toBeVisible();
+  // Each position is its own badge (T26), wrapping under the name.
+  await expect(list.locator('.member-row').filter({hasText: 'Carlos Reyes'}).getByText('Fundraising Chair', {exact: true})).toBeVisible();
   const edge = (box: {x: number; width: number} | null) => box!.x + box!.width;
   const right = edge(await list.boundingBox());
   for (const row of await list.locator('.member-row').all()) expect(edge(await row.boundingBox())).toBeLessThanOrEqual(right + 0.5);

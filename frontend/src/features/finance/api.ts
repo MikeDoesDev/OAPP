@@ -39,6 +39,9 @@ export const financePaths = {
 
 export const submitReimbursement = (body: {purpose: string; amountCents: number; spentOn: string; payoutMethod: PayoutMethod; payoutHandle: string; savePayout: boolean}) =>
   api.post<{id: string}>(financePaths.mine, body);
+/** The saved Venmo or Zelle (members and alumni). The server normalizes the handle and returns it. */
+export const savePayout = (method: PayoutMethod, handle: string) => api.put<{method: PayoutMethod; handle: string}>(financePaths.payout, {method, handle});
+export const forgetPayout = () => api.delete<unknown>(financePaths.payout, {});
 export const withdrawReimbursement = (id: string) => api.post<unknown>(`/api/me/reimbursements/${id}/withdraw`, {});
 export const decideReimbursement = (id: string, approve: boolean, note: string | null) =>
   api.post<unknown>(`/api/finance/reimbursements/${id}/decide`, {approve, note});

@@ -17,7 +17,7 @@ function describe(p: MemberProfile): Record<ShareKey, {label: string; value: str
     phone: {label: 'Phone', value: p.phone ? formatPhone(p.phone) : 'No phone yet. Add it with Edit profile.'},
     payout: payout
       ? {label: payout.label, value: payout.text}
-      : {label: 'Venmo or Zelle', value: p.alumnus ? 'None saved' : 'None saved yet. You save one when you ask to be paid back.'},
+      : {label: 'Venmo or Zelle', value: 'None saved yet. Add one in Edit profile.'},
   };
 }
 
@@ -25,8 +25,16 @@ function describe(p: MemberProfile): Record<ShareKey, {label: string; value: str
  * Me → Privacy: "Share my contact info with members" (D18). One switch for everything, with a box per item under
  * it; they stay in step both ways. Each change shows at once and is put back, with a message, if the server says no.
  */
-export function ContactSharing({profile, onSaved}: {profile: MemberProfile; onSaved: () => void}) {
+export function ContactSharing({profile, onSaved, onChange}: {
+  profile: MemberProfile;
+  onSaved: () => void;
+  /** Each change as it shows, and again if it's put back: the editor's live preview follows it. */
+  onChange?: (sharing: Sharing) => void;
+}) {
   const [sharing, setSharing] = useState<Sharing>(profile.sharing ?? NOTHING);
+  useEffect(() => {
+    onChange?.(sharing);
+  }, [sharing, onChange]);
   const master = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const summaryId = useId();

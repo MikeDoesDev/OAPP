@@ -184,7 +184,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   after T29, then 6.3 (T33). Versions: v0.6.1, v0.6.2, v0.6.3.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
   `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Plan:** `docs/plan-wave-6.md` (section 4's "next free V45" is out of date: use V47). T16 and T17 move to Wave 7.
+- **Plan:** `docs/plan-wave-6.md`; next free migration V47. T16 and T17 move to Wave 7.
 - **Follow-ups from 5.1–5.3:** unused Gladiator Dash styles after T23 (`.gd-panel`, `.gd-text`, `.gd-list` in
   styles.css; `.gd-row .check-text`, `.gd-row-action`, `.gd-request-list`, `.gd-summary` in screens.css); iPad startup images; name one canonical
   navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method

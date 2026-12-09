@@ -1,17 +1,15 @@
 /* Contact sharing (T25): the Contact section on a profile and the Privacy choices on Me. */
-.contact-list{margin-top:4px}
-.contact-list li{gap:8px}
-.contact-text{display:grid;gap:2px;min-width:0;padding-block:6px}
-.contact-text>a,.contact-text>span:last-child{font-weight:650;overflow-wrap:anywhere}
-.contact-text>a{position:relative;justify-self:start}
-.contact-text>a::after{content:"";position:absolute;inset:-12px -6px}
-.contact-copy{flex:none;gap:6px;padding-inline:10px;font-size:.88rem}
+.contact-label{display:block;color:var(--muted);font-size:var(--text-caption);font-weight:400}
+.contact-list .row-title{padding-top:0}
+.contact-list .row-title>a{position:relative}
+.contact-list .row-title>a::after{content:"";position:absolute;inset:calc(-1*var(--space-3)) calc(-1*var(--space-2))}
+.contact-copy{flex:none;gap:var(--space-2);padding-inline:var(--space-3);font-size:var(--text-caption)}
 .contact-copy.copied{color:var(--success)}
 
 .share-all{min-height:44px;font-weight:650}
-.share-summary{margin:0 0 4px}
-.share-items{list-style:none;margin:0;padding:0 0 0 32px;display:grid}
+.share-summary{margin:0 0 var(--space-1)}
+.share-items{list-style:none;margin:0;padding:0 0 0 var(--space-8);display:grid}
 .share-items li{border-top:1px solid var(--line)}
-.share-items label{min-height:50px;padding-block:6px}
-.share-text{display:grid;gap:2px;min-width:0}
+.share-items label{min-height:48px;padding-block:var(--space-1)}
+.share-text{display:grid;gap:var(--space-1);min-width:0}
 .share-text .muted{overflow-wrap:anywhere}

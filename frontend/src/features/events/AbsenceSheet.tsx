@@ -38,7 +38,7 @@ export function AbsenceSheet({event, open, onClose, onSent}: {event: MemberEvent
           <textarea name="reason" required maxLength={1000} rows={4} placeholder="Be specific. Officers review every request." />
         </Field>
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{busy ? 'Submitting…' : 'Submit request'}</Button>

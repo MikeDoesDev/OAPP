@@ -1,7 +1,7 @@
 import {useEffect, useState, type ReactNode} from 'react';
 import {Check} from 'lucide-react';
 import {Button} from '@/components/ui/button';
-import {SkeletonRows} from '@/components/kit';
+import {Row, SkeletonRows} from '@/components/kit';
 import {useToast} from '@/components/feedback';
 import {ApiError} from '@/lib/api';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
@@ -128,20 +128,20 @@ export function PhoneNotifications() {
         <SkeletonRows count={1} label="Checking this device" />
       ) : (
         <>
-          <ul className="me-list">
-            <li>
-              <span>This device</span>
-              <span className="me-value">
-                {state === 'on' ? (
+          <ul className="card-rows pairs">
+            <Row
+              title="This device"
+              trailing={
+                state === 'on' ? (
                   <span className="status success">
                     <Check size={13} />
                     On
                   </span>
                 ) : (
                   <span className="muted small">{VALUE[state]}</span>
-                )}
-              </span>
-            </li>
+                )
+              }
+            />
           </ul>
           <p className="muted small">{SENTENCE[state]}</p>
           {error && <p role="alert">{error}</p>}
@@ -157,7 +157,7 @@ export function PhoneNotifications() {
               <Button disabled={busy} onClick={() => void test()}>
                 Send a test
               </Button>
-              <Button variant="outline" disabled={busy} onClick={() => void turnOff()}>
+              <Button variant="secondary" disabled={busy} onClick={() => void turnOff()}>
                 Turn off on this device
               </Button>
             </div>

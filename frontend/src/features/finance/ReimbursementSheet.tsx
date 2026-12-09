@@ -100,7 +100,7 @@ export function ReimbursementSheet({onClose, onSent}: {onClose: () => void; onSe
         </label>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{busy ? 'Sending…' : 'Send request'}</Button>

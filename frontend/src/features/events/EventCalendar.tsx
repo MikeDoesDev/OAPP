@@ -117,13 +117,13 @@ export function EventCalendar({events, onChange}: {events: MemberEvent[]; onChan
           {title}
         </h2>
         <div className="calendar-nav">
-          <Button variant="outline" onClick={goToday}>
+          <Button variant="secondary" onClick={goToday}>
             Today
           </Button>
-          <Button variant="outline" className="icon-button" aria-label="Previous month" onClick={() => move(-1)}>
+          <Button variant="secondary" className="icon-button" aria-label="Previous month" onClick={() => move(-1)}>
             <ChevronLeft size={18} aria-hidden="true" />
           </Button>
-          <Button variant="outline" className="icon-button" aria-label="Next month" onClick={() => move(1)}>
+          <Button variant="secondary" className="icon-button" aria-label="Next month" onClick={() => move(1)}>
             <ChevronRight size={18} aria-hidden="true" />
           </Button>
         </div>

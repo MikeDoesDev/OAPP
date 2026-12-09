@@ -67,7 +67,7 @@ export function JoinGroup({semester, placement, refresh}: {semester: string; pla
           </p>
           <div className="join-actions">
             {challenge}
-            <Button variant="outline" disabled={busy} onClick={() => void withdraw()}>
+            <Button variant="secondary" disabled={busy} onClick={() => void withdraw()}>
               Withdraw request
             </Button>
           </div>

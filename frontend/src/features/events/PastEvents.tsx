@@ -134,12 +134,12 @@ export function PastEvents({semester, events, searching, onChange}: {semester: s
               {(e.can_request_absence || canRequestPoints(e, pending, now)) && (
                 <div className="past-card-actions">
                   {canRequestPoints(e, pending, now) && (
-                    <Button variant="outline" onClick={() => setAskingPoints(e.id)}>
+                    <Button variant="secondary" onClick={() => setAskingPoints(e.id)}>
                       I was there: request points<span className="sr-only"> for {e.title}</span>
                     </Button>
                   )}
                   {e.can_request_absence && (
-                    <Button variant="outline" onClick={() => setRequesting(e.id)}>
+                    <Button variant="secondary" onClick={() => setRequesting(e.id)}>
                       Request excused absence
                     </Button>
                   )}
@@ -172,7 +172,7 @@ export function PastEvents({semester, events, searching, onChange}: {semester: s
         })}
       </ul>
       {!more && !searching && shown.length > PAST_FIRST && (
-        <Button variant="outline" className="show-more" onClick={() => setMore(true)}>
+        <Button variant="secondary" className="show-more" onClick={() => setMore(true)}>
           Show {shown.length - PAST_FIRST} earlier events
         </Button>
       )}

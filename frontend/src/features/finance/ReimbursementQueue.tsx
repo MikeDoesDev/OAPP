@@ -60,8 +60,8 @@ export function ReimbursementQueue({rows, error, refresh}: {rows: Reimbursement[
             <textarea required maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
           </Field>
           <div className="button-row">
-            <Button disabled={busy || !note.trim()} className="button-danger">Send denial</Button>
-            <Button type="button" variant="ghost" onClick={() => setOpen(null)}>Cancel</Button>
+            <Button disabled={busy || !note.trim()} variant="destructive">Send denial</Button>
+            <Button type="button" variant="quiet" onClick={() => setOpen(null)}>Cancel</Button>
           </div>
         </form>
       );
@@ -74,7 +74,7 @@ export function ReimbursementQueue({rows, error, refresh}: {rows: Reimbursement[
           </Field>
           <div className="button-row">
             <Button disabled={busy}>Confirm paid</Button>
-            <Button type="button" variant="ghost" onClick={() => setOpen(null)}>Cancel</Button>
+            <Button type="button" variant="quiet" onClick={() => setOpen(null)}>Cancel</Button>
           </div>
         </form>
       );
@@ -83,7 +83,7 @@ export function ReimbursementQueue({rows, error, refresh}: {rows: Reimbursement[
       return (
         <div className="button-row decision-row">
           <Button disabled={busy} onClick={() => void act(r, 'approve')}>Approve<span className="sr-only"> {label(r)}</span></Button>
-          <Button variant="outline" disabled={busy} onClick={() => start(r.id, 'deny')}>Deny<span className="sr-only"> {label(r)}</span></Button>
+          <Button variant="secondary" disabled={busy} onClick={() => start(r.id, 'deny')}>Deny<span className="sr-only"> {label(r)}</span></Button>
         </div>
       );
     }

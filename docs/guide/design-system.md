@@ -15,8 +15,9 @@ Sources of truth in the code:
 
 ## Brand
 
-- **Navy & Gold** (chosen 7 Dec 2026), matched to the OA mark (navy `#030048` on white). The standalone OA mark
-  is the primary logo.
+- **Navy & Gold** (chosen 7 Dec 2026), matched to the OA mark. The standalone OA mark is the primary logo.
+- **Which navy:** the app uses OA Navy `#070552` (`--oa-navy`); the brand PNGs in `docs/brand/` keep the mark's own
+  `#030048`.
   - **OA Navy `#070552`** (`--oa-navy`, `--board`): the scoreboard.
   - **Royal `#1f1c85`** (`--royal`, `--primary`): links, the active tab, chips, card name tags.
   - **Gold `#f2c14e`** (`--gold`): the main button, the "on pace" tick, and things that are *earned*. Never
@@ -49,10 +50,24 @@ Use tokens, never raw colors. Every token is redefined for dark mode in one plac
   `--line`, `--line-strong`, `--gold`, `--button-bg`/`--on-button`, and four status pairs: `--success`/`--success-bg`, `--warning`/`-bg`,
   `--danger`/`-bg`, `--info`/`-bg`.
 - **The navy board** stays navy in both themes: `--board`, `--board-text`, `--board-muted`, `--board-line`.
-- **Space:** a 4px scale, `--space-1` (4px) to `--space-10` (40px).
-- **Type sizes:** `--text-xs` .76rem, `--text-sm` .875rem, `--text-base`, `--text-lg` 1.125rem, `--text-xl` 1.35rem.
-  Body text is never smaller than `--text-sm`; `--text-xs` is for badges and tab labels only.
-- **Radius:** `--radius-sm` 8px (inputs), `--radius` 12px (buttons, rows), `--radius-lg` 18px (panels).
+All layout tokens live in one block at the top of `styles.css` (T20). No raw spacing, font sizes or radii in
+stylesheets; the exceptions are listed under "What is not a token" below.
+
+- **Space:** 4, 8, 12, 16, 24, 32, 48, named by multiples of 4: `--space-1`, `-2`, `-3`, `-4`, `-6`, `-8`, `-12`.
+- **Rhythm:** `--gap-cards` (16) between cards, `--gap-section` (24) between sections and before a subsection
+  inside a card, `--card-pad` inside a card (16 on phones, 24 from 761px up).
+- **Type:** `--text-caption` .875rem (meta lines, hints), `--text-body` 1rem, `--text-title` 1.2rem (every h2),
+  `--text-large-title` (the h1). `--text-micro` .75rem is for badges, tab labels and calendar chips only. Numbers
+  that are the point of a card use `--text-headline` 1.6rem, `--text-number` 2.4rem or `--text-display` 3.4rem.
+- **Radius:** `--radius-xs` 4 (bars, tiny chips), `--radius-sm` 8 (inputs), `--radius` 12 (buttons, rows),
+  `--radius-lg` 16 (cards, sheets, dialogs), `--radius-xl` 24 (the navy boards), `--radius-pill`.
+- **Elevation:** cards are flat with `--card-border` (a hairline). Only things that float (sheets, dialogs,
+  toasts, the bulk-edit bar) get `--shadow-pop`, over `--scrim`.
+
+**What is not a token, on purpose:** control and icon sizes (44px tap targets, avatar and icon widths), layout
+offsets above 48px (the 96px tab-bar clearance, the 74/82px indent that lines notes up with event text), the
+navy boards' giant numbers (check-in 4–4.6rem, the recap's `clamp()` sizes), the projector QR screen's
+`clamp()` sizes, positions (`top`, `inset`) and hairline nudges, and form fields' `max(16px, 1em)` (iPhone zoom).
 
 ## Status colors always come with words
 
@@ -84,20 +99,60 @@ Use `<Badge tone="…">`. A badge is never the only way a state is shown to a sc
   reimbursements and updates live under More.
 - **Page:** one `<PageHeader>` (the only `h1`, an optional line of context, an optional back link, the primary
   action). Then sections. Maximum content width 1180px.
-- **One primary action per screen**, as the gold button (`.button-primary`, `--button-bg`). Everything else is
-  outline or ghost.
-- **Sections, not nested boxes.** A `.panel` is a white surface on the grey page. Don't put a panel inside a panel;
+- **One primary action per screen**, as the gold button (`variant="primary"`). Everything else is secondary or
+  quiet.
+- **Sections, not nested boxes.** A `Card` (`.panel`) is a white surface on the grey page. Don't put a panel inside a panel;
   use a divider or a `.subsection` if you must group inside one.
 - **One bold moment per screen** at most: the Progress scoreboard, the check-in board. Most screens have none.
 - **Touch targets** are at least 44px. Compact table buttons are 36px on desktop only.
 
 ## Parts (`frontend/src/components/`)
 
+The four parts every screen is built from. New screens should need nothing else for layout.
+
+**Card** (`kit.tsx`): a white surface, `--card-pad` inside, `--gap-cards` to the next one. Never a card in a card.
+```tsx
+<Card aria-labelledby="me-account">
+  <SectionHeader id="me-account" title="Account" />
+  <p className="muted small">Your Google sign-in comes from the officer roster.</p>
+</Card>
+```
+
+**SectionHeader** (`kit.tsx`): a card's h2, or its named chip when given an `icon`, with an optional `action` on the
+right. `Section` is a Card with a SectionHeader, for the common case:
+```tsx
+<Section title="Reimbursements" icon={Receipt} action={<Link to="/more/reimbursements">See all</Link>}>…</Section>
+```
+
+**Row** (`kit.tsx`): one line of a card: optional round `icon` (tinted by `tone`), a `title`, an optional `detail`
+line, an optional `trailing` value, badge or button. `to` makes the whole row a link and `onClick` a button; both
+end in a chevron. Rows go in `<ul className="card-rows">` and are split by hairlines; use
+`<ul className="card-rows pairs">` for label-and-value rows.
+```tsx
+<ul className="card-rows">
+  <Row to="/members" icon={Contact} title="People" detail="Find members and see how to reach them" />
+</ul>
+<ul className="card-rows pairs">
+  <Row title="Service" trailing={<>2 / 6 <PaceBadge pace={s.pace} /></>} />
+</ul>
+```
+
+**Button** (`ui/button.tsx`): four variants, each with hover, pressed (a quick press-in plus a darker fill, instant
+under reduced motion) and disabled states. `primary` (gold) is the one main action on a screen; `secondary` is
+outlined; `quiet` is text only; `destructive` is for anything that takes points or access away. `asChild` wraps a
+`Link`.
+```tsx
+<Button>Save work details</Button>
+<Button variant="secondary" onClick={signOut}>Sign out</Button>
+<Button variant="quiet">Withdraw</Button>
+<Button variant="destructive">Confirm removal</Button>
+```
+
+The other parts:
+
 | Part | Use it for | Notes |
 |---|---|---|
 | `PageHeader` | The top of every screen | `back={{to, label}}` for detail pages |
-| `Section` | A titled panel | `action` puts a button in the heading |
-| `Button` | All buttons and button-looking links | `variant` default, `outline`, `ghost`; add `button-danger` for removals; `asChild` to wrap a `Link` |
 | `Badge` | Status | See the table above |
 | `Field` | Every labeled input | `hint`, `error`, `optional`; wires label, help and error for screen readers |
 | `Sheet` | A form or detail opened from a button | Bottom sheet on phones, centered panel on desktop |
@@ -107,6 +162,7 @@ Use `<Badge tone="…">`. A badge is never the only way a state is shown to a sc
 | `DataTable` | Any table | A table on desktop, labeled cards on phones. Mark one column `primary` and the buttons column `actions` |
 | `TabLinks` | Sections that have their own address | `variant="sub"` for a second row inside a section |
 | `Segmented` | A 2 to 4 way switch | e.g. List / Calendar |
+| `Fold` | A card that is one line until opened | The summary says the useful part |
 | `EmptyState` | Nothing to show yet | Say why it's empty and what to do next; add an action when there is one |
 | `Skeleton`, `SkeletonRows` | Loading | Shape them like what is coming |
 | `ErrorMessage` | A failed load or save | Announced to screen readers |

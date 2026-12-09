@@ -62,7 +62,7 @@ export function CalendarFeedSettings({semester, semesterName}: {semester: string
       {(live.error || error) && (
         <div role="alert">
           <p>{error || live.error}</p>
-          <Button variant="outline" onClick={live.refresh}>
+          <Button variant="secondary" onClick={live.refresh}>
             Retry
           </Button>
         </div>
@@ -82,7 +82,7 @@ export function CalendarFeedSettings({semester, semesterName}: {semester: string
               {live.data.enabled ? 'Replace calendar link' : 'Create calendar link'}
             </Button>
             {live.data.enabled && (
-              <Button variant="outline" disabled={busy} onClick={() => void change('revoke')}>
+              <Button variant="secondary" disabled={busy} onClick={() => void change('revoke')}>
                 Revoke calendar link
               </Button>
             )}
@@ -102,10 +102,10 @@ export function CalendarFeedSettings({semester, semesterName}: {semester: string
           ) : (
             <p className="muted small">Add to Google Calendar works once the app is at its public web address. Until then, copy the link into your calendar app.</p>
           )}
-          <Button variant="outline" onClick={() => void copy()}>
+          <Button variant="secondary" onClick={() => void copy()}>
             Copy calendar link
           </Button>
-          <Button variant="ghost" onClick={() => setIssued(null)}>
+          <Button variant="quiet" onClick={() => setIssued(null)}>
             Hide link
           </Button>
         </div>

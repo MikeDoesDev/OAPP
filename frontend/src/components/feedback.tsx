@@ -75,10 +75,10 @@ export function FeedbackProvider({children}: {children: ReactNode}) {
         hideClose
         footer={
           <>
-            <Button type="button" variant="outline" onClick={() => answer(false)}>
+            <Button type="button" variant="secondary" onClick={() => answer(false)}>
               {pending?.cancelLabel ?? 'Cancel'}
             </Button>
-            <Button type="button" className={pending?.tone === 'danger' ? 'button-danger' : undefined} onClick={() => answer(true)} autoFocus>
+            <Button type="button" variant={pending?.tone === 'danger' ? 'destructive' : 'primary'} onClick={() => answer(true)} autoFocus>
               {pending?.confirmLabel}
             </Button>
           </>

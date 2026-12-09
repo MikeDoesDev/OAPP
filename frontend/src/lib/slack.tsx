@@ -19,7 +19,7 @@ export function CopyForSlack({text, label = 'Copy for Slack'}: {text: string; la
   const toast = useToast();
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -40,7 +40,7 @@ export function DiscussInSlack({links, topic}: {links: SlackLinks; topic?: strin
   const link = (topic && links[topic as keyof SlackLinks]) || links.general;
   if (!link) return null;
   return (
-    <Button variant="ghost" asChild>
+    <Button variant="quiet" asChild>
       <a href={link.url} target="_blank" rel="noopener noreferrer">
         Discuss in {link.label}
       </a>

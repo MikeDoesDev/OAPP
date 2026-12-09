@@ -117,11 +117,11 @@ export function TimeGrid({events, mode, anchor, onAnchor, onDay}: {
       <div className="calendar-head">
         <h2 id="grid-title" aria-live="polite">{title}</h2>
         <div className="calendar-nav">
-          <Button variant="outline" onClick={() => onAnchor(today)}>Today</Button>
-          <Button variant="outline" className="icon-button" aria-label={mode === 'day' ? 'Previous day' : mode === 'week' ? 'Previous week' : 'Previous 3 days'} onClick={() => move(-1)}>
+          <Button variant="secondary" onClick={() => onAnchor(today)}>Today</Button>
+          <Button variant="secondary" className="icon-button" aria-label={mode === 'day' ? 'Previous day' : mode === 'week' ? 'Previous week' : 'Previous 3 days'} onClick={() => move(-1)}>
             <ChevronLeft size={18} aria-hidden="true" />
           </Button>
-          <Button variant="outline" className="icon-button" aria-label={mode === 'day' ? 'Next day' : mode === 'week' ? 'Next week' : 'Next 3 days'} onClick={() => move(1)}>
+          <Button variant="secondary" className="icon-button" aria-label={mode === 'day' ? 'Next day' : mode === 'week' ? 'Next week' : 'Next 3 days'} onClick={() => move(1)}>
             <ChevronRight size={18} aria-hidden="true" />
           </Button>
         </div>

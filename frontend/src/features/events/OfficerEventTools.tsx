@@ -26,15 +26,15 @@ export function OfficerEventTools({event, onChanged}: {event: MemberEvent; onCha
   const calendarOnly = event.kind === 'CALENDAR';
   const tools = (
     <>
-      <Button variant="outline" disabled={!row} onClick={() => setEditing('points')}>
+      <Button variant="secondary" disabled={!row} onClick={() => setEditing('points')}>
         {calendarOnly ? 'Assign points' : 'Change type or points'}
       </Button>
-      <Button variant="outline" disabled={!row} onClick={() => setEditing('event')}>
+      <Button variant="secondary" disabled={!row} onClick={() => setEditing('event')}>
         <Pencil size={16} aria-hidden="true" />
         Edit event
       </Button>
       {!calendarOnly && (
-        <Button variant="ghost" asChild>
+        <Button variant="quiet" asChild>
           <Link to={'/officer/events/' + event.id}>
             <Users size={16} aria-hidden="true" />
             {count === null ? 'Check-ins' : `${count} checked in`}

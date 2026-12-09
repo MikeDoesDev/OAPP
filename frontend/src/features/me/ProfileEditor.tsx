@@ -208,7 +208,7 @@ export function ProfileEditor({profile: p, onSaved, onCancel, focusField}: {prof
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="form-actions">
         <Button disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</Button>
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
+        <Button type="button" variant="quiet" onClick={onCancel} disabled={busy}>Cancel</Button>
       </div>
     </form>
   );

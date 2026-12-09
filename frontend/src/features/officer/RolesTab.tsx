@@ -148,7 +148,7 @@ export function RolesTab({semester}: {semester: string}) {
               actions: true,
               cell: (r) =>
                 perms.can('positions') ? (
-                  <Button variant="outline" disabled={busy || (!r.active && !r.positions?.length && r.role !== 'officer')} onClick={() => setEditing(r)}>
+                  <Button variant="secondary" disabled={busy || (!r.active && !r.positions?.length && r.role !== 'officer')} onClick={() => setEditing(r)}>
                     Edit positions
                   </Button>
                 ) : null,
@@ -257,7 +257,7 @@ function PositionsSheet({
           <div className="notice-panel panel small">
             <p>{row.display_name} is an officer from before positions existed. Give them a position, or remove their officer access.</p>
             {onRemoveOfficer && !lastOfficer && (
-              <Button type="button" variant="outline" onClick={onRemoveOfficer}>
+              <Button type="button" variant="secondary" onClick={onRemoveOfficer}>
                 Remove officer access
               </Button>
             )}
@@ -265,7 +265,7 @@ function PositionsSheet({
         )}
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{busy ? 'Saving…' : 'Save positions'}</Button>

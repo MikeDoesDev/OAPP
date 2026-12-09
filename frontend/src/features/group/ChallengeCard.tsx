@@ -178,7 +178,7 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
                     <img src={'/api/leadership/challenge-photos/' + l.photo_id} loading="lazy"
                       alt={`${l.display_name}'s photo for ${shortDate(l.entry_date)}`}/>
                     {l.member_id === memberId && (
-                      <Button variant="ghost" disabled={busy} onClick={async () => {
+                      <Button variant="quiet" disabled={busy} onClick={async () => {
                         if (await confirm({title: 'Delete this photo?', body: 'Your entry stays and still counts.', confirmLabel: 'Delete photo', tone: 'danger'})) {
                           void run(() => api.post('/api/leadership/challenge-photos/' + l.photo_id + '/delete', {}), 'Photo deleted.');
                         }
@@ -193,7 +193,7 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
                   </label>
                 )}
                 {!l.voided_at && l.member_id === memberId && c.status === 'active' && (
-                  <Button variant="ghost" disabled={busy} onClick={async () => {
+                  <Button variant="quiet" disabled={busy} onClick={async () => {
                     if (await confirm({title: 'Remove this entry?', body: 'It stops counting, and it still shows as removed in your group history.', confirmLabel: 'Remove', tone: 'danger'})) {
                       void run(() => api.post('/api/leadership/challenge-logs/' + l.id + '/remove', {reason: null}), 'Entry removed.');
                     }

@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Check, ChevronDown, ChevronRight, ClipboardCheck, Clock, ListChecks} from 'lucide-react';
 import {useToast} from '@/components/feedback';
-import {CardChip} from '@/components/kit';
+import {CardChip, Row} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {shortDate} from '@/lib/format';
@@ -92,7 +92,7 @@ export function GettingStarted({semester}: {semester: string}) {
           </CardChip>
         </div>
         <p className="muted">Your checklist didn't load.</p>
-        <Button variant="outline" onClick={live.refresh}>
+        <Button variant="secondary" onClick={live.refresh}>
           Retry
         </Button>
       </section>
@@ -208,14 +208,13 @@ export function GettingStartedLink({semester}: {semester: string}) {
     }
   }
   return (
-    <button type="button" className="quick-link-button" onClick={() => void open()} disabled={done}>
-      <ListChecks size={19} aria-hidden="true" />
-      <span>
-        <strong>Getting started</strong>
-        <span className="muted small">{done ? 'All 3 steps done' : `${data.completed} of ${data.total} done${data.dismissed ? ' · hidden on Progress' : ''}`}</span>
-      </span>
-      {!done && <ChevronRight size={18} aria-hidden="true" />}
-    </button>
+    <Row
+      icon={ListChecks}
+      title="Getting started"
+      detail={done ? 'All 3 steps done' : `${data.completed} of ${data.total} done${data.dismissed ? ' · hidden on Progress' : ''}`}
+      onClick={() => void open()}
+      disabled={done}
+    />
   );
 }
 
@@ -263,7 +262,7 @@ export function PointsReview({semester}: {semester: string}) {
             When every event you attended is listed below, or you've requested the missing ones, mark this step done. It doesn't change or request any
             points.
           </p>
-          <Button variant="outline" disabled={busy} onClick={() => void confirm()}>
+          <Button variant="secondary" disabled={busy} onClick={() => void confirm()}>
             <Check size={17} aria-hidden="true" />
             I've reviewed my points
           </Button>

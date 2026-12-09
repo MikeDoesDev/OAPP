@@ -108,7 +108,7 @@ export function BulkTypeSheet({ids, checkedIn, onClose, onSaved}: {ids: string[]
           </div>
         )}
         <footer className="modal-foot wide">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy || nothing}>{busy ? 'Saving…' : `Save ${count}`}</Button>

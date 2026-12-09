@@ -52,7 +52,7 @@ export function CalendarEventPage({event, onChanged}: {event: EventRow; onChange
         </p>
         <div className="button-row">
           {manage && (
-            <Button variant="outline" onClick={() => setPanel('edit')}>
+            <Button variant="secondary" onClick={() => setPanel('edit')}>
               <Pencil size={16} aria-hidden="true" />
               Edit event
             </Button>

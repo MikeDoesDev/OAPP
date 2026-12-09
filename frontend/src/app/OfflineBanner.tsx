@@ -43,7 +43,7 @@ export function OfflineBanner() {
       <span>
         <strong>You're offline.</strong> What you see may be out of date, and nothing can be saved until you reconnect.
       </span>
-      <Button variant="outline" disabled={checking} onClick={() => void retry()}>
+      <Button variant="secondary" disabled={checking} onClick={() => void retry()}>
         {checking ? 'Checking…' : 'Retry'}
       </Button>
     </div>

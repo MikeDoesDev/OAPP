@@ -103,7 +103,7 @@ export function MemberList({semester}: {semester: string}) {
                 header: 'Actions',
                 actions: true,
                 cell: (m) => (
-                  <Button variant="outline" asChild>
+                  <Button variant="secondary" asChild>
                     <Link to={'/officer/members/' + m.id}>View / adjust</Link>
                   </Button>
                 ),

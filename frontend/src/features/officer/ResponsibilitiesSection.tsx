@@ -72,7 +72,7 @@ export function ResponsibilitiesSection() {
               cell: (h) =>
                 canGrant ? (
                   <Button
-                    variant="ghost"
+                    variant="quiet"
                     disabled={busy}
                     onClick={async () => {
                       const yes = await confirm({

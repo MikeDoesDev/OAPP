@@ -39,7 +39,7 @@ test.describe('on a phone', () => {
     await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s/posts': []}});
     await page.goto('/group/activity');
     await tall(page);
-    await expect(page.getByRole('region', {name: 'Group activity'}).getByRole('listitem')).toHaveCount(3);
+    await expect(page.getByRole('region', {name: 'Group activity'}).getByRole('listitem')).toHaveCount(2);
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => window.scrollTo(0, 900));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);

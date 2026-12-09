@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Cheers and comments are smaller and quieter; comments fold until you tap them (T30, [MikeDoesDev/OAPP#46](https://github.com/MikeDoesDev/OAPP/pull/46))
 - Challenges add up every session into a group total, and groups compete on a leaderboard (T28, [MikeDoesDev/OAPP#45](https://github.com/MikeDoesDev/OAPP/pull/45))
 
 ## v0.5.4 (9 December 2026)

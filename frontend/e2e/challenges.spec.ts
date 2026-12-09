@@ -167,15 +167,15 @@ test('leadership officer publishes a per-member challenge with a short unit, and
   expect(posts.find(p => p.url().endsWith('/s/challenges'))?.postDataJSON())
     .toMatchObject({format: 'count', unit: 'lb', target: 40000, scoring: 'PER_MEMBER'});
 
-  posts.length = 0;
   await page.getByRole('button', {name: 'Publish a challenge'}).click();
   await sheet.getByLabel('Title').fill('Read the chapter');
   await sheet.getByLabel('Format').selectOption('completion');
   await expect(sheet.getByRole('radiogroup', {name: 'Rank groups by'})).toHaveCount(0);
   await sheet.getByLabel('Rules and permitted modifications').fill('Read chapter 3.');
+  // The first toast may still be showing, so wait for the request itself.
+  const published = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/s/challenges'));
   await sheet.getByRole('button', {name: 'Publish challenge'}).click();
-  await expect(page.getByText('Challenge published to every group.')).toBeVisible();
-  expect(posts.find(p => p.url().endsWith('/s/challenges'))?.postDataJSON()).toMatchObject({format: 'completion', scoring: null, unit: null});
+  expect((await published).postDataJSON()).toMatchObject({format: 'completion', scoring: null, unit: null});
 });
 
 test('logging moves your group\'s bar at once and shows only your own contribution', async ({page}) => {

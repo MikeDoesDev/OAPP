@@ -12,7 +12,7 @@ import {Link} from '@/lib/router';
  */
 
 /** Shown at the top of the page. Change it whenever the text changes. */
-export const LAST_UPDATED = 'December 8, 2026';
+export const LAST_UPDATED = 'December 9, 2026';
 
 /**
  * Who to ask for a correction or deletion: a role address, so the page doesn't go stale when officers change.
@@ -52,7 +52,7 @@ export function PrivacyPage() {
           <p className="eyebrow">One Army · Texas Aggie Men United</p>
           <h1 id="privacy-title">Privacy notice</h1>
           <p className="muted">
-            Last updated <time dateTime="2026-12-08">{LAST_UPDATED}</time>
+            Last updated <time dateTime="2026-12-09">{LAST_UPDATED}</time>
           </p>
           <p>
             One Army Points is the app One Army uses for check-in, points, groups and the member directory. This page
@@ -113,6 +113,10 @@ export function PrivacyPage() {
                 replies and poll votes. In an anonymous poll, the app never shows anyone who chose what.
               </li>
               <li>
+                <strong>Accountability buddies</strong> (only once officers switch them on): who invited whom, whether
+                the other accepted, when it ended, and the check-in messages you send each other.
+              </li>
+              <li>
                 <strong>Sign-in and records:</strong> your sign-in session, and a log of officer actions (who changed
                 what, and when) so mistakes can be traced and fixed.
               </li>
@@ -143,6 +147,13 @@ export function PrivacyPage() {
                 <strong>Attendance and points</strong> are seen by you and by officers. Your group sees each other's
                 category totals only if officers turn that setting on (it's off unless they do), and never individual
                 events. There are no member rankings.
+              </li>
+              <li>
+                <strong>Your accountability buddy</strong>, if officers switch buddies on and you and another member both
+                agree, sees your points in each category against the requirement, your pace, your attendance rate this
+                semester and your next events in the categories you still need. Nothing else: never your requests,
+                absences, photos or which events you went to. Only the two of you see each other, there's no list or
+                ranking, and either of you can end it at any time. Alumni can't take part.
               </li>
               <li>
                 <strong>Proof photos</strong> on point requests are seen only by you and officers, never other members.

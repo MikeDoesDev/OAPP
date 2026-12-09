@@ -62,3 +62,9 @@ One line per organizational decision: what was decided, who decided it, and when
 | # | Decision |
 |---|---|
 | D18 | **Contact sharing (T25):** emails are shown only to their owner **unless the owner shares them**. Each member chooses, in Me → Settings → Privacy, whether other members and alumni see their email, phone and saved Venmo or Zelle; all are off by default. Alumni see shared details too. Officers see what members see; their roster tools are unchanged. Reimbursement requests are never shared, and nothing is shown signed out. Replaces "email only to its owner" (launch-readiness) and the single phone option. |
+
+## 9 December 2026 (T27, waiting on officers)
+
+| # | Decision |
+|---|---|
+| D19 | **Accountability buddies (T27):** a member's buddy sees exactly their points per category against the requirement, their pace, their attendance rate this semester and their next events in categories they still need, and nothing else (never requests, absences, photos or their record for any event). Only with consent from both: one invites, the other accepts, and either can end it at any time, quietly. Only the pair sees each other; no lists or rankings (D14). Alumni can't take part and never receive points data (D6d). Off until the officers decide (officer decision 17); built to the recommended defaults: member-chosen pairs, one buddy each, amber under 40% attendance. |

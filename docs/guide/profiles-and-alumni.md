@@ -11,6 +11,8 @@ Four parts:
 - **Work**: work details and how to reach you (folded for current members, open for alumni).
 - **Settings**: **Privacy** (contact sharing, below), notification preferences, the private calendar link, install,
   and appearance (Light, Dark, System).
+- **My records** links also hold the **Accountability buddy** row (`/me?buddy=1` opens it), or "Coming soon:
+  accountability buddies" while officers have it off ([points-and-requests.md](points-and-requests.md#accountability-buddies-t27-decision-d19)).
 - **Account**: sign out. **Your responsibilities** appears for CCAs, the Head CCA and the GD role
   ([group-and-leadership.md](group-and-leadership.md#responsibilities-cca-head-cca-and-gd)).
 

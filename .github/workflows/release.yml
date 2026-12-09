@@ -1,0 +1,33 @@
+# Tags each `## vX.Y.Z (date)` heading in CHANGELOG.md and publishes a GitHub release with its lines, once the heading
+# reaches main. Versions already tagged are skipped, so a re-run (Run workflow) is harmless. The parsing lives in
+# scripts/release-from-changelog.sh, which CI tests.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+
+# Two quick pushes to main run one after the other, so the second sees the first one's tags.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Full history and tags: a `<!-- commit: -->` line must name a commit on main, and tagged versions are skipped.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Create releases for new versions
+        run: scripts/release-from-changelog.sh CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}

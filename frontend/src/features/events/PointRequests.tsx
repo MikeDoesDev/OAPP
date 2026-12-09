@@ -156,7 +156,7 @@ export function PointRequestSheet({semester, event, onClose, onSent}: {semester:
                       {missable.map(e => <option key={e.id} value={e.id}>{e.title} · {shortDate(e.opens_at)} ({e.points} {e.category})</option>)}
                     </select>
                   </label>
-                  <p className="muted small wide">Gladiator Dash events: ask on the Gladiator Dash card in Progress.</p>
+                  <p className="muted small wide">Gladiator Dash events: ask from Gladiator Dash on Progress.</p>
                 </>
               )
             ) : (

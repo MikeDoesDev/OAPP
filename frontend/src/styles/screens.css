@@ -137,16 +137,8 @@
   .event-detail .button-row .button{width:100%}
 }
 
-/* ---------- Progress: next chances ---------- */
+/* ---------- Progress ---------- */
 .scoreboard-loading{display:grid;gap:var(--space-4);margin-top:var(--space-6);padding-top:var(--space-6);border-top:1px solid var(--board-line)}
-.chance-list{list-style:none;margin:0;padding:0;display:grid}
-.chance-list a{display:flex;align-items:center;gap:var(--space-4);min-height:60px;padding:var(--space-2) var(--space-1);border-top:1px solid var(--line);color:inherit;text-decoration:none}
-.chance-list li:first-child a{border-top:0}
-.chance-list a:hover{background:var(--surface-2)}
-.chance-list a>svg:last-child{flex:none;color:var(--line-strong)}
-.chance-points{flex:none;min-width:48px;font-size:var(--text-headline);font-stretch:70%;font-weight:800;line-height:1;color:var(--primary);font-variant-numeric:tabular-nums}
-.chance-text{display:grid;flex:1;min-width:0}
-.chance-text strong{overflow-wrap:anywhere}
 .profile-loading{display:flex;align-items:center;gap:var(--space-4)}
 
 /* ---------- Gladiator Dash checklist and eligibility ---------- */
@@ -549,6 +541,24 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .card-open:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .card-open-chevron{opacity:.8}
 .progress-card .card-top{padding-right:var(--space-6)}
+/* Gladiator Dash, the scoreboard's fourth row (T23): label on top and three small tracks under it on phones; one line
+   across the board on wider screens. Dots come from the server's required counts. */
+.progress-card.gd-score{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;column-gap:var(--space-6);padding:var(--space-4) 0;border-left:0;border-top:1px solid var(--board-line)}
+.gd-score .card-top{margin:0}
+.gd-tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);padding-right:var(--space-6)}
+.gd-track{display:grid;gap:var(--space-2);min-width:0}
+.gd-track-label{display:flex;justify-content:space-between;gap:var(--space-2);font-size:var(--text-micro);font-weight:650;color:var(--board-muted)}
+.gd-track-count{color:var(--board-text);font-variant-numeric:tabular-nums}
+.gd-dots{display:flex;gap:var(--space-1)}
+.gd-dot{flex:1;height:10px;border-radius:var(--radius-pill);background:rgba(255,255,255,.16)}
+.gd-dot.filled{background:#fff}
+.gd-track.complete .gd-dot.filled,.gd-track.complete .bar>span{background:var(--done-on-board)}
+@media(max-width:760px){
+  .progress-card.gd-score,.progress-card+.progress-card.gd-score{display:block;padding:var(--space-4) 0}
+  .gd-score .card-top{margin-bottom:var(--space-3)}
+  .gd-tracks{padding-right:0}
+}
+@media(max-width:340px){.gd-tracks{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}}
 .ledger-list{list-style:none;margin:0;padding:0}
 .ledger-list li{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--line)}
 .ledger-list li:first-child{border-top:0}
@@ -720,7 +730,7 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
   .scoreboard{padding-inline:var(--space-4)}
   .progress-card,.progress-card+.progress-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"num" "top" "bar" "detail"}
   .progress-card .point-number{flex-direction:row;align-items:baseline;gap:var(--space-2);margin-bottom:var(--space-2)}
-  .card-top,.req-head,.calendar-nav,.group-avatars,.chance-list a{flex-wrap:wrap}
+  .card-top,.req-head,.calendar-nav,.group-avatars{flex-wrap:wrap}
   .status{white-space:normal}
   .tab-label{display:none} /* icons only; each tab keeps its full name for screen readers */
   .tab-icon{width:100%;max-width:56px}

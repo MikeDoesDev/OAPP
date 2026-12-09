@@ -2,19 +2,21 @@ import {test, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {daysAgo, demoData, ev, mockApi} from './support/demo';
 import {expectNoSidewaysScroll} from './support/layout';
+import {openGdSheet} from './support/nav';
 
-// Phase 3 (spec decisions 8–12): the GD card has three rows, each with its own request and the member's requests.
+// Phase 3 (spec decisions 8–12): the GD sheet has three rows, each with its own request and the member's requests.
+// Members open it from the Gladiator Dash row on the scoreboard (T23).
 const base = demoData('/api/me/events', 'member') as {events: unknown[]};
 const overrides = {'/api/me/events': {...base, events: [...base.events,
   ev('gd1', 'Tabling at the MSC', daysAgo(5), 'ATTENDED', {category: 'Gladiator Dash', points: 0}),
   ev('gd2', 'Kyle Field cleanup', daysAgo(3), 'NOT_ATTENDED', {category: 'Gladiator Dash', points: 0}),
   ev('bz1', 'Downtown Blitz run', daysAgo(4), 'NOT_ATTENDED', {category: 'Sponsorship Blitz', points: 0})]}};
 
-test('a member logs a call and sees their requests on the card', async ({page}) => {
+test('a member logs a call and sees their requests in the sheet', async ({page}) => {
   const writes: Array<{path: string; body: unknown}> = [];
   await mockApi(page, {role: 'member', overrides, onWrite: (path, body) => { writes.push({path, body}); return {id: 'new'}; }});
   await page.goto('/progress');
-  const card = page.getByRole('region', {name: 'Gladiator Dash'});
+  const card = await openGdSheet(page);
   const calls = card.locator('li.gd-row').filter({hasText: 'Calls'});
   await expect(calls).toContainText('3 of 5');
   await expect(card.getByText('Waiting')).toBeVisible();
@@ -35,7 +37,7 @@ test('a member logs a call and sees their requests on the card', async ({page}) 
 test('Blitz notes show a counter and need 150 characters', async ({page}) => {
   await mockApi(page, {role: 'member', overrides, onWrite: () => ({id: 'new'})});
   await page.goto('/progress');
-  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Request Sponsorship Blitz credit'}).click();
+  await (await openGdSheet(page)).getByRole('button', {name: 'Request Sponsorship Blitz credit'}).click();
   const sheet = page.getByRole('dialog', {name: 'Sponsorship Blitz'});
   await sheet.getByLabel('Which run?').selectOption({label: 'Downtown Blitz run'});
   await sheet.getByLabel('Notes on the run').fill('Too short');
@@ -49,7 +51,7 @@ test('an activity request offers Gladiator Dash events or one not on the calenda
   const bodies: unknown[] = [];
   await mockApi(page, {role: 'member', overrides, onWrite: (_path, body) => { bodies.push(body); return {id: 'new'}; }});
   await page.goto('/progress');
-  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Request a qualifying activity'}).click();
+  await (await openGdSheet(page)).getByRole('button', {name: 'Request a qualifying activity'}).click();
   const sheet = page.getByRole('dialog', {name: 'Qualifying activity'});
   const which = sheet.getByLabel('Which event?');
   await expect(which.getByRole('option', {name: /Kyle Field cleanup/})).toHaveCount(1);
@@ -65,7 +67,7 @@ test('a waiting request can be withdrawn', async ({page}) => {
   const paths: string[] = [];
   await mockApi(page, {role: 'member', overrides, onWrite: (path) => { paths.push(path); return {status: 'WITHDRAWN'}; }});
   await page.goto('/progress');
-  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Withdraw Call with Jane Doe (Acme)'}).click();
+  await (await openGdSheet(page)).getByRole('button', {name: 'Withdraw Call with Jane Doe (Acme)'}).click();
   await expect.poll(() => paths).toContain('/api/me/gd-requests/g1/withdraw');
 });
 
@@ -95,11 +97,13 @@ test('the GD forms and the Requests tabs pass an accessibility scan', async ({pa
   };
   await mockApi(page, {role: 'member', overrides});
   await page.goto('/progress');
-  await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name: 'Log a call'}).waitFor();
+  const gd = await openGdSheet(page);
+  await gd.getByRole('button', {name: 'Log a call'}).waitFor();
   await scan();
-  for (const name of ['Log a call', 'Request Sponsorship Blitz credit', 'Request a qualifying activity']) {
-    await page.getByRole('region', {name: 'Gladiator Dash'}).getByRole('button', {name}).click();
-    const sheet = page.getByRole('dialog');
+  const forms = {'Log a call': 'Log a call', 'Request Sponsorship Blitz credit': 'Sponsorship Blitz', 'Request a qualifying activity': 'Qualifying activity'};
+  for (const [name, title] of Object.entries(forms)) {
+    await gd.getByRole('button', {name}).click();
+    const sheet = page.getByRole('dialog', {name: title});
     await sheet.getByRole('button', {name: 'Send request'}).waitFor();
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
     await scan();

@@ -24,11 +24,17 @@ change is audited.
 - **Scoreboard**: one card per category with the total, a bar, a tick at "expected by today", and the pace status.
   Each card opens its ledger ("where these came from"): every check-in, removed credit and adjustment, adding up to
   the total (`GET /api/me/points/{category}`). Pending points from waiting requests show separately.
+  Members with Gladiator Dash data get a fourth row, **Gladiator Dash** (below).
 - **Needs your attention** at the top when something does.
 - **Requirements**: only upcoming restricted events, each with Met or Not yet, each opening its event. Hidden when
   there are none.
-- **Gladiator Dash** card (below).
-- **Next chances**: upcoming events that earn points.
+- **Coming up**: the next three events that haven't ended, open check-ins first, then by start time
+  (`ComingUp.tsx`, rules in `comingUp.ts`). Each row has a date tile, the time, and a label: "+2 Service" when it
+  earns points, "Mandatory" when it's mandatory, otherwise "No points", plus "Check-in open" while it is. Tapping a row
+  opens the event. If none of the three earns a category the member still needs, one line points to the next event
+  that does ("Next chance for Service: Food bank, Mon, Dec 14"). With nothing left: "Nothing else on the calendar
+  yet." It uses the events list Progress already loads (refreshed every 2 minutes) and looks again the moment a
+  shown event ends or opens its check-in, so the next one slides in.
 - **Getting started** for new members (profile, review points, join a group), until done or hidden.
 - **My record** at the bottom: the recap, **Missing points?** (request points and your requests) and your history.
   Old links to `/attendance` land here.
@@ -88,7 +94,7 @@ QR check-in is the normal way to earn credit. Point requests cover what it can't
 **Members** (Progress → My record → Request points, or **I was there: request points** on an event):
 - **I didn't check in**: an event that ended in the last 14 days, earns points, and has no credit for you. Not before
   it starts, not for cancelled events, not if you already have credit, and not if an officer removed your credit
-  (talk to an officer instead). Gladiator Dash and Blitz events aren't offered; they go through the GD card.
+  (talk to an officer instead). Gladiator Dash and Blitz events aren't offered; they're asked for from Gladiator Dash on Progress.
 - **Other activity** (for example off-site service): category, 1–10 points, the date (today or earlier, within the
   semester when dates are set) and what you did.
 - Optional: name an officer who can confirm, and one proof photo (resized, upright, metadata removed). Proof photos
@@ -115,9 +121,12 @@ Endpoints: `POST`/`GET /api/me/point-requests`, `POST /api/me/point-requests/{id
 A member completes it with the required **calls** (5 by default), the **Sponsorship Blitz**, and the required number
 of different **qualifying activities** (3 by default).
 
-**Members** see three rows on Progress (**Calls · 3 of 5**, **Sponsorship Blitz · not yet**, **Qualifying
-activities · 1 of 3**), each with its own button and its requests (Waiting, Approved, or Denied with the note). A
-waiting request can be withdrawn.
+**Members** see it as the scoreboard's fourth row: its status and three small tracks drawn from the server's numbers,
+one dot per required call, one bar for the Blitz and one dot per required activity (`GdScoreRow`, `gdTracks.ts`; a
+part set to 0 isn't drawn). Screen readers hear "Gladiator Dash: calls 3 of 5, Sponsorship Blitz done, activities 1
+of 3". Tapping the row opens a sheet with three rows (**Calls · 3 of 5**, **Sponsorship Blitz · not yet**,
+**Qualifying activities · 1 of 3**), each with its own button and its requests (Waiting, Approved, or Denied with the
+note). A waiting request can be withdrawn.
 - **Log a call**: who you called, company (optional), when (not in the future), how it went (20–1000 characters).
   Each approval adds one call.
 - **Sponsorship Blitz**: when, which run (a Blitz event or "Other run or companies"), and notes of at least 150
@@ -207,4 +216,4 @@ Other things on the Settings screen: what each position can do
 
 `EventRequirementsTest`, `PolicyDatabaseTest`, `PacePolicyTest`, `AttendanceStatsTest`, `GdRequestsTest`,
 `AbsenceRoutingTest`, `AttendanceDatabaseTest` and `SemesterRecapTest` on the server; `points-ledger`, `progress-record`,
-`requirements`, `point-requests`, `event-point-requests`, `gd-requests`, `requests-by-area` and `recap` in the browser.
+`requirements`, `point-requests`, `event-point-requests`, `gd-requests`, `gd-scoreboard`, `requests-by-area` and `recap` in the browser; `gdTracks.test.ts` for the tracks.

@@ -55,6 +55,8 @@ export function Dialog({open, onClose, title, description, children, footer, var
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
+        // React passes the cancel event on to dialogs around this one in its tree; Escape closes only the top one.
+        event.stopPropagation();
         onClose();
       }}
       onClick={(event) => {

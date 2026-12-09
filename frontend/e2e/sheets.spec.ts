@@ -1,4 +1,4 @@
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Locator, type Page} from '@playwright/test';
 import {mockApi} from './support/demo';
 
 // T24: the one shared sheet. On a phone it has a drag handle and swipes down to close; everywhere the phone's Back
@@ -9,13 +9,15 @@ async function openSheet(page: Page) {
   await page.goto('/events');
   await page.locator('.tabbar:visible, nav[aria-label="Main navigation"]:visible').getByRole('link', {name: /progress/i}).click();
   await expect(page).toHaveURL(/\/progress$/);
-  const opener = page.getByRole('button', {name: 'Log a call'});
+  const opener = page.getByRole('button', {name: /^Gladiator Dash: /});
   await opener.click();
-  const sheet = page.getByRole('dialog', {name: 'Log a call'});
+  const sheet = page.getByRole('dialog', {name: 'Gladiator Dash'});
   await expect(sheet).toBeVisible();
-  await sheet.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  await settled(sheet);
   return {sheet, opener};
 }
+
+const settled = (sheet: Locator) => sheet.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
 
 /** A one-finger drag from `y` down by `distance` px (negative: up) taking `ms`, sent as real touch events with their timing. */
 async function swipeDown(page: Page, x: number, y: number, distance: number, ms: number) {
@@ -94,6 +96,32 @@ test('closing a sheet in the app takes its Back step with it', async ({page}) =>
   await expect(sheet).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/events/);
+});
+
+test('with a form open over a sheet, each Back closes the top one', async ({page}) => {
+  const {sheet} = await openSheet(page);
+  await sheet.getByRole('button', {name: 'Log a call'}).click();
+  const form = page.getByRole('dialog', {name: 'Log a call'});
+  await expect(form).toBeVisible();
+  await page.goBack();
+  await expect(form).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/progress$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/events/);
+});
+
+test('a form closed in the app, then Back, closes the sheet under it', async ({page}) => {
+  const {sheet} = await openSheet(page);
+  await sheet.getByRole('button', {name: 'Log a call'}).click();
+  const form = page.getByRole('dialog', {name: 'Log a call'});
+  await form.getByRole('button', {name: 'Close'}).click();
+  await expect(form).toHaveCount(0);
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/progress$/);
 });
 
 test('a link inside a sheet opens its screen, and Back returns to the screen under the sheet', async ({page}) => {

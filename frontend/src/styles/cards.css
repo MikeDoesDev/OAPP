@@ -53,6 +53,8 @@ a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .row-meta>*{min-width:0;overflow-wrap:anywhere}
 /* The dot trails each item, so a wrapped line never starts with one. */
 .row-meta>:not(:last-child)::after{content:"·";margin:0 var(--space-2);color:var(--muted);font-weight:400}
+/* A second line in the detail that reads as content, not meta. */
+.row-line{display:block;color:var(--ink)}
 .row-note{color:var(--muted);font-size:var(--text-caption);line-height:1.45}
 .row-body .button,.row-body .text-action{margin-top:var(--space-1)}
 

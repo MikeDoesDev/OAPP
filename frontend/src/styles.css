@@ -283,7 +283,7 @@ tbody tr:hover td{background:var(--surface-2)}
 @keyframes confetti-fall{to{transform:translateY(105vh) rotate(700deg);opacity:0}}
 
 /* ---------- Progress: the scoreboard ---------- */
-.scoreboard{background:linear-gradient(135deg,var(--board) 0%,var(--board) 40%,var(--board-2) 150%);color:var(--board-text);border-radius:var(--radius-xl);padding:var(--space-8) var(--space-8) var(--space-6);margin-bottom:var(--space-6);position:relative;overflow:hidden}
+.scoreboard{background:linear-gradient(135deg,var(--board) 0%,var(--board) 40%,var(--board-2) 150%);color:var(--board-text);border-radius:var(--radius-xl);padding:var(--space-8) var(--space-8) var(--space-6);margin-bottom:var(--gap-cards);position:relative;overflow:hidden}
 /* Faint rank chevrons in the corner: One Army's one decorative flourish. */
 .scoreboard::after{content:"";position:absolute;right:-30px;top:-46px;width:220px;height:220px;pointer-events:none;opacity:.07;
   background:repeating-linear-gradient(135deg,transparent 0 22px,#fff 22px 34px);clip-path:polygon(0 0,100% 0,100% 100%)}
@@ -493,7 +493,7 @@ tbody tr:hover td{background:var(--surface-2)}
   .main{padding:var(--space-4) var(--space-4) calc(96px + env(safe-area-inset-bottom))}
   .page-heading{flex-direction:column;align-items:flex-start;gap:var(--space-4);margin-bottom:var(--space-6)}
   .heading-icon{display:none}
-  .scoreboard{padding:var(--space-6) var(--space-4) var(--space-2);border-radius:var(--radius-xl);margin-bottom:var(--space-4)}
+  .scoreboard{padding:var(--space-6) var(--space-4) var(--space-2)}
   .scoreboard::after{width:150px;height:150px;right:-24px;top:-36px}
   .progress-grid{grid-template-columns:1fr;margin-top:var(--space-4)}
   /* Each category becomes a row: big number on the left, pips and detail on the right */

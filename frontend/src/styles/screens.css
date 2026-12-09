@@ -385,7 +385,7 @@
 }
 
 /* ---------- My attendance: recap and timeline ---------- */
-.recap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);padding:var(--space-4) var(--space-6);margin-bottom:var(--space-6);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface)}
+.recap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);padding:var(--space-4) var(--space-6);margin-bottom:var(--gap-cards);border:var(--card-border);border-radius:var(--radius-lg);background:var(--surface)}
 .recap p{margin:0}
 .timeline{list-style:none;margin:0;padding:0}
 .timeline-item{display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) 0;border-top:1px solid var(--line)}
@@ -398,7 +398,7 @@
 .points-earned{font-size:var(--text-headline);font-stretch:70%;font-weight:800;line-height:1;color:var(--primary);font-variant-numeric:tabular-nums}
 .timeline-item.revoked .event-title{text-decoration:line-through;opacity:.7}
 @media(max-width:760px){
-  .recap{padding:var(--space-4) var(--space-4);border-radius:var(--radius-lg);margin-bottom:var(--space-4)}
+  .recap{padding:var(--space-4)}
 }
 /* Links inside the overview's text are underlined so they don't rely on color; the tiles are whole-card links. */
 .officer-dashboard a{text-decoration:underline;text-underline-offset:.18em}
@@ -648,7 +648,7 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .gd-request-list{list-style:none;margin:var(--space-2) 0 0;padding:0;display:grid;gap:var(--space-1)}
 .gd-request-list .when{white-space:nowrap}
 .gd-request-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-1) var(--space-2);font-size:var(--text-caption)}
-@media (max-width:560px){.gd-row-action{margin-left:var(--space-12)}}
+@media (max-width:560px){.gd-row-action{margin-left:calc(28px + var(--space-3))}}
 .activity-name{color:inherit;text-decoration:none}
 .activity-name:hover{text-decoration:underline}
 .activity-avatar{flex:none;border-radius:50%}
@@ -827,7 +827,7 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 @media (max-width:640px){.legal-card{padding:var(--space-6) var(--space-4);border-radius:var(--radius-lg)}}
 
 /* ---------- Semester recap banner on My progress (T15; the recap screen's own styles load with it) ---------- */
-.recap-banner{display:flex;align-items:center;gap:var(--space-4);min-height:44px;margin:0 0 var(--space-6);padding:var(--space-4) var(--space-4);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.recap-banner{display:flex;align-items:center;gap:var(--space-4);min-height:44px;margin:0 0 var(--gap-cards);padding:var(--space-4) var(--space-4);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
 .recap-banner:hover{background:var(--surface-2);border-color:var(--line-strong);border-left-color:var(--accent)}
 .recap-banner-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:var(--radius);background:var(--board);color:var(--gold)}
 .recap-banner-text{display:grid;gap:var(--space-1);flex:1;min-width:0}

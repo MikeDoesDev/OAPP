@@ -2,16 +2,13 @@ import {test, expect} from '@playwright/test';
 import {mockApi} from './support/demo';
 
 /** docs/mobile-ux-plan.md items 10-11: Progress and Me lead with the main thing; the rest is one line until opened. */
-test('Progress leads with the scoreboard; Next chances folds; My record closes the page', async ({page}) => {
+test('Progress leads with the scoreboard; Coming up is a short card; My record closes the page', async ({page}) => {
   await mockApi(page, {role: 'member'});
   await page.goto('/progress');
   await expect(page.getByRole('heading', {name: /Keep showing up/})).toBeVisible();
 
-  const chances = page.getByRole('region', {name: 'Next chances to earn points'});
-  await expect(chances.locator('summary')).toContainText(/^Next chances to earn points\+\d/);
-  await expect(chances.getByRole('list')).toBeHidden();
-  await chances.locator('summary').click();
-  await expect(chances.getByRole('list')).toBeVisible();
+  // Coming up (T22) replaced the folded Next chances: three rows at most, always open.
+  await expect(page.getByRole('region', {name: 'Coming up'}).getByRole('listitem')).toHaveCount(3);
 
   // Gladiator Dash (Phase 3): three short rows, each with its own request button.
   await expect(page.locator('.gd-card .card-rows > li')).toHaveCount(3);

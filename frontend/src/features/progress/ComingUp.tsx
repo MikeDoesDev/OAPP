@@ -51,7 +51,7 @@ export function ComingUp({semester, needed}: {semester: string; needed: string[]
       {hint && (
         <p className="coming-up-hint">
           Next chance for {hint.category}:{' '}
-          <Link to={'/events/' + hint.event.id}>
+          <Link className="text-action" to={'/events/' + hint.event.id}>
             {hint.event.title}, {datePart(eventStart(hint.event), {weekday: 'short', month: 'short', day: 'numeric'})}
           </Link>
         </p>

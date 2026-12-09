@@ -100,7 +100,10 @@ a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .coming-up .date-tile{width:46px;padding:var(--space-1) 0;font-size:var(--text-micro)}
 .coming-up .date-tile strong{font-size:var(--text-title)}
 .coming-up-tags{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2)}
-.coming-up-hint{margin:var(--space-3) 0 0;padding-top:var(--space-3);border-top:1px solid var(--line);color:var(--muted);font-size:var(--text-caption);overflow-wrap:anywhere}
+.coming-up-hint{margin:var(--space-3) 0 0;padding-top:var(--space-2);border-top:1px solid var(--line);color:var(--muted);font-size:var(--text-caption);overflow-wrap:anywhere}
+.coming-up-hint .text-action{padding:0;text-align:left}
+/* 200% text: the date tile sits above the details, as on Events. */
+@media(max-width:300px){.coming-up .card-row{flex-wrap:wrap}.coming-up .row-body{flex-basis:100%}.coming-up .row-chevron{display:none}}
 
 /* ---------- My record ---------- */
 .my-record-title{font-size:var(--text-title)}

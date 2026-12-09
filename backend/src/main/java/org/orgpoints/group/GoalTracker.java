@@ -115,6 +115,11 @@ public class GoalTracker {
     return new ApiException(HttpStatus.FORBIDDEN, "GROUP_ACCESS", "This content is restricted to your group.");
   }
 
+  /** Anyone outside the viewer's group: the same answer as a member who doesn't exist, as a teammate's week gives. */
+  private static ApiException notATeammate() {
+    return new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND", "This member isn't in your group.");
+  }
+
   private UUID groupOf(UUID member, UUID semester) {
     var rows = db.queryForList("SELECT group_id FROM group_members WHERE member_id = ? AND semester_id = ?", UUID.class, member, semester);
     return rows.isEmpty() ? null : rows.getFirst();
@@ -133,7 +138,8 @@ public class GoalTracker {
     // Alumni never see goals (D6d). AlumniGate stops them at the door; this holds even if a route slips past it.
     if (!Boolean.TRUE.equals(db.queryForObject("SELECT active FROM members WHERE id = ?", Boolean.class, viewer))) throw denied();
     UUID group = groupOf(viewer, semester);
-    if (group == null || !group.equals(groupOf(member, semester))) throw denied();
+    if (group == null) throw denied();
+    if (!group.equals(groupOf(member, semester))) throw notATeammate();
 
     LocalDate today = LocalDate.now(clock.withZone(CENTRAL));
     var term = db.queryForMap("SELECT starts_on, ends_on FROM semesters WHERE id = ?", semester);

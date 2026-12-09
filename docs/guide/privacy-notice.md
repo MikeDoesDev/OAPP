@@ -43,6 +43,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Teammate strip (T31, 9 December):** "Who can see what" adds that teammates can open your week (your shared goals
   this week and your latest update, never Only me goals or points). "Last opened", for the strip's dot, stays on the
   device and is not stored by the app.
+- **Goal tracker (T32, D22, 9 December):** the teammate sheet shows their tracker cards, so "Who can see what" now
+  says teammates see your shared goals with the days you logged them this semester (still never Only me goals or
+  points).
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

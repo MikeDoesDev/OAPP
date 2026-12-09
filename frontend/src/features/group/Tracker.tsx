@@ -235,7 +235,7 @@ function CheckInButton({goal, today, actions}: {goal: CardGoal; today: string; a
  * One goal as a tracker card: the header (emoji, title, streak, Check-in) is the same in every view; the body shows the
  * day, the month or the semester. Tapping the card opens the goal's detail sheet.
  */
-export function TrackerCard({goal, span, onOpen, checkIn}: {goal: CardGoal; span: TrackerSpan; onOpen: () => void; checkIn?: CheckIn}) {
+export function TrackerCard({goal, span, onOpen, checkIn}: {goal: CardGoal; span: TrackerSpan; onOpen?: () => void; checkIn?: CheckIn}) {
   const titleId = useId();
   const fresh = useNewDays(goal.days, span.ready);
   const streak = streakText(goal.streak);
@@ -251,9 +251,13 @@ export function TrackerCard({goal, span, onOpen, checkIn}: {goal: CardGoal; span
           </span>
         )}
         <h3 className="goal-title" id={titleId}>
-          <button type="button" className="tracker-open" onClick={onOpen}>
-            {goal.title}
-          </button>
+          {onOpen ? (
+            <button type="button" className="tracker-open" onClick={onOpen}>
+              {goal.title}
+            </button>
+          ) : (
+            goal.title
+          )}
         </h3>
         {streak && (
           <span className="streak-chip" title={streak.long}>
@@ -347,39 +351,35 @@ export function GoalDetailSheet({goal, onClose, own}: {goal: CardGoal; onClose: 
 }
 
 /**
- * A teammate's tracker cards, read-only, with the same switch: for their week sheet (T31) and later the glance (T33).
- * The server shows only goals of the group you share, never Only me ones.
+ * A teammate's tracker cards, read-only, with the same switch: the goals in their week sheet (T31). The server shows
+ * only goals of the group you share, never Only me ones. No detail sheet: this already sits in one.
  */
 export function TeammateTracker({semester, member, name}: {semester: string; member: string; name: string}) {
   const live = useLiveQuery<Tracker>(groupPaths.tracker(semester, member), CALM);
   const tracker = live.data && Array.isArray(live.data.goals) ? live.data : null;
   const [view, setView] = useTrackerView();
   const [month, setMonth] = useTrackerMonth(tracker, todayCentral());
-  const [open, setOpen] = useState<string | null>(null);
   if (live.error) return <ErrorMessage message={live.error} />;
   if (!tracker) return <SkeletonRows count={2} label={`Loading ${name}'s goals`} />;
   if (tracker.goals.length === 0) {
     return (
       <EmptyState icon={Target} title="No goals yet">
-        {name} hasn't shared a goal with the group yet.
+        When {name} shares a goal with the group, it shows up here.
       </EmptyState>
     );
   }
   const span: TrackerSpan = {view, month, today: tracker.today, startsOn: tracker.startsOn, endsOn: tracker.endsOn, ready: true};
-  const cards = tracker.goals.map((g, i) => cardFromTracker(g, tracker.today, i));
-  const opened = cards.find((g) => g.id === open);
   return (
     <>
       <TrackerSwitch view={view} onChange={setView} />
       {view === 'month' && <MonthStepper tracker={tracker} month={month} onChange={setMonth} />}
       <ul className="goal-list">
-        {cards.map((g) => (
+        {tracker.goals.map((g, i) => (
           <li key={g.id}>
-            <TrackerCard goal={g} span={span} onOpen={() => setOpen(g.id)} />
+            <TrackerCard goal={cardFromTracker(g, tracker.today, i)} span={span} />
           </li>
         ))}
       </ul>
-      {opened && <GoalDetailSheet goal={opened} onClose={() => setOpen(null)} />}
     </>
   );
 }

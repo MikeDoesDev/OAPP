@@ -224,14 +224,34 @@ class GoalTrackerTest {
     assertEquals(false, teammate.get("mine"));
 
     database.clock().set("2026-11-04T18:00:00Z");
-    assertEquals("GROUP_ACCESS", code(() -> tracker.tracker(outsider.id(), semester, alex.id())), "another group");
+    // As for a teammate's week (T31): no group is 403, anyone outside yours is 404, as if they didn't exist.
+    assertEquals("MEMBER_NOT_FOUND", code(() -> tracker.tracker(outsider.id(), semester, alex.id())), "another group");
     assertEquals("GROUP_ACCESS", code(() -> tracker.tracker(officer.id(), semester, alex.id())), "no access through a role");
-    assertEquals("GROUP_ACCESS", code(() -> tracker.tracker(ben.id(), semester, outsider.id())), "only your own group's members");
+    assertEquals("MEMBER_NOT_FOUND", code(() -> tracker.tracker(ben.id(), semester, outsider.id())), "only your own group's members");
+    assertEquals("MEMBER_NOT_FOUND", code(() -> tracker.tracker(ben.id(), semester, UUID.randomUUID())), "a stranger's id");
     assertEquals(List.of(), tracker.tracker(outsider.id(), semester, outsider.id()).get("goals"), "a member sees their own tracker");
 
     // Alumni see no goals (D6d): AlumniGate turns them away first (AlumniTest), and the tracker does too.
     database.db().update("UPDATE members SET active = false, alumni_since = now() WHERE id = ?", ben.id());
     assertEquals("GROUP_ACCESS", code(() -> tracker.tracker(ben.id(), semester, alex.id())));
+  }
+
+  /** The card's week (Group home, a teammate's week) and the tracker count a log on the same day: its logged_for. */
+  @Test
+  void theCardsWeekAndTheTrackerCountALogOnTheSameDay() {
+    UUID habit = create("2026-11-02", goal("Work out", "HABIT", "TIMES", 3, null));
+    logOn(habit, "2026-11-10", 1);
+    // Logged on Tuesday for last Sunday (a log written for an earlier day): last week's, not this week's.
+    database.db().update("INSERT INTO goal_updates (id, goal_id, member_id, kind, delta, created_at, logged_for) VALUES (?, ?, ?, 'PROGRESS', 1, now(), ?)",
+        UUID.randomUUID(), habit, alex.id(), LocalDate.parse("2026-11-08"));
+    database.clock().set("2026-11-10T19:00:00Z");
+    var card = ((List<Map<String, Object>>) goals.home(ben.id(), semester).get("goals")).stream()
+        .filter(g -> g.get("id").equals(habit)).findFirst().orElseThrow();
+    assertEquals(1, card.get("week_progress"), "this week only, by logged_for");
+    var thisWeek = weeks(goalIn(view(ben.id(), "2026-11-10"), habit)).getLast();
+    assertEquals(1, thisWeek.get("logged"), "the tracker agrees");
+    var teammate = (List<Map<String, Object>>) goals.week(ben.id(), semester, alex.id()).get("goals");
+    assertEquals(1, teammate.getFirst().get("week_progress"));
   }
 
   @SuppressWarnings("unchecked")

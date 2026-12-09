@@ -263,13 +263,16 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
   const {signedIn = true, role = 'officer', overrides = {}, onWrite} = options;
   await page.route('**/api/**', route => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
+    const path = url.pathname;
     if (!signedIn && path !== '/api/csrf') return route.fulfill({status: 401, json: {message: 'Sign in to continue.'}});
     if (request.method() !== 'GET') {
       let body: unknown = null;
       try { body = request.postDataJSON(); } catch { /* multipart */ }
       return route.fulfill({json: onWrite?.(path, body, request.method()) ?? (path.startsWith('/api/check-ins/') ? {status: 'ACCEPTED'} : {status: 'OK'})});
     }
+    // An override can name a query too ('/api/group/s/tracker?member=x0'); it wins over the bare path.
+    if (path + url.search in overrides) return route.fulfill({json: overrides[path + url.search]});
     if (path in overrides) return route.fulfill({json: overrides[path]});
     if (path.includes('photo')) return route.fulfill({status: 200, contentType: 'image/png', body: PNG});
     return route.fulfill({json: demoData(path, role)});

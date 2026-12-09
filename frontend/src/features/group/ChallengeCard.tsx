@@ -6,7 +6,10 @@ import {Sheet} from '@/components/Dialog';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Button} from '@/components/ui/button';
 import {ChallengeReview} from '@/features/group/ChallengeReview';
+import {Leaderboard} from '@/features/group/Leaderboard';
+import {challengeAmount, formatAmount} from '@/lib/units';
 import {
+  addToMyGroup,
   amountText,
   centralToday,
   FORMAT_LABELS,
@@ -18,7 +21,7 @@ import {
   type Standing,
 } from '@/features/group/challengeModel';
 
-/** One challenge: its rules, your progress and entries, and the group standings. */
+/** One challenge: the leaderboard, your progress with a Log button, the rules, and your group's entries. */
 export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
   challenge: Challenge; memberId?: string; manager: boolean; onChange: () => void;
 }) {
@@ -29,9 +32,13 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
   const [logging, setLogging] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
+  const groups = Array.isArray(standings.data) ? standings.data : [];
   const target = Number(c.target);
-  const progress = Number(c.my_progress);
+  // Your own number from the leaderboard when it has it, so it moves with your group's bar the moment you log.
+  const progress = Number(groups.find((g) => g.mine)?.you ?? c.my_progress);
+  const done = c.format === 'completion' && progress >= 1;
   const canLog = c.participating && c.status === 'active';
+  const addsUp = c.format === 'count' || c.format === 'rounds' || c.format === 'distance';
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
@@ -51,33 +58,41 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
     }
   }
 
+  /**
+   * Logging shows at once: the sheet closes and your group's bar moves before the server answers. If the server says
+   * no, the bar goes back and a message says why.
+   */
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
-    const amount = f.get('amount');
+    const f = new FormData(e.currentTarget);
+    const amount = addsUp ? Number(f.get('amount')) : 1;
     const photo = f.get('photo');
     const file = photo instanceof File && photo.size > 0 ? photo : null;
     let photoError = '';
-    const ok = await run(async () => {
-      const created = await api.post<{id: string}>('/api/leadership/challenges/' + c.id + '/logs', {
-        entryDate: f.get('entryDate'),
-        amount: amount === null ? null : Number(amount),
-        note: f.get('note') || null,
-      });
-      if (file) {
-        try {
-          await api.postForm('/api/leadership/challenge-logs/' + created.id + '/photo', photoForm(file));
-        } catch (err) {
-          photoError = (err as Error).message;
+    setLogging(false);
+    setError('');
+    try {
+      await standings.optimistic((rows) => addToMyGroup(rows, amount), async () => {
+        const created = await api.post<{id: string}>('/api/leadership/challenges/' + c.id + '/logs', {
+          entryDate: f.get('entryDate'),
+          amount: addsUp ? amount : null,
+          note: f.get('note') || null,
+        });
+        if (file) {
+          try {
+            await api.postForm('/api/leadership/challenge-logs/' + created.id + '/photo', photoForm(file));
+          } catch (err) {
+            photoError = (err as Error).message;
+          }
         }
-      }
-    }, 'Entry saved.');
-    if (ok) {
-      form.reset();
-      setLogging(false);
+      });
+      toast.success(c.format === 'completion' ? 'Marked complete.' : `Logged ${challengeAmount(amount, c)}.`);
+      onChange();
+      logs.refresh();
+      if (photoError) setError(`The photo wasn't added: ${photoError} You can add it from your group's entries.`);
+    } catch (err) {
+      setError(`That wasn't logged: ${(err as Error).message}`);
     }
-    if (photoError) setError(`The photo wasn't added: ${photoError} You can add it from your group's entries.`);
   }
 
   async function addPhoto(logId: string, file: File | undefined) {
@@ -91,18 +106,21 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
         <div>
           <h3>{c.title}</h3>
           <p className="muted small">
-            {FORMAT_LABELS[c.format]} · {shortDate(c.starts_on)} – {shortDate(c.ends_on)} · Target {Number(c.target)} {c.unit} per person
+            {FORMAT_LABELS[c.format]} · {shortDate(c.starts_on)} – {shortDate(c.ends_on)}
+            {c.format !== 'completion' && ` · Target ${challengeAmount(target, c)} per person`}
           </p>
         </div>
       </div>
-      <p className="challenge-rules">{c.instructions}</p>
+
+      {standings.error && <p className="notice error" role="alert">{standings.error}</p>}
+      {standings.data && <Leaderboard challenge={c} standings={groups}/>}
 
       {c.participating ? (
         <div>
           <p>
             <strong>Your progress:</strong> {c.format === 'completion'
-              ? (progress >= 1 ? 'Completed' : 'Not completed yet')
-              : `${progress} / ${target} ${c.unit}`}
+              ? (done ? 'Completed' : 'Not completed yet')
+              : `${formatAmount(progress)} / ${challengeAmount(target, c)}`}
           </p>
           <progress value={Math.min(progress, target)} max={target} aria-label={'Your progress on ' + c.title}/>
         </div>
@@ -112,12 +130,15 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
 
       {canLog && (
         <div className="button-row">
-          <Button disabled={c.format === 'completion' && progress >= 1} onClick={() => { setError(''); setLogging(true); }}>
+          <Button disabled={done} aria-label={done ? undefined : (c.format === 'completion' ? 'Mark complete: ' : 'Log for ') + c.title}
+            onClick={() => { setError(''); setLogging(true); }}>
             <Plus size={18} aria-hidden="true"/>
-            {c.format === 'completion' ? (progress >= 1 ? 'Completed' : 'Mark complete') : 'Log an entry'}
+            {c.format === 'completion' ? (done ? 'Completed' : 'Mark complete') : 'Log'}
           </Button>
         </div>
       )}
+      {error && <p className="notice error" role="alert">{error}</p>}
+      <p className="challenge-rules">{c.instructions}</p>
       {logging && (
         <Sheet open onClose={() => setLogging(false)} title={c.title} description="Self-reported. Your group sees every entry.">
         <form className="event-form" onSubmit={submit}>
@@ -125,14 +146,10 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
             {c.format === 'daily' ? 'Day completed' : 'Date'}
             <input name="entryDate" type="date" required min={c.starts_on} max={centralToday()} defaultValue={centralToday()}/>
           </label>
-          {(c.format === 'count' || c.format === 'rounds') && (
-            <label>{c.format === 'rounds' ? 'Rounds completed' : `Number of ${c.unit}`}
-              <input name="amount" type="number" min={1} max={10000} step={1} required/>
-            </label>
-          )}
-          {c.format === 'distance' && (
-            <label>Distance ({c.unit})
-              <input name="amount" type="number" min={0.01} max={1000} step={0.01} required/>
+          {addsUp && (
+            <label>{c.unit ? `Amount (${c.unit})` : 'Amount'}
+              <input name="amount" type="number" inputMode={c.format === 'distance' ? 'decimal' : 'numeric'} required autoFocus
+                min={c.format === 'distance' ? 0.01 : 1} max={c.format === 'distance' ? 1000 : 100000} step={c.format === 'distance' ? 0.01 : 1}/>
             </label>
           )}
           <label className="wide">Note (optional)<input name="note" maxLength={500}/></label>
@@ -140,27 +157,12 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
             <input name="photo" type="file" accept={PHOTO_TYPES}/>
             <span className="small muted">JPEG or PNG up to 20 MB. Only your group can see it; location data is removed and large photos are resized.</span>
           </label>
-          <Button disabled={busy || (c.format === 'completion' && progress >= 1)}>
-            {busy ? 'Saving…' : c.format === 'completion' ? 'Mark complete' : c.format === 'daily' ? 'Log this day' : 'Add entry'}
+          <Button disabled={done}>
+            {c.format === 'completion' ? 'Mark complete' : c.format === 'daily' ? 'Log this day' : 'Log'}
           </Button>
         </form>
         </Sheet>
       )}
-      {error && <p className="notice error" role="alert">{error}</p>}
-
-      <h4>Group standings</h4>
-      {standings.error && <p className="notice error" role="alert">{standings.error}</p>}
-      {/* A plain ranked list: standings are scores, not something to open (mobile-ux-plan item 5). */}
-      {standings.data && (Array.isArray(standings.data) ? standings.data : []).length === 0 && <p className="muted small">No groups were in this challenge.</p>}
-      <ol className="standings" aria-label={'Group standings for ' + c.title}>
-        {(Array.isArray(standings.data) ? standings.data : []).map(s => (
-          <li key={s.name}>
-            <span className="standing-name">{s.name}</span>
-            <span className="standing-score">{Number(s.score)}%</span>
-            <span className="muted small standing-detail">{s.completed} of {s.participants} reached the target</span>
-          </li>
-        ))}
-      </ol>
 
       {c.participating && (
         <details>
@@ -170,7 +172,7 @@ export function ChallengeCard({challenge: c, memberId, manager, onChange}: {
           <ul className="entry-log">
             {logs.data?.map(l => (
               <li key={l.id} className={l.voided_at ? 'removed' : undefined}>
-                <strong>{l.display_name}</strong> · {shortDate(l.entry_date)} · {amountText(c.format, l.amount, c.unit)}
+                <strong>{l.display_name}</strong> · {shortDate(l.entry_date)} · {amountText(c, l.amount)}
                 {l.note && <div>{l.note}</div>}
                 {l.voided_at && <div className="small muted">Removed by {l.voided_by_name}: {l.void_reason}</div>}
                 {l.photo_id && (

@@ -4,9 +4,11 @@ import {EmptyState, Row, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {calendarDay, relativeTime} from '@/lib/format';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
+import {Leaderboard} from '@/features/group/Leaderboard';
+import type {Challenge, Standing} from '@/features/group/challengeModel';
 
 type Audit = {id: string; action: string; actor_name: string; subject_name: string | null; detail: string | null; created_at: string};
-type Result = {id: string; title: string; ends_on: string; standings: {name: string; completed: number; participants: number; score: number}[]};
+type Result = Pick<Challenge, 'id' | 'title' | 'ends_on' | 'format' | 'unit' | 'scoring'> & {standings: Standing[]};
 type Progress = {visible: boolean; members: {id: string; display_name: string; service: number; brotherhood: number; leadership: number}[]};
 const ACTIONS: Record<string, string> = {
   appoint: 'Appointed a Leadership Officer',
@@ -73,11 +75,7 @@ export function ChallengeHistory({semester}: {semester: string}) {
             <article key={r.id}>
               <h3>{r.title}</h3>
               <p className="muted small">Ended {calendarDay(r.ends_on)}</p>
-              <ol className="card-rows pairs">
-                {r.standings.map((s) => (
-                  <Row key={s.name} title={s.name} trailing={`${s.score}% · ${s.completed}/${s.participants} completed`} />
-                ))}
-              </ol>
+              <Leaderboard challenge={r} standings={Array.isArray(r.standings) ? r.standings : []} />
             </article>
           ))}
         </>

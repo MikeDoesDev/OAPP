@@ -18,8 +18,9 @@ export function ChallengeBoard({semester, memberId, manager}: {semester: string;
     <section className="panel" aria-labelledby="challenges-heading">
       <h2 id="challenges-heading">Weekly challenges</h2>
       <p className="muted">
-        Self-reported. Each group's score is its members' average progress toward the target, capped at 100% per
-        person. Groups are fixed when a challenge is published. Challenge scores never change attendance points.
+        Self-reported. Every entry adds to your group's total, and groups are ranked by their total or per member, as
+        each challenge says. Groups are fixed when a challenge is published. Challenge scores never change attendance
+        points.
       </p>
       {challenges.error && <p className="notice error" role="alert">{challenges.error}</p>}
       {challenges.data && all.length === 0 && (

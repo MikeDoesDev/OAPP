@@ -50,7 +50,7 @@ export function ChallengeReview({challenge: c, onChange}: {challenge: Challenge;
             {header: 'Member', primary: true, cell: l => <>{l.display_name}{l.note && <div className="small muted">{l.note}</div>}</>},
             {header: 'Group', cell: l => l.group_name},
             {header: 'Date', cell: l => shortDate(l.entry_date)},
-            {header: 'Entry', cell: l => amountText(c.format, l.amount, c.unit)},
+            {header: 'Entry', cell: l => amountText(c, l.amount)},
             {header: 'Status', cell: l => l.voided_at ? <span><Badge tone="warning">Removed</Badge> <span className="small muted">{l.void_reason}</span></span> : <Badge tone="success">Counted</Badge>},
             {header: 'Actions', actions: true, cell: l => !l.voided_at ? (
               <Button variant="secondary" disabled={busy} onClick={() => { setRemoving(l); setReason(''); setError(''); }}>Remove</Button>

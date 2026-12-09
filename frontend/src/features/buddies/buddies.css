@@ -1,0 +1,12 @@
+/* Accountability buddies (T27): the Home card and the Me sheet. Tokens only (docs/guide/design-system.md). */
+.buddy-card.needs-nudge{border-color:var(--attention);box-shadow:inset 4px 0 0 var(--attention)}
+.buddy-card .card-rows+.card-rows{margin-top:var(--space-2);border-top:1px solid var(--line)}
+.buddy-card .row-title,.buddy-sheet .row-title{overflow-wrap:anywhere}
+.buddy-next .date-tile{width:46px;padding:var(--space-1) 0;font-size:var(--text-micro)}
+.buddy-next .date-tile strong{font-size:var(--text-title)}
+.buddy-check-in{width:100%;margin-top:var(--space-4)}
+
+.buddy-sheet{display:grid;gap:var(--space-4)}
+.buddy-sheet h3{margin:0 0 var(--space-2)}
+.buddy-sheet section>.button{margin-top:var(--space-2)}
+.buddy-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}

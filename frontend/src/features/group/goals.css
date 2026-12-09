@@ -45,8 +45,9 @@
 
 /* The whole card opens the goal's sheet: the title's button stretches over it; Check-in sits above. */
 .tracker-card{position:relative}
-.tracker-head{flex-wrap:nowrap!important;align-items:center}
-.tracker-head .goal-title{flex:1 1 auto;min-width:0;margin:0;font-size:var(--text-body)}
+/* One row on any phone; with very large text the streak and Check-in wrap under the title rather than overflow. */
+.tracker-head{flex-wrap:wrap;align-items:center}
+.tracker-head .goal-title{flex:1 1 0;min-width:4rem;margin:0;font-size:var(--text-body)}
 .tracker-open{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--text-title);font-stretch:88%;font-weight:750;line-height:1.2;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .tracker-open::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .tracker-open:focus-visible{outline:none}

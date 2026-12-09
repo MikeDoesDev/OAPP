@@ -104,17 +104,17 @@ export function RequirementPanel({event}: {event: EventRow}) {
         <h2 id="requirement-heading">Point requirement</h2>
         {!manage ? null : req ? (
           <div className="button-row">
-            <Button variant="outline" onClick={() => setEditing(true)}>
+            <Button variant="secondary" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" />
               Edit
             </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => void remove()}>
+            <Button variant="quiet" disabled={busy} onClick={() => void remove()}>
               Remove
             </Button>
           </div>
         ) : (
           live.data && (
-            <Button variant="outline" onClick={() => setEditing(true)}>
+            <Button variant="secondary" onClick={() => setEditing(true)}>
               <Plus size={17} aria-hidden="true" />
               Set a requirement
             </Button>
@@ -184,7 +184,7 @@ function QualifyingList({event}: {event: EventRow}) {
               active members qualify{data.deadlinePassed ? ' (final: the deadline has passed)' : ' so far'}.
             </p>
             <Button
-              variant="ghost"
+              variant="quiet"
               onClick={() =>
                 exportRows(
                   event.title.toLowerCase().replace(/\W+/g, '-') + '-qualifying',
@@ -356,7 +356,7 @@ function RequirementSheet({event, current, onClose, onSaved}: {event: EventRow; 
           </div>
         )}
         <footer className="modal-foot wide">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{busy ? 'Saving…' : 'Save requirement'}</Button>

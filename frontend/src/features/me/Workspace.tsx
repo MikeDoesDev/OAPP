@@ -145,7 +145,7 @@ function HeadCca({advisors, onChange}: {advisors: NonNullable<Workspace['advisor
             <div className="row-with-action">
               <h3>{a.display_name}</h3>
               <Button
-                variant="ghost"
+                variant="quiet"
                 disabled={busy}
                 onClick={async () => {
                   const yes = await confirm({
@@ -164,7 +164,7 @@ function HeadCca({advisors, onChange}: {advisors: NonNullable<Workspace['advisor
               members={a.members}
               empty="No members yet."
               actions={(m) => (
-                <Button variant="ghost" disabled={busy} onClick={() => void run(() => api.post('/api/workspace/assignments', {memberId: m.id, ccaId: null}), 'Unassigned')}>
+                <Button variant="quiet" disabled={busy} onClick={() => void run(() => api.post('/api/workspace/assignments', {memberId: m.id, ccaId: null}), 'Unassigned')}>
                   Unassign<span className="sr-only"> {m.display_name}</span>
                 </Button>
               )}
@@ -257,7 +257,7 @@ function GdWork({semester}: {semester: string}) {
                 header: 'Actions',
                 actions: true,
                 cell: (r) => (
-                  <Button variant="outline" onClick={() => setOpen(r)}>
+                  <Button variant="secondary" onClick={() => setOpen(r)}>
                     Record<span className="sr-only"> for {r.display_name}</span>
                   </Button>
                 ),

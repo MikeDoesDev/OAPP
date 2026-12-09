@@ -276,7 +276,7 @@ export function MePage() {
         <p className="small">
           <Link className="privacy-link" to="/privacy">Privacy</Link>: what the app stores, who sees it, and how long it's kept.
         </p>
-        <Button variant="outline" onClick={() => void signOut()}>
+        <Button variant="secondary" onClick={() => void signOut()}>
           <LogOut size={17} />
           Sign out
         </Button>

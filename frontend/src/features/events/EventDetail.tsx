@@ -154,12 +154,12 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
           )}
           {event.can_request_absence && <Button onClick={() => setRequesting(true)}>Request excused absence</Button>}
           {mayAskPoints && (
-            <Button variant={event.can_request_absence ? 'outline' : 'default'} onClick={() => setAskingPoints(true)}>
+            <Button variant={event.can_request_absence ? 'secondary' : 'primary'} onClick={() => setAskingPoints(true)}>
               Were you there? Request points
             </Button>
           )}
           {(event.status === 'UPCOMING' || event.status === 'OPEN' || event.status === 'HAPPENING') && (
-            <Button variant="outline" onClick={() => downloadIcs(event)}>
+            <Button variant="secondary" onClick={() => downloadIcs(event)}>
               <CalendarPlus size={17} aria-hidden="true" />
               Add to calendar
             </Button>

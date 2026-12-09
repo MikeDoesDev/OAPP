@@ -38,7 +38,7 @@ export function PhotoControls({hasPhoto, onChange}: {hasPhoto: boolean; onChange
 
   return (
     <div className="photo-controls">
-      <label className="button button-outline file-button">
+      <label className="button button-secondary file-button">
         {hasPhoto ? 'Change photo' : 'Add photo'}
         <input type="file" accept="image/jpeg,image/png" disabled={busy} className="sr-only" onChange={e => {
           const chosen = e.target.files?.[0];
@@ -52,7 +52,7 @@ export function PhotoControls({hasPhoto, onChange}: {hasPhoto: boolean; onChange
           setFile(chosen);
         }}/>
       </label>
-      {hasPhoto && <Button variant="ghost" disabled={busy} onClick={() => void remove()}>Remove photo</Button>}
+      {hasPhoto && <Button variant="quiet" disabled={busy} onClick={() => void remove()}>Remove photo</Button>}
       {error && <p className="notice error" role="alert">{error}</p>}
       {file && <PhotoCropper file={file} onCancel={() => setFile(null)} onSave={upload}/>}
     </div>

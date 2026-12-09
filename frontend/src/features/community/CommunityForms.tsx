@@ -36,7 +36,7 @@ function Actions({busy, error, cancel, label = 'Save'}: {busy: boolean; error: s
       )}
       <div className="community-actions">
         <Button disabled={busy}>{busy ? 'Saving…' : label}</Button>
-        <Button type="button" variant="outline" onClick={cancel} disabled={busy}>
+        <Button type="button" variant="secondary" onClick={cancel} disabled={busy}>
           Cancel
         </Button>
       </div>

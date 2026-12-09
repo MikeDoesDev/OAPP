@@ -18,7 +18,7 @@ export function NotificationBell({semester}: {semester: string}) {
   return (
     <>
       <Button
-        variant="ghost"
+        variant="quiet"
         className="notification-bell"
         onClick={() => setOpen(true)}
         aria-label={`Notifications${count ? `, ${count} unread` : ''}`}
@@ -80,7 +80,7 @@ function NotificationList({
       {(live.error || error) && (
         <div role="alert">
           <p>{error || live.error}</p>
-          <Button variant="outline" onClick={live.refresh}>
+          <Button variant="secondary" onClick={live.refresh}>
             Retry
           </Button>
         </div>
@@ -94,7 +94,7 @@ function NotificationList({
           ) : (
             <>
               <Button
-                variant="outline"
+                variant="secondary"
                 disabled={busy || !items.some((n) => !n.read)}
                 onClick={() => void mark(items.filter((n) => !n.read).map((n) => n.key))}
               >
@@ -115,7 +115,7 @@ function NotificationList({
                       </time>
                     </div>
                     {!item.read && (
-                      <Button variant="ghost" disabled={busy} aria-label={`Mark ${item.title} as read`} onClick={() => void mark([item.key])}>
+                      <Button variant="quiet" disabled={busy} aria-label={`Mark ${item.title} as read`} onClick={() => void mark([item.key])}>
                         Mark as read
                       </Button>
                     )}

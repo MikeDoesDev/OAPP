@@ -119,10 +119,10 @@ export function CalendarSyncSettings() {
               <RefreshCw size={16} aria-hidden="true" />
               {busy ? 'Syncing…' : 'Sync now'}
             </Button>
-            <Button variant="outline" disabled={busy} onClick={() => setEditing(true)}>
+            <Button variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
               Change address
             </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => void turnOff()}>
+            <Button variant="quiet" disabled={busy} onClick={() => void turnOff()}>
               Stop syncing
             </Button>
           </div>
@@ -141,7 +141,7 @@ export function CalendarSyncSettings() {
           <div className="button-row">
             <Button disabled={busy}>{busy ? 'Connecting…' : 'Connect and sync'}</Button>
             {editing && (
-              <Button type="button" variant="outline" onClick={() => setEditing(false)}>
+              <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
             )}

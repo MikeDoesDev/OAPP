@@ -99,7 +99,7 @@ export function PostItem({post, onChange}: {post: GroupPost; onChange: () => voi
             <textarea id={'edit-' + post.id} rows={2} maxLength={1000} value={draft} onChange={(e) => setDraft(e.target.value)} />
             <div className="button-row">
               <Button disabled={busy || !draft.trim()}>Save</Button>
-              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button type="button" variant="quiet" onClick={() => setEditing(false)}>Cancel</Button>
             </div>
           </form>
         ) : (
@@ -140,9 +140,9 @@ export function PostItem({post, onChange}: {post: GroupPost; onChange: () => voi
           )}
           {post.mine && !editing && (
             <span className="post-own-actions">
-              <Button variant="ghost" onClick={() => { setDraft(post.body); setEditing(true); }}>Edit</Button>
+              <Button variant="quiet" onClick={() => { setDraft(post.body); setEditing(true); }}>Edit</Button>
               <Button
-                variant="ghost"
+                variant="quiet"
                 disabled={busy}
                 onClick={async () => {
                   const yes = await confirm({title: 'Delete this post?', body: 'It disappears for everyone in your group.', confirmLabel: 'Delete', tone: 'danger'});

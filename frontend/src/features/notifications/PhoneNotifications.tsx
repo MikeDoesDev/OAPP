@@ -157,7 +157,7 @@ export function PhoneNotifications() {
               <Button disabled={busy} onClick={() => void test()}>
                 Send a test
               </Button>
-              <Button variant="outline" disabled={busy} onClick={() => void turnOff()}>
+              <Button variant="secondary" disabled={busy} onClick={() => void turnOff()}>
                 Turn off on this device
               </Button>
             </div>

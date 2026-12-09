@@ -76,7 +76,7 @@ export function AddGoalSheet({start, busy, onClose, onSubmit}: {
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{busy ? 'Adding…' : 'Add goal'}</Button>
@@ -120,7 +120,7 @@ export function EditGoalSheet({goal, busy, onClose, onSubmit}: {
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>Save goal</Button>
@@ -154,7 +154,7 @@ export function LogSheet({goal, busy, onClose, onSubmit}: {
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>Log progress</Button>

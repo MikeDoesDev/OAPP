@@ -52,7 +52,7 @@ export function SlackLinksSettings() {
           <Field label={`${t.title}: link`} optional>
             <input name="url" type="url" maxLength={300} placeholder="https://yourteam.slack.com/archives/…" defaultValue={data[t.key]?.url ?? ''} />
           </Field>
-          <Button variant="outline" disabled={busy}>Save<span className="sr-only"> {t.title} channel</span></Button>
+          <Button variant="secondary" disabled={busy}>Save<span className="sr-only"> {t.title} channel</span></Button>
         </form>
       ))}
     </Section>

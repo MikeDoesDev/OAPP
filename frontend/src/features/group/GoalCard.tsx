@@ -73,11 +73,11 @@ export function GoalCard({goal: g, busy, onEncourage, ...own}: {goal: GroupGoal;
             </Button>
           )}
           {!done && g.kind !== 'DONE' && (
-            <Button variant="outline" disabled={busy} onClick={own.onLogMore}>
+            <Button variant="secondary" disabled={busy} onClick={own.onLogMore}>
               Log more or add a note
             </Button>
           )}
-          <Button variant="ghost" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <Button variant="quiet" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             <MoreHorizontal size={18} aria-hidden="true" />
             More
           </Button>
@@ -85,15 +85,15 @@ export function GoalCard({goal: g, busy, onEncourage, ...own}: {goal: GroupGoal;
       )}
       {g.mine && menu && (
         <div className="goal-menu">
-          <Button variant="ghost" onClick={own.onEdit}>
+          <Button variant="quiet" onClick={own.onEdit}>
             <Pencil size={16} aria-hidden="true" />
             Edit
           </Button>
-          <Button variant="ghost" disabled={busy} onClick={() => own.onComplete?.(!done)}>
+          <Button variant="quiet" disabled={busy} onClick={() => own.onComplete?.(!done)}>
             {done ? <RotateCcw size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
             {done ? 'Reopen' : 'Mark complete'}
           </Button>
-          <Button variant="ghost" disabled={busy} onClick={own.onArchive}>
+          <Button variant="quiet" disabled={busy} onClick={own.onArchive}>
             <Archive size={16} aria-hidden="true" />
             Archive
           </Button>
@@ -124,7 +124,7 @@ export function GoalCard({goal: g, busy, onEncourage, ...own}: {goal: GroupGoal;
           </form>
         ) : (
           <div className="goal-actions">
-            <Button variant="outline" onClick={() => setWriting(true)}>
+            <Button variant="secondary" onClick={() => setWriting(true)}>
               <MessageCircle size={17} aria-hidden="true" />
               Encourage
             </Button>

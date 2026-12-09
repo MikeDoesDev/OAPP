@@ -117,7 +117,7 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
                 return (
                   <Button
                     key={reaction}
-                    variant="outline"
+                    variant="secondary"
                     aria-pressed={!!existing?.mine}
                     disabled={busy}
                     onClick={() => void act(() => communityApi.react(post.id, existing?.mine ? 'none' : reaction), 'Reaction saved')}
@@ -127,16 +127,16 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
                 );
               })}
               {post.unread && (
-                <Button variant="ghost" disabled={busy} onClick={() => void act(() => communityApi.read(post.id), 'Marked as read')}>
+                <Button variant="quiet" disabled={busy} onClick={() => void act(() => communityApi.read(post.id), 'Marked as read')}>
                   Mark as read
                 </Button>
               )}
               {summary.data?.officer && (
                 <>
-                  <Button variant="ghost" onClick={() => setEditing(post)}>
+                  <Button variant="quiet" onClick={() => setEditing(post)}>
                     Edit post
                   </Button>
-                  <Button variant="ghost" onClick={() => setRemoving({kind: 'posts', id: post.id})}>
+                  <Button variant="quiet" onClick={() => setRemoving({kind: 'posts', id: post.id})}>
                     Remove post
                   </Button>
                 </>
@@ -175,23 +175,23 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
                     <li key={r.id}>“{r.note}” · {r.reported_by}, {formatTime(r.created_at)}</li>
                   ))}
                 </ul>
-                <Button variant="outline" disabled={busy} onClick={() => void act(() => communityApi.resolveReports(doc.id), 'Marked fixed')}>
+                <Button variant="secondary" disabled={busy} onClick={() => void act(() => communityApi.resolveReports(doc.id), 'Marked fixed')}>
                   Mark fixed
                 </Button>
               </div>
             )}
             <div className="community-actions">
               <CopyForSlack text={`*${doc.title}*${doc.description ? ` · ${doc.description}` : ''}\n${doc.url}`} />
-              <Button variant="ghost" onClick={() => setReporting(doc)}>
+              <Button variant="quiet" onClick={() => setReporting(doc)}>
                 Report a problem<span className="sr-only"> with {doc.title}</span>
               </Button>
             </div>
             {summary.data?.officer && (
               <div className="community-actions">
-                <Button variant="outline" onClick={() => setEditing(doc)}>
+                <Button variant="secondary" onClick={() => setEditing(doc)}>
                   Edit link
                 </Button>
-                <Button variant="ghost" onClick={() => setRemoving({kind: 'documents', id: doc.id})}>
+                <Button variant="quiet" onClick={() => setRemoving({kind: 'documents', id: doc.id})}>
                   Remove link
                 </Button>
               </div>
@@ -200,11 +200,11 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
         ))}
       {tab !== 'docs' && (
         <nav className="community-actions" aria-label="Content pages">
-          <Button variant="outline" disabled={offset === 0} onClick={() => setOffset((v) => Math.max(0, v - 20))}>
+          <Button variant="secondary" disabled={offset === 0} onClick={() => setOffset((v) => Math.max(0, v - 20))}>
             Previous page
           </Button>
           <span>Page {offset / 20 + 1}</span>
-          <Button variant="outline" disabled={rows.length < 20} onClick={() => setOffset((v) => v + 20)}>
+          <Button variant="secondary" disabled={rows.length < 20} onClick={() => setOffset((v) => v + 20)}>
             Next page
           </Button>
         </nav>
@@ -239,7 +239,7 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
               <textarea name="note" required maxLength={500} rows={3} />
             </Field>
             <div className="community-actions">
-              <Button type="button" variant="outline" onClick={() => setReporting(null)}>
+              <Button type="button" variant="secondary" onClick={() => setReporting(null)}>
                 Cancel
               </Button>
               <Button disabled={busy}>Send report</Button>

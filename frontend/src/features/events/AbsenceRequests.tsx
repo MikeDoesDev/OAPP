@@ -59,7 +59,7 @@ export function AbsenceRequests({requests, error, onChange}: {requests: AbsenceR
               </div>
             )}
             {r.status === 'PENDING' && (
-              <Button variant="ghost" disabled={busy} onClick={() => void withdraw(r)}>
+              <Button variant="quiet" disabled={busy} onClick={() => void withdraw(r)}>
                 Withdraw
               </Button>
             )}

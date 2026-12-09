@@ -54,7 +54,7 @@ export function GoalPhotos({goal, owner}: {goal: string; owner: boolean}) {
             <li key={p.id}>
               <img src={'/api/leadership/photos/' + p.id} alt="Group goal progress photo" loading="lazy" />
               {owner && (
-                <Button variant="ghost" onClick={() => void remove(p.id)}>
+                <Button variant="quiet" onClick={() => void remove(p.id)}>
                   Delete photo
                 </Button>
               )}
@@ -63,7 +63,7 @@ export function GoalPhotos({goal, owner}: {goal: string; owner: boolean}) {
         </ul>
       )}
       {owner && (
-        <label className="button button-ghost file-button">
+        <label className="button button-quiet file-button">
           <Camera size={17} aria-hidden="true" />
           {busy ? 'Uploading…' : 'Add a photo'}
           <input type="file" accept="image/jpeg,image/png" className="sr-only" disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />

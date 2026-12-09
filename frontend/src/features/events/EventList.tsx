@@ -49,7 +49,7 @@ export function EventList({events, onChange, note}: {events: MemberEvent[]; onCh
           )}
           {e.can_request_absence && (
             <div className="event-actions">
-              <Button variant="outline" onClick={() => setRequesting(e.id)}>
+              <Button variant="secondary" onClick={() => setRequesting(e.id)}>
                 Request excused absence
               </Button>
             </div>

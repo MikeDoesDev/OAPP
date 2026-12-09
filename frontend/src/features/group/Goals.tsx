@@ -72,13 +72,13 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
           <h2 id="my-goals">My goals</h2>
           <span className="button-row">
             {/* Was a fourth tab; on phones it wrapped to a second row (mobile-ux-plan item 7). */}
-            <Button asChild variant="ghost">
+            <Button asChild variant="quiet">
               <Link to="/group/month">
                 <CalendarDays size={18} aria-hidden="true" />
                 My month
               </Link>
             </Button>
-            <Button variant={hasOpenGoal ? 'outline' : 'default'} onClick={() => setPanel({kind: 'add'})}>
+            <Button variant={hasOpenGoal ? 'secondary' : 'primary'} onClick={() => setPanel({kind: 'add'})}>
               <Plus size={18} aria-hidden="true" />
               Add a goal
             </Button>
@@ -191,7 +191,7 @@ function ArchivedGoals({semester, onRestore, busy}: {semester: string; onRestore
               <strong>{g.title}</strong>
               <div className="muted small">{g.target === null ? `${g.progress} logged` : `${g.progress} of ${g.target}`}</div>
             </div>
-            <Button variant="outline" disabled={busy} onClick={() => onRestore(g.id)}>
+            <Button variant="secondary" disabled={busy} onClick={() => onRestore(g.id)}>
               Restore
             </Button>
           </li>

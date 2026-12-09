@@ -92,7 +92,7 @@ export function GettingStarted({semester}: {semester: string}) {
           </CardChip>
         </div>
         <p className="muted">Your checklist didn't load.</p>
-        <Button variant="outline" onClick={live.refresh}>
+        <Button variant="secondary" onClick={live.refresh}>
           Retry
         </Button>
       </section>
@@ -263,7 +263,7 @@ export function PointsReview({semester}: {semester: string}) {
             When every event you attended is listed below, or you've requested the missing ones, mark this step done. It doesn't change or request any
             points.
           </p>
-          <Button variant="outline" disabled={busy} onClick={() => void confirm()}>
+          <Button variant="secondary" disabled={busy} onClick={() => void confirm()}>
             <Check size={17} aria-hidden="true" />
             I've reviewed my points
           </Button>

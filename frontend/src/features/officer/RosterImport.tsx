@@ -43,7 +43,7 @@ export function RosterImportPanel({onDone}: {onDone: () => void}) {
           <h2 id="roster-import">Import members</h2>
           <p className="muted small">Paste names and emails from a spreadsheet to add many members at once. Everyone is added as a member.</p>
         </div>
-        {!open && <Button variant="outline" onClick={() => setOpen(true)}><Upload size={17}/>Import from a spreadsheet</Button>}
+        {!open && <Button variant="secondary" onClick={() => setOpen(true)}><Upload size={17}/>Import from a spreadsheet</Button>}
       </div>
       {open && (
         <>
@@ -52,11 +52,11 @@ export function RosterImportPanel({onDone}: {onDone: () => void}) {
               placeholder={'Name\tEmail\nBen Hardy\tben@tamu.edu\nCole Acker\tcole@tamu.edu'} spellCheck={false}/>
           </label>
           <div className="profile-actions">
-            <Button variant="outline" disabled={busy || !text.trim()} onClick={() => void run(true)}>Preview</Button>
+            <Button variant="secondary" disabled={busy || !text.trim()} onClick={() => void run(true)}>Preview</Button>
             {preview && preview.toAdd.length > 0 && (
               <Button disabled={busy} onClick={() => void run(false)}>Add {preview.toAdd.length} {preview.toAdd.length === 1 ? 'member' : 'members'}</Button>
             )}
-            <Button variant="ghost" onClick={() => { setOpen(false); setPreview(null); }}>Close</Button>
+            <Button variant="quiet" onClick={() => { setOpen(false); setPreview(null); }}>Close</Button>
           </div>
         </>
       )}

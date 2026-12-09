@@ -62,7 +62,7 @@ export function Dialog({open, onClose, title, description, children, footer, var
         <header className="modal-head">
           <h2 id={titleId}>{title}</h2>
           {!hideClose && (
-            <button type="button" className="button button-ghost icon-button" aria-label="Close" onClick={onClose}>
+            <button type="button" className="button button-quiet icon-button" aria-label="Close" onClick={onClose}>
               <X size={20} aria-hidden="true" />
             </button>
           )}

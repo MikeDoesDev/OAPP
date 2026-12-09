@@ -41,10 +41,10 @@ export function LeadershipAudit({semester}: {semester: string}) {
         ))}
       </ul>
       <div className="profile-actions">
-        <Button variant="outline" disabled={offset === 0} onClick={() => setOffset((v) => Math.max(0, v - 50))}>
+        <Button variant="secondary" disabled={offset === 0} onClick={() => setOffset((v) => Math.max(0, v - 50))}>
           Newer activity
         </Button>
-        <Button variant="outline" disabled={rows.length < 50} onClick={() => setOffset((v) => v + 50)}>
+        <Button variant="secondary" disabled={rows.length < 50} onClick={() => setOffset((v) => v + 50)}>
           Older activity
         </Button>
       </div>
@@ -60,7 +60,7 @@ export function ChallengeHistory({semester}: {semester: string}) {
     <section className="panel" aria-label="Challenge history">
       <h2>Challenge history</h2>
       <p className="muted small">Ended challenges for the selected semester. Scores include any audited corrections.</p>
-      <Button variant="outline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button variant="secondary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? 'Hide results history' : 'Show results history'}
       </Button>
       {open && (

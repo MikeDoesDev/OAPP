@@ -142,7 +142,7 @@ export function Shell({path, error}: {path: string; error: string}) {
         )}
         <div className="sidebar-footer">
           <AccountLink account={account} />
-          <Button variant="ghost" onClick={() => void signOut()}>
+          <Button variant="quiet" onClick={() => void signOut()}>
             <LogOut size={17} />
             Sign out
           </Button>

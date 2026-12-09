@@ -27,7 +27,7 @@ function CopyButton({item}: {item: ContactItem}) {
     }
   }
   return (
-    <Button type="button" variant="ghost" className={'contact-copy' + (copied ? ' copied' : '')} onClick={() => void copy()} aria-label={`${copied ? 'Copied' : 'Copy'} ${item.label.toLowerCase()} ${item.text}`}>
+    <Button type="button" variant="quiet" className={'contact-copy' + (copied ? ' copied' : '')} onClick={() => void copy()} aria-label={`${copied ? 'Copied' : 'Copy'} ${item.label.toLowerCase()} ${item.text}`}>
       {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
       <span aria-hidden="true">{copied ? 'Copied' : 'Copy'}</span>
     </Button>

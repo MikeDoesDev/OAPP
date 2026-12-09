@@ -31,14 +31,14 @@ export function EventDisplay({id}: {id: string}) {
   return (
     <main className="qr-display">
       <div className="qr-display-bar">
-        <Button variant="ghost" asChild>
+        <Button variant="quiet" asChild>
           <Link to={`/officer/events/${id}`}>
             <ArrowLeft size={17} aria-hidden="true" />
             Back to event
           </Link>
         </Button>
         {fullScreen.supported && (
-          <Button variant="ghost" onClick={fullScreen.toggle}>
+          <Button variant="quiet" onClick={fullScreen.toggle}>
             {fullScreen.on ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
             {fullScreen.on ? 'Exit full screen' : 'Full screen'}
           </Button>

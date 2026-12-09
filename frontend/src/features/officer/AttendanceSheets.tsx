@@ -36,10 +36,10 @@ export function PasswordSheet({event, onClose, run}: {event: EventRow; onClose: 
           <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={4} maxLength={72} />
         </Field>
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={busy} className={!password && event.password_required ? 'button-danger' : undefined}>
+          <Button disabled={busy} variant={!password && event.password_required ? 'destructive' : 'primary'}>
             {password ? 'Save password' : 'Remove password'}
           </Button>
         </footer>
@@ -98,7 +98,7 @@ export function AddAttendanceSheet({event, members, onClose, submit}: {
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy || !members}>
@@ -139,10 +139,10 @@ export function CorrectionSheet({record, onClose, submit}: {record: Attendance; 
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={busy} className={restoring ? undefined : 'button-danger'}>
+          <Button disabled={busy} variant={restoring ? 'primary' : 'destructive'}>
             {restoring ? 'Restore credit' : 'Revoke credit'}
           </Button>
         </footer>
@@ -179,7 +179,7 @@ export function LateSheet({record, onClose, submit}: {record: Attendance; onClos
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{record.late ? 'Mark on time' : 'Mark late'}</Button>

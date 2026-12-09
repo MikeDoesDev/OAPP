@@ -1,5 +1,5 @@
-import {cloneElement, isValidElement, useId, type ReactElement, type ReactNode} from 'react';
-import {ArrowLeft, ChevronDown, type LucideIcon} from 'lucide-react';
+import {cloneElement, isValidElement, useId, type HTMLAttributes, type ReactElement, type ReactNode} from 'react';
+import {ArrowLeft, ChevronDown, ChevronRight, type LucideIcon} from 'lucide-react';
 import {Link} from '@/lib/router';
 
 /* Small building blocks shared by every screen. Layout and color come from styles.css tokens. */
@@ -244,28 +244,93 @@ export function DataTable<Row>({columns, rows, rowKey, label, empty}: {
   );
 }
 
-/* ---------- Sections ---------- */
+/* ---------- Card, section header, row ---------- */
 
-/** A titled block on a page. Use instead of nesting panels inside panels. */
+/**
+ * A card: a white surface with a hairline border, 16 px inside and 16 px from the next card (24 inside on wider
+ * screens). Never put a card inside a card; use rows or a divider.
+ */
+export function Card({as: Tag = 'section', className, children, ...rest}: {as?: 'section' | 'div' | 'nav' | 'article' | 'aside'; className?: string; children: ReactNode} & HTMLAttributes<HTMLElement>) {
+  return (
+    <Tag className={'panel' + (className ? ' ' + className : '')} {...rest}>
+      {children}
+    </Tag>
+  );
+}
+
+/** A card's heading: its h2 (or a named chip when it has an icon) with an optional action on the right. */
+export function SectionHeader({title, id, icon, action}: {title: ReactNode; id?: string; icon?: LucideIcon; action?: ReactNode}) {
+  return (
+    <div className={icon ? 'card-head' : 'section-heading'}>
+      {icon ? (
+        <CardChip id={id} icon={icon}>
+          {title}
+        </CardChip>
+      ) : (
+        <h2 id={id}>{title}</h2>
+      )}
+      {action}
+    </div>
+  );
+}
+
+/** A titled card. Use instead of nesting panels inside panels. */
 export function Section({title, action, children, id, className, icon}: {title?: string; action?: ReactNode; children: ReactNode; id?: string; className?: string; icon?: LucideIcon}) {
   const auto = useId();
   const headingId = id ?? auto;
   return (
-    <section className={'panel' + (className ? ' ' + className : '')} aria-labelledby={title ? headingId : undefined}>
-      {title && (
-        <div className={icon ? 'card-head' : 'section-heading'}>
-          {icon ? (
-            <CardChip id={headingId} icon={icon}>
-              {title}
-            </CardChip>
-          ) : (
-            <h2 id={headingId}>{title}</h2>
-          )}
-          {action}
-        </div>
-      )}
+    <Card className={className} aria-labelledby={title ? headingId : undefined}>
+      {title && <SectionHeader title={title} id={headingId} icon={icon} action={action} />}
       {children}
-    </section>
+    </Card>
+  );
+}
+
+export type RowTone = 'success' | 'warning' | 'danger' | 'info' | 'solid' | 'quiet';
+
+/**
+ * One line of a card: an optional round icon, a title with an optional detail line under it, and an optional trailing
+ * value, badge or button. Rows sit in a `<ul className="card-rows">` (each renders its own `<li>`) and are split by
+ * hairlines. With `to` the whole row is a link and ends in a chevron.
+ */
+export function Row({icon: Icon, tone, title, detail, trailing, to, children, className}: {
+  icon?: LucideIcon;
+  tone?: RowTone;
+  title: ReactNode;
+  detail?: ReactNode;
+  trailing?: ReactNode;
+  to?: string;
+  /** More content under the detail line (buttons, a list). */
+  children?: ReactNode;
+  className?: string;
+}) {
+  const content = (
+    <>
+      {Icon && (
+        <span className={'row-icon' + (tone ? ' ' + tone : '')} aria-hidden="true">
+          <Icon size={18} />
+        </span>
+      )}
+      <span className="row-body">
+        <span className="row-title">{title}</span>
+        {detail && <span className="row-note">{detail}</span>}
+        {children}
+      </span>
+      {trailing && <span className="row-trailing">{trailing}</span>}
+      {to && <ChevronRight className="row-chevron" size={18} aria-hidden="true" />}
+    </>
+  );
+  const classes = 'card-row' + (className ? ' ' + className : '');
+  return (
+    <li>
+      {to ? (
+        <Link className={classes} to={to}>
+          {content}
+        </Link>
+      ) : (
+        <div className={classes}>{content}</div>
+      )}
+    </li>
   );
 }
 

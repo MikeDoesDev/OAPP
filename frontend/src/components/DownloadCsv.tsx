@@ -7,7 +7,7 @@ import {Button} from '@/components/ui/button';
  */
 export function DownloadCsv({href}: {href: string}) {
   return (
-    <Button variant="outline" asChild>
+    <Button variant="secondary" asChild>
       <a href={href}>
         <Download size={16} aria-hidden="true" />
         Download CSV

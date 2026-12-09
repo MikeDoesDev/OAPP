@@ -7,7 +7,7 @@ import {ChallengeBoard} from '@/features/group/Challenges';
 import {Goals} from '@/features/group/Goals';
 import {ChallengeHistory} from '@/features/group/History';
 import {JoinGroup} from '@/features/group/JoinGroup';
-import {Avatar} from '@/features/me/Profile';
+import {TeammateStrip} from '@/features/group/TeammateStrip';
 import {Link} from '@/lib/router';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {useGroupUnread} from '@/features/group/unread';
@@ -45,16 +45,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
         </h2>
       )}
       {data?.assigned && data.members && (
-        <ul className="group-avatars" aria-label="Group members">
-          {data.members.map((m) => (
-            <li key={m.id}>
-              <Link to={'/members/' + m.id}>
-                <Avatar member={m} size={40} />
-                <span>{m.display_name.split(' ')[0]}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <TeammateStrip semester={semester} members={data.members} memberId={data.memberId} onChange={live.refresh} />
       )}
       <TabLinks
         label="Group sections"

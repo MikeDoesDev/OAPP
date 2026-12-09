@@ -57,7 +57,22 @@ export type FeedItem = {
   cheered: boolean;
 };
 
-export type GroupMember = {id: string; display_name: string; has_photo: boolean; photo_revision?: string | null};
+export type GroupMember = {
+  id: string;
+  display_name: string;
+  has_photo: boolean;
+  photo_revision?: string | null;
+  /** When they last logged, set or finished a goal the group can see (T31's dot); missing from older servers. */
+  last_activity?: string | null;
+};
+
+/** A teammate's week (T31): their shared goals this week and their latest update, for the same group only. */
+export type TeammateWeek = {
+  member: GroupMember;
+  goals: GroupGoal[];
+  /** Their newest log, new goal or finished goal (never a comment), with its cheers; null when there's none. */
+  latest: FeedItem | null;
+};
 
 /** Where the member stands on joining a group this semester. */
 export type PlacementState = 'UNASSIGNED' | 'PENDING' | 'ASSIGNED' | 'DECLINED';
@@ -118,6 +133,7 @@ export type NewGoal = GoalFields & {kind: GoalKind};
 export const groupPaths = {
   home: (semester: string) => '/api/group/' + semester,
   archived: (semester: string) => `/api/group/${semester}/archived`,
+  week: (semester: string, member: string) => `/api/group/${semester}/members/${member}/week`,
   placements: (semester: string) => `/api/leadership/${semester}/placements`,
 };
 

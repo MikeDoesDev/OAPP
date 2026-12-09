@@ -1,4 +1,5 @@
 import type {FeedItem} from '@/features/group/api';
+import {formatTally} from '@/lib/units';
 
 /** One line of the Activity feed's goal activity, with the comments on that goal folded under it (T30). */
 export type FeedEntry = {
@@ -35,4 +36,19 @@ export function foldComments(feed: FeedItem[]): FeedEntry[] {
     entries.splice(at < 0 ? entries.length : at, 0, {item: newest, comments});
   }
   return entries;
+}
+
+/** What a feed entry says, e.g. "logged 2 on Read 3 books". The Activity feed and the teammate sheet (T31) use it. */
+export function activityText(item: FeedItem): string {
+  switch (item.kind) {
+    case 'CREATED':
+      return 'set a new goal:';
+    case 'COMPLETED':
+      return 'completed';
+    case 'PROGRESS':
+      if (item.goal_kind === 'DONE') return 'finished';
+      return (item.delta ?? 0) < 0 ? `corrected progress (${formatTally(item.delta!, item.goal_unit)}) on` : `logged ${formatTally(item.delta ?? 1, item.goal_unit)} on`;
+    default:
+      return 'commented on';
+  }
 }

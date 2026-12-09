@@ -40,6 +40,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Goal visibility (T29, D21, 9 December):** "Who can see what" says goals, with their progress, notes, photos and
   comments, are seen by the group unless the member sets a goal to Only me, which leaves it out of every group view
   and count; "What we store" adds each goal's unit, color, emoji and visibility.
+- **Teammate strip (T31, 9 December):** "Who can see what" adds that teammates can open your week (your shared goals
+  this week and your latest update, never Only me goals or points). "Last opened", for the strip's dot, stays on the
+  device and is not stored by the app.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

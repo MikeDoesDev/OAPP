@@ -93,8 +93,16 @@ class LeadershipChallengeTest {
   }
 
   UUID publish(String format, String unit, String target, LocalDate start, LocalDate end) {
+    return publish(format, unit, target, start, end, null);
+  }
+
+  UUID publish(String format, String unit, String target, LocalDate start, LocalDate end, String scoring) {
     return challenges.publish(leader, semester,
-        new ChallengeService.NewChallenge("Test " + format, "Rules", format, unit, new BigDecimal(target), start, end));
+        new ChallengeService.NewChallenge("Test " + format, "Rules", format, unit, new BigDecimal(target), start, end, scoring));
+  }
+
+  UUID publishScored(String format, String unit, String scoring) {
+    return publish(format, unit, "5", TODAY.minusDays(3), TODAY.plusDays(3), scoring);
   }
 
   UUID publishThisWeek(String format, String unit, String target) {
@@ -106,7 +114,7 @@ class LeadershipChallengeTest {
   }
 
   Map<String, Object> standing(UUID challenge, String group) {
-    return challenges.standings(challenge).stream().filter(r -> group.equals(r.get("name"))).findFirst().orElseThrow();
+    return challenges.standings(alex, challenge).stream().filter(r -> group.equals(r.get("name"))).findFirst().orElseThrow();
   }
 
   static int status(Runnable action) {
@@ -161,14 +169,160 @@ class LeadershipChallengeTest {
   @Test
   void onlyLeadershipOfficerPublishesAndGroupsMustExist() {
     assertEquals(403, status(() -> challenges.publish(alex, semester,
-        new ChallengeService.NewChallenge("x", "y", "count", "acts", BigDecimal.TEN, TODAY, TODAY))));
+        new ChallengeService.NewChallenge("x", "y", "count", "acts", BigDecimal.TEN, TODAY, TODAY, null))));
     assertEquals(400, status(() -> publish("juggling", "balls", "5", TODAY, TODAY)));
     assertEquals(400, status(() -> publish("daily", null, "8", TODAY, TODAY.plusDays(6))), "8 days in a 7-day window");
-    assertEquals(400, status(() -> publish("count", "", "5", TODAY, TODAY)), "count needs a unit");
     assertEquals(400, status(() -> publish("rounds", null, "2.5", TODAY, TODAY)), "rounds are whole");
 
     db.update("DELETE FROM group_members");
     assertEquals(409, status(() -> publishThisWeek("rounds", null, "20")));
+  }
+
+  // --- Totals and per member (T28) ---
+
+  static BigDecimal number(Map<String, Object> row, String key) {
+    return new BigDecimal(row.get(key).toString());
+  }
+
+  @Test
+  void newChallengesRankByTotalByDefaultAndCompletionKeepsTheCappedAverage() {
+    UUID count = publishScored("count", "lb", null);
+    UUID completion = publishScored("completion", null, null);
+    assertEquals("TOTAL", db.queryForObject("SELECT scoring FROM leadership_challenges WHERE id = ?", String.class, count));
+    assertEquals("CAPPED_AVERAGE", db.queryForObject("SELECT scoring FROM leadership_challenges WHERE id = ?", String.class, completion));
+    assertEquals("PER_MEMBER", db.queryForObject("SELECT scoring FROM leadership_challenges WHERE id = ?", String.class,
+        publishScored("distance", "miles", "per_member")));
+  }
+
+  @Test
+  void invalidScoringAndFormatPairsAreRejected() {
+    assertEquals(400, status(() -> publishScored("completion", null, "TOTAL")), "a total of done is a head count");
+    assertEquals(400, status(() -> publishScored("completion", null, "PER_MEMBER")));
+    assertEquals(400, status(() -> publishScored("count", "lb", "CAPPED_AVERAGE")), "new adding-up challenges use totals");
+    assertEquals(400, status(() -> publishScored("rounds", null, "FASTEST")));
+    publishScored("completion", null, "CAPPED_AVERAGE");
+  }
+
+  @Test
+  void unitLabelIsOptionalAndShort() {
+    UUID bare = publishScored("count", null, null);
+    assertEquals("", db.queryForObject("SELECT unit FROM leadership_challenges WHERE id = ?", String.class, bare),
+        "without a label the number stands alone");
+    UUID pushups = publishScored("count", "  push-ups  ", null);
+    assertEquals("push-ups", db.queryForObject("SELECT unit FROM leadership_challenges WHERE id = ?", String.class, pushups));
+    assertEquals(400, status(() -> publishScored("count", "pounds lifted", null)), "13 characters");
+    publishScored("count", "123456789012", null);
+    UUID daily = publishScored("daily", "lb", null);
+    assertEquals("days", db.queryForObject("SELECT unit FROM leadership_challenges WHERE id = ?", String.class, daily));
+  }
+
+  @Test
+  void totalsAddUpEveryEntryAndRankGroups() {
+    UUID c = publishScored("count", "lb", "TOTAL");
+    challenges.log(alex, c, entry(TODAY, "4000"));
+    challenges.log(alex, c, entry(TODAY.minusDays(1), "8000"));
+    challenges.log(blake, c, entry(TODAY, "3000"));
+    challenges.log(casey, c, entry(TODAY, "9000"));
+    UUID removed = challenges.log(casey, c, entry(TODAY, "9000"));
+    challenges.remove(casey, removed, null);
+
+    var rows = challenges.standings(alex, c);
+    assertEquals(List.of("Group A", "Group B"), rows.stream().map(r -> r.get("name")).toList(), "15,000 beats 9,000");
+    var a = rows.getFirst();
+    assertEquals(0, new BigDecimal("15000").compareTo(number(a, "total")));
+    assertEquals(0, new BigDecimal("7500").compareTo(number(a, "per_member")));
+    var b = standing(c, "Group B");
+    assertEquals(0, new BigDecimal("9000").compareTo(number(b, "total")), "removed entries don't count");
+  }
+
+  @Test
+  void perMemberDividesByFrozenParticipantsAndRanksByIt() {
+    UUID c = publishScored("count", "lb", "PER_MEMBER");
+    UUID late = member("late@example.com", "Late", "member");
+    assign(groupB, late); // joined after publication: not a participant, so Group B still has one
+    challenges.log(alex, c, entry(TODAY, "10000")); // Blake stays quiet: Group A is 10,000 / 2
+    challenges.log(casey, c, entry(TODAY, "6000"));
+
+    var rows = challenges.standings(alex, c);
+    assertEquals(List.of("Group B", "Group A"), rows.stream().map(r -> r.get("name")).toList(), "6,000 per member beats 5,000");
+    assertEquals(0, new BigDecimal("5000").compareTo(number(standing(c, "Group A"), "per_member")));
+    assertEquals(0, new BigDecimal("10000").compareTo(number(standing(c, "Group A"), "total")), "both numbers show");
+    assertEquals(1L, ((Number) standing(c, "Group B").get("participants")).longValue());
+  }
+
+  @Test
+  void distanceTotalsKeepDecimalsAndDailyCountsDistinctDays() {
+    UUID miles = publishScored("distance", "miles", "PER_MEMBER");
+    challenges.log(alex, miles, entry(TODAY, "3.1"));
+    challenges.log(blake, miles, entry(TODAY, "2.25"));
+    var a = standing(miles, "Group A");
+    assertEquals(0, new BigDecimal("5.35").compareTo(number(a, "total")));
+    assertEquals(0, new BigDecimal("2.68").compareTo(number(a, "per_member")), "5.35 / 2, rounded to two places");
+
+    UUID daily = publishScored("daily", null, "TOTAL");
+    challenges.log(alex, daily, entry(TODAY, null));
+    challenges.log(alex, daily, entry(TODAY.minusDays(1), null));
+    challenges.log(blake, daily, entry(TODAY, null));
+    assertEquals(0, new BigDecimal("3").compareTo(number(standing(daily, "Group A"), "total")));
+  }
+
+  @Test
+  void onlyYourOwnGroupIsMarkedAndCarriesYourContribution() {
+    UUID c = publishScored("count", "lb", "TOTAL");
+    challenges.log(alex, c, entry(TODAY, "12000"));
+    challenges.log(blake, c, entry(TODAY, "500"));
+    challenges.log(casey, c, entry(TODAY, "700"));
+
+    var rows = challenges.standings(alex, c);
+    var mine = rows.stream().filter(r -> Boolean.TRUE.equals(r.get("mine"))).toList();
+    assertEquals(1, mine.size());
+    assertEquals("Group A", mine.getFirst().get("name"));
+    assertEquals(0, new BigDecimal("12000").compareTo(number(mine.getFirst(), "you")));
+    assertNull(standing(c, "Group B").get("you"), "no one's contribution shows on another group's bar");
+    assertFalse(rows.toString().contains("Blake") || rows.toString().contains("Casey"), "no member list");
+
+    var leaderView = challenges.standings(leader, c);
+    assertTrue(leaderView.stream().noneMatch(r -> Boolean.TRUE.equals(r.get("mine")) || r.get("you") != null),
+        "a Leadership Officer outside the challenge sees groups only");
+  }
+
+  @Test
+  void oldChallengesKeepTheCappedAverage() {
+    UUID c = publishScored("count", "reps", "TOTAL");
+    db.update("UPDATE leadership_challenges SET scoring = DEFAULT WHERE id = ?", c); // as V47 leaves existing rows
+    challenges.log(alex, c, entry(TODAY, "10"));   // 100%
+    challenges.log(casey, c, entry(TODAY, "9"));   // 90%
+    challenges.log(casey, c, entry(TODAY, "9"));   // capped: still 100%
+    var rows = challenges.standings(alex, c);
+    // Group B 100% beats Group A (Alex 100%, Blake 0%) 50%, though Group A's total is lower anyway.
+    assertEquals(List.of("Group B", "Group A"), rows.stream().map(r -> r.get("name")).toList());
+    assertEquals(0, new BigDecimal("50.0").compareTo(number(standing(c, "Group A"), "score")));
+    assertEquals("CAPPED_AVERAGE", challenges.list(alex, semester).getFirst().get("scoring"));
+  }
+
+  @Test
+  void onlyParticipantsLogAndOtherSemestersGroupsCannot() {
+    UUID c = publishScored("count", "lb", "TOTAL");
+    UUID otherSemester = UUID.randomUUID();
+    db.update("INSERT INTO semesters(id, name) VALUES (?, ?)", otherSemester, "Spring 2027");
+    UUID otherGroup = UUID.randomUUID();
+    db.update("INSERT INTO leadership_groups VALUES (?, ?, ?)", otherGroup, otherSemester, "Group C");
+    UUID outsider = member("dana@example.com", "Dana", "member");
+    db.update("INSERT INTO group_members VALUES (?, ?, ?)", otherGroup, otherSemester, outsider);
+    assertEquals(403, status(() -> challenges.log(outsider, c, entry(TODAY, "100"))));
+    assertEquals(403, status(() -> challenges.log(leader, c, entry(TODAY, "100"))), "Leadership Officer is not in a group");
+    assertEquals(0, BigDecimal.ZERO.compareTo(number(standing(c, "Group A"), "total")));
+  }
+
+  @Test
+  void resultsHistoryCarriesTheScoringAndUnit() {
+    var history = new LeadershipHistory(db, challenges);
+    UUID old = publish("count", "lb", "10", TODAY.minusDays(10), TODAY.minusDays(2), "PER_MEMBER");
+    var result = history.results(alex, semester).getFirst();
+    assertEquals(old, result.get("id"));
+    assertEquals("PER_MEMBER", result.get("scoring"));
+    assertEquals("lb", result.get("unit"));
+    assertEquals("count", result.get("format"));
   }
 
   @Test
@@ -314,6 +468,22 @@ class LeadershipChallengeTest {
     assertEquals(0, new BigDecimal("13").compareTo((BigDecimal) carried.get("amount")));
     LocalDate date = ((java.sql.Date) carried.get("entry_date")).toLocalDate();
     assertFalse(date.isBefore(LocalDate.of(2026, 11, 2)) || date.isAfter(LocalDate.of(2026, 11, 8)));
+  }
+
+  @Test
+  void v47MigrationKeepsExistingChallengesOnTheCappedAverage() throws Exception {
+    new JdbcTemplate(postgres.getPostgresDatabase()).execute("CREATE DATABASE v47_check");
+    DataSource source = postgres.getDatabase("postgres", "v47_check");
+    Flyway.configure().dataSource(source).target("46").load().migrate();
+    var old = new JdbcTemplate(source);
+    UUID s = UUID.randomUUID(), c = UUID.randomUUID();
+    old.update("INSERT INTO semesters(id, name) VALUES (?, ?)", s, "Old");
+    old.update("INSERT INTO leadership_challenges(id, semester_id, title, instructions, unit, target, starts_on, ends_on, format) "
+        + "VALUES (?, ?, 'Old', 'Rules', 'kind acts', 5, ?, ?, 'count')", c, s, TODAY, TODAY);
+
+    Flyway.configure().dataSource(source).load().migrate();
+    assertEquals("CAPPED_AVERAGE", old.queryForObject("SELECT scoring FROM leadership_challenges WHERE id = ?", String.class, c));
+    assertEquals("kind acts", old.queryForObject("SELECT unit FROM leadership_challenges WHERE id = ?", String.class, c));
   }
 
   // --- Photos on challenge entries ---

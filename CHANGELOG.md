@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Challenges add up every session into a group total, and groups compete on a leaderboard (T28, [MikeDoesDev/OAPP#45](https://github.com/MikeDoesDev/OAPP/pull/45))
+
 ## v0.5.4 (9 December 2026)
 <!-- commit: 22b72a1b0dda43408dd589132e4aa9bcefbf61e8 -->
 

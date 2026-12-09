@@ -93,11 +93,14 @@ a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .gd-requests .button{min-height:44px;margin:calc(-1*var(--space-2)) 0 calc(-1*var(--space-2)) calc(-1*var(--space-3));padding-inline:var(--space-2)}
 .gd-row .row-body>.button{margin-top:var(--space-1)}
 
-/* ---------- Next chances ---------- */
+/* A folded card's icon sits level with its title and summary. */
 .fold summary .row-icon{align-self:center}
-.chance-list a{gap:var(--space-3);min-height:56px}
-.chance-points{display:grid;place-items:center;min-width:0;width:38px;height:38px;border-radius:var(--radius-pill);background:var(--navy-tint);
-  font-size:var(--text-caption);font-stretch:100%;font-weight:750;line-height:1}
+
+/* ---------- Coming up ---------- */
+.coming-up .date-tile{width:46px;padding:var(--space-1) 0;font-size:var(--text-micro)}
+.coming-up .date-tile strong{font-size:var(--text-title)}
+.coming-up-tags{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2)}
+.coming-up-hint{margin:var(--space-3) 0 0;padding-top:var(--space-3);border-top:1px solid var(--line);color:var(--muted);font-size:var(--text-caption);overflow-wrap:anywhere}
 
 /* ---------- My record ---------- */
 .my-record-title{font-size:var(--text-title)}
@@ -123,7 +126,6 @@ a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
 /* Small fixes where an older rule would fight the card layout. */
 .getting-started .card-head{margin-bottom:0}
-.home-chances .fold-text h2{font-size:var(--text-body)}
 .point-request-panel .request-points,.panel>.request-points{margin-top:var(--space-2)}
 .chip-count{font-weight:600;white-space:nowrap}
 

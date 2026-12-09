@@ -1,7 +1,7 @@
 import {useEffect} from 'react';
-import {CalendarDays, CalendarPlus, Check, ChevronRight} from 'lucide-react';
+import {CalendarDays, Check} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
-import {Fold, Skeleton} from '@/components/kit';
+import {Skeleton} from '@/components/kit';
 import {eventPaths, type EventsResponse} from '@/features/events/api';
 import {MyRecord} from '@/features/events/HistoryPage';
 import {HomeReimbursements} from '@/features/finance/HomeReimbursements';
@@ -9,12 +9,11 @@ import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
+import {ComingUp} from '@/features/progress/ComingUp';
 import {RequirementsSection} from '@/features/progress/Requirements';
 import {RecapBanner} from '@/features/recap/RecapBanner';
 import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
 import {GladiatorDashCard} from '@/features/progress/Standing';
-import {shortDate, timeOnly} from '@/lib/format';
-import {Link} from '@/lib/router';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 export function ProgressPage({semester, name}: {semester: string; name: string}) {
@@ -104,61 +103,10 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
         <>
           <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />
           {data.gd && <GladiatorDashCard gd={data.gd} />}
-          <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
+          <ComingUp semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
           <MyRecord semester={semester} />
         </>
       )}
     </>
-  );
-}
-
-/**
- * Connects a missing requirement to what a member can do about it: the next few events in the
- * categories they still need. Hidden once every requirement is met.
- */
-function NextChances({semester, needed}: {semester: string; needed: string[]}) {
-  const live = useLiveQuery<EventsResponse>(eventPaths.list(semester), CALM);
-  const events = Array.isArray(live.data?.events) ? live.data!.events : null;
-  if (needed.length === 0 || !events) return null;
-  const chances = events.filter((e) => (e.status === 'UPCOMING' || e.status === 'OPEN') && e.category !== null && needed.includes(e.category)).slice(0, 3);
-  const first = chances[0];
-  return (
-    <Fold
-      icon={CalendarPlus}
-      className="home-chances"
-      title="Next chances to earn points"
-      summary={
-        first
-          ? `+${first.points} ${first.title}, ${shortDate(first.opens_at)}${chances.length > 1 ? `, and ${chances.length - 1} more` : ''}`
-          : `No ${needed.join(' or ')} events posted yet`
-      }
-    >
-      {chances.length === 0 ? (
-        <p className="muted">
-          No upcoming {needed.join(' or ')} events are posted yet. Check <Link to="/events">Events</Link> again soon.
-        </p>
-      ) : (
-        <ul className="chance-list">
-          {chances.map((e) => (
-            <li key={e.id}>
-              <Link to={'/events/' + e.id}>
-                <span className="chance-points">+{e.points}</span>
-                <span className="chance-text">
-                  <strong>{e.title}</strong>
-                  <span className="row-meta">
-                    <span>{e.category}</span>
-                    <span>
-                      {shortDate(e.opens_at)}, {timeOnly(e.opens_at)}
-                    </span>
-                    {e.status === 'OPEN' && <span>check-in open now</span>}
-                  </span>
-                </span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Fold>
   );
 }

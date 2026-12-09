@@ -95,10 +95,10 @@ T16 (live updates) and T17 (Slack direct messages), still conditional, move to W
   tokens (3:1 against the card for dots, 4.5:1 for any text). No free color picker.
 - **Charts are plain CSS grid or SVG**, no chart library. Every grid has a text label for screen readers ("Read my
   Bible: 9 of 12 weeks complete") and a table alternative where it holds more than one goal.
-- **Migrations:** `main` has V44 today, so the next free number is **V45**. Wave 5 may take more (T26, T27), so each
-  thread takes the next free number on `main` when it opens its PR (plan 2.5).
+- **Migrations:** Wave 5 ended at V46 (T27 V45, T26 V46), so the next free number is **V47**. Each thread takes the
+  next free number on `main` when it opens its PR (plan 2.5).
 - **Privacy:** T29 changes who sees what. It updates `/privacy` (and `LAST_UPDATED`), `docs/guide/privacy-notice.md`
-  and `docs/decisions.md` (next free D-number; D18 is the last on `main` today) in the same PR. Any later task that
+  and `docs/decisions.md` (next free D-number; D20 is the last after Wave 5) in the same PR. Any later task that
   shows goals somewhere new (T31, T33) adds a line to the same pages.
 - **Docs:** each task updates `docs/guide/group-and-leadership.md` and adds a `CHANGELOG.md` line.
 

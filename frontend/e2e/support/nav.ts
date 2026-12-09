@@ -17,3 +17,9 @@ export async function openOfficerPortal(page: Page) {
 export async function openMe(page: Page) {
   await page.locator('a.account-avatar:visible, .account-link:visible').first().click();
 }
+
+/** Opens the Gladiator Dash sheet from its row on the Progress scoreboard (T23) and returns the sheet. */
+export async function openGdSheet(page: Page) {
+  await page.getByRole('button', {name: /^Gladiator Dash: /}).click();
+  return page.getByRole('dialog', {name: 'Gladiator Dash'});
+}

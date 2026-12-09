@@ -13,9 +13,9 @@ test('Progress leads with the scoreboard; Next chances folds; My record closes t
   await chances.locator('summary').click();
   await expect(chances.getByRole('list')).toBeVisible();
 
-  // Gladiator Dash (Phase 3): three short rows, each with its own request button.
-  await expect(page.locator('.gd-card .card-rows > li')).toHaveCount(3);
-  await expect(page.locator('.gd-card').getByRole('button', {name: 'Log a call'})).toBeVisible();
+  // Gladiator Dash is a row on the scoreboard (T23); its checklist and requests wait in a sheet.
+  await expect(page.locator('.scoreboard .gd-score')).toBeVisible();
+  await expect(page.locator('.gd-card')).toHaveCount(0);
 
   await expect(page.getByRole('region', {name: 'My record'})).toBeVisible(); // My attendance moved here (Phase 1)
 });

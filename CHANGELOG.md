@@ -10,7 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
-- Home shows the next three events with their points, and which are mandatory (T22, #PR)
+- Home shows the next three events with their points, and which are mandatory (T22, [MikeDoesDev/OAPP#37](https://github.com/MikeDoesDev/OAPP/pull/37))
 
 ## v0.5.2 (9 December 2026)
 <!-- commit: 97dfc4a8f8f782a560b5142825db027b3a70ee95 -->

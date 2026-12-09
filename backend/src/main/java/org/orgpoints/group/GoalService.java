@@ -192,13 +192,13 @@ public class GoalService {
     return color;
   }
 
-  /** An optional icon: one emoji (flags, skin tones and joined emoji included), nothing else. */
+  /** An optional icon: emoji only (flags, skin tones and joined emoji included), no words. */
   static String emojiFor(String emoji) {
     if (emoji == null || emoji.isBlank()) return null;
     String value = emoji.strip();
     boolean onlyEmoji = value.codePoints().allMatch(c -> Character.isEmoji(c) || Character.isEmojiComponent(c));
     boolean pictured = value.codePoints().anyMatch(c -> Character.isExtendedPictographic(c) || Character.isEmojiPresentation(c));
-    if (!onlyEmoji || !pictured) throw invalid("Use one emoji as the icon, or leave it empty.");
+    if (!onlyEmoji || !pictured) throw invalid("Use an emoji as the icon, or leave it empty.");
     return value;
   }
 

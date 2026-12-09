@@ -43,3 +43,22 @@ test('My month shows each goal in its own terms, with nothing logged never shown
   await expect.poll(() => asked.at(-1)).toMatch(/month=\d{4}-\d{2}/);
   await expectNoSidewaysScroll(page);
 });
+
+test('My month writes amounts in each goal\'s unit, and a goal set mid-week starts without a miss', async ({page}) => {
+  await mockApi(page, {role: 'member'});
+  await page.route('**/api/me/goals/month*', (r) => r.fulfill({json: {
+    ...month,
+    summary: {completed: 0, habitWeeksOnTarget: 0, habitWeeksCounted: 0, steadiestHabit: null},
+    goals: [
+      {id: 'p', title: 'Pray', kind: 'HABIT', unit: 'MINUTES', emoji: '🙏', startedThisMonth: true, weeksOnTarget: 0, weeksCounted: 0,
+        weeks: [{weekOf: '2026-11-09', logged: 45, target: 150, onTarget: false, inProgress: false, partWeek: true}]},
+      {id: 'r', title: 'Run', kind: 'COUNT', unit: 'MILES', startedThisMonth: false, logged: 155, cumulative: 310, target: 1000},
+    ],
+  }}));
+  await page.goto('/group/month');
+  await expect(page.getByText('45 of 150 min')).toBeVisible();
+  await expect(page.getByText(/set mid-week/)).toBeVisible();
+  await expect(page.getByText('No full weeks yet')).toBeVisible();
+  await expect(page.getByText('15.5 mi logged this month · 31 of 100 mi in all')).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Pray'})).toBeVisible(); // the emoji is decoration
+});

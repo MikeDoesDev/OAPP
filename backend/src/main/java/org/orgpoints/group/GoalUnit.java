@@ -1,6 +1,8 @@
 package org.orgpoints.group;
 
 import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.util.Locale;
 
 /**
  * What a goal counts (T29). Amounts are stored as whole numbers in the unit's smallest step: tenths for miles, so a
@@ -32,9 +34,11 @@ public enum GoalUnit {
     return stored == null ? TIMES : valueOf(stored);
   }
 
-  /** A stored amount in words: "1 time", "15 min", "2.5 mi", "40 pages". */
+  /** A stored amount in words: "1 time", "15 min", "2.5 mi", "5,000 pages". */
   public String format(int amount) {
-    BigDecimal value = BigDecimal.valueOf(amount, scale == 10 ? 1 : 0).stripTrailingZeros();
-    return value.toPlainString() + " " + (value.abs().compareTo(BigDecimal.ONE) == 0 ? one : many);
+    BigDecimal value = BigDecimal.valueOf(amount, scale == 10 ? 1 : 0);
+    NumberFormat number = NumberFormat.getNumberInstance(Locale.US);
+    number.setMaximumFractionDigits(1);
+    return number.format(value) + " " + (value.abs().compareTo(BigDecimal.ONE) == 0 ? one : many);
   }
 }

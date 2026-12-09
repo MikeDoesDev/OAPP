@@ -322,6 +322,7 @@ class GoalServiceTest {
     assertEquals("-0.5 mi", GoalUnit.MILES.format(-5));
     assertEquals("1 page", GoalUnit.PAGES.format(1));
     assertEquals("40 pages", GoalUnit.PAGES.format(40));
+    assertEquals("5,000 min", GoalUnit.MINUTES.format(5000));
     assertEquals(GoalUnit.TIMES, GoalUnit.of(null));
   }
 

@@ -170,7 +170,7 @@ test('with an open goal, logging is the main action; with none, adding a goal is
   await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}}});
   await page.goto('/group');
   await expect(page.getByRole('button', {name: 'Add a goal'})).toHaveClass(/button-secondary/);
-  await expect(page.locator('.goal-list').first().getByRole('button', {name: /Log 1|Mark done/}).first()).toHaveClass(/button-primary/);
+  await expect(page.locator('.goal-list').first().getByRole('button', {name: /Log \+|Mark done/}).first()).toHaveClass(/button-primary/);
 
   await page.unrouteAll({behavior: 'ignoreErrors'});
   await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s': {...assignedHome, memberId: 'm'}}});

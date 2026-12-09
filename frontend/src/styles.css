@@ -270,7 +270,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .entry>[role=status]{color:var(--board-text)}
 .entry-card{max-width:460px;width:100%;background:var(--surface);padding:var(--space-8);border-radius:var(--radius-xl)}
 .entry-card .brand-mark{width:64px;height:64px;border-radius:var(--radius-lg);margin-bottom:var(--space-8)}
-.entry-card h1{font-size:clamp(2.2rem,1.6rem + 2.4vw,3rem)}
+.entry-card h1{font-size:var(--text-large-title)}
 .entry-card p{color:var(--muted)}
 .entry-card .button{width:100%;margin:var(--space-4) 0 var(--space-4);min-height:52px;font-size:var(--text-body)}
 .check-in{max-width:560px;margin:var(--space-12) auto;text-align:center;padding:var(--space-8)}
@@ -331,7 +331,7 @@ tbody tr:hover td{background:var(--surface-2)}
 .install-steps svg{display:inline-block;vertical-align:-2px;margin:0 var(--space-1)}
 
 /* ---------- Pace flags in officer tables ---------- */
-.pace-flag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:650}
+.pace-flag{display:inline-block;margin-top:var(--space-1);padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);font-size:var(--text-micro);font-weight:650}
 .pace-flag.warning{background:var(--warning-bg);color:var(--warning)}
 .pace-flag.danger{background:var(--danger-bg);color:var(--danger)}
 .semester-dates.needs-attention{border-color:var(--attention);box-shadow:inset 4px 0 0 var(--attention)}

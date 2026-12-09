@@ -1,0 +1,30 @@
+/* Goals (T29): the card's color and emoji, the week's boxes, and the goal sheets. Colors are the profile presets
+   (features/me/accents.ts): inside an .accented element, var(--profile-accent) is the preset for the theme, at least
+   4.5:1 against the card, so boxes, bars and the band read in light and dark. */
+
+/* The card carries its color as a thin band along the top, like People cards. */
+.goal.accented{background-image:linear-gradient(var(--profile-accent),var(--profile-accent));background-size:100% var(--space-1);background-repeat:no-repeat}
+.goal-emoji{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--surface-2);font-size:var(--text-headline);line-height:1}
+.goal-title{flex:1 1 auto;min-width:0}
+.goal-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:var(--space-3) 0 0}
+
+/* A small Times habit: one box per time, filled in the goal's color as the week goes. */
+.goal-boxes{display:flex;flex-wrap:wrap;gap:var(--space-2);list-style:none;margin:0;padding:0}
+.goal-boxes li{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:2px solid var(--profile-accent);border-radius:var(--radius-sm);color:var(--surface);transition:background-color var(--motion-quick) var(--ease-out)}
+.goal-boxes li.filled{background:var(--profile-accent)}
+.goal-bar::-webkit-progress-value{background:var(--profile-accent)}
+.goal-bar::-moz-progress-bar{background:var(--profile-accent)}
+
+/* The sheets: color swatches, the emoji box, the share switch and the Log more stepper. */
+.goal-colors{display:flex;flex-wrap:wrap;gap:var(--space-2);min-width:0;border:0;margin:0;padding:0}
+.goal-colors legend{float:left;width:100%;margin-bottom:var(--space-2);padding:0;font-size:var(--text-caption);font-weight:600}
+.goal-color{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.goal-color input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.goal-color .accent-swatch{width:32px;height:32px}
+.goal-color:has(input:checked){box-shadow:inset 0 0 0 2px var(--ink)}
+.goal-color:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.emoji-field>input{max-width:8rem}
+.share-switch p{margin:var(--space-1) 0 0}
+.stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--space-2);align-items:center}
+.stepper input{width:100%;min-width:0;text-align:center}
+.stepper .icon-button{min-width:44px;min-height:44px;padding:0}

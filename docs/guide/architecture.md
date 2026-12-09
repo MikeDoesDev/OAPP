@@ -137,11 +137,13 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 - Every screen has a real address. The server returns the app shell for those addresses only (`AppRoutes`,
   `PortalController`), never for `/api`. See [frontend-guide.md](frontend-guide.md).
 - A small service worker (`frontend/public/sw.js`) keeps the app's own files so it draws itself with no signal. It
-  never stores member data or anything from `/api`.
+  never stores member data or anything from `/api`. Once it has a saved page it answers with it at once and refreshes
+  the copy in the background (T24), so a reopened app never waits on a sleeping server; a new release therefore
+  shows from the open after the one that downloaded it.
 - Browser caching (`StaticFileCaching`): files under `/assets/` are named after their content by the build, so
   browsers keep them for a year without asking again. The app shell (`/index.html`, which `/` and every screen address
   return), `sw.js` and `manifest.json` are `no-cache`: kept, but checked with the server on every load (a small
-  "304 Not Modified" when nothing changed), so a new release shows at once. `/api` answers are never stored.
+  "304 Not Modified" when nothing changed). `/api` answers are never stored.
 
 ## Environment variables (names only)
 

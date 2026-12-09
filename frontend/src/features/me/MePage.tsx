@@ -218,7 +218,8 @@ export function MePage() {
         <SectionHeader id="me-account" title="Account" />
         <p className="muted small">Your Google sign-in comes from the officer roster. Ask an officer if it's wrong.</p>
         <p className="muted small">
-          Your profile (photo, name, status, bio, CC class, major, graduation, birthday, socials) is visible to signed-in members and alumni;
+          Your profile (photo, name, pronouns, status, bio, color, CC class, major, graduation, birthday, socials, and your
+          positions, group and when you joined) is visible to signed-in members and alumni;
           your email, phone and Venmo or Zelle only if you share them under Settings, Privacy.
           Personal goals and goal photos are only visible to your group. Officers can see attendance and points.
         </p>

@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Profiles have a color band, pronouns, role badges and an About me, edited with a live preview (T26, #<PR>)
 - Home shows the next three events with their points, and which are mandatory (T22, [MikeDoesDev/OAPP#37](https://github.com/MikeDoesDev/OAPP/pull/37))
 - Gladiator Dash sits on the main points card; tap it to see the details and request (T23, [MikeDoesDev/OAPP#38](https://github.com/MikeDoesDev/OAPP/pull/38))
 

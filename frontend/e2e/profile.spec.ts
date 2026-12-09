@@ -393,3 +393,25 @@ test('the member directory shows profiles with socials and a shared phone, and n
   await expect(benCard).not.toContainText('Member since');
   await expect(benCard.getByRole('region', {name: 'About me'})).toHaveCount(0);
 });
+
+test('the edit sheet and its preview fit a 320 px phone and 200% text', async ({page}) => {
+  const long = 'Maximilian Throckmorton-Vanderbilt the Third';
+  await mock(page, {...me, display_name: long, preferred_name: long, pronouns: 'they/them/theirs (ask me)', accent: 'slate',
+    positions: 'President, Vice President, Fundraising Chair', group_name: 'The Extremely Long Group Name', cc_year: 26,
+    bio: 'Supercalifragilisticexpialidocious '.repeat(8), socials: {linkedin: 'maximilian-throckmorton-vanderbilt-the-third'},
+    sharing: {email: true, phone: false, payout: false}, school_work_email: 'maximilian.throckmorton.vanderbilt@tamu.example.edu'});
+  // 200% text on a 375 px phone lays out at about 188 px (docs/mobile-ux-plan.md item 15).
+  for (const width of [320, 188]) {
+    await page.setViewportSize({width, height: 740});
+    await page.goto('/me?edit=1');
+    const sheet = page.getByRole('dialog', {name: 'Edit profile'});
+    await expect(sheet.getByRole('region', {name: 'Preview'}).getByRole('heading', {name: long})).toBeVisible();
+    const offenders = await sheet.evaluate((dialog) => {
+      const edge = dialog.getBoundingClientRect().right + 1;
+      return [dialog.scrollWidth > dialog.clientWidth ? 'dialog scrolls sideways' : '',
+        ...Array.from(dialog.querySelectorAll('*')).filter((el) => el.getBoundingClientRect().right > edge)
+          .map((el) => `${el.tagName}.${el.className}`)].filter(Boolean).slice(0, 5);
+    });
+    expect(offenders, `at ${width} px`).toEqual([]);
+  }
+});

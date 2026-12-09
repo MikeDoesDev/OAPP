@@ -50,6 +50,10 @@ Use tokens, never raw colors. Every token is redefined for dark mode in one plac
   `--line`, `--line-strong`, `--gold`, `--button-bg`/`--on-button`, and four status pairs: `--success`/`--success-bg`, `--warning`/`-bg`,
   `--danger`/`-bg`, `--info`/`-bg`.
 - **The navy board** stays navy in both themes: `--board`, `--board-text`, `--board-muted`, `--board-line`.
+- **Profile color presets** (T26): six named presets in `frontend/src/features/me/accents.ts` (`ACCENTS`), each a
+  light and a dark value at least 4.5:1 against `--surface`. Give an element the `accented` class and
+  `style={accentStyle(key)}`; inside it `var(--profile-accent)` is the color for the theme. Use them for anything a
+  member colors (the profile band, People cards, Wave 6 goals); never a free color picker, never raw values.
 All layout tokens live in one block at the top of `styles.css` (T20). No raw spacing, font sizes or radii in
 stylesheets; the exceptions are listed under "What is not a token" below.
 

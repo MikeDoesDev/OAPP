@@ -30,6 +30,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   is paid, denied or withdrawn (officer decision #16, T18). The default keeps them; the page names no number.
 - **Contact sharing (T25, D18):** "Who can see what" says email, phone and Venmo or Zelle show only if the member
   shares them, to members and alumni, and that reimbursement requests are never shared.
+- **Profiles v2 (T26, D19, 9 December):** "What we store" adds pronouns and a profile color; "Who can see what"
+  adds them to the profile members and alumni see, with the badges the app adds from its records (positions, group
+  this semester, "Member since").
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

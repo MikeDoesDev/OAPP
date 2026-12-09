@@ -32,6 +32,7 @@ today's behavior) and fill in the three lines. The table is the whole meeting; t
 | 13 | How long are proof photos kept? | Forever | 180 days after the semester ends | Setting |
 | 14 | How long do members stay signed in? | 30 minutes idle; 30 days on their own phone | Keep both | Setting |
 | 16 | How long are receipts and payout details kept after a reimbursement is finished? | Forever | 365 days, unless the university or the bylaws require longer | Setting |
+| 17 | Accountability buddies: on or off, who picks pairs, how many, the attendance alert line | Off ("Coming soon" on Me) | Officers try it first, then everyone; members pick; one buddy; 40% | Setting (pairs and count: code) |
 | **Community** | | | | |
 | 15 | Should the app show short community rules? | No rules page; officers can remove bulletin posts and replies | Yes: a short plain page, linked from sign-in | Code |
 
@@ -336,6 +337,33 @@ reimbursement is finished".
 
 Decision: ______________________ Decided by: ______________ Date: ________
 
+### 17. Accountability buddies: on or off, who picks pairs, how many, and the attendance alert line?
+
+**Question.** Should members be able to pair up as accountability buddies who see each other's progress? If so: do
+members choose their buddy, do officers assign pairs, or both? One buddy each, or up to two? And below what
+attendance rate should a buddy's card turn amber?
+
+**Why it matters.** Today only a member and the officers see that member's points (D6, D14). A buddy sees the other's
+points per category with pace, attendance rate this semester and next useful events, nothing else, and only when both
+agreed. It lets friends notice when someone falls behind before the President or VP has to. The risk is pressure
+between members, which is why it is opt-in on both sides and either can end it quietly.
+
+**Options.**
+- On or off: Settings → **Accountability buddies**: Off, Officers only (to try it with each other), or Every active member.
+- Who picks pairs: members choose (built). Officer-assigned pairs would be a small code change.
+- How many: one buddy per member per semester (built). Two would be a small code change.
+- Alert line: Settings → **Accountability buddies** → "A buddy's card turns amber below this attendance (%)", 0–100.
+
+**Today.** Off. Members see "Coming soon: accountability buddies" on Me. Built to the recommendations below, waiting
+behind the switch.
+
+**Recommendation.** Turn on for officers only for a week, then every active member. Members choose their own buddy;
+one each; amber below 40%.
+
+**Change by.** Setting (on or off, alert line); code (officer-assigned pairs, a second buddy).
+
+Decision: ______________________ Decided by: ______________ Date: ________
+
 ---
 
 ## Community
@@ -387,6 +415,6 @@ These came up in the same sources. They belong to the owner or Mike, not this me
 
 1. **Record each answer** in `docs/decisions.md` as a new D-entry (next free number), with who decided and the date.
    Include the answers that confirm today's behavior; "confirmed" is a decision too.
-2. **Change the settings** on Officer Portal → Admin → Settings (decisions 2, 4, 6, 9 to 14, and 16), and set the bar on the
+2. **Change the settings** on Officer Portal → Admin → Settings (decisions 2, 4, 6, 9 to 14, 16 and 17), and set the bar on the
    Semi event (decision 3). Each change appears in Audit history.
 3. **Give code changes to the lead** (decisions 1, 5, 7 and 8 if changed, the Blitz rule in 2, and the rules wording in 15), with the D-number.

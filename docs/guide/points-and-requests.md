@@ -25,6 +25,7 @@ change is audited.
   Each card opens its ledger ("where these came from"): every check-in, removed credit and adjustment, adding up to
   the total (`GET /api/me/points/{category}`). Pending points from waiting requests show separately.
   Members with Gladiator Dash data get a fourth row, **Gladiator Dash** (below).
+- **Your buddy**, right under the scoreboard, once a member has an accountability buddy (below).
 - **Needs your attention** at the top when something does.
 - **Requirements**: only upcoming restricted events, each with Met or Not yet, each opening its event. Hidden when
   there are none.
@@ -178,6 +179,29 @@ Semi and any other event can carry a point bar (V18, `EventRequirements.java`).
 - **Start a semester** creates the next one in one step. The roster carries over; everyone starts at zero. **Also
   close** closes the current semester at the same time.
 
+## Accountability buddies (T27, decision D19)
+
+Two members who both agree keep an eye on each other's progress. **Off until officers switch it on** (officer decision
+17): Settings → Accountability buddies is Off, Officers only (officers try it with each other first) or Every active
+member. While off, Me shows "Coming soon: accountability buddies" and nothing else, and every `/api/buddies` endpoint
+answers 404 (`Buddies`, `BuddyController`, V45).
+
+- **Pairing, from Me** (the "Accountability buddy" row in My records, `BuddyEntry.tsx`, `BuddySheet.tsx`): search an
+  active member by name and invite them. They accept or decline from the same row, or from the notification
+  (`/me?buddy=1`). One buddy at a time per semester, and one invitation waiting at a time; accepting quietly ends any
+  other invitation either of them has waiting. Either member can end it at any time; the other just sees no buddy,
+  never who ended it. Alumni can't be invited, and a pair disappears if one of them graduates (D6d).
+- **What a buddy sees** (only each other, `GET /api/buddies/{pair}`): points per category against the requirement with
+  pace (`PacePolicy`), attendance rate this semester (the same "X% of events" as Progress), and their next events in the
+  categories they still need, chosen by Coming up's rules (`comingUp.ts`, via `buddy.ts`). Never their requests,
+  pending points, absences, photos or their record for any event. Anyone else gets 403.
+- **The Home card** (`BuddyCard.tsx`) turns amber, with the reasons in words, when the buddy is behind or at risk in a
+  category or under the attendance line (40% by default).
+- **Check in** sends the buddy an in-app notification: "Alex is checking in. Next Service event: Food bank, Thursday."
+  One a day (Central Time) per pair, whichever of the two sends it; the second gets 429. Check-ins and invitations
+  have no on/off preference; ending the pair stops them.
+- Turning the setting off hides pairs without ending them; turning it on again brings them back.
+
 ## Settings
 
 Defined in `backend/src/main/java/org/orgpoints/officer/Settings.java`. Only officers can read settings; only an Admin can
@@ -196,6 +220,8 @@ change them (any officer until the first Admin exists).
 | Sign out after this long without activity (Sign-in) | 30 minutes | 4 hours, 1 day, 7 days or 30 days |
 | Members who keep themselves signed in stay signed in for (Sign-in) | 30 days | 7 or 90 days. Counted from the last use |
 | High attendance starts at (Attendance) | 80% | 70–90% |
+| Accountability buddies (Accountability buddies) | Off | Officers only, to try it with each other; or every active member |
+| A buddy's card turns amber below this attendance, % (Accountability buddies) | 40 | 0–100 |
 | Database size limit, MB (Storage) | 1024 | Drives the storage meter. Set it to 500 on Supabase free |
 
 Other things on the Settings screen: what each position can do
@@ -215,5 +241,6 @@ Other things on the Settings screen: what each position can do
 ## Tests
 
 `EventRequirementsTest`, `PolicyDatabaseTest`, `PacePolicyTest`, `AttendanceStatsTest`, `GdRequestsTest`,
-`AbsenceRoutingTest`, `AttendanceDatabaseTest` and `SemesterRecapTest` on the server; `points-ledger`, `progress-record`,
-`requirements`, `point-requests`, `event-point-requests`, `gd-requests`, `gd-scoreboard`, `requests-by-area` and `recap` in the browser; `gdTracks.test.ts` for the tracks.
+`AbsenceRoutingTest`, `AttendanceDatabaseTest`, `SemesterRecapTest` and `BuddiesTest` on the server; `points-ledger`, `progress-record`,
+`requirements`, `point-requests`, `event-point-requests`, `gd-requests`, `gd-scoreboard`, `requests-by-area`, `recap` and `buddies` in the browser; `gdTracks.test.ts` for the tracks and `buddy.test.ts` for
+the buddy card.

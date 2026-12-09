@@ -30,6 +30,7 @@ shared from the root test package.
 | `.points` | Points and attendance, requests, absences, Gladiator Dash | `AttendanceService`, `AttendancePolicy`, `AttendanceStats`, `MemberProgress`, `PacePolicy`, `GladiatorDash`, `PointRequestController`, `PointRequestService`, `AbsenceController`, `AbsenceService`, `GdRequestController`, `GdRequests` |
 | `.group` | Goals, challenges, group posts, placements, leadership | `GoalController`, `GoalService`, `GoalMonth`, `GoalMonthController`, `ChallengeController`, `ChallengeService`, `GroupPosts`, `GroupPostsController`, `PlacementController`, `PlacementService`, `LeadershipController`, `LeadershipHistory`, `LeadershipHistoryController`, `LeadershipOfficers` |
 | `.community` | Community posts, Slack links, policy and points-rules endpoints | `CommunicationController`, `CommunicationService`, `SlackLinks`, `PolicyController` |
+| `.buddies` | Accountability buddies (T27) | `Buddies`, `BuddyController` |
 | `.notifications` | Member notifications | `NotificationController`, `NotificationService` |
 | `.officer` | Officer Portal, positions, responsibilities, settings | `OfficerController`, `OfficerService`, `OfficerToolsController`, `OfficerDashboard`, `OfficerRoleGuard`, `OfficerRoles`, `Positions`, `Responsibilities`, `Settings`, `PortalController` |
 | `.finance` | Payouts and reimbursements | `Payouts`, `Reimbursements`, `ReimbursementController` |

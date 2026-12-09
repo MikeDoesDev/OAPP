@@ -10,6 +10,11 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+## v0.6.1 (9 December 2026)
+<!-- commit: 46055e3f91b1438c4c344a35bff2550b5869e3a1 -->
+
+Wave 6.1: challenge totals, goal units and Only me, quieter reactions.
+
 - Goals can count times, minutes, miles or pages, have a deadline, start any day, and be kept to yourself (T29, [MikeDoesDev/OAPP#47](https://github.com/MikeDoesDev/OAPP/pull/47))
 - Cheers and comments are smaller and quieter; comments fold until you tap them (T30, [MikeDoesDev/OAPP#46](https://github.com/MikeDoesDev/OAPP/pull/46))
 - Challenges add up every session into a group total, and groups compete on a leaderboard (T28, [MikeDoesDev/OAPP#45](https://github.com/MikeDoesDev/OAPP/pull/45))

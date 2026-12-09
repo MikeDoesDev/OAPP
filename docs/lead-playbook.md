@@ -176,21 +176,23 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 9 December 2026: Wave 5 merged (v0.5.4). Wave 6.1 queued. Lead: "OAPP · lead · wave-5.2–6".**
+**As of 9 December 2026: Wave 6.1 merged (v0.6.1). Wave 6.2 next. Lead: "OAPP · lead · wave-5.2–6".**
 
-- **Merged:** all of Wave 5 (T19–T27, T24a) and S1–S7a. Migrations V1–V46; next free V47 (T28 and T29 both need
-  one: the second to merge takes V48). Next free decision: D21. Releases v0.5.1–v0.5.4 published by the workflow.
-- **Wave 6.1 queued:** T28 challenge totals, T29 goal units and Only me, T30 quiet reactions. Then 6.2 (T31, T32)
-  after T29, then 6.3 (T33). Versions: v0.6.1, v0.6.2, v0.6.3.
+- **Merged:** all of Wave 5 (T19–T27, T24a), Wave 6.1 (T28 #45, T29 #47, T30 #46) and S1–S7a. Migrations V1–V48;
+  next free V49. Next free decision: D22. Releases v0.5.1–v0.6.1 published by the workflow.
+- **Wave 6.2 next:** T31 teammate strip, T32 goal tracker (both touch `Goals.tsx`; reuse `goalModel.ts` exports and
+  `GoalMonth.weekCounts` from T29). Then 6.3 (T33). Versions: v0.6.2, v0.6.3.
+- **Do not roll back past T29:** the older version doesn't know "Only me" and would show private goals to the group.
+  Fix forward.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
   `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Plan:** `docs/plan-wave-6.md`; next free migration V47. T16 and T17 move to Wave 7.
+- **Plan:** `docs/plan-wave-6.md`; next free migration V49. T16 and T17 move to Wave 7.
 - **Follow-ups from 5.1–5.3:** unused Gladiator Dash styles after T23 (`.gd-panel`, `.gd-text`, `.gd-list` in
   styles.css; `.gd-row .check-text`, `.gd-row-action`, `.gd-request-list`, `.gd-summary` in screens.css); iPad startup images; name one canonical
   navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method
   (`AlumniGate`) and Me has no preview of the Contact section as others see it. T12 and T14 are unblocked but come after Wave 5
   unless Mike says otherwise.
-- **Follow-ups found:** officers removing group posts; an audit entry for the old client-side Export CSV; a
+- **Follow-ups found:** the reaction test in `group-feed.spec.ts` is flaky on main (2 in 8 runs); LeadershipController's old goal endpoints are unused since V17; officers removing group posts; an audit entry for the old client-side Export CSV; a
   `withdrawn_at` column for reimbursements; an off switch for the RECAP item (T12); icons still sent no-store; hide
   the recap for members with no attended events, if Mike finds the empty ones odd.
 - **Mike's open steps:** check M2 (VAPID keys) by seeing "Phone notifications" under Me → Settings → Notifications;

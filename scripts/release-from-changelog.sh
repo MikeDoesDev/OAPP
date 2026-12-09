@@ -6,10 +6,10 @@
 #
 # A version heading is `## vX.Y.Z (date)`. If the very next line is `<!-- commit: <40-hex sha> -->`, the tag goes on
 # that commit, which must be an ancestor of HEAD; otherwise it goes on $GITHUB_SHA (HEAD when unset). The release notes
-# are the lines up to the next `## ` heading. Each new version takes two steps, so a refusal shows which one failed: push
-# the tag with git, then create the release from that existing tag (`gh release create --verify-tag`). A version that is
-# tagged and released is skipped; one tagged but not released (the second step failed) gets only its release. No tag is
-# ever moved or deleted, so running it again is harmless. --dry-run prints what it would create and creates nothing.
+# are the lines up to the next `## ` heading. Each new version takes two steps, so a refusal shows which one failed:
+# push the tag with git, then create the release from that tag (`gh release create --verify-tag`). A version that is
+# tagged and released is skipped; one tagged but not released (the second step failed) gets only its release. No tag
+# is ever moved or deleted, so running it again is harmless. --dry-run prints what it would create and creates nothing.
 set -euo pipefail
 
 dry_run=false

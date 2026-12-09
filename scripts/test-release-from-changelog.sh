@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests scripts/release-from-changelog.sh --dry-run in a throwaway git repository: a version with a commit line, one on
-# HEAD, one already tagged (skipped), the notes stopping at the next heading, and a commit that isn't on the branch. Then
-# a real run against a local remote and a stand-in `gh`: each tag is pushed before its release is created from it, and a
-# tag without a release gets only its release.
+# HEAD, one already tagged (skipped), the notes stopping at the next heading, and a commit that isn't on the branch.
+# Then a real run against a local remote and a stand-in `gh`: each tag is pushed before its release is created from it,
+# and a tag without a release gets only its release.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/release-from-changelog.sh"

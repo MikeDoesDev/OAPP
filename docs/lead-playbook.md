@@ -66,6 +66,11 @@ build things he didn't think were possible. The lead's job is to steer him there
   wave** with the handoff. Each merge costs every other open PR a CI run, so this saves runs and Mike's clicks. Open
   it earlier only when an engineer must read something from `main`; the task card usually carries it instead.
 - CHANGELOG conflicts are normal: keep both lines, newest on top.
+- **One release per wave step** (Mike, 9 Dec): v0.5.1 is everything through Wave 5.1, v0.5.2 is T20, and so on.
+  When a step's last PR merges, the lead moves that step's CHANGELOG lines under `## vX.Y.Z (date)` on `docs/wave-N`,
+  with `<!-- commit: <merge sha> -->` under it, and opens the docs PR then (small, so worth the exception to one PR
+  per wave). When it merges, the release workflow tags that commit and publishes the release. Cloud sessions can't
+  create releases (HTTP 403); the workflow can.
 
 ## 6. Talking to Mike
 
@@ -81,6 +86,9 @@ build things he didn't think were possible. The lead's job is to steer him there
 - **A new lead each wave.** The lead re-reads its whole conversation on every check-in, so a long lead gets expensive.
   Hand off when no thread is mid-task and expecting the old lead's messages (or tell running threads the new lead's
   session). See section 9.
+- **Start the next lead before compacting** (Mike, 9 Dec). At about two-thirds of the context window, write the
+  handoff, open the docs PR, start the next lead yourself with `create_session` (the section 9 message as its
+  prompt, plus the current state), and tell Mike. Never let a lead compact: a summary loses what the repo doesn't hold.
 - **Engineers do the heavy work** in their own threads. The lead reads diffs and key files, not whole folders.
 - **Wait with background watchers**, not repeated checks: one small script that exits when a PR is clean or merged, or
   when a live change appears.
@@ -128,6 +136,9 @@ Then: name and tag yourself, find running threads by title (list your sessions; 
 each one your session so they message you, and tell me in a few lines what's next and when you'll need me.
 ```
 
+The outgoing lead starts the new lead itself with `create_session` (section 7), tells running threads its session,
+and tells Mike; the message above is the fallback if that fails.
+
 **Incoming lead:** read only what the message says, confirm the board against GitHub (`gh api` the open PRs), and
 start the loop.
 
@@ -161,18 +172,16 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 8 December 2026, evening: Waves 3 and 4 merged. Wave 5 is next, with a new lead.**
+**As of 9 December 2026: Wave 5.2 merged (v0.5.2). Lead: "OAPP · lead · wave-5.2–6" until Wave 6 ends.**
 
-- **Merged:** T1, T1a, T1b, T2, T3, T4, T4b, T5, T6, T7, T8, T8a, T9, T10, T11, T15, T18, S1–S5. Migrations V1–V43.
-  Production is healthy; the Fall recap is open.
-- **Mike answered the Wave 5 questions** (8 Dec, `docs/plan-wave-5.md` section 6): all as suggested. The launch
-  screen uses the logo already in `docs/brand/`.
-- **T8b dropped:** production already compresses. Render's edge serves gzip and brotli, so the main script downloads
-  as about 117 KB. Measure with `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Wave 5.1:** T19 (#32), T21 (#31) and T25 (#28, V44) all merged 8 Dec. Next free migration: V45.
-- **Next, in order:** T20 (5.2, queued 8 Dec), then 5.3–5.4 from `docs/plan-wave-5.md`.
-- **Wave 6 (group and goals) is planned and approved by Mike** (`docs/plan-wave-6.md`, T28–T33, written by the
-  "OAPP · plan · wave-6" thread). It starts after T20, T24 and T26 merge. T16 and T17 move to Wave 7.
+- **Merged:** T1, T1a, T1b, T2, T3, T4, T4b, T5, T6, T7, T8, T8a, T9, T10, T11, T15, T18, T19, T20, T21, T25, S1–S7.
+  Migrations V1–V44; next free: V45. Releases: v0.5.1 (through Wave 5.1) and v0.5.2 (T20, S7), published by the
+  S7 workflow when this docs PR merges.
+- **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
+  `curl -H 'Accept-Encoding: gzip'` before planning speed work.
+- **Next, in order:** 5.3 = T22, T23, T24 on T20's parts (`Card`, `SectionHeader`, `Row`, `Button`; see
+  `docs/guide/design-system.md`); then 5.4 = T26, T27; then Wave 6 (`docs/plan-wave-6.md`, T28–T33, approved by
+  Mike), which starts once T20, T24 and T26 have merged. T16 and T17 move to Wave 7.
 - **Follow-ups from 5.1:** the service worker waits up to 3 s on a sleeping server before using its saved page, so
   the launch screen isn't instant on a cold reopen (`public/sw.js`, fits T24); iPad startup images; name one canonical
   navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method

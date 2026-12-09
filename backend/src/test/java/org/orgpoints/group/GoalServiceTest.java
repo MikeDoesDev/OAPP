@@ -2,7 +2,9 @@ package org.orgpoints.group;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,6 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.orgpoints.TestDatabase;
 import org.orgpoints.members.MemberAccess;
 import org.orgpoints.platform.ApiException;
+import org.orgpoints.platform.PhotoProcessor;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
 /** The Group tab's goals, logging, feed and privacy, against a real PostgreSQL. */
 class GoalServiceTest {
@@ -69,6 +75,30 @@ class GoalServiceTest {
     return (List<Map<String, Object>>) home.get(key);
   }
 
+  /** A goal as clients before T29 sent it: no unit, visibility, color or emoji. */
+  static GoalService.NewGoal newGoal(String title, String kind, Integer target, LocalDate dueOn) {
+    return new GoalService.NewGoal(title, kind, target, dueOn, null, null, null, null);
+  }
+
+  static GoalService.Edit edit(String title, Integer target, LocalDate dueOn) {
+    return new GoalService.Edit(title, target, dueOn, null, null, null, null);
+  }
+
+  private static DefaultOidcUser user(MemberAccess.Member member) {
+    String email = member.displayName().toLowerCase().replace(' ', '.') + "@example.com";
+    var token = new OidcIdToken("test", Instant.now(), Instant.now().plusSeconds(300), Map.of("sub", email, "email", email, "email_verified", true));
+    return new DefaultOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER")), token);
+  }
+
+  private static int status(Runnable action) {
+    try {
+      action.run();
+      return 200;
+    } catch (ApiException e) {
+      return e.status.value();
+    }
+  }
+
   private Map<String, Object> goalRow(UUID viewer, UUID goal) {
     return list(goals.home(viewer, semester), "goals").stream().filter(g -> g.get("id").equals(goal)).findFirst().orElseThrow();
   }
@@ -77,7 +107,7 @@ class GoalServiceTest {
   @Test
   void goalHistoryIsRecordedForTheMonthlyView() {
     var db = database.db();
-    UUID habit = goals.create(alex.id(), semester, new GoalService.NewGoal("Work out", "HABIT", 3, null));
+    UUID habit = goals.create(alex.id(), semester, newGoal("Work out", "HABIT", 3, null));
     assertEquals(List.of(Map.of("kind", "HABIT", "target", 3, "effective_from", java.sql.Date.valueOf("2026-11-10"))),
         db.queryForList("SELECT kind, target, effective_from FROM goal_targets WHERE goal_id = ?", habit));
 
@@ -89,9 +119,9 @@ class GoalServiceTest {
         db.queryForList("SELECT logged_for FROM goal_updates WHERE goal_id = ? AND kind = 'PROGRESS' ORDER BY created_at", java.sql.Date.class, habit));
 
     // Changing the target adds a row from that day instead of rewriting the old one; a same-day change replaces it.
-    goals.edit(alex.id(), habit, new GoalService.Edit("Work out", 4, null));
-    goals.edit(alex.id(), habit, new GoalService.Edit("Work out", 5, null));
-    goals.edit(alex.id(), habit, new GoalService.Edit("Work out more", 5, null)); // title only: no new row
+    goals.edit(alex.id(), habit, edit("Work out", 4, null));
+    goals.edit(alex.id(), habit, edit("Work out", 5, null));
+    goals.edit(alex.id(), habit, edit("Work out more", 5, null)); // title only: no new row
     var today = db.queryForObject("SELECT (now() AT TIME ZONE 'America/Chicago')::date", java.sql.Date.class);
     var rows = db.queryForList("SELECT target, effective_from FROM goal_targets WHERE goal_id = ? ORDER BY effective_from", habit);
     assertEquals(2, rows.size(), rows.toString());
@@ -101,9 +131,9 @@ class GoalServiceTest {
 
   @Test
   void aGoalNeedsOnlyATitle() {
-    UUID done = goals.create(alex.id(), semester, new GoalService.NewGoal("  Call my grandfather ", "DONE", null, null));
-    UUID tally = goals.create(alex.id(), semester, new GoalService.NewGoal("Pages read", "COUNT", null, null));
-    UUID count = goals.create(alex.id(), semester, new GoalService.NewGoal("Read 3 books", "COUNT", 3, LocalDate.parse("2026-12-01")));
+    UUID done = goals.create(alex.id(), semester, newGoal("  Call my grandfather ", "DONE", null, null));
+    UUID tally = goals.create(alex.id(), semester, newGoal("Pages read", "COUNT", null, null));
+    UUID count = goals.create(alex.id(), semester, newGoal("Read 3 books", "COUNT", 3, LocalDate.parse("2026-12-01")));
 
     assertEquals("Call my grandfather", goalRow(alex.id(), done).get("title"));
     assertEquals(1, goalRow(alex.id(), done).get("target")); // a "do it" goal is finished after one
@@ -111,15 +141,15 @@ class GoalServiceTest {
     assertNull(goalRow(alex.id(), tally).get("due_on"));
     assertEquals(3, goalRow(alex.id(), count).get("target"));
 
-    assertEquals("INVALID_GOAL", code(() -> goals.create(alex.id(), semester, new GoalService.NewGoal("Workouts", "HABIT", null, null))));
-    assertEquals("INVALID_GOAL", code(() -> goals.create(alex.id(), semester, new GoalService.NewGoal("Workouts", "HABIT", 99, null))));
+    assertEquals("INVALID_GOAL", code(() -> goals.create(alex.id(), semester, newGoal("Workouts", "HABIT", null, null))));
+    assertEquals("INVALID_GOAL", code(() -> goals.create(alex.id(), semester, newGoal("Workouts", "HABIT", 99, null))));
     // Someone with no group this semester has nowhere to put a goal.
-    assertEquals("GROUP_ACCESS", code(() -> goals.create(officer.id(), semester, new GoalService.NewGoal("Solo", "DONE", null, null))));
+    assertEquals("GROUP_ACCESS", code(() -> goals.create(officer.id(), semester, newGoal("Solo", "DONE", null, null))));
   }
 
   @Test
   void oneTapLoggingCompletesReopensAndNeverGoesNegative() {
-    UUID books = goals.create(alex.id(), semester, new GoalService.NewGoal("Read 3 books", "COUNT", 3, null));
+    UUID books = goals.create(alex.id(), semester, newGoal("Read 3 books", "COUNT", 3, null));
     assertEquals(Map.of("progress", 1, "completed", false), goals.log(alex.id(), books, new GoalService.Log(1, null)));
     assertEquals(Map.of("progress", 3, "completed", true), goals.log(alex.id(), books, new GoalService.Log(2, "Finished Dune")));
     assertNotNull(goalRow(alex.id(), books).get("completed_at"));
@@ -131,12 +161,12 @@ class GoalServiceTest {
     assertEquals("INVALID_GOAL", code(() -> goals.log(alex.id(), books, new GoalService.Log(0, null))));
 
     // A "do it" goal is done after one tap and never counts past one.
-    UUID call = goals.create(alex.id(), semester, new GoalService.NewGoal("Call my grandfather", "DONE", null, null));
+    UUID call = goals.create(alex.id(), semester, newGoal("Call my grandfather", "DONE", null, null));
     assertEquals(Map.of("progress", 1, "completed", true), goals.log(alex.id(), call, new GoalService.Log(1, null)));
     assertEquals(Map.of("progress", 1, "completed", true), goals.log(alex.id(), call, new GoalService.Log(1, null)));
 
     // A tally has no finish line: it is finished by hand, and reopened by hand.
-    UUID pages = goals.create(alex.id(), semester, new GoalService.NewGoal("Pages read", "COUNT", null, null));
+    UUID pages = goals.create(alex.id(), semester, newGoal("Pages read", "COUNT", null, null));
     assertEquals(Map.of("progress", 40, "completed", false), goals.log(alex.id(), pages, new GoalService.Log(40, null)));
     goals.setCompleted(alex.id(), pages, true);
     goals.setCompleted(alex.id(), pages, true); // twice is harmless
@@ -147,7 +177,7 @@ class GoalServiceTest {
 
   @Test
   void habitsCountTheCurrentWeek() {
-    UUID workouts = goals.create(alex.id(), semester, new GoalService.NewGoal("Workouts", "HABIT", 4, null));
+    UUID workouts = goals.create(alex.id(), semester, newGoal("Workouts", "HABIT", 4, null));
     database.clock().set("2026-11-08T20:00:00Z"); // Sunday of the week before
     goals.log(alex.id(), workouts, new GoalService.Log(1, null));
     database.clock().set("2026-11-09T14:00:00Z"); // Monday
@@ -165,7 +195,7 @@ class GoalServiceTest {
 
   @Test
   void theFeedShowsProgressCommentsAndCheers() {
-    UUID books = goals.create(alex.id(), semester, new GoalService.NewGoal("Read 3 books", "COUNT", 3, null));
+    UUID books = goals.create(alex.id(), semester, newGoal("Read 3 books", "COUNT", 3, null));
     database.clock().set("2026-11-10T18:01:00Z");
     goals.log(alex.id(), books, new GoalService.Log(1, "Finished Dune"));
     database.clock().set("2026-11-10T18:02:00Z");
@@ -193,7 +223,7 @@ class GoalServiceTest {
 
   @Test
   void onlyTheGroupSeesGoalsAndOnlyTheOwnerChangesThem() {
-    UUID books = goals.create(alex.id(), semester, new GoalService.NewGoal("Read 3 books", "COUNT", 3, null));
+    UUID books = goals.create(alex.id(), semester, newGoal("Read 3 books", "COUNT", 3, null));
     goals.log(alex.id(), books, new GoalService.Log(1, "Private note"));
     UUID update = (UUID) list(goals.home(alex.id(), semester), "feed").getFirst().get("id");
 
@@ -201,7 +231,7 @@ class GoalServiceTest {
     assertEquals(1, list(goals.home(ben.id(), semester), "goals").size());
     assertEquals(false, goalRow(ben.id(), books).get("mine"));
     assertEquals("GROUP_ACCESS", code(() -> goals.log(ben.id(), books, new GoalService.Log(1, null))));
-    assertEquals("GROUP_ACCESS", code(() -> goals.edit(ben.id(), books, new GoalService.Edit("Hacked", null, null))));
+    assertEquals("GROUP_ACCESS", code(() -> goals.edit(ben.id(), books, edit("Hacked", null, null))));
     assertEquals("GROUP_ACCESS", code(() -> goals.setCompleted(ben.id(), books, true)));
     assertEquals("GROUP_ACCESS", code(() -> goals.setArchived(ben.id(), books, true)));
 
@@ -223,9 +253,9 @@ class GoalServiceTest {
 
   @Test
   void goalsCanBeEditedAndArchivedWithoutLosingAnything() {
-    UUID books = goals.create(alex.id(), semester, new GoalService.NewGoal("Read 3 books", "COUNT", 3, null));
+    UUID books = goals.create(alex.id(), semester, newGoal("Read 3 books", "COUNT", 3, null));
     goals.log(alex.id(), books, new GoalService.Log(2, null));
-    goals.edit(alex.id(), books, new GoalService.Edit("Read 5 books", 5, LocalDate.parse("2026-12-10")));
+    goals.edit(alex.id(), books, edit("Read 5 books", 5, LocalDate.parse("2026-12-10")));
     var edited = goalRow(alex.id(), books);
     assertEquals("Read 5 books", edited.get("title"));
     assertEquals(5, edited.get("target"));
@@ -256,5 +286,155 @@ class GoalServiceTest {
     assertEquals(8, row.get("progress"));
     assertEquals("COMMENT", list(goals.home(alex.id(), semester), "feed").getFirst().get("kind"));
     assertEquals(Map.of("progress", 20, "completed", true), goals.log(alex.id(), old, new GoalService.Log(12, null)));
+  }
+
+  // ---------------------------------------------------------------- T29: units, looks and Only me
+
+  @Test
+  void eachUnitHasItsOwnLimitsAndMilesAreTenths() {
+    var minutes = goals.create(alex.id(), semester, new GoalService.NewGoal("Pray", "HABIT", 150, null, "MINUTES", null, null, null));
+    assertEquals("MINUTES", goalRow(alex.id(), minutes).get("unit"));
+    assertEquals(150, goalRow(alex.id(), minutes).get("target"));
+    // 26.2 miles is stored as 262 tenths; a 3.1-mile run logs 31.
+    var miles = goals.create(alex.id(), semester, new GoalService.NewGoal("Marathon training", "COUNT", 262, null, "MILES", null, null, null));
+    assertEquals(Map.of("progress", 31, "completed", false), goals.log(alex.id(), miles, new GoalService.Log(31, null)));
+    assertEquals(31, goalRow(alex.id(), miles).get("week_progress"));
+    goals.create(alex.id(), semester, new GoalService.NewGoal("Read", "HABIT", 5000, null, "PAGES", null, null, null));
+
+    // A weekly habit's ceiling depends on its unit: 50 times, 5,000 minutes, 100 miles, 5,000 pages.
+    var tooMuch = assertThrows(ApiException.class, () -> goals.create(alex.id(), semester, new GoalService.NewGoal("Run", "HABIT", 1001, null, "MILES", null, null, null)));
+    assertEquals("A weekly habit can be at most 100 mi a week.", tooMuch.getMessage());
+    assertEquals("INVALID_GOAL", code(() -> goals.create(alex.id(), semester, new GoalService.NewGoal("Lift", "HABIT", 51, null, "TIMES", null, null, null))));
+    assertEquals("INVALID_GOAL", code(() -> goals.create(alex.id(), semester, new GoalService.NewGoal("Pray", "HABIT", 5001, null, "MINUTES", null, null, null))));
+    // A goal made the old way counts times; a "do it once" goal is always one time, whatever was sent.
+    assertEquals("TIMES", goalRow(alex.id(), goals.create(alex.id(), semester, newGoal("Old style", "COUNT", 3, null))).get("unit"));
+    var once = goals.create(alex.id(), semester, new GoalService.NewGoal("Run a 5K", "DONE", null, null, "MILES", null, null, null));
+    assertEquals("TIMES", goalRow(alex.id(), once).get("unit"));
+  }
+
+  @Test
+  void unitsAreWrittenTheSameWayEverywhere() {
+    assertEquals("1 time", GoalUnit.TIMES.format(1));
+    assertEquals("3 times", GoalUnit.TIMES.format(3));
+    assertEquals("15 min", GoalUnit.MINUTES.format(15));
+    assertEquals("2.5 mi", GoalUnit.MILES.format(25));
+    assertEquals("1 mi", GoalUnit.MILES.format(10));
+    assertEquals("-0.5 mi", GoalUnit.MILES.format(-5));
+    assertEquals("1 page", GoalUnit.PAGES.format(1));
+    assertEquals("40 pages", GoalUnit.PAGES.format(40));
+    assertEquals(GoalUnit.TIMES, GoalUnit.of(null));
+  }
+
+  @Test
+  void colorsComeFromThePresetsAndTheIconIsOneEmoji() {
+    var goal = goals.create(alex.id(), semester, new GoalService.NewGoal("Read", "COUNT", null, null, null, null, "green", " \uD83D\uDCDA "));
+    assertEquals("green", goalRow(alex.id(), goal).get("color"));
+    assertEquals("\uD83D\uDCDA", goalRow(alex.id(), goal).get("emoji"));
+    for (String emoji : List.of("\uD83C\uDFC3\u200D\u2642\uFE0F", "\uD83D\uDC4D\uD83C\uDFFD", "\u2764\uFE0F", "\uD83C\uDDFA\uD83C\uDDF8")) {
+      assertEquals(emoji, GoalService.emojiFor(emoji), "joined, toned, presented and flag emoji are fine");
+    }
+    for (String text : List.of("ab", "7", "#", "\uD83D\uDCDA x", "<b>")) {
+      assertEquals("INVALID_GOAL", code(() -> GoalService.emojiFor(text)), text);
+    }
+    assertEquals("INVALID_GOAL", code(() -> goals.create(alex.id(), semester, new GoalService.NewGoal("Read", "COUNT", null, null, null, null, "#ff0000", null))));
+
+    // Editing replaces the looks; empty removes them.
+    goals.edit(alex.id(), goal, new GoalService.Edit("Read", null, null, null, null, "", ""));
+    assertNull(goalRow(alex.id(), goal).get("color"));
+    assertNull(goalRow(alex.id(), goal).get("emoji"));
+  }
+
+  @Test
+  void theUnitIsFixedOnceProgressIsLogged() {
+    var goal = goals.create(alex.id(), semester, new GoalService.NewGoal("Study", "HABIT", 120, null, "MINUTES", null, null, null));
+    goals.edit(alex.id(), goal, new GoalService.Edit("Study", 3, null, "TIMES", null, null, null));
+    assertEquals("TIMES", goalRow(alex.id(), goal).get("unit"));
+    assertEquals(false, goalRow(alex.id(), goal).get("has_logs"));
+
+    goals.log(alex.id(), goal, new GoalService.Log(1, null));
+    goals.log(alex.id(), goal, new GoalService.Log(-1, null)); // undone, but its meaning still depends on the unit
+    assertEquals(true, goalRow(alex.id(), goal).get("has_logs"));
+    var refused = assertThrows(ApiException.class, () -> goals.edit(alex.id(), goal, new GoalService.Edit("Study", 120, null, "MINUTES", null, null, null)));
+    assertEquals("The unit can't change once you've logged progress.", refused.getMessage());
+    // Leaving the unit out, or sending the same one, is fine.
+    goals.edit(alex.id(), goal, edit("Study more", 4, null));
+    goals.edit(alex.id(), goal, new GoalService.Edit("Study more", 5, null, "TIMES", null, null, null));
+    assertEquals(5, goalRow(alex.id(), goal).get("target"));
+    // A teammate's comment isn't progress, so it never locks the unit.
+    var fresh = goals.create(alex.id(), semester, new GoalService.NewGoal("Run", "COUNT", 100, null, "MILES", null, null, null));
+    goals.comment(ben.id(), fresh, new GoalService.Comment("Go!"));
+    goals.edit(alex.id(), fresh, new GoalService.Edit("Run", 10, null, "TIMES", null, null, null));
+  }
+
+  @Test
+  void onlyMeGoalsLeaveEveryGroupViewAndComeBackWhole() {
+    var shared = goals.create(alex.id(), semester, newGoal("Read 3 books", "COUNT", 3, null));
+    var personal = goals.create(alex.id(), semester, newGoal("Therapy homework", "HABIT", 2, null));
+    goals.log(alex.id(), personal, new GoalService.Log(1, "Tough one"));
+    goals.comment(ben.id(), personal, new GoalService.Comment("Proud of you"));
+    UUID photo = UUID.randomUUID();
+    database.db().update("INSERT INTO goal_photos (id, goal_id, member_id, image) VALUES (?, ?, ?, ?)", photo, personal, alex.id(), new byte[] {1});
+    UUID update = (UUID) list(goals.home(alex.id(), semester), "feed").stream()
+        .filter(f -> f.get("goal_id").equals(personal) && f.get("kind").equals("PROGRESS")).findFirst().orElseThrow().get("id");
+
+    goals.edit(alex.id(), personal, new GoalService.Edit("Therapy homework", 2, null, null, "ONLY_ME", null, null));
+
+    // A teammate sees neither the goal nor anything about it, and no count includes it.
+    var bens = goals.home(ben.id(), semester);
+    assertEquals(List.of(shared), list(bens, "goals").stream().map(g -> g.get("id")).toList());
+    assertTrue(list(bens, "feed").stream().noneMatch(f -> f.get("goal_id").equals(personal)));
+    var leadership = new LeadershipController(database.db(), database.bean(MemberAccess.class), database.bean(PhotoProcessor.class),
+        database.bean(PlacementService.class));
+    @SuppressWarnings("unchecked")
+    var old = (Map<String, List<Map<String, Object>>>) leadership.mine(user(ben), semester);
+    assertTrue(old.get("goals").stream().noneMatch(g -> g.get("id").equals(personal)));
+    assertTrue(old.get("updates").stream().noneMatch(u -> u.get("goal_id").equals(personal)));
+
+    // Asking for it directly is the same as asking for a goal that doesn't exist.
+    assertEquals(404, status(() -> goals.comment(ben.id(), personal, new GoalService.Comment("hi"))));
+    assertEquals(404, status(() -> goals.cheer(ben.id(), update, true)));
+    assertEquals(404, status(() -> leadership.photos(user(ben), personal)));
+    assertEquals(404, status(() -> leadership.photo(user(ben), photo)));
+    assertEquals(404, status(() -> leadership.comment(user(ben), personal, new LeadershipController.Comment("hi"))));
+    assertEquals("GROUP_ACCESS", code(() -> goals.comment(outsider.id(), personal, new GoalService.Comment("hi")))); // outside the group: as before
+
+    // Its owner still has all of it, outside the group feed.
+    var alexs = goals.home(alex.id(), semester);
+    assertEquals("ONLY_ME", goalRow(alex.id(), personal).get("visibility"));
+    assertTrue(list(alexs, "feed").stream().noneMatch(f -> f.get("goal_id").equals(personal)));
+    assertEquals(1, ((List<?>) leadership.photos(user(alex), personal)).size());
+    goals.log(alex.id(), personal, new GoalService.Log(1, null));
+
+    // Shown again, nothing is lost: the logs, the photo and Ben's earlier comment come back with it.
+    goals.edit(alex.id(), personal, new GoalService.Edit("Therapy homework", 2, null, null, "GROUP", null, null));
+    var feed = list(goals.home(ben.id(), semester), "feed").stream().filter(f -> f.get("goal_id").equals(personal)).map(f -> (String) f.get("kind")).sorted().toList();
+    assertEquals(List.of("COMMENT", "CREATED", "PROGRESS", "PROGRESS"), feed);
+    assertEquals(1, goalRow(ben.id(), personal).get("photo_count"));
+    goals.cheer(ben.id(), update, true);
+  }
+
+  @Test
+  void aGoalSetMidWeekNeverStartsWithAMiss() {
+    var months = database.bean(GoalMonth.class);
+    database.clock().set("2026-11-12T18:00:00Z"); // a Thursday
+    var habit = goals.create(alex.id(), semester, newGoal("Work out", "HABIT", 3, null));
+    database.clock().set("2026-11-13T18:00:00Z");
+    goals.log(alex.id(), habit, new GoalService.Log(1, null));
+    database.clock().set("2026-11-24T18:00:00Z"); // the week of Nov 16 is over (missed); Nov 23 is in progress
+    @SuppressWarnings("unchecked")
+    var row = ((List<Map<String, Object>>) months.month(alex.id(), YearMonth.of(2026, 11)).get("goals")).getFirst();
+    @SuppressWarnings("unchecked")
+    var weeks = (List<Map<String, Object>>) row.get("weeks");
+    assertEquals(List.of("2026-11-09", "2026-11-16", "2026-11-23"), weeks.stream().map(w -> w.get("weekOf")).toList());
+    assertEquals(true, weeks.getFirst().get("partWeek"));
+    assertEquals(1, weeks.getFirst().get("logged"), "its boxes still fill");
+    assertEquals(1, row.get("weeksCounted"), "only the full week that ended counts");
+    assertEquals(0, row.get("weeksOnTarget"));
+
+    // On target, the part week counts like any other; a goal set on a Monday has a full week.
+    assertTrue(GoalMonth.weekCounts(true, false, true));
+    assertFalse(GoalMonth.weekCounts(false, false, true));
+    assertFalse(GoalMonth.weekCounts(false, true, false));
+    assertTrue(GoalMonth.weekCounts(false, false, false));
   }
 }

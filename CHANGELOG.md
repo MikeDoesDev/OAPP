@@ -11,6 +11,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 ## Unreleased
 
 - Cheers and comments are smaller and quieter; comments fold until you tap them (T30, [MikeDoesDev/OAPP#46](https://github.com/MikeDoesDev/OAPP/pull/46))
+- Challenges add up every session into a group total, and groups compete on a leaderboard (T28, [MikeDoesDev/OAPP#45](https://github.com/MikeDoesDev/OAPP/pull/45))
 - Profiles have a color band, pronouns, role badges and an About me, edited with a live preview (T26, [MikeDoesDev/OAPP#43](https://github.com/MikeDoesDev/OAPP/pull/43))
 
 ## v0.5.3 (9 December 2026)

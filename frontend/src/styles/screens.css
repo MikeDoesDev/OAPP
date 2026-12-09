@@ -637,13 +637,24 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .group-member-row{display:flex;align-items:center;gap:var(--space-2)}
 .group-member-row .member-row{flex:1}
 .move-to select{min-width:120px}
-.standings{list-style:none;counter-reset:rank;margin:0 0 var(--space-3);padding:0}
-.standings li{counter-increment:rank;display:grid;grid-template-columns:2ch 1fr auto;grid-template-areas:"rank name score" ". detail detail";gap:var(--space-1) var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--line)}
-.standings li:first-child{border-top:0}
-.standings li::before{content:counter(rank) ".";grid-area:rank;color:var(--muted);font-weight:700}
-.standing-name{grid-area:name;font-weight:700}
-.standing-score{grid-area:score;font-weight:800;font-variant-numeric:tabular-nums}
-.standing-detail{grid-area:detail}
+/* Challenge leaderboard (T28): one bar per group, scaled to the leader; your group's bar in the brand color. */
+.leaderboard{margin:0 0 var(--space-4)}
+.leaderboard h4{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 var(--space-2)}
+.leaderboard-rule{font-size:var(--text-caption);font-weight:400}
+.leaderboard ol{list-style:none;counter-reset:rank;margin:0;padding:0;display:grid;gap:var(--space-3)}
+.leaderboard li{counter-increment:rank;display:grid;grid-template-columns:2ch minmax(0,1fr) auto;grid-template-areas:"rank name value" ". bar bar" ". detail detail";gap:var(--space-1) var(--space-2);align-items:baseline}
+.leaderboard li::before{content:counter(rank) ".";grid-area:rank;color:var(--muted);font-weight:700}
+.leaderboard-name{grid-area:name;font-weight:700;min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
+.leaderboard-value{grid-area:value;font-weight:800;font-stretch:85%;font-variant-numeric:tabular-nums;text-align:end}
+.leaderboard-bar{grid-area:bar;display:block;height:8px;border-radius:var(--radius-xs);background:var(--line);overflow:hidden}
+.leaderboard-bar>span{display:block;block-size:100%;border-radius:inherit;background:var(--line-strong);transition:inline-size var(--motion-move) var(--ease-out)}
+.leaderboard li.mine .leaderboard-bar>span{background:var(--primary)}
+.leaderboard-detail{grid-area:detail;min-width:0;overflow-wrap:anywhere}
+.leaderboard-you{color:var(--ink);font-weight:700}
+@media(max-width:420px){.leaderboard li{grid-template-areas:"rank name name" ". value value" ". bar bar" ". detail detail"}.leaderboard-value{text-align:start}}
+@media(prefers-reduced-motion:reduce){.leaderboard-bar>span{transition:none}}
+.publish-ranking{display:grid;gap:var(--space-2)}
+.publish-ranking-label{font-weight:700}
 /* Phase 3: each GD row carries its request button and the member's requests. */
 .gd-row{flex-wrap:wrap}
 .gd-row .check-text{flex:1 1 220px}

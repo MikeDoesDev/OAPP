@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import {ExternalLink, Phone, Plus} from 'lucide-react';
 import {Avatar, ccLabel, formatPhone, gradLabel, MONTHS, SOCIALS, StatusLine, type MemberProfile} from '@/features/me/Profile';
 import {ContactSection} from '@/features/me/ContactSection';
+import {Row} from '@/components/kit';
 import {telHref} from '@/features/me/contact';
 
 const birthdayLabel = (month: number | null, day: number | null) => (month && day ? `${MONTHS[month - 1]} ${day}` : '');
@@ -82,26 +83,20 @@ export function ProfileView({profile: p, version = 0, extraChips, pageHeading = 
         : own && onAdd && <p className="profile-bio muted">Add a short bio so members know who you are. {add('bio', 'bio')}</p>}
       {actions && <div className="profile-actions">{actions}</div>}
       {shown.length > 0 && (
-        <ul className="me-list profile-rows" aria-label="Details">
-          {shown.map(([label, value, field]) => (
-            <li key={label}><span>{label}</span><span className="me-value">{value || add(field, label)}</span></li>
-          ))}
+        <ul className="card-rows pairs profile-rows" aria-label="Details">
+          {shown.map(([label, value, field]) => <Row key={label} title={label} trailing={value || add(field, label)} />)}
         </ul>
       )}
       {work.length > 0 && (
-        <ul className="me-list profile-rows" aria-label="Work and contact">
-          {work.map(([label, value]) => (
-            <li key={label}><span>{label}</span><span className="me-value">{value}</span></li>
-          ))}
+        <ul className="card-rows pairs profile-rows" aria-label="Work and contact">
+          {work.map(([label, value]) => <Row key={label} title={label} trailing={value} />)}
         </ul>
       )}
       {contact.length > 0 && (
         <>
           <h3 className="profile-subhead">Contact <span className="muted small">· {p.sharing?.email ? 'shared with members' : 'only you see your emails'}</span></h3>
-          <ul className="me-list profile-rows" aria-label="Contact">
-            {contact.map(([label, value, field]) => (
-              <li key={label}><span>{label}</span><span className="me-value small">{value || (field ? add(field, label) : null)}</span></li>
-            ))}
+          <ul className="card-rows pairs profile-rows" aria-label="Contact">
+            {contact.map(([label, value, field]) => <Row key={label} title={label} trailing={value || (field ? add(field, label) : null)} />)}
           </ul>
         </>
       )}

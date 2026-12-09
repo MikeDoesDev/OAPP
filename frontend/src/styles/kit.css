@@ -139,12 +139,12 @@
 /* ---------- Pressed state (mobile-ux-plan item 8) ----------
    The grey tap flash is off (it flashes whole cards), so every tappable control answers the touch itself:
    a quick press-in and darken. Under reduced motion it only darkens. */
-:where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,.quick-link-button,
+:where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,a.card-row,button.card-row,
   .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){
   transform:scale(.97);filter:brightness(.92)}
 :where(.button,.portal-tab,.segment,.chip,.tab,.member-row,a.stat-tile,.reaction){transition-property:background,border-color,color,transform,filter;transition-duration:.15s,.15s,.15s,.08s,.08s}
 @media(prefers-reduced-motion:reduce){
-  :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,.quick-link-button,
+  :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,.quick-links a,a.card-row,button.card-row,
     .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){transform:none}
 }
 
@@ -160,8 +160,8 @@
   .calendar-head .calendar-nav .button{min-width:44px;min-height:44px}
   .back-link{min-width:44px}
   label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex;align-items:center;gap:var(--space-3);min-height:44px}
-  .activity-name,.me-value>a{position:relative}
-  .activity-name::after,.me-value>a::after{content:"";position:absolute;inset:-12px -6px}
+  .activity-name,.row-trailing>a{position:relative}
+  .activity-name::after,.row-trailing>a::after{content:"";position:absolute;inset:-12px -6px}
   .activity-avatar{display:inline-flex;padding:var(--space-1)}
 }
 

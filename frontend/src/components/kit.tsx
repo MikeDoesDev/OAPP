@@ -291,15 +291,19 @@ export type RowTone = 'success' | 'warning' | 'danger' | 'info' | 'solid' | 'qui
 /**
  * One line of a card: an optional round icon, a title with an optional detail line under it, and an optional trailing
  * value, badge or button. Rows sit in a `<ul className="card-rows">` (each renders its own `<li>`) and are split by
- * hairlines. With `to` the whole row is a link and ends in a chevron.
+ * hairlines. With `to` the whole row is a link, and with `onClick` a button; both end in a chevron. Put rows that pair a label
+ * with a value in `<ul className="card-rows pairs">`.
  */
-export function Row({icon: Icon, tone, title, detail, trailing, to, children, className}: {
+export function Row({icon: Icon, tone, title, detail, trailing, to, onClick, disabled, children, className}: {
   icon?: LucideIcon;
   tone?: RowTone;
   title: ReactNode;
   detail?: ReactNode;
   trailing?: ReactNode;
   to?: string;
+  onClick?: () => void;
+  /** A button row that has nothing to open (shown without its chevron). */
+  disabled?: boolean;
   /** More content under the detail line (buttons, a list). */
   children?: ReactNode;
   className?: string;
@@ -317,7 +321,7 @@ export function Row({icon: Icon, tone, title, detail, trailing, to, children, cl
         {children}
       </span>
       {trailing && <span className="row-trailing">{trailing}</span>}
-      {to && <ChevronRight className="row-chevron" size={18} aria-hidden="true" />}
+      {(to || (onClick && !disabled)) && <ChevronRight className="row-chevron" size={18} aria-hidden="true" />}
     </>
   );
   const classes = 'card-row' + (className ? ' ' + className : '');
@@ -327,6 +331,10 @@ export function Row({icon: Icon, tone, title, detail, trailing, to, children, cl
         <Link className={classes} to={to}>
           {content}
         </Link>
+      ) : onClick ? (
+        <button type="button" className={classes} onClick={onClick} disabled={disabled}>
+          {content}
+        </button>
       ) : (
         <div className={classes}>{content}</div>
       )}

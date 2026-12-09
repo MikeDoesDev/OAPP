@@ -31,6 +31,13 @@
 .card-rows>li:first-child>.card-row,.card-rows>.card-row:first-child{padding-top:var(--space-1)}
 .card-rows>li:last-child>.card-row,.card-rows>.card-row:last-child{padding-bottom:0}
 a.card-row{color:inherit;text-decoration:none;border-radius:var(--radius)}
+button.card-row{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;border-radius:var(--radius)}
+button.card-row:disabled{cursor:default;opacity:1}
+button.card-row:not(:disabled):hover .row-title{text-decoration:underline;text-underline-offset:3px}
+button.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* Rows that pair a label with a value: the label reads as a label, the value is the point. */
+.card-rows.pairs .row-title{font-weight:400;padding-top:0}
+.card-rows.pairs .card-row{align-items:center;min-height:48px}
 a.card-row:hover .row-title{text-decoration:underline;text-underline-offset:3px}
 a.card-row:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .row-chevron{flex:none;align-self:center;color:var(--line-strong)}

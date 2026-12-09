@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Check, ChevronDown, ChevronRight, ClipboardCheck, Clock, ListChecks} from 'lucide-react';
 import {useToast} from '@/components/feedback';
-import {CardChip} from '@/components/kit';
+import {CardChip, Row} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {shortDate} from '@/lib/format';
@@ -208,14 +208,13 @@ export function GettingStartedLink({semester}: {semester: string}) {
     }
   }
   return (
-    <button type="button" className="quick-link-button" onClick={() => void open()} disabled={done}>
-      <ListChecks size={19} aria-hidden="true" />
-      <span>
-        <strong>Getting started</strong>
-        <span className="muted small">{done ? 'All 3 steps done' : `${data.completed} of ${data.total} done${data.dismissed ? ' · hidden on Progress' : ''}`}</span>
-      </span>
-      {!done && <ChevronRight size={18} aria-hidden="true" />}
-    </button>
+    <Row
+      icon={ListChecks}
+      title="Getting started"
+      detail={done ? 'All 3 steps done' : `${data.completed} of ${data.total} done${data.dismissed ? ' · hidden on Progress' : ''}`}
+      onClick={() => void open()}
+      disabled={done}
+    />
   );
 }
 

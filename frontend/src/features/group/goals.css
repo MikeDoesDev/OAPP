@@ -28,3 +28,72 @@
 .stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--space-2);align-items:center}
 .stepper input{width:100%;min-width:0;text-align:center}
 .stepper .icon-button{min-width:44px;min-height:44px;padding:0}
+.goal-boxes.small{gap:var(--space-1)}
+.goal-boxes.small li{width:16px;height:16px;border-width:1.5px;border-radius:var(--radius-xs)}
+.goal-bar.small{height:6px;width:min(140px,40%)}
+
+/* ---------- The goal tracker (T32) ----------
+   Each goal is a card in its color; a Day | Month | Semester switch sets how much time every card shows. Filled dots
+   and rings use the preset itself (at least 4.5:1 against the card in both themes, so well over the 3:1 for dots);
+   "some" is a ring rather than a paler fill, so it keeps that contrast. Empty days are a quiet grey. */
+.tracker-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-3)}
+.tracker-switch{flex:0 1 300px;min-width:0}
+.tracker-switch .segmented{background:var(--surface)}
+.tracker-switch .segment{white-space:nowrap;overflow-wrap:normal;padding-inline:var(--space-2)}
+@media(max-width:520px){.tracker-switch{flex-basis:100%}}
+.tracker-month{justify-content:center}
+
+/* The whole card opens the goal's sheet: the title's button stretches over it; Check-in sits above. */
+.tracker-card{position:relative}
+.tracker-head{flex-wrap:nowrap!important;align-items:center}
+.tracker-head .goal-title{flex:1 1 auto;min-width:0;margin:0;font-size:var(--text-body)}
+.tracker-open{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:var(--text-title);font-stretch:88%;font-weight:750;line-height:1.2;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.tracker-open::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.tracker-open:focus-visible{outline:none}
+.tracker-open:focus-visible::after{outline:3px solid var(--focus);outline-offset:2px}
+.streak-chip{flex:none;font-size:var(--text-caption);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.check-in{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:2px solid var(--profile-accent);border-radius:var(--radius);background:var(--surface);color:var(--profile-accent);font:inherit;font-size:var(--text-title);font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background-color var(--motion-quick) var(--ease-out)}
+.check-in.checked{background:var(--profile-accent);color:var(--surface)}
+.check-in:disabled{cursor:default;opacity:1}
+.check-in:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tracker-card .goal-chips{margin-top:var(--space-2)}
+
+/* Dots: full (the color), some (a ring in the color), empty (grey), future (fainter), blank (outside the semester). */
+.dot{display:block;border-radius:50%;background:var(--line)}
+.dot.future{background:var(--surface-2)}
+.dot.some{background:var(--surface);box-shadow:inset 0 0 0 2px var(--profile-accent)}
+.dot.full{background:var(--profile-accent)}
+.dot.blank{background:none;box-shadow:none}
+.dot.today:not(.full){box-shadow:inset 0 0 0 2px var(--ink)}
+.dot.some.today{box-shadow:inset 0 0 0 2px var(--profile-accent),0 0 0 1px var(--ink)}
+.dot.pop{animation:dot-pop 200ms var(--ease-out)}
+@keyframes dot-pop{from{transform:scale(.3)}60%{transform:scale(1.15)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.dot.pop{animation:none}}
+
+/* Semester: weeks as columns × 7 days as rows, about 16 × 7 dots, at most 230 px or so: fits a 320 px phone. */
+.semester-grid{display:grid;grid-template-columns:repeat(var(--weeks),minmax(0,13px));gap:3px;margin-top:var(--space-3)}
+.semester-week{display:grid;grid-auto-rows:auto;gap:3px}
+.semester-week .dot{aspect-ratio:1}
+.grid-month{height:1.1em;font-size:10px;font-weight:700;line-height:1.1;color:var(--muted);white-space:nowrap;overflow:visible}
+.week-mark{height:3px;border-radius:var(--radius-pill);background:var(--line)}
+.week-mark.some{background:var(--surface);box-shadow:inset 0 0 0 1px var(--profile-accent)}
+.week-mark.full{background:var(--profile-accent)}
+
+/* Month: a calendar, larger dots with the date inside, the week's result at the row's end. */
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,4rem);gap:var(--space-1);align-items:center;max-width:340px;margin-top:var(--space-3)}
+.grid-weekday{font-size:10px;font-weight:700;color:var(--muted);text-align:center}
+.month-grid .dot{display:inline-flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:var(--text-caption);font-variant-numeric:tabular-nums;color:var(--muted)}
+.month-grid .dot.full{color:var(--surface);font-weight:700}
+.month-grid .dot.some{color:var(--ink)}
+.week-result{padding-left:var(--space-1);font-size:11px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--muted)}
+.week-result.kept{color:var(--ink);font-weight:700}
+
+/* Under a grid: this week's boxes or bar, small, and the words. */
+.tracker-week{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-top:var(--space-3)}
+.goal-weeks li{display:flex;flex-direction:column}
+
+/* New goal: a round "+" that stays in the corner above the tab bar while My goals is on screen. */
+.my-goals{position:relative}
+.new-goal{position:sticky;bottom:var(--space-6);z-index:20;display:flex;justify-content:flex-end;margin-top:var(--space-3);pointer-events:none}
+.new-goal-button{width:56px;height:56px;min-width:56px;padding:0;border-radius:50%;box-shadow:var(--shadow-pop);pointer-events:auto}
+@media(max-width:760px){.new-goal{bottom:calc(84px + env(safe-area-inset-bottom))}}

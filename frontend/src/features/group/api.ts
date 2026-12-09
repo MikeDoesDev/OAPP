@@ -118,6 +118,8 @@ export type NewGoal = GoalFields & {kind: GoalKind};
 export const groupPaths = {
   home: (semester: string) => '/api/group/' + semester,
   archived: (semester: string) => `/api/group/${semester}/archived`,
+  /** A member's goal tracker (T32): yours, or a teammate's in the same group. */
+  tracker: (semester: string, member?: string) => `/api/group/${semester}/tracker` + (member ? '?member=' + encodeURIComponent(member) : ''),
   placements: (semester: string) => `/api/leadership/${semester}/placements`,
 };
 

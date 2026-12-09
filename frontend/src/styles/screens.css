@@ -237,7 +237,6 @@
 .goal-done progress::-webkit-progress-value{background:var(--done)}
 .goal-done progress::-moz-progress-bar{background:var(--done)}
 .goal-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-4)}
-.goal-actions .log-button{min-height:48px;padding-inline:var(--space-6);font-size:var(--text-body)}
 .goal-menu{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2);padding-top:var(--space-2);border-top:1px solid var(--line)}
 .goal .comment-form{margin-top:var(--space-3);padding-top:var(--space-3)}
 .kind-picker{border:0;margin:0;padding:0;display:grid;gap:var(--space-2);min-width:0}
@@ -261,7 +260,6 @@
 .activity-trophy{display:inline-block;vertical-align:-2px;margin-left:var(--space-1);color:var(--done)}
 @media(max-width:760px){
   .goal-actions .button{flex:1 1 auto}
-  .goal-actions .log-button{flex:1 1 100%}
 }
 
 /* ---------- Requirements on restricted events ---------- */
@@ -605,27 +603,10 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .graduate-list{list-style:none;margin:0 0 var(--space-3);padding:0}
 .graduate-list li{padding:var(--space-1) 0}
 
-/* ---------- My month (product-plan §7) ---------- */
+/* ---------- Month stepper (the goal tracker, T32) and the dashboard tile ---------- */
 .month-nav{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-3)}
-.month-nav h2{margin:0;min-width:10ch;text-align:center;font-size:var(--text-title)}
-.month-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3);margin-bottom:var(--space-4)}
+.month-nav :is(h2,h3){margin:0;min-width:10ch;text-align:center;font-size:var(--text-title)}
 .stat-tile{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-.stat-value{font-size:var(--text-number);font-weight:800;font-stretch:75%;font-variant-numeric:tabular-nums;line-height:1.1}
-.stat-value small{font-size:var(--text-body);color:var(--muted)}
-.stat-value.stat-text{font-size:var(--text-title)}
-.month-goals{list-style:none;margin:0;padding:0}
-.month-goal{padding:var(--space-3) 0;border-top:1px solid var(--line)}
-.month-goal:first-child{border-top:0}
-.month-goal h3{margin:0;font-size:var(--text-body)}
-.month-goal p{margin:var(--space-1) 0}
-.habit-weeks{list-style:none;display:flex;flex-wrap:wrap;gap:var(--space-3);margin:var(--space-2) 0 0;padding:0}
-.habit-weeks li{display:flex;align-items:flex-end;gap:var(--space-2)}
-.habit-bar{position:relative;display:block;width:18px;height:56px;border-radius:var(--radius-xs);background:var(--surface-2);overflow:visible}
-.habit-fill{position:absolute;left:0;right:0;bottom:0;border-radius:var(--radius-xs);background:var(--primary)}
-.habit-weeks li.on-target .habit-fill{background:var(--done)}
-.habit-weeks li.in-progress .habit-fill{opacity:.55}
-.habit-tick{position:absolute;left:-3px;right:-3px;height:2px;background:var(--ink)}
-.habit-label{display:flex;flex-direction:column}
 
 /* ---------- Tappable means it opens (mobile-ux-plan item 5) ---------- */
 .group-roster-open{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"name badge chev" "who who chev";align-items:center;gap:var(--space-1) var(--space-3);width:100%;min-height:56px;padding:var(--space-2) var(--space-1);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:var(--radius)}

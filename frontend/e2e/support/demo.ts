@@ -1,4 +1,5 @@
 import type {Page} from '@playwright/test';
+import {trackerFor, weekly} from './tracker';
 
 // Demo data for browser tests. Synthetic people and events only; nothing here ships in the app.
 export const daysAgo = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
@@ -237,6 +238,14 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {id: 'i3', email: 'new.member@tamu.edu', kind: 'personal', expires_at: daysAgo(1), uses: 0, max_uses: 1, pending: 0, revoked: false, state: 'expired', link_kind: 'signed', created_at: daysAgo(15), created_by_name: 'Sam Officer'}],
     '/api/officer/join-requests': [{id: 'j1', email: 'newguy@example.com', display_name: 'Noah Newguy'}],
   };
+  // Your goals' tracker (T32), filled over the semester so far.
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(new Date());
+  const home = map['/api/group/s'] as {goals: Array<{mine: boolean; id: string} & Parameters<typeof trackerFor>[0][number]>};
+  map['/api/group/s/tracker'] = trackerFor(home.goals.filter((g) => g.mine), {today, logs: {
+    g1: weekly('2026-09-07', today, [6], 1, ['2026-10-05', '2026-10-12', '2026-11-02']),
+    g3: weekly('2026-08-24', today, [0, 2, 4, 5], 1, ['2026-09-28']),
+    g4: weekly('2026-08-24', today, [0, 1, 2, 3, 4], 30, ['2026-10-19']),
+  }});
   return map[path] ?? [];
 }
 

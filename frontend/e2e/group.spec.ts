@@ -35,29 +35,31 @@ test('a goal needs only a title, and an idea can be tapped to start', async ({pa
   expect(writes.filter(w => w.path === '/api/group/s/goals')[1].body).toEqual({title: 'Work out', kind: 'HABIT', target: 4, dueOn: null, unit: 'TIMES', visibility: 'GROUP', color: null, emoji: null});
 });
 
-test('progress is logged in one tap, with a sheet for more or a note', async ({page}) => {
+test('progress is logged with Check-in, with a sheet for more or a note', async ({page}) => {
   const writes = await open(page);
   await page.goto('/group');
   const books = page.getByRole('article', {name: 'Read 3 books'});
   await expect(books).toContainText('1 of 3');
   await expect(page.getByRole('article', {name: 'Work out'})).toContainText('2 of 4 this week');
 
-  await books.getByRole('button', {name: 'Log +1 time'}).click();
+  await books.getByRole('button', {name: /^Check in on Read 3 books, \+1 time/}).click();
   await expect.poll(() => writes.find(w => w.path === '/api/group/goals/g1/log')?.body).toEqual({amount: 1, note: null});
   await expect(page.getByText('Logged +1 time')).toBeVisible();
 
-  await books.getByRole('button', {name: 'Log more'}).click();
+  // The card opens the goal's sheet: Log more, edit, complete and archive live there.
+  await books.getByRole('button', {name: 'Read 3 books', exact: true}).click();
+  const goal = page.getByRole('dialog', {name: '📚 Read 3 books'});
+  await goal.getByRole('button', {name: 'Log more'}).click();
   const sheet = page.getByRole('dialog', {name: 'Log progress'});
   await sheet.getByLabel('How many times?').fill('2');
   await sheet.getByLabel('Note (optional)').fill('Finished two this week');
   await sheet.getByRole('button', {name: 'Log progress'}).click();
   await expect.poll(() => writes.filter(w => w.path === '/api/group/goals/g1/log')[1]?.body).toEqual({amount: 2, note: 'Finished two this week'});
 
-  // Edit, complete and archive live under More.
-  await books.getByRole('button', {name: 'More', exact: true}).click();
-  await books.getByRole('button', {name: 'Mark complete'}).click();
+  await books.getByRole('button', {name: 'Read 3 books', exact: true}).click();
+  await goal.getByRole('button', {name: 'Mark complete'}).click();
   await expect.poll(() => writes.find(w => w.path === '/api/group/goals/g1/complete')?.body).toEqual({on: true});
-  await books.getByRole('button', {name: 'Archive'}).click();
+  await goal.getByRole('button', {name: 'Archive'}).click();
   await page.getByRole('dialog').getByRole('button', {name: 'Archive'}).click();
   await expect.poll(() => writes.find(w => w.path === '/api/group/goals/g1/archive')?.body).toEqual({on: true});
   await expectNoSidewaysScroll(page);
@@ -68,7 +70,7 @@ test("a teammate's goal can be encouraged but not changed", async ({page}) => {
   await page.goto('/group');
   const theirs = page.getByRole('region', {name: 'Group goals'}).getByRole('article', {name: 'Run a half marathon'});
   await expect(theirs).toContainText('Ben Hardy');
-  await expect(theirs.getByRole('button', {name: /Log|Mark done|More/})).toHaveCount(0);
+  await expect(theirs.getByRole('button', {name: /Log|Mark done|More|Check in/})).toHaveCount(0);
   await theirs.getByRole('button', {name: 'Encourage'}).click();
   await theirs.getByLabel('Encourage Ben').fill('You have got this');
   await theirs.getByRole('button', {name: 'Post'}).click();

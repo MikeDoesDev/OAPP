@@ -55,24 +55,29 @@ function NotificationList({
   onNavigate,
 }: {
   semester: string;
-  live: {data: NotificationFeed | null; error: string; refresh: () => void};
+  live: {
+    data: NotificationFeed | null;
+    error: string;
+    refresh: () => void;
+    optimistic: (update: (feed: NotificationFeed) => NotificationFeed, save: () => Promise<unknown>) => Promise<void>;
+  };
   onNavigate?: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const toast = useToast();
   const items = Array.isArray(live.data?.items) ? live.data.items : [];
+  // Shown as read at once (with the bell's count); a refusal puts them back and says why.
   async function mark(keys: string[]) {
-    setBusy(true);
     setError('');
+    const read = (feed: NotificationFeed): NotificationFeed => ({
+      items: feed.items.map((n) => (keys.includes(n.key) ? {...n, read: true} : n)),
+      unreadCount: Math.max(0, feed.unreadCount - feed.items.filter((n) => !n.read && keys.includes(n.key)).length),
+    });
     try {
-      await markNotificationsRead(semester, keys);
+      await live.optimistic(read, () => markNotificationsRead(semester, keys));
       toast.success('Marked as read');
-      live.refresh();
     } catch (e) {
       setError((e as Error).message);
-    } finally {
-      setBusy(false);
     }
   }
   return (
@@ -95,7 +100,7 @@ function NotificationList({
             <>
               <Button
                 variant="secondary"
-                disabled={busy || !items.some((n) => !n.read)}
+                disabled={!items.some((n) => !n.read)}
                 onClick={() => void mark(items.filter((n) => !n.read).map((n) => n.key))}
               >
                 Mark all as read
@@ -115,7 +120,7 @@ function NotificationList({
                       </time>
                     </div>
                     {!item.read && (
-                      <Button variant="quiet" disabled={busy} aria-label={`Mark ${item.title} as read`} onClick={() => void mark([item.key])}>
+                      <Button variant="quiet" aria-label={`Mark ${item.title} as read`} onClick={() => void mark([item.key])}>
                         Mark as read
                       </Button>
                     )}

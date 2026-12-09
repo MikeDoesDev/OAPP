@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ApiError} from './api';
-import {ACTIVE, BACKOFF_LIMIT, CALM, createLiveStore, LIVE, ONCE} from './useLiveQuery';
+import {ACTIVE, BACKOFF_LIMIT, CALM, createLiveStore, KEEP, KEEP_MAX, LIVE, ONCE, PREFETCH_FRESH} from './useLiveQuery';
 
 /** A store whose server answers instantly (or fails, while `failing` is set), recording every request. */
 function fakeServer() {
@@ -77,7 +77,7 @@ describe('tiers', () => {
     stop();
     await wait(CALM);
     expect(server.requests).toHaveLength(1);
-    expect(store.read('/a').data).toBeNull(); // forgotten, so the next screen starts fresh
+    expect(store.read('/a').data).toEqual({path: '/a', answer: 1}); // kept for the next visit, which loads it again
   });
 });
 
@@ -264,5 +264,127 @@ describe('settled', () => {
     await wait(0);
     expect(settled).toBe(true);
     await expect(store.settled()).resolves.toBeUndefined(); // nothing loading: at once
+  });
+});
+
+describe('a screen opened again (T24a)', () => {
+  it("shows the last answer at once, loads it again, and doesn't poll while closed", async () => {
+    const {server, store} = fakeServer();
+    const stop = store.subscribe('/events', CALM, () => {});
+    await wait(0);
+    stop();
+    await wait(10 * CALM);
+    expect(server.requests).toHaveLength(1); // closed: no polling
+    server.answer = 2;
+    store.subscribe('/events', CALM, () => {});
+    expect(store.read('/events').data).toEqual({path: '/events', answer: 1}); // last answer, straight away
+    await wait(0);
+    expect(server.requests).toHaveLength(2);
+    expect(store.read('/events').data).toEqual({path: '/events', answer: 2});
+  });
+
+  it(`forgets a closed screen's answer after ${KEEP / 60_000} minutes`, async () => {
+    const {store} = fakeServer();
+    const stop = store.subscribe('/events', CALM, () => {});
+    await wait(0);
+    stop();
+    await wait(KEEP + 1);
+    store.prefetch('/other'); // anything that tidies up
+    expect(store.read('/events').data).toBeNull();
+  });
+
+  it(`keeps at most ${KEEP_MAX} closed screens, forgetting the oldest`, async () => {
+    const {store} = fakeServer();
+    for (let i = 0; i <= KEEP_MAX; i++) {
+      store.subscribe('/p' + i, ONCE, () => {})();
+      await wait(1);
+    }
+    expect(store.read('/p0').data).toBeNull();
+    expect(store.read('/p1').data).not.toBeNull();
+  });
+
+  it('refreshes only screens in use when the app comes back', async () => {
+    const {server, store} = fakeServer();
+    store.subscribe('/open', CALM, () => {});
+    store.subscribe('/closed', CALM, () => {})();
+    await wait(0);
+    server.requests = [];
+    store.resume();
+    await wait(0);
+    expect(server.requests).toEqual(['/open']);
+  });
+});
+
+describe('prefetch', () => {
+  it('loads once ahead of the screen and never polls', async () => {
+    const {server, store} = fakeServer();
+    await store.prefetch('/group');
+    await wait(10 * CALM);
+    expect(server.requests).toEqual(['/group']);
+  });
+
+  it('serves the screen without a second request while fresh', async () => {
+    const {server, store} = fakeServer();
+    await store.prefetch('/group');
+    await wait(PREFETCH_FRESH - 1_000);
+    store.subscribe('/group', CALM, () => {});
+    expect(store.read('/group').data).toEqual({path: '/group', answer: 1});
+    await wait(0);
+    expect(server.requests).toHaveLength(1);
+    await wait(CALM);
+    expect(server.requests).toHaveLength(2); // then polls at its tier as usual
+  });
+
+  it('loads again when the prefetched answer has grown old', async () => {
+    const {server, store} = fakeServer();
+    await store.prefetch('/group');
+    await wait(PREFETCH_FRESH);
+    store.subscribe('/group', CALM, () => {});
+    await wait(0);
+    expect(server.requests).toHaveLength(2);
+  });
+
+  it('does nothing for a path already in use', async () => {
+    const {server, store} = fakeServer();
+    store.subscribe('/group', CALM, () => {});
+    await wait(0);
+    await store.prefetch('/group');
+    expect(server.requests).toHaveLength(1);
+  });
+});
+
+describe('refreshAll (pull to refresh)', () => {
+  it('loads every path in use again and resolves when they have answered', async () => {
+    const {server, store} = fakeServer();
+    store.subscribe('/a', CALM, () => {});
+    store.subscribe('/b', ONCE, () => {});
+    store.subscribe('/closed', CALM, () => {})();
+    await wait(0);
+    server.requests = [];
+    server.answer = 2;
+    await store.refreshAll();
+    expect(server.requests.sort()).toEqual(['/a', '/b']);
+    expect(store.read('/b').data).toEqual({path: '/b', answer: 2});
+  });
+});
+
+describe('change (optimistic updates)', () => {
+  it('shows a change to every user of the path at once, until the next answer replaces it', async () => {
+    const {store} = fakeServer();
+    let told = 0;
+    store.subscribe('/posts', CALM, () => told++);
+    await wait(0);
+    told = 0;
+    store.change('/posts', (data) => ({...(data as object), cheered: true}));
+    expect(told).toBe(1);
+    expect(store.read('/posts').data).toEqual({path: '/posts', answer: 1, cheered: true});
+    await store.load('/posts', true);
+    expect(store.read('/posts').data).toEqual({path: '/posts', answer: 1});
+  });
+
+  it('does nothing before there is data to change', () => {
+    const {store} = fakeServer();
+    store.change('/posts', () => ({cheered: true}));
+    expect(store.read('/posts').data).toBeNull();
   });
 });

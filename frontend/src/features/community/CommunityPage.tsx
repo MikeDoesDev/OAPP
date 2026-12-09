@@ -6,7 +6,7 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {calendarDay, formatTime} from '@/lib/format';
-import {communityApi, communityBase, type CommunitySummary, type Post, type Poll, type DocumentLink} from './api';
+import {communityApi, communityBase, type CommunitySummary, type Post, type Poll, type DocumentLink, type Reaction} from './api';
 import {PostForm, PollForm, DocumentForm} from './CommunityForms';
 import {CopyForSlack} from '@/lib/slack';
 import {SlackLinksSettings} from './SlackLinksSettings';
@@ -53,6 +53,18 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
     query.refresh();
     summary.refresh();
   };
+  /** A small change to one post (a reaction, marking read), shown at once; a refusal puts it back. */
+  async function quick(id: string, update: (post: Post) => Post, work: () => Promise<unknown>, message: string) {
+    setError('');
+    try {
+      await query.optimistic((list) => list.map((row) => (row.id === id ? update(row as Post) : row)), work);
+      summary.refresh();
+      toast.success(message);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function act(work: () => Promise<unknown>, message: string) {
     setBusy(true);
     setError('');
@@ -120,14 +132,17 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
                     variant="secondary"
                     aria-pressed={!!existing?.mine}
                     disabled={busy}
-                    onClick={() => void act(() => communityApi.react(post.id, existing?.mine ? 'none' : reaction), 'Reaction saved')}
+                    onClick={() => {
+                      const choice = existing?.mine ? 'none' : reaction;
+                      void quick(post.id, (p) => withReaction(p, choice), () => communityApi.react(post.id, choice), 'Reaction saved');
+                    }}
                   >
                     {reaction === 'like' ? 'Like' : reaction === 'celebrate' ? 'Celebrate' : 'Thanks'} ({existing?.count ?? 0})
                   </Button>
                 );
               })}
               {post.unread && (
-                <Button variant="quiet" disabled={busy} onClick={() => void act(() => communityApi.read(post.id), 'Marked as read')}>
+                <Button variant="quiet" disabled={busy} onClick={() => void quick(post.id, (p) => ({...p, unread: false}), () => communityApi.read(post.id), 'Marked as read')}>
                   Mark as read
                 </Button>
               )}
@@ -268,4 +283,15 @@ function CommunityContent({tab}: {tab: 'bulletin' | 'polls' | 'docs'}) {
       )}
     </div>
   );
+}
+
+/** A post with your one reaction set to `choice` ('none' takes yours away), as the server will count it. */
+function withReaction(post: Post, choice: Reaction): Post {
+  const counted = (post.reactions ?? []).map((r) => (r.mine ? {...r, count: r.count - 1, mine: false} : r));
+  if (choice === 'none') return {...post, reactions: counted.filter((r) => r.count > 0)};
+  const has = counted.some((r) => r.reaction === choice);
+  const reactions = has
+    ? counted.map((r) => (r.reaction === choice ? {...r, count: r.count + 1, mine: true} : r))
+    : [...counted, {reaction: choice, count: 1, mine: true}];
+  return {...post, reactions: reactions.filter((r) => r.count > 0)};
 }

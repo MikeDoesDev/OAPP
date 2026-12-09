@@ -48,6 +48,12 @@ shard yourself: `cd frontend && npx playwright test --shard=2/4`.
   and look at it.
 - **Deploys wait for CI**: Render deploys `main` only after these checks pass on it (`autoDeployTrigger: checksPass`
   in `render.yaml`). A red build never reaches production.
+- **Releases**: a second workflow, `.github/workflows/release.yml`, runs when a push to `main` changes `CHANGELOG.md`
+  (or by hand). For each `## vX.Y.Z (date)` heading without a tag it tags that version, on the commit named by a
+  `<!-- commit: <sha> -->` line under the heading or else on the pushed commit, and publishes a GitHub release with
+  the lines under the heading; the highest version is marked latest. Tagged versions are skipped and tags are never
+  moved, so a re-run is harmless. The parsing is `scripts/release-from-changelog.sh` (`--dry-run` prints what it
+  would create); the `release-script` CI job tests it, and isn't one of the required checks.
 
 ## Backend
 

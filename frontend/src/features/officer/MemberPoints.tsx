@@ -88,7 +88,6 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
       {standing.data?.gd && (
         <GladiatorDashCard
           gd={standing.data.gd}
-          own={false}
           action={
             perms.can('gd') ? (
               <Button variant="secondary" onClick={() => setEditingGd(true)}>

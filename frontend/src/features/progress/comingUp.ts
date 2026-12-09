@@ -17,7 +17,8 @@ export function isAhead(e: MemberEvent, now: number): boolean {
 export function eventsAhead(events: MemberEvent[], now: number): MemberEvent[] {
   return events
     .filter((e) => isAhead(e, now))
-    .sort((a, b) => Number(b.status === 'OPEN') - Number(a.status === 'OPEN') || time(eventStart(a)) - time(eventStart(b)));
+    .sort((a, b) => Number(b.status === 'OPEN') - Number(a.status === 'OPEN') ||
+      time(eventStart(a)) - time(eventStart(b)));
 }
 
 /** The category an event earns points in, or null when it earns none. */

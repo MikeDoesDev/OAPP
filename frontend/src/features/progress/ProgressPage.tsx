@@ -10,10 +10,10 @@ import {progressPaths, type MyRequirement, type Progress} from '@/features/progr
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
 import {ComingUp} from '@/features/progress/ComingUp';
+import {GdScoreRow} from '@/features/progress/GdScoreRow';
 import {RequirementsSection} from '@/features/progress/Requirements';
 import {RecapBanner} from '@/features/recap/RecapBanner';
 import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
-import {GladiatorDashCard} from '@/features/progress/Standing';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 export function ProgressPage({semester, name}: {semester: string; name: string}) {
@@ -90,6 +90,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
                 </article>
               );
             })}
+            {data.gd && <GdScoreRow gd={data.gd} />}
           </div>
         )}
         {data && <AttendanceStrip summary={events.data?.summary} />}
@@ -102,7 +103,6 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
       {data && (
         <>
           <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />
-          {data.gd && <GladiatorDashCard gd={data.gd} />}
           <ComingUp semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
           <MyRecord semester={semester} />
         </>

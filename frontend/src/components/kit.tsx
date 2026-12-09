@@ -289,10 +289,10 @@ export function Section({title, action, children, id, className, icon}: {title?:
 export type RowTone = 'success' | 'warning' | 'danger' | 'info' | 'solid' | 'quiet';
 
 /**
- * One line of a card: an optional round icon (or another `leading` element), a title with an optional detail line under it, and an optional trailing
- * value, badge or button. Rows sit in a `<ul className="card-rows">` (each renders its own `<li>`) and are split by
- * hairlines. With `to` the whole row is a link, and with `onClick` a button; both end in a chevron. Put rows that pair a label
- * with a value in `<ul className="card-rows pairs">`.
+ * One line of a card: an optional round icon (or another `leading` element), a title with an optional detail line
+ * under it, and an optional trailing value, badge or button. Rows sit in a `<ul className="card-rows">` (each renders
+ * its own `<li>`) and are split by hairlines. With `to` the whole row is a link, and with `onClick` a button; both end
+ * in a chevron. Put rows that pair a label with a value in `<ul className="card-rows pairs">`.
  */
 export function Row({icon: Icon, tone, leading, title, detail, trailing, to, onClick, disabled, children, className}: {
   icon?: LucideIcon;

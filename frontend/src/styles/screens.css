@@ -541,6 +541,24 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .card-open:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .card-open-chevron{opacity:.8}
 .progress-card .card-top{padding-right:var(--space-6)}
+/* Gladiator Dash, the scoreboard's fourth row (T23): label on top and three small tracks under it on phones; one line
+   across the board on wider screens. Dots come from the server's required counts. */
+.progress-card.gd-score{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;column-gap:var(--space-6);padding:var(--space-4) 0;border-left:0;border-top:1px solid var(--board-line)}
+.gd-score .card-top{margin:0}
+.gd-tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);padding-right:var(--space-6)}
+.gd-track{display:grid;gap:var(--space-2);min-width:0}
+.gd-track-label{display:flex;justify-content:space-between;gap:var(--space-2);font-size:var(--text-micro);font-weight:650;color:var(--board-muted)}
+.gd-track-count{color:var(--board-text);font-variant-numeric:tabular-nums}
+.gd-dots{display:flex;gap:var(--space-1)}
+.gd-dot{flex:1;height:10px;border-radius:var(--radius-pill);background:rgba(255,255,255,.16)}
+.gd-dot.filled{background:#fff}
+.gd-track.complete .gd-dot.filled,.gd-track.complete .bar>span{background:var(--done-on-board)}
+@media(max-width:760px){
+  .progress-card.gd-score,.progress-card+.progress-card.gd-score{display:block;padding:var(--space-4) 0}
+  .gd-score .card-top{margin-bottom:var(--space-3)}
+  .gd-tracks{padding-right:0}
+}
+@media(max-width:340px){.gd-tracks{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}}
 .ledger-list{list-style:none;margin:0;padding:0}
 .ledger-list li{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--line)}
 .ledger-list li:first-child{border-top:0}

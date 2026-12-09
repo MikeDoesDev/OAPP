@@ -80,7 +80,7 @@ export function GraduatesSection() {
           </ul>
           {perms.can('roster') && eligible.length > 0 && (
             <div className="button-row">
-              <Button variant="outline" onClick={() => setPicked(new Set(eligible.map((g) => g.id)))}>
+              <Button variant="secondary" onClick={() => setPicked(new Set(eligible.map((g) => g.id)))}>
                 Select all {eligible.length}
               </Button>
               <Button disabled={busy || picked.size === 0} onClick={() => void graduate()}>

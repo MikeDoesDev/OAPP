@@ -53,7 +53,7 @@ export function ChallengeReview({challenge: c, onChange}: {challenge: Challenge;
             {header: 'Entry', cell: l => amountText(c.format, l.amount, c.unit)},
             {header: 'Status', cell: l => l.voided_at ? <span><Badge tone="warning">Removed</Badge> <span className="small muted">{l.void_reason}</span></span> : <Badge tone="success">Counted</Badge>},
             {header: 'Actions', actions: true, cell: l => !l.voided_at ? (
-              <Button variant="outline" disabled={busy} onClick={() => { setRemoving(l); setReason(''); setError(''); }}>Remove</Button>
+              <Button variant="secondary" disabled={busy} onClick={() => { setRemoving(l); setReason(''); setError(''); }}>Remove</Button>
             ) : null},
           ]}
         />
@@ -68,8 +68,8 @@ export function ChallengeReview({challenge: c, onChange}: {challenge: Challenge;
             </div>
             {error && <p className="notice error" role="alert">{error}</p>}
             <footer className="modal-foot">
-              <Button type="button" variant="outline" onClick={() => setRemoving(null)}>Cancel</Button>
-              <Button disabled={busy} className="button-danger">Confirm removal</Button>
+              <Button type="button" variant="secondary" onClick={() => setRemoving(null)}>Cancel</Button>
+              <Button disabled={busy} variant="destructive">Confirm removal</Button>
             </footer>
           </form>
         </Sheet>

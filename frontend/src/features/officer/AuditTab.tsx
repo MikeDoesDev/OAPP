@@ -80,13 +80,13 @@ export function AuditTab({semester}: {semester: string}) {
             ]}
           />
           <div className="row-with-action" aria-label="Audit pagination">
-            <Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <Button variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>
               Previous page
             </Button>
             <span role="status">
               Page {page + 1} · {data.total} records
             </span>
-            <Button variant="outline" disabled={(page + 1) * data.size >= data.total} onClick={() => setPage(page + 1)}>
+            <Button variant="secondary" disabled={(page + 1) * data.size >= data.total} onClick={() => setPage(page + 1)}>
               Next page
             </Button>
           </div>

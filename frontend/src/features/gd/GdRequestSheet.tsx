@@ -129,7 +129,7 @@ export function GdRequestSheet({kind, semester, onClose, onSent}: {kind: GdKind;
         {events.error && <ErrorMessage message={events.error} />}
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button disabled={busy || tooShort}>{busy ? 'Sending…' : 'Send request'}</Button>
         </footer>
       </form>

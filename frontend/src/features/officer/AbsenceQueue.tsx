@@ -76,10 +76,10 @@ export function AbsenceQueue({rows, error, refresh, title = 'Excused absence req
                   <textarea required maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
                 </Field>
                 <div className="button-row">
-                  <Button disabled={busy} className="button-danger">
+                  <Button disabled={busy} variant="destructive">
                     Deny request
                   </Button>
-                  <Button type="button" variant="ghost" onClick={() => setDenying(null)}>
+                  <Button type="button" variant="quiet" onClick={() => setDenying(null)}>
                     Cancel
                   </Button>
                 </div>
@@ -90,7 +90,7 @@ export function AbsenceQueue({rows, error, refresh, title = 'Excused absence req
                   Approve
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy}
                   onClick={() => {
                     setDenying(r.id);

@@ -32,7 +32,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
         description="Set goals, log progress and cheer each other on. Only your group sees this, and it never changes your points."
         actions={
           manager && (
-            <Button variant="outline" asChild>
+            <Button variant="secondary" asChild>
               <Link to="/group/portal">Leadership Portal</Link>
             </Button>
           )

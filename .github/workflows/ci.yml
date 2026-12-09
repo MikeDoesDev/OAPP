@@ -170,6 +170,15 @@ jobs:
       - name: Build image
         run: docker build .
 
+  # The script release.yml runs to tag each CHANGELOG version, tested on a throwaway repository. Not a required check.
+  release-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the changelog parser
+        run: scripts/test-release-from-changelog.sh
+
   # Flyway refuses to start production if two migrations share a version or if a migration it already ran changed.
   migrations:
     runs-on: ubuntu-latest

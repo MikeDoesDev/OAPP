@@ -76,7 +76,7 @@ export function SharePanel({event, manage, children}: {event: Pick<EventRow, 'id
             </Field>
             <div className="button-row">
               <Button
-                variant="outline"
+                variant="secondary"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(link);
@@ -88,14 +88,14 @@ export function SharePanel({event, manage, children}: {event: Pick<EventRow, 'id
               >
                 Copy link
               </Button>
-              <Button variant="outline" asChild>
+              <Button variant="secondary" asChild>
                 <a href={officerPaths.qr(event.id, qrVersion)} download={qrFileName(event.title)}>
                   <Download size={16} aria-hidden="true" />
                   Download QR
                 </a>
               </Button>
               {manage && (
-                <Button variant="ghost" onClick={() => void replaceShare()}>
+                <Button variant="quiet" onClick={() => void replaceShare()}>
                   Replace link
                 </Button>
               )}

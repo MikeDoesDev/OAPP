@@ -148,7 +148,7 @@ export function PhotoCropper({file, onCancel, onSave}: {file: File; onCancel: ()
       description="Drag the photo or use the arrow keys to choose what shows in the circle."
       footer={
         <>
-          <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
+          <Button type="button" variant="quiet" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
           <Button type="button" onClick={() => void save()} disabled={!crop || saving}>
@@ -177,7 +177,7 @@ export function PhotoCropper({file, onCancel, onSave}: {file: File; onCancel: ()
               <span className="crop-circle" aria-hidden="true" />
             </div>
             <div className="crop-tools">
-              <Button type="button" variant="outline" className="icon-button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)} disabled={crop.zoom <= 1}>
+              <Button type="button" variant="secondary" className="icon-button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)} disabled={crop.zoom <= 1}>
                 <Minus size={18} aria-hidden="true" />
               </Button>
               <label className="crop-zoom">
@@ -192,10 +192,10 @@ export function PhotoCropper({file, onCancel, onSave}: {file: File; onCancel: ()
                   onChange={(e) => update((c) => ({...c, zoom: Number(e.target.value)}))}
                 />
               </label>
-              <Button type="button" variant="outline" className="icon-button" aria-label="Zoom in" onClick={() => zoomBy(1.2)} disabled={crop.zoom >= MAX_ZOOM}>
+              <Button type="button" variant="secondary" className="icon-button" aria-label="Zoom in" onClick={() => zoomBy(1.2)} disabled={crop.zoom >= MAX_ZOOM}>
                 <Plus size={18} aria-hidden="true" />
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setCrop(centeredCrop(size.w, size.h))}>
+              <Button type="button" variant="quiet" onClick={() => setCrop(centeredCrop(size.w, size.h))}>
                 <RotateCcw size={16} aria-hidden="true" />
                 Reset
               </Button>

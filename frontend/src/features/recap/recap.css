@@ -1,6 +1,6 @@
 /* ---------- Semester recap (T15): navy board cards, gold numbers, native swipe ---------- */
-.recap-story{margin-bottom:24px}
-.recap-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:24px;scrollbar-width:none;overscroll-behavior-x:contain}
+.recap-story{margin-bottom:var(--space-6)}
+.recap-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--radius-xl);scrollbar-width:none;overscroll-behavior-x:contain}
 .recap-track::-webkit-scrollbar{display:none}
 .recap-track:focus-visible{outline-offset:4px}
 .recap-card{flex:0 0 100%;scroll-snap-align:start;display:flex;min-height:520px;position:relative;overflow:hidden;color:var(--board-text);
@@ -8,64 +8,64 @@
 /* The rank chevrons from the scoreboard, a little larger. */
 .recap-card::after{content:"";position:absolute;right:-40px;top:-60px;width:300px;height:300px;pointer-events:none;opacity:.07;
   background:repeating-linear-gradient(135deg,transparent 0 24px,#fff 24px 38px);clip-path:polygon(0 0,100% 0,100% 100%)}
-.recap-card-inner{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;justify-content:center;padding:48px 56px}
+.recap-card-inner{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;justify-content:center;padding:var(--space-12) 56px}
 .recap-card :focus-visible{outline-color:#fff}
 
-.recap-eyebrow{margin:0 0 14px;color:var(--gold);font-size:.85rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
-.recap-title{margin:0 0 20px;color:var(--board-text);font-size:clamp(2rem,1.4rem + 2.4vw,3.1rem);font-stretch:72%;font-weight:800;line-height:1.02;letter-spacing:-.01em;max-width:18ch}
-.recap-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:4px 0 22px}
+.recap-eyebrow{margin:0 0 var(--space-4);color:var(--gold);font-size:var(--text-caption);font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.recap-title{margin:0 0 var(--space-6);color:var(--board-text);font-size:clamp(2rem,1.4rem + 2.4vw,3.1rem);font-stretch:72%;font-weight:800;line-height:1.02;letter-spacing:-.01em;max-width:18ch}
+.recap-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1) var(--space-4);margin:var(--space-1) 0 var(--space-6)}
 .recap-big strong{color:var(--gold);font-size:clamp(5rem,3rem + 8vw,9.5rem);font-stretch:66%;font-weight:800;line-height:.86;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .recap-big span{font-size:clamp(1.1rem,1rem + .4vw,1.35rem);font-weight:650;color:var(--board-text)}
-.recap-note{margin:0;max-width:46ch;color:var(--board-muted);font-size:1rem;line-height:1.5}
+.recap-note{margin:0;max-width:46ch;color:var(--board-muted);font-size:var(--text-body);line-height:1.5}
 
 /* Points: one bar per category. Gold while earning, green once complete. */
-.recap-bars{list-style:none;display:grid;gap:20px;max-width:620px;margin:6px 0 0;padding:0}
-.recap-bars li{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:baseline}
-.recap-bar-name{font-size:1.1rem;font-weight:650}
+.recap-bars{list-style:none;display:grid;gap:var(--space-6);max-width:620px;margin:var(--space-2) 0 0;padding:0}
+.recap-bars li{display:grid;grid-template-columns:1fr auto;gap:var(--space-2) var(--space-3);align-items:baseline}
+.recap-bar-name{font-size:var(--text-title);font-weight:650}
 .recap-bar-value{color:var(--board-muted);font-weight:650;font-variant-numeric:tabular-nums}
 .recap-bars li.complete .recap-bar-value{color:var(--done-on-board)}
-.recap-bar{grid-column:1/-1;height:12px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+.recap-bar{grid-column:1/-1;height:12px;border-radius:var(--radius-pill);background:rgba(255,255,255,.14);overflow:hidden}
 .recap-bar span{display:block;height:100%;border-radius:inherit;background:var(--gold);transform-origin:left}
 .recap-bars li.complete .recap-bar span{background:var(--done-on-board)}
 
-.recap-facts{display:grid;gap:22px;margin:4px 0 22px}
-.recap-facts dt{color:var(--board-muted);font-size:.92rem;font-weight:650;margin-bottom:4px}
-.recap-facts dd{margin:0;font-size:1.7rem;font-stretch:80%;font-weight:750;line-height:1.15}
-.recap-facts-large{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px 40px;margin:8px 0 0}
+.recap-facts{display:grid;gap:var(--space-6);margin:var(--space-1) 0 var(--space-6)}
+.recap-facts dt{color:var(--board-muted);font-size:var(--text-caption);font-weight:650;margin-bottom:var(--space-1)}
+.recap-facts dd{margin:0;font-size:var(--text-headline);font-stretch:80%;font-weight:750;line-height:1.15}
+.recap-facts-large{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-8) var(--space-12);margin:var(--space-2) 0 0}
 .recap-facts-large dd{font-size:clamp(2rem,1.5rem + 2vw,3rem);font-stretch:70%;font-weight:800;line-height:1.02;color:var(--board-text);overflow-wrap:anywhere}
-.recap-facts-large dd.recap-fact-detail{margin-top:8px;font-size:1rem;font-stretch:100%;font-weight:600;color:var(--gold)}
+.recap-facts-large dd.recap-fact-detail{margin-top:var(--space-2);font-size:var(--text-body);font-stretch:100%;font-weight:600;color:var(--gold)}
 
-.recap-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0;border-top:1px solid var(--board-line)}
-.recap-trio>div{padding:24px 24px 0 0;min-width:0}
-.recap-trio>div+div{border-left:1px solid var(--board-line);padding-left:24px}
-.recap-trio dt{color:var(--board-muted);font-size:.95rem;font-weight:650;margin-bottom:10px}
+.recap-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:var(--space-2) 0 0;border-top:1px solid var(--board-line)}
+.recap-trio>div{padding:var(--space-6) var(--space-6) 0 0;min-width:0}
+.recap-trio>div+div{border-left:1px solid var(--board-line);padding-left:var(--space-6)}
+.recap-trio dt{color:var(--board-muted);font-size:var(--text-body);font-weight:650;margin-bottom:var(--space-3)}
 .recap-trio dd{margin:0;color:var(--gold);font-size:clamp(3rem,2rem + 3vw,4.6rem);font-stretch:66%;font-weight:800;line-height:.95;font-variant-numeric:tabular-nums}
 .recap-trio dd.done{color:var(--done-on-board)}
 
 /* The share card: text and buttons beside a preview of the PNG. */
-.recap-share{display:flex;align-items:center;justify-content:space-between;gap:40px}
+.recap-share{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12)}
 .recap-share-text{min-width:0}
-.recap-share-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.recap-share-actions .button{min-height:48px;padding-inline:22px}
+.recap-share-actions{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-6)}
+.recap-share-actions .button{min-height:48px;padding-inline:var(--space-6)}
 .recap-card .recap-secondary{background:transparent;color:var(--board-text);border-color:rgba(255,255,255,.4)}
 .recap-card .recap-secondary:hover{background:rgba(255,255,255,.1);border-color:#fff}
-.recap-error{margin:16px 0 0;padding:10px 14px;border-radius:var(--radius);background:rgba(255,120,135,.2);color:#ffd9dd;font-size:.92rem;font-weight:600}
-.recap-preview{flex:none;width:min(300px,100%);aspect-ratio:4/5;margin:0;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.16)}
+.recap-error{margin:var(--space-4) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius);background:rgba(255,120,135,.2);color:#ffd9dd;font-size:var(--text-caption);font-weight:600}
+.recap-preview{flex:none;width:min(300px,100%);aspect-ratio:4/5;margin:0;border-radius:var(--radius-lg);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.16)}
 .recap-preview img{display:block;width:100%;height:100%}
 
 /* Controls under the cards. */
-.recap-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
-.recap-controls .icon-button{border-radius:999px;color:var(--primary)}
+.recap-controls{display:flex;align-items:center;justify-content:center;gap:var(--space-3);margin-top:var(--space-4)}
+.recap-controls .icon-button{border-radius:var(--radius-pill);color:var(--primary)}
 .recap-dots{display:flex;list-style:none;margin:0;padding:0}
 .recap-dots button{display:flex;align-items:center;justify-content:center;width:32px;height:44px;padding:0;border:0;background:none}
-.recap-dots button::before{content:"";width:10px;height:10px;border-radius:999px;background:var(--line-strong);transition:width .2s,background .2s}
+.recap-dots button::before{content:"";width:10px;height:10px;border-radius:var(--radius-pill);background:var(--line-strong);transition:width .2s,background .2s}
 .recap-dots button:hover::before{background:var(--muted)}
 .recap-dots button[aria-current]::before{width:26px;background:var(--accent)}
 
-.recap-loading{margin-bottom:24px}
-.recap-waiting h2{margin-bottom:6px}
+.recap-loading{margin-bottom:var(--space-6)}
+.recap-waiting h2{margin-bottom:var(--space-2)}
 .recap-waiting p{margin:0}
-.recap-others{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 24px}
+.recap-others{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin:var(--space-1) 0 var(--space-6)}
 
 /* Motion: the active card's content rises in and its bars fill. Off when the device asks for less motion. */
 .recap-card.is-active .recap-card-inner>*{animation:recap-rise .55s cubic-bezier(.2,.7,.2,1) both}
@@ -81,18 +81,18 @@
 }
 
 @media(max-width:760px){
-  .recap-track{border-radius:20px}
+  .recap-track{border-radius:var(--radius-xl)}
   .recap-card{min-height:540px}
   .recap-card::after{width:190px;height:190px;right:-28px;top:-40px}
-  .recap-card-inner{padding:36px 24px 32px}
+  .recap-card-inner{padding:var(--space-8) var(--space-6) var(--space-8)}
   .recap-big strong{font-size:6.5rem}
   .recap-trio{grid-template-columns:1fr}
-  .recap-trio>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 0}
+  .recap-trio>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);padding:var(--space-4) 0}
   .recap-trio>div+div{border-left:0;border-top:1px solid var(--board-line);padding-left:0}
   .recap-trio dt{margin:0}
-  .recap-trio dd{font-size:2.8rem}
-  .recap-share{flex-direction:column;align-items:stretch;gap:24px}
-  .recap-share-actions{margin-top:18px}
+  .recap-trio dd{font-size:var(--text-number)}
+  .recap-share{flex-direction:column;align-items:stretch;gap:var(--space-6)}
+  .recap-share-actions{margin-top:var(--space-4)}
   .recap-share-actions .button{flex:1}
   .recap-preview{width:min(240px,72%);align-self:center}
 }

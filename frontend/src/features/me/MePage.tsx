@@ -2,8 +2,8 @@ import {useState} from 'react';
 import {announceProfileChange} from '@/app/Account';
 import {useSession} from '@/app/session';
 import {Link, navigate} from '@/lib/router';
-import {BookOpen, CalendarDays, Check, ChevronRight, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun, Users} from 'lucide-react';
-import {Fold, PageHeader, Skeleton} from '@/components/kit';
+import {BookOpen, CalendarDays, Check, ClipboardList, Contact, LogOut, Monitor, Moon, ShieldCheck, Sun, Users} from 'lucide-react';
+import {Card, Fold, PageHeader, Row, SectionHeader, Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {CALM, ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {IosInstallSteps, useInstall} from '@/app/InstallHint';
@@ -58,7 +58,7 @@ export function MePage() {
         </p>
       )}
 
-      <section className="panel" aria-label="Profile">
+      <Card aria-label="Profile">
         {!p ? (
           <div role="status" aria-label="Loading your profile" className="profile-loading">
             <Skeleton width={88} height={88} radius="50%" />
@@ -102,94 +102,54 @@ export function MePage() {
             onAdd={(field) => setEditing({field})}
           />
         )}
-      </section>
+      </Card>
 
       {semester && (
-        <section className="panel" aria-labelledby="me-semester">
-          <h2 id="me-semester">{semesterName ?? 'This semester'}</h2>
-          <ul className="me-list">
+        <Card aria-labelledby="me-semester">
+          <SectionHeader id="me-semester" title={semesterName ?? 'This semester'} />
+          <ul className="card-rows pairs">
             {progress.data &&
               Object.entries(progress.data.categories).map(([name, s]) => (
-                <li key={name}>
-                  <span>{name}</span>
-                  <span className="me-value">
-                    {s.earned} / {s.required}
-                    {s.remaining === 0 ? (
-                      <span className="status success">
-                        <Check size={13} />
-                        Complete
-                      </span>
-                    ) : (
-                      <PaceBadge pace={s.pace} />
-                    )}
-                  </span>
-                </li>
+                <Row
+                  key={name}
+                  title={name}
+                  trailing={
+                    <>
+                      {s.earned} / {s.required}
+                      {s.remaining === 0 ? (
+                        <span className="status success">
+                          <Check size={13} />
+                          Complete
+                        </span>
+                      ) : (
+                        <PaceBadge pace={s.pace} />
+                      )}
+                    </>
+                  }
+                />
               ))}
-            {attended !== undefined && (
-              <li>
-                <span>Events attended</span>
-                <span className="me-value">{attended}</span>
-              </li>
-            )}
+            {attended !== undefined && <Row title="Events attended" trailing={attended} />}
           </ul>
-        </section>
+        </Card>
       )}
 
-      <nav className="panel quick-links" aria-label="My records">
-        {semester && <GettingStartedLink semester={semester} />}
-        {(member.responsibilities?.length ?? 0) > 0 && (
-          <Link to="/me/responsibilities">
-            <Users size={19} aria-hidden="true" />
-            <span>
-              <strong>Your responsibilities</strong>
-              <span className="muted small">The members and tools your role covers</span>
-            </span>
-            <ChevronRight size={18} aria-hidden="true" />
-          </Link>
-        )}
-        {!member.alumnus && (<Link to="/more">
-          <BookOpen size={19} aria-hidden="true" />
-          <span>
-            <strong>Resources</strong>
-            <span className="muted small">Documents, the bulletin, polls and notifications</span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>)}
-        <Link to="/members">
-          <Contact size={19} aria-hidden="true" />
-          <span>
-            <strong>People</strong>
-            <span className="muted small">Find members and see how to reach them</span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
-        {!member.alumnus && (<>
-        <Link to="/attendance">
-          <ClipboardList size={19} aria-hidden="true" />
-          <span>
-            <strong>My attendance and point requests</strong>
-            <span className="muted small">Request points and see every check-in</span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
-        <Link to="/progress">
-          <ShieldCheck size={19} aria-hidden="true" />
-          <span>
-            <strong>My progress</strong>
-            <span className="muted small">Requirements, pace and Gladiator Dash</span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
-        <Link to="/events">
-          <CalendarDays size={19} aria-hidden="true" />
-          <span>
-            <strong>Events and absence requests</strong>
-            <span className="muted small">What's coming up and excuses you've asked for</span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
-        </>)}
-      </nav>
+      <Card as="nav" aria-label="My records">
+        <ul className="card-rows">
+          {semester && <GettingStartedLink semester={semester} />}
+          {(member.responsibilities?.length ?? 0) > 0 && (
+            <Row to="/me/responsibilities" icon={Users} title="Your responsibilities" detail="The members and tools your role covers" />
+          )}
+          {!member.alumnus && <Row to="/more" icon={BookOpen} title="Resources" detail="Documents, the bulletin, polls and notifications" />}
+          <Row to="/members" icon={Contact} title="People" detail="Find members and see how to reach them" />
+          {!member.alumnus && (
+            <>
+              <Row to="/attendance" icon={ClipboardList} title="My attendance and point requests" detail="Request points and see every check-in" />
+              <Row to="/progress" icon={ShieldCheck} title="My progress" detail="Requirements, pace and Gladiator Dash" />
+              <Row to="/events" icon={CalendarDays} title="Events and absence requests" detail="What's coming up and excuses you've asked for" />
+            </>
+          )}
+        </ul>
+      </Card>
 
       <WorkProfile open={member.alumnus} />
 
@@ -218,11 +178,11 @@ export function MePage() {
       )}
       <div className="fold-part" role="group" aria-labelledby="me-app">
         <h2 id="me-app">App</h2>
-        <ul className="me-list">
-          <li>
-            <span>Install app</span>
-            <span className="me-value">
-              {installed ? (
+        <ul className="card-rows pairs">
+          <Row
+            title="Install app"
+            trailing={
+              installed ? (
                 <span className="status success">
                   <Check size={13} />
                   Installed
@@ -231,9 +191,9 @@ export function MePage() {
                 <Button onClick={() => void install()}>Install</Button>
               ) : (
                 <span className="muted small">Not installed</span>
-              )}
-            </span>
-          </li>
+              )
+            }
+          />
         </ul>
         <p className="muted small">
           {installed ? (
@@ -265,8 +225,8 @@ export function MePage() {
       </div>
       </Fold>
 
-      <section className="panel" aria-labelledby="me-account">
-        <h2 id="me-account">Account</h2>
+      <Card aria-labelledby="me-account">
+        <SectionHeader id="me-account" title="Account" />
         <p className="muted small">Your Google sign-in comes from the officer roster. Ask an officer if it's wrong.</p>
         <p className="muted small">
           Your profile (photo, name, status, bio, CC class, major, graduation, birthday, socials) is visible to signed-in members and alumni;
@@ -276,11 +236,11 @@ export function MePage() {
         <p className="small">
           <Link className="privacy-link" to="/privacy">Privacy</Link>: what the app stores, who sees it, and how long it's kept.
         </p>
-        <Button variant="outline" onClick={() => void signOut()}>
+        <Button variant="secondary" onClick={() => void signOut()}>
           <LogOut size={17} />
           Sign out
         </Button>
-      </section>
+      </Card>
     </>
   );
 }

@@ -48,7 +48,7 @@ export function Replies({
             <strong>{reply.author}</strong>
             <p className="community-body">{reply.body}</p>
             {(officer || reply.author_id === memberId) && (
-              <Button variant="ghost" onClick={() => removing({kind: 'replies', id: reply.id})}>
+              <Button variant="quiet" onClick={() => removing({kind: 'replies', id: reply.id})}>
                 Remove reply
               </Button>
             )}
@@ -57,10 +57,10 @@ export function Replies({
       </ul>
       {(offset > 0 || replies.length === 20) && (
         <div className="community-actions">
-          <Button variant="outline" disabled={!offset} onClick={() => setOffset((v) => Math.max(0, v - 20))}>
+          <Button variant="secondary" disabled={!offset} onClick={() => setOffset((v) => Math.max(0, v - 20))}>
             Earlier replies
           </Button>
-          <Button variant="outline" disabled={replies.length < 20} onClick={() => setOffset((v) => v + 20)}>
+          <Button variant="secondary" disabled={replies.length < 20} onClick={() => setOffset((v) => v + 20)}>
             Later replies
           </Button>
         </div>

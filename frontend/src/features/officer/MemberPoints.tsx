@@ -91,7 +91,7 @@ export function MemberPoints({id, semester}: {id: string; semester: string}) {
           own={false}
           action={
             perms.can('gd') ? (
-              <Button variant="outline" onClick={() => setEditingGd(true)}>
+              <Button variant="secondary" onClick={() => setEditingGd(true)}>
                 Update
               </Button>
             ) : undefined

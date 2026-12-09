@@ -10,6 +10,14 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+## v0.5.2 (9 December 2026)
+<!-- commit: 97dfc4a8f8f782a560b5142825db027b3a70ee95 -->
+
+Wave 5.2.
+
+- Every screen uses the same spacing and parts, so the app feels calmer and more consistent (T20, [MikeDoesDev/OAPP#34](https://github.com/MikeDoesDev/OAPP/pull/34))
+- Each finished wave step gets a tagged GitHub release with its changelog lines (S7, [MikeDoesDev/OAPP#33](https://github.com/MikeDoesDev/OAPP/pull/33))
+
 ## v0.5.1 (8 December 2026)
 <!-- commit: 376b725a5b2b6764243529ff427bc1fa51a3b15c -->
 

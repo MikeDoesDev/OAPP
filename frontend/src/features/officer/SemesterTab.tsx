@@ -71,7 +71,7 @@ export function SemesterCreator() {
     <Section
       title="Start the next semester"
       action={
-        <Button variant="outline" disabled={!perms.can('semesters')} title={perms.can('semesters') ? undefined : NO_SEMESTERS} onClick={() => setOpen(true)}>
+        <Button variant="secondary" disabled={!perms.can('semesters')} title={perms.can('semesters') ? undefined : NO_SEMESTERS} onClick={() => setOpen(true)}>
           <CalendarPlus size={17} aria-hidden="true" />
           Start a semester
         </Button>
@@ -129,7 +129,7 @@ export function SemesterCreator() {
               </div>
             )}
             <footer className="modal-foot wide">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
               <Button disabled={busy}>{busy ? 'Creating…' : 'Create semester'}</Button>
@@ -183,7 +183,7 @@ export function SemesterStatus({semester}: {semester: string}) {
           {closed ? 'Its records are read-only until an Admin reopens it.' : 'Close it after final corrections so its records can no longer change.'}
         </p>
         {canAdmin ? (
-          <Button variant="outline" disabled={busy} onClick={() => void toggle()}>
+          <Button variant="secondary" disabled={busy} onClick={() => void toggle()}>
             {closed ? 'Reopen semester' : 'Close semester'}
           </Button>
         ) : (
@@ -241,7 +241,7 @@ export function LeadershipAppointment({semester}: {semester: string}) {
     <Section
       title={`Leadership Officers (${list.length})`}
       action={
-        <Button variant="outline" disabled={!perms.can('roster')} title={perms.can('roster') ? undefined : NO_ROSTER} onClick={() => setAdding(true)}>
+        <Button variant="secondary" disabled={!perms.can('roster')} title={perms.can('roster') ? undefined : NO_ROSTER} onClick={() => setAdding(true)}>
           <ShieldPlus size={17} aria-hidden="true" />
           Assign leadership access
         </Button>
@@ -262,7 +262,7 @@ export function LeadershipAppointment({semester}: {semester: string}) {
                 {a.appointed_by_name ? ' by ' + a.appointed_by_name : ''}
               </div>
             </div>
-            <Button variant="outline" disabled={busy || !perms.can('roster')} onClick={() => void revoke(a)}>
+            <Button variant="secondary" disabled={busy || !perms.can('roster')} onClick={() => void revoke(a)}>
               Revoke
             </Button>
           </li>
@@ -284,7 +284,7 @@ export function LeadershipAppointment({semester}: {semester: string}) {
               </select>
             </Field>
             <footer className="modal-foot">
-              <Button type="button" variant="outline" onClick={() => setAdding(false)}>
+              <Button type="button" variant="secondary" onClick={() => setAdding(false)}>
                 Cancel
               </Button>
               <Button disabled={busy}>Assign leadership access</Button>
@@ -338,7 +338,7 @@ export function SemesterDates({semester, onlyWhenMissing = false}: {semester: st
             <strong>{current.name}:</strong> {calendarDay(current.starts_on!)} – {calendarDay(current.ends_on!)}. Pace on every member's progress uses these dates.
           </p>
           {!editing && (
-            <Button variant="outline" disabled={!perms.can('semesters')} title={perms.can('semesters') ? undefined : NO_SEMESTERS} onClick={() => setEditing(true)}>
+            <Button variant="secondary" disabled={!perms.can('semesters')} title={perms.can('semesters') ? undefined : NO_SEMESTERS} onClick={() => setEditing(true)}>
               Change dates
             </Button>
           )}
@@ -355,7 +355,7 @@ export function SemesterDates({semester, onlyWhenMissing = false}: {semester: st
           <div className="button-row wide">
             <Button disabled={busy}>Save semester dates</Button>
             {editing && (
-              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+              <Button type="button" variant="quiet" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
             )}

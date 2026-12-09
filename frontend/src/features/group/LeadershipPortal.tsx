@@ -116,7 +116,7 @@ function PendingPlacements({semester, groups, onPlaced}: {semester: string; grou
                 <Button disabled={busy === p.id || !group}>
                   Place<span className="sr-only"> {p.name}</span>
                 </Button>
-                <Button type="button" variant="ghost" disabled={busy === p.id} onClick={() => setDeclining(p)}>
+                <Button type="button" variant="quiet" disabled={busy === p.id} onClick={() => setDeclining(p)}>
                   Decline<span className="sr-only"> {p.name}</span>
                 </Button>
               </form>
@@ -139,7 +139,7 @@ function PendingPlacements({semester, groups, onPlaced}: {semester: string; grou
               <textarea name="note" rows={3} maxLength={500} />
             </Field>
             <footer className="modal-foot">
-              <Button type="button" variant="outline" onClick={() => setDeclining(null)}>
+              <Button type="button" variant="secondary" onClick={() => setDeclining(null)}>
                 Cancel
               </Button>
               <Button disabled={busy === declining.id}>Decline request</Button>
@@ -202,7 +202,7 @@ function Management({semester}: {semester: string}) {
               <Plus size={18} aria-hidden="true" />
               Create group
             </Button>
-            <Button variant="outline" disabled={unique.length === 0} onClick={() => open('assign')}>
+            <Button variant="secondary" disabled={unique.length === 0} onClick={() => open('assign')}>
               <UserPlus size={17} aria-hidden="true" />
               Assign a member
             </Button>
@@ -275,7 +275,7 @@ function Management({semester}: {semester: string}) {
               <input name="name" maxLength={80} required />
             </Field>
             <footer className="modal-foot">
-              <Button type="button" variant="outline" onClick={() => setPanel(null)}>
+              <Button type="button" variant="secondary" onClick={() => setPanel(null)}>
                 Cancel
               </Button>
               <Button disabled={busy}>Create group</Button>
@@ -315,7 +315,7 @@ function Management({semester}: {semester: string}) {
               </select>
             </Field>
             <footer className="modal-foot">
-              <Button type="button" variant="outline" onClick={() => setPanel(null)}>
+              <Button type="button" variant="secondary" onClick={() => setPanel(null)}>
                 Cancel
               </Button>
               <Button disabled={busy}>Assign member</Button>

@@ -90,7 +90,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
         description={typeLine(event.category, `${event.points} ${event.points === 1 ? 'point' : 'points'} each`)}
         actions={
           !event.closed && manage && (
-            <Button variant="outline" disabled={busy} onClick={() => void close()}>
+            <Button variant="secondary" disabled={busy} onClick={() => void close()}>
               <Lock size={17} aria-hidden="true" />
               Close check-in
             </Button>
@@ -125,11 +125,11 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
         {manage ? (
           <>
             <SharePanel event={event} manage>
-              <Button variant="outline" onClick={() => setPanel('details')}>
+              <Button variant="secondary" onClick={() => setPanel('details')}>
                 <Pencil size={16} aria-hidden="true" />
                 Edit event
               </Button>
-              <Button variant="outline" onClick={() => setPanel('password')}>
+              <Button variant="secondary" onClick={() => setPanel('password')}>
                 <KeyRound size={16} aria-hidden="true" />
                 Change event password
               </Button>
@@ -147,7 +147,7 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
         <div className="section-heading">
           <h2 id="attendance-heading">Attendance</h2>
           <div className="button-row">
-            {manage && <Button variant="outline" onClick={() => setPanel('add')}>
+            {manage && <Button variant="secondary" onClick={() => setPanel('add')}>
               <UserPlus size={17} aria-hidden="true" />
               Add missed attendance
             </Button>}
@@ -188,11 +188,11 @@ export function EventAttendance({id, semester}: {id: string; semester: string}) 
               actions: true,
               cell: (a) => (
                 <>
-                  <Button variant="outline" disabled={busy || !perms.can('points_correct')} title={perms.can('points_correct') ? undefined : 'Your position doesn\'t include correcting points.'} onClick={() => setCorrection(a)}>
+                  <Button variant="secondary" disabled={busy || !perms.can('points_correct')} title={perms.can('points_correct') ? undefined : 'Your position doesn\'t include correcting points.'} onClick={() => setCorrection(a)}>
                     {a.revoked ? 'Restore credit' : 'Revoke credit'}
                   </Button>
                   {!a.revoked && (
-                    <Button variant="ghost" disabled={busy || !manage} onClick={() => setRelabel(a)}>
+                    <Button variant="quiet" disabled={busy || !manage} onClick={() => setRelabel(a)}>
                       {a.late ? 'Mark on time' : 'Mark late'}
                     </Button>
                   )}

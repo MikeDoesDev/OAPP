@@ -31,7 +31,7 @@ export function NotificationPreferences() {
       {(live.error || error) && (
         <div role="alert">
           <p>{error || live.error}</p>
-          <Button variant="outline" onClick={live.refresh}>
+          <Button variant="secondary" onClick={live.refresh}>
             Retry
           </Button>
         </div>

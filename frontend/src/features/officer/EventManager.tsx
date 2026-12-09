@@ -92,12 +92,12 @@ export function EventManager({semester}: {semester: string}) {
         {perms.canRunEvents && (
           <div className="button-row">
             {selecting ? (
-              <Button variant="outline" onClick={stopSelecting}>
+              <Button variant="secondary" onClick={stopSelecting}>
                 Cancel
               </Button>
             ) : (
               all.length > 0 && (
-                <Button variant="outline" onClick={() => setSelecting(true)}>
+                <Button variant="secondary" onClick={() => setSelecting(true)}>
                   <ListChecks size={18} aria-hidden="true" />
                   Edit events
                 </Button>
@@ -119,10 +119,10 @@ export function EventManager({semester}: {semester: string}) {
             <h2 id="event-ready">Your event is ready</h2>
             <p className="muted">Show this QR code at the event. You can get the link and code again any time from the event's page.</p>
             <div className="button-row">
-              <Button variant="outline" onClick={() => void copyLink()}>
+              <Button variant="secondary" onClick={() => void copyLink()}>
                 {copied ? 'Link copied' : 'Copy check-in link'}
               </Button>
-              <Button variant="outline" asChild>
+              <Button variant="secondary" asChild>
                 <a href={officerPaths.qr(created.id)} download={qrFileName(created.title)}>
                   Download QR code
                 </a>
@@ -225,7 +225,7 @@ export function EventManager({semester}: {semester: string}) {
                 header: 'Actions',
                 actions: true,
                 cell: (e) => (
-                  <Button variant="outline" asChild>
+                  <Button variant="secondary" asChild>
                     <Link to={'/officer/events/' + e.id}>{e.kind === 'CALENDAR' ? 'Open' : 'View attendance'}</Link>
                   </Button>
                 ),

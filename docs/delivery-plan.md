@@ -945,8 +945,8 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T19 | `fix/locked-screens` | OAPP · T19 | **Merged** 8 Dec | #32 | no sideways overflow at 320/375 px for every screen; pinch-zoom kept |
 | T21 | `feat/launch-screen` | OAPP · T21 | **Merged** 8 Dec | #31 | traced logo 14 KB raw / 6 KB gzip; iPhone startup images |
 | T25 | `feat/contact-sharing` | OAPP · T25 | **Merged** 8 Dec | #28 | migration V44; email, phone and Venmo/Zelle sharing (D18) |
-| T20 | `design/spacing-system` | OAPP · T20 | Running 9 Dec | | Wave 5.2, alone; release v0.5.2 when merged |
-| S7 | `ci/release-tags` | queued 9 Dec | Queued | | tags and releases each `## vX.Y.Z` heading in CHANGELOG; v0.5.1 = 376b725 |
+| T20 | `design/spacing-system` | OAPP · T20 | **Merged** 9 Dec | #34 | tokens and Card, SectionHeader, Row, Button; release v0.5.2 |
+| S7 | `ci/release-tags` | OAPP · S7 | **Merged** 9 Dec | #33 | tags and releases each `## vX.Y.Z` heading in CHANGELOG; v0.5.1 = 376b725 |
 | T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.3–5.4 |
 
 ---

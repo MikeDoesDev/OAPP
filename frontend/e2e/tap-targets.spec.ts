@@ -22,7 +22,7 @@ test('every tap target on the main screens is at least 44 px on a phone', async 
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') return [];
       if (r.width >= 44 && r.height >= 44) return [];
-      if (el.matches('.calendar-day-button,.activity-name,.me-value>a')) return [];
+      if (el.matches('.calendar-day-button,.activity-name,.row-trailing>a')) return [];
       const label = el.closest('label');
       if (label && el.matches('input[type=checkbox],input[type=radio]') && label.getBoundingClientRect().height >= 44) return [];
       return [`${el.tagName.toLowerCase()} "${(el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(r.width)}×${Math.round(r.height)}`];

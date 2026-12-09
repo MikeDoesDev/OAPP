@@ -51,7 +51,7 @@ export function ReimbursementsPage() {
             <ReimbursementCard key={r.id} r={r} level={2}>
               {r.status === 'PENDING' && (
                 <div className="button-row">
-                  <Button variant="ghost" disabled={busy === r.id} onClick={() => void withdraw(r)}>
+                  <Button variant="quiet" disabled={busy === r.id} onClick={() => void withdraw(r)}>
                     Withdraw<span className="sr-only"> {r.purpose}</span>
                   </Button>
                 </div>

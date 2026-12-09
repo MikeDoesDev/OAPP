@@ -188,7 +188,7 @@ export function PointRequestSheet({semester, event, onClose, onSent}: {semester:
           </label>
           <div className="wide">
             <Button disabled={busy || (!event && kind === 'EVENT' && missable.length === 0)}>Send for review</Button>{' '}
-            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="quiet" onClick={onClose}>Cancel</Button>
           </div>
           {error && <p className="notice error wide" role="alert">{error}</p>}
         </form>
@@ -222,7 +222,7 @@ export function PointRequestPanel({semester}: {semester: string}) {
         <CardChip id="point-requests" icon={HandHelping}>Missing points?</CardChip>
       </div>
       <p className="card-lede">Forgot to check in, or did something QR check-in can't capture? Ask an officer to review it.</p>
-      <Button variant="outline" className="request-points" onClick={() => setOpen(true)}><ClipboardPlus size={17} aria-hidden="true"/>Request points</Button>
+      <Button variant="secondary" className="request-points" onClick={() => setOpen(true)}><ClipboardPlus size={17} aria-hidden="true"/>Request points</Button>
 
       {open && (
         <PointRequestSheet
@@ -256,7 +256,7 @@ export function PointRequestPanel({semester}: {semester: string}) {
                   </p>
                   <p className="row-note">{r.description}</p>
                   {r.decision_note && <p className="row-note">{r.decided_by_name ?? 'Officer'}: {r.decision_note}</p>}
-                  {r.status === 'PENDING' && <Button variant="ghost" onClick={() => void withdraw(r.id)}>Withdraw</Button>}
+                  {r.status === 'PENDING' && <Button variant="quiet" onClick={() => void withdraw(r.id)}>Withdraw</Button>}
                 </div>
               </li>
             ))}

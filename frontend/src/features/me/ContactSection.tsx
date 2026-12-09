@@ -1,6 +1,7 @@
 import {useEffect, useId, useState} from 'react';
 import {Check, Copy} from 'lucide-react';
 import {useToast} from '@/components/feedback';
+import {Row} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {contactItems, type ContactItem} from '@/features/me/contact';
 import type {SharedContact} from '@/features/me/Profile';
@@ -27,7 +28,7 @@ function CopyButton({item}: {item: ContactItem}) {
     }
   }
   return (
-    <Button type="button" variant="ghost" className={'contact-copy' + (copied ? ' copied' : '')} onClick={() => void copy()} aria-label={`${copied ? 'Copied' : 'Copy'} ${item.label.toLowerCase()} ${item.text}`}>
+    <Button type="button" variant="quiet" className={'contact-copy' + (copied ? ' copied' : '')} onClick={() => void copy()} aria-label={`${copied ? 'Copied' : 'Copy'} ${item.label.toLowerCase()} ${item.text}`}>
       {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
       <span aria-hidden="true">{copied ? 'Copied' : 'Copy'}</span>
     </Button>
@@ -45,21 +46,24 @@ export function ContactSection({contact}: {contact: SharedContact | null | undef
   return (
     <section className="contact-section" aria-labelledby={headingId}>
       <h3 className="profile-subhead" id={headingId}>Contact</h3>
-      <ul className="me-list contact-list">
+      <ul className="card-rows contact-list">
         {items.map((item) => (
-          <li key={item.key}>
-            <span className="contact-text">
-              <span className="muted small">{item.label}</span>
-              {item.href ? (
-                <a href={item.href} {...(item.href.startsWith('https:') ? {target: '_blank', rel: 'noopener noreferrer'} : {})}>
-                  {item.text}
-                </a>
-              ) : (
-                <span>{item.text}</span>
-              )}
-            </span>
-            <CopyButton item={item} />
-          </li>
+          <Row
+            key={item.key}
+            title={
+              <>
+                <span className="contact-label">{item.label}</span>
+                {item.href ? (
+                  <a href={item.href} {...(item.href.startsWith('https:') ? {target: '_blank', rel: 'noopener noreferrer'} : {})}>
+                    {item.text}
+                  </a>
+                ) : (
+                  item.text
+                )}
+              </>
+            }
+            trailing={<CopyButton item={item} />}
+          />
         ))}
       </ul>
     </section>

@@ -106,7 +106,7 @@ function SettingRow({setting: s, onSaved}: {setting: Setting; onSaved: () => voi
             }}
           >
             <input id={id} type="number" aria-describedby={id + '-help'} min={s.min} max={s.max} step={1} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} required />
-            <Button variant="outline" disabled={busy || draft === s.value}>
+            <Button variant="secondary" disabled={busy || draft === s.value}>
               Save
             </Button>
           </form>

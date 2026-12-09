@@ -40,7 +40,7 @@ export function RecapPage() {
         <nav className="recap-others" aria-label="Other semesters">
           <span className="muted">Other recaps:</span>
           {others.map((s) => (
-            <Button key={s.id} variant="outline" onClick={() => setSemester(s.id)}>
+            <Button key={s.id} variant="secondary" onClick={() => setSemester(s.id)}>
               {s.name}
             </Button>
           ))}
@@ -232,7 +232,7 @@ function RecapStory({recap}: {recap: Recap}) {
         ))}
       </div>
       <div className="recap-controls">
-        <Button variant="outline" className="icon-button" aria-label="Previous card" disabled={index === 0} onClick={() => go(index - 1)}>
+        <Button variant="secondary" className="icon-button" aria-label="Previous card" disabled={index === 0} onClick={() => go(index - 1)}>
           <ChevronLeft size={20} aria-hidden="true" />
         </Button>
         <ol className="recap-dots">
@@ -242,7 +242,7 @@ function RecapStory({recap}: {recap: Recap}) {
             </li>
           ))}
         </ol>
-        <Button variant="outline" className="icon-button" aria-label="Next card" disabled={index === list.length - 1} onClick={() => go(index + 1)}>
+        <Button variant="secondary" className="icon-button" aria-label="Next card" disabled={index === list.length - 1} onClick={() => go(index + 1)}>
           <ChevronRight size={20} aria-hidden="true" />
         </Button>
       </div>
@@ -305,7 +305,7 @@ function ShareCard({recap}: {recap: Recap}) {
               Share
             </Button>
           )}
-          <Button variant={canShare ? 'outline' : 'default'} className={canShare ? 'recap-secondary' : undefined} disabled={!png} onClick={download}>
+          <Button variant={canShare ? 'secondary' : 'primary'} className={canShare ? 'recap-secondary' : undefined} disabled={!png} onClick={download}>
             <Download size={18} aria-hidden="true" />
             Download
           </Button>

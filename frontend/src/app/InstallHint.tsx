@@ -102,7 +102,7 @@ export function InstallHint() {
         <span className="small muted">{canPrompt ? 'Opens full screen, like an app.' : <IosInstallSteps/>}</span>
       </div>
       {canPrompt && <Button onClick={() => void install()}>Install</Button>}
-      <Button variant="ghost" aria-label="Dismiss install suggestion" onClick={dismiss}><X size={18}/></Button>
+      <Button variant="quiet" aria-label="Dismiss install suggestion" onClick={dismiss}><X size={18}/></Button>
     </section>
   );
 }

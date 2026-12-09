@@ -134,7 +134,7 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
                 </div>
               ))}
               {!moreUpcoming && !searching && upcoming.length > UPCOMING_FIRST && (
-                <Button variant="outline" className="show-more" onClick={() => setMoreUpcoming(true)}>
+                <Button variant="secondary" className="show-more" onClick={() => setMoreUpcoming(true)}>
                   Show {upcoming.length - UPCOMING_FIRST} more upcoming
                 </Button>
               )}

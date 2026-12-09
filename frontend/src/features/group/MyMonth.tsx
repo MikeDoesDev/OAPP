@@ -95,11 +95,11 @@ export function MyMonthPage() {
     <>
       <PageHeader title="My month" back={{to: '/group', label: 'My Group'}} description="Your goals over one month. Only you see this." />
       <div className="month-nav">
-        <Button variant="outline" className="icon-button" aria-label="Previous month" onClick={() => setMonth(shift(month, -1))}>
+        <Button variant="secondary" className="icon-button" aria-label="Previous month" onClick={() => setMonth(shift(month, -1))}>
           <ChevronLeft size={18} aria-hidden="true" />
         </Button>
         <h2 aria-live="polite">{label(month)}</h2>
-        <Button variant="outline" className="icon-button" aria-label="Next month" disabled={month >= thisMonth} onClick={() => setMonth(shift(month, 1))}>
+        <Button variant="secondary" className="icon-button" aria-label="Next month" disabled={month >= thisMonth} onClick={() => setMonth(shift(month, 1))}>
           <ChevronRight size={18} aria-hidden="true" />
         </Button>
       </div>

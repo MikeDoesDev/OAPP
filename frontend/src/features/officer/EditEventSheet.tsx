@@ -196,7 +196,7 @@ export function EditEventSheet({
           </div>
         )}
         <footer className="modal-foot wide">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{busy ? 'Saving…' : 'Save event'}</Button>

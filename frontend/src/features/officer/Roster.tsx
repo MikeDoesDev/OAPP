@@ -126,7 +126,7 @@ export function Roster() {
                   <Button disabled={busy || !manage} onClick={() => void act('/api/officer/join-requests/' + r.id, {approve: true}, `Approved: ${r.display_name}`)}>
                     Approve
                   </Button>
-                  <Button variant="outline" disabled={busy} onClick={() => void act('/api/officer/join-requests/' + r.id, {approve: false}, `Rejected: ${r.display_name}`)}>
+                  <Button variant="secondary" disabled={busy} onClick={() => void act('/api/officer/join-requests/' + r.id, {approve: false}, `Rejected: ${r.display_name}`)}>
                     Reject
                   </Button>
                 </div>
@@ -145,7 +145,7 @@ export function Roster() {
               <UserPlus size={17} aria-hidden="true" />
               Add member
             </Button>
-            <Button variant="outline" disabled={!manage} onClick={() => setPanel('invite')}>
+            <Button variant="secondary" disabled={!manage} onClick={() => setPanel('invite')}>
               <Link2 size={17} aria-hidden="true" />
               Create invitation
             </Button>
@@ -178,7 +178,7 @@ export function Roster() {
                   actions: true,
                   cell: (m) =>
                     manage && m.active && m.role === 'member' ? (
-                      <Button variant="outline" disabled={busy} onClick={() => void deactivate(m)}>
+                      <Button variant="secondary" disabled={busy} onClick={() => void deactivate(m)}>
                         Deactivate
                       </Button>
                     ) : null,
@@ -202,7 +202,7 @@ export function Roster() {
               <input readOnly value={link} onFocus={(e) => e.target.select()} />
             </Field>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(link);
@@ -240,14 +240,14 @@ export function Roster() {
                 manage && i.state === 'active' ? (
                   <div className="button-row">
                     {i.link_kind === 'signed' && (
-                      <Button variant="outline" disabled={busy} aria-label={`Copy link: ${i.email ?? 'group link'}`} onClick={() => void copy(i)}>
+                      <Button variant="secondary" disabled={busy} aria-label={`Copy link: ${i.email ?? 'group link'}`} onClick={() => void copy(i)}>
                         Copy link
                       </Button>
                     )}
-                    <Button variant="outline" disabled={busy} aria-label={`Replace link: ${i.email ?? 'group link'}`} onClick={() => void replace(i)}>
+                    <Button variant="secondary" disabled={busy} aria-label={`Replace link: ${i.email ?? 'group link'}`} onClick={() => void replace(i)}>
                       Replace link
                     </Button>
-                    <Button variant="ghost" disabled={busy} aria-label={`Revoke: ${i.email ?? 'group link'}`} onClick={() => void revoke(i)}>
+                    <Button variant="quiet" disabled={busy} aria-label={`Revoke: ${i.email ?? 'group link'}`} onClick={() => void revoke(i)}>
                       Revoke
                     </Button>
                   </div>
@@ -301,7 +301,7 @@ function AddMemberSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () =
           <input name="email" type="email" required maxLength={254} autoComplete="off" />
         </Field>
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>Add member</Button>
@@ -346,7 +346,7 @@ function InviteSheet({busy, onClose, onSubmit}: {busy: boolean; onClose: () => v
           </>
         )}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>Create invitation</Button>

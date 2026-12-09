@@ -76,7 +76,7 @@ export function GdSheet({memberId, memberName, semester, gd, onClose, onSaved}: 
         </Field>
         {error && <ErrorMessage message={error} />}
         <footer className="modal-foot">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy}>{busy ? 'Saving…' : 'Save Gladiator Dash'}</Button>

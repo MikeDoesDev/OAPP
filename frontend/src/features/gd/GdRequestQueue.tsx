@@ -74,10 +74,10 @@ export function GdRequestQueue({rows, error, refresh}: {rows: GdRequest[] | null
                   <textarea required maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
                 </Field>
                 <div className="button-row">
-                  <Button disabled={busy || !note.trim()} className="button-danger">
+                  <Button disabled={busy || !note.trim()} variant="destructive">
                     Send denial
                   </Button>
-                  <Button type="button" variant="ghost" onClick={() => setDenying(null)}>
+                  <Button type="button" variant="quiet" onClick={() => setDenying(null)}>
                     Cancel
                   </Button>
                 </div>
@@ -88,7 +88,7 @@ export function GdRequestQueue({rows, error, refresh}: {rows: GdRequest[] | null
                   Approve<span className="sr-only"> {label(r)}</span>
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   disabled={busy}
                   onClick={() => {
                     setDenying(r.id);

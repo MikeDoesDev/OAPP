@@ -7,7 +7,7 @@ export function ThemeToggle() {
   const dark = resolved === 'dark';
   return (
     <Button
-      variant="ghost"
+      variant="quiet"
       className="theme-toggle icon-button"
       aria-label={dark ? 'Light mode' : 'Dark mode'}
       title={dark ? 'Light mode' : 'Dark mode'}

@@ -40,7 +40,7 @@ function MyGdRequests({rows, onChange}: {rows: GdRequest[]; onChange: () => void
             </span>
           </span>
           {r.status === 'PENDING' && (
-            <Button variant="ghost" disabled={busy === r.id} onClick={() => withdraw(r)}>
+            <Button variant="quiet" disabled={busy === r.id} onClick={() => withdraw(r)}>
               Withdraw<span className="sr-only"> {gdRequestSummary(r)}</span>
             </Button>
           )}
@@ -84,7 +84,7 @@ export function GdOwnRows({gd}: {gd: GdStatus}) {
   const rows = (Array.isArray(mine.data) ? mine.data : []).filter((r) => r.status !== 'WITHDRAWN');
   const of = (kind: GdKind) => rows.filter((r) => r.kind === kind);
   const ask = (kind: GdKind, label: ReactNode) =>
-    semesterClosed ? undefined : <Button variant="outline" onClick={() => setForm(kind)}>{label}</Button>;
+    semesterClosed ? undefined : <Button variant="secondary" onClick={() => setForm(kind)}>{label}</Button>;
   const doneNames = gd.activities.map((a) => a.name);
   return (
     <>

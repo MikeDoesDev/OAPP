@@ -138,7 +138,7 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
         <label>Ends<input name="end" type="date" required min={dates.start || today} value={dates.end} onChange={e => setDates(d => ({...d, end: e.target.value}))}/></label>
         {error && <p className="notice error wide" role="alert">{error}</p>}
         <footer className="modal-foot wide">
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
           <Button disabled={busy || disabled}>{busy ? 'Publishing…' : 'Publish challenge'}</Button>
         </footer>
       </form>

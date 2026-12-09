@@ -130,8 +130,8 @@ export function ProfileSheet({profile: p, focusField, photoVersion, onPhotoChang
 
   return (
     <Sheet open onClose={close} title="Edit profile" description="Changes save as you go. Members see your profile as it looks here.">
-      <section className="profile-preview" aria-label="Preview">
-        <p className="profile-preview-label" aria-hidden="true">How members see you</p>
+      <p className="profile-preview-label" id="profile-preview">How members see you</p>
+      <section className="profile-preview" aria-labelledby="profile-preview">
         <ProfileView profile={previewOf(p, draft, sharing, p.payout ?? null)} version={photoVersion}/>
       </section>
 

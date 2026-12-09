@@ -123,7 +123,7 @@ test('each part saves on its own as it is finished, and the preview shows it as 
   await page.getByRole('button', {name: 'Edit profile'}).click();
   const sheet = page.getByRole('dialog', {name: 'Edit profile'});
   const form = sheet.getByRole('form', {name: 'Edit profile'});
-  const preview = sheet.getByRole('region', {name: 'Preview'});
+  const preview = sheet.getByRole('region', {name: 'How members see you'});
   const saved = sheet.getByRole('status').filter({hasText: /saved|Saving|save as you go/});
   const posts = () => m.posts.filter(p => p.url().endsWith('/api/me/profile')).length;
   await expect(saved).toHaveText('Changes save as you go.');
@@ -219,7 +219,7 @@ test('a part the server refuses goes back to what was saved, with the reason', a
   await expect(sheet.getByText("Pronouns contain a control character. It's back to what was saved.")).toBeVisible();
   await expect(pronouns).toHaveValue('he/him');
   await expect(sheet.getByRole('status').filter({hasText: 'not saved'})).toHaveText('Pronouns not saved');
-  await expect(sheet.getByRole('region', {name: 'Preview'}).locator('.profile-pronouns')).toHaveText('Pronouns: he/him');
+  await expect(sheet.getByRole('region', {name: 'How members see you'}).locator('.profile-pronouns')).toHaveText('Pronouns: he/him');
 });
 
 test('a saved status, bio and emails show on your profile, and each can be cleared', async ({page}) => {
@@ -240,7 +240,7 @@ test('a saved status, bio and emails show on your profile, and each can be clear
   await form.getByRole('radio', {name: 'None'}).click();
   await expect.poll(() => profileBody(m)?.statusKind).toBeNull();
   await form.getByLabel('Display name').fill('   ');
-  await expect(page.getByRole('region', {name: 'Preview'}).getByRole('heading', {name: 'Alex Member'})).toBeVisible();
+  await expect(page.getByRole('region', {name: 'How members see you'}).getByRole('heading', {name: 'Alex Member'})).toBeVisible();
   await form.getByLabel('About me').fill('');
   await form.getByLabel('School/work email').fill('');
   await form.getByLabel('Pronouns').fill('');
@@ -253,7 +253,7 @@ test('the preview shows Contact as members see it, and alumni can keep a Venmo o
   const m = await mock(page, {...me, alumnus: true, phone: '9795550100', sharing: {email: false, phone: false, payout: false}, payout: null});
   await page.goto('/me?edit=1&field=phone');
   const sheet = page.getByRole('dialog', {name: 'Edit profile'});
-  const preview = sheet.getByRole('region', {name: 'Preview'});
+  const preview = sheet.getByRole('region', {name: 'How members see you'});
   await expect(preview.getByRole('region', {name: 'Contact'})).toHaveCount(0);
 
   await sheet.getByRole('checkbox', {name: /^Phone/}).check();
@@ -405,7 +405,7 @@ test('the edit sheet and its preview fit a 320 px phone and 200% text', async ({
     await page.setViewportSize({width, height: 740});
     await page.goto('/me?edit=1');
     const sheet = page.getByRole('dialog', {name: 'Edit profile'});
-    await expect(sheet.getByRole('region', {name: 'Preview'}).getByRole('heading', {name: long})).toBeVisible();
+    await expect(sheet.getByRole('region', {name: 'How members see you'}).getByRole('heading', {name: long})).toBeVisible();
     const offenders = await sheet.evaluate((dialog) => {
       const edge = dialog.getBoundingClientRect().right + 1;
       return [dialog.scrollWidth > dialog.clientWidth ? 'dialog scrolls sideways' : '',

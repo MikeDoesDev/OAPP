@@ -124,8 +124,8 @@ right. `Section` is a Card with a SectionHeader, for the common case:
 <Section title="Reimbursements" icon={Receipt} action={<Link to="/more/reimbursements">See all</Link>}>…</Section>
 ```
 
-**Row** (`kit.tsx`): one line of a card: optional round `icon` (tinted by `tone`), a `title`, an optional `detail`
-line, an optional `trailing` value, badge or button. `to` makes the whole row a link and `onClick` a button; both
+**Row** (`kit.tsx`): one line of a card: optional round `icon` (tinted by `tone`) or another `leading` element (an
+event's `DateTile` on Coming up), a `title`, an optional `detail` line, an optional `trailing` value, badge or button. `to` makes the whole row a link and `onClick` a button; both
 end in a chevron. Rows go in `<ul className="card-rows">` and are split by hairlines; use
 `<ul className="card-rows pairs">` for label-and-value rows.
 ```tsx

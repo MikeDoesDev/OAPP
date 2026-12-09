@@ -28,7 +28,13 @@ change is audited.
 - **Needs your attention** at the top when something does.
 - **Requirements**: only upcoming restricted events, each with Met or Not yet, each opening its event. Hidden when
   there are none.
-- **Next chances**: upcoming events that earn points.
+- **Coming up**: the next three events that haven't ended, open check-ins first, then by start time
+  (`ComingUp.tsx`, rules in `comingUp.ts`). Each row has a date tile, the time, and a label: "+2 Service" when it
+  earns points, "Mandatory" when it's mandatory, otherwise "No points", plus "Check-in open" while it is. Tapping a row
+  opens the event. If none of the three earns a category the member still needs, one line points to the next event
+  that does ("Next chance for Service: Food bank, Mon, Dec 14"). With nothing left: "Nothing else on the calendar
+  yet." It uses the events list Progress already loads (refreshed every 2 minutes) and looks again the moment a
+  shown event ends or opens its check-in, so the next one slides in.
 - **Getting started** for new members (profile, review points, join a group), until done or hidden.
 - **My record** at the bottom: the recap, **Missing points?** (request points and your requests) and your history.
   Old links to `/attendance` land here.

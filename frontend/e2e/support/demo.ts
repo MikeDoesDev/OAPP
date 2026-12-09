@@ -110,6 +110,8 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       feed: [
       {id: 'f1', kind: 'PROGRESS', body: 'Finished Dune', delta: 1, created_at: daysAgo(0.1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
         goal_id: 'g1', goal_title: 'Read 3 books', goal_kind: 'COUNT', goal_target: 3, goal_progress: 1, cheers: 2, cheered: false},
+      {id: 'f4', kind: 'COMMENT', body: 'Saturday at 7, river trail. Come along!', delta: null, created_at: daysAgo(0.2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
+        goal_id: 'g2', goal_title: 'Run a half marathon', goal_kind: 'DONE', goal_target: 1, goal_progress: 0, cheers: 0, cheered: false},
       {id: 'f2', kind: 'COMMENT', body: 'You have got this. Long run Saturday?', delta: null, created_at: daysAgo(0.4), member_id: 'x1', display_name: 'Carlos Reyes', has_photo: false,
         goal_id: 'g2', goal_title: 'Run a half marathon', goal_kind: 'DONE', goal_target: 1, goal_progress: 0, cheers: 1, cheered: true},
       {id: 'f3', kind: 'CREATED', body: null, delta: null, created_at: daysAgo(2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,

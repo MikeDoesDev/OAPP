@@ -6,9 +6,9 @@ import {expectNoSidewaysScroll} from './support/layout';
 type Write = {path: string; body: unknown};
 
 /** docs/mobile-ux-plan.md item 4: anyone in the group can post, and others react. */
-async function open(page: import('@playwright/test').Page) {
+async function open(page: import('@playwright/test').Page, overrides: Record<string, unknown> = {}) {
   const writes: Write[] = [];
-  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}}, onWrite: (path, body) => {
+  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, ...overrides}, onWrite: (path, body) => {
     writes.push({path, body});
     return {status: 'SAVED', id: 'new'};
   }});
@@ -33,19 +33,70 @@ test('posts and goal activity share one feed, newest first, and anyone can post'
   await expect(page.getByLabel('Message to your group')).toHaveValue('');
 });
 
-test('a reaction toggles yours, says who reacted, and more can be added', async ({page}) => {
+test('reactions are small chips: tap toggles yours, and only the ones used are shown', async ({page}) => {
   const writes = await open(page);
   const first = page.locator('ol.activity > li').first();
-  const flex = first.getByRole('button', {name: /reacted 💪: Carlos Reyes, Ben Hardy/});
+  const bar = first.getByRole('group', {name: 'Reactions'});
+  // Only 💪 was used, then the one round add button. No line of names any more.
+  await expect(bar.getByRole('button')).toHaveText(['💪2', '']);
+  const flex = bar.getByRole('button', {name: 'React with muscle, 2 people'});
   await expect(flex).toHaveAttribute('aria-pressed', 'false');
-  await expect(first.locator('.reaction-names')).toHaveText('💪 Carlos, Ben'); // visible on a phone, where there's no hover
+  await expect(first.getByText(/Carlos, Ben/)).toHaveCount(0);
+
   await flex.click();
+  await expect(bar.getByRole('button', {name: 'React with muscle, 3 people'})).toHaveAttribute('aria-pressed', 'true'); // at once
   await expect.poll(() => writes.find(w => w.path === '/api/group/posts/p1/react')?.body).toEqual({emoji: '💪', on: true});
+});
+
+test('the add button opens the five reactions; picking one adds it, picking yours again removes it', async ({page}) => {
+  const writes = await open(page, {'/api/group/s/posts': [{id: 'p1', member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
+    body: 'Lift at 6 tomorrow?', created_at: '2026-12-01T12:00:00Z', edited_at: null, mine: false,
+    reactions: [{emoji: '💪', count: 2, mine: true, names: ['Alex Member', 'Ben Hardy']}]}]});
+  const first = page.locator('ol.activity > li').filter({hasText: 'Lift at 6'});
+  const reacts = () => writes.filter(w => w.path === '/api/group/posts/p1/react').map(w => w.body);
+  const narrow = (page.viewportSize()?.width ?? 1200) <= 760;
+  const add = first.getByRole('button', {name: 'Add a reaction'});
+  // A popover beside the button on wide screens, a bottom sheet on phones.
+  const menu = narrow ? page.getByRole('dialog', {name: 'React'}) : first.getByRole('dialog', {name: 'React'});
+
+  await add.click();
+  await expect(add).toHaveAttribute('aria-expanded', 'true');
+  await expect(menu.getByRole('button', {name: /^React with/})).toHaveCount(5);
+  await menu.getByRole('button', {name: 'React with fire'}).click();
+  await expect(menu).toBeHidden();
+  await expect(first.getByRole('button', {name: 'React with fire, 1 person'})).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(reacts).toEqual([{emoji: '🔥', on: true}]);
+
+  // Yours is marked in the menu too, and picking it takes it away.
+  await add.click();
+  await expect(menu.getByRole('button', {name: 'React with muscle'})).toHaveAttribute('aria-pressed', 'true');
+  await menu.getByRole('button', {name: 'React with muscle'}).click();
+  await expect(first.getByRole('button', {name: 'React with muscle, 1 person'})).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(reacts).toEqual([{emoji: '🔥', on: true}, {emoji: '💪', on: false}]);
+
+  await add.click();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(add).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('who reacted opens in a sheet, from a long press or from the add menu', async ({page}) => {
+  await open(page);
+  const first = page.locator('ol.activity > li').first();
+  const who = page.getByRole('dialog', {name: 'Who reacted'});
+
+  const chip = first.getByRole('button', {name: 'React with muscle, 2 people'});
+  await chip.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await expect(who).toContainText('Carlos Reyes, Ben Hardy');
+  await expect(chip).toHaveAttribute('aria-pressed', 'false'); // the long press didn't also react
+  await who.getByRole('button', {name: 'Close'}).click();
 
   await first.getByRole('button', {name: 'Add a reaction'}).click();
-  await first.getByRole('button', {name: 'React 🔥'}).click();
-  await expect.poll(() => writes.filter(w => w.path === '/api/group/posts/p1/react').length).toBe(2);
-  expect(writes.filter(w => w.path === '/api/group/posts/p1/react')[1].body).toEqual({emoji: '🔥', on: true});
+  await page.getByRole('button', {name: 'Who reacted'}).click();
+  await expect(who).toContainText('muscle: Carlos Reyes, Ben Hardy');
 });
 
 test('only your own posts can be edited or deleted', async ({page}) => {

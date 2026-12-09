@@ -33,12 +33,21 @@ week in progress is never a miss, and there is no combined score. Only you see i
 
 - **Say something to your group** posts to Activity. Posts appear for the rest of the group within about 2 minutes,
   or straight away when they open or come back to the app.
-  Five reactions (👍 ❤️ 🔥 💪 😂), one tap to add or remove yours, with a line saying who reacted. Authors edit or
-  delete their own posts. No photos in posts.
+  Authors edit or delete their own posts. No photos in posts.
+- **Reactions are quiet** (T30, `features/group/Reactions.tsx`): under a post, only the reactions someone used, as
+  small chips (emoji and count, tinted when one is yours), then one round **add reaction** button that opens the
+  five (👍 ❤️ 🔥 💪 😂) in a small popover, or a bottom sheet on phones. Tap a chip to add or remove yours. **Who
+  reacted** opens in a sheet: hold a chip (or right-click it), or use *Who reacted* in the add menu. Chips look small
+  but each is a 44 px tap area. Every change shows at once and goes back with a message if the save fails.
 - New posts put a small dot on the Group tab and a count on Activity; opening Activity clears it on every device
   (V36, V37).
-- Goal updates show who, what, the goal, the note and when. Anyone in the group can cheer an update (one cheer each)
-  or comment on a teammate's goal.
+- Goal updates show who, what, the goal, the note and when. Anyone in the group can cheer an update (one cheer each),
+  shown as a 👏 chip with its count, the same as a reaction. Comment on a teammate's goal from **Encourage** on its
+  card, or reply in Activity.
+- **Comments fold** under the newest update about their goal: "2 comments" and the newest one in one line. Tap to
+  open the thread (oldest first, each with its own 👏), and to reply. Comments on a goal whose updates are no longer
+  in the feed (it holds the newest 60) stay together as one entry. Folding is done on the phone
+  (`features/group/feedModel.ts`); the server and data are unchanged.
 
 ### Joining a group
 

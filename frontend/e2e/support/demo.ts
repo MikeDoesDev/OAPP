@@ -1,4 +1,5 @@
 import type {Page} from '@playwright/test';
+import {trackerFor, weekly} from './tracker';
 
 // Demo data for browser tests. Synthetic people and events only; nothing here ships in the app.
 export const daysAgo = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
@@ -237,6 +238,14 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {id: 'i3', email: 'new.member@tamu.edu', kind: 'personal', expires_at: daysAgo(1), uses: 0, max_uses: 1, pending: 0, revoked: false, state: 'expired', link_kind: 'signed', created_at: daysAgo(15), created_by_name: 'Sam Officer'}],
     '/api/officer/join-requests': [{id: 'j1', email: 'newguy@example.com', display_name: 'Noah Newguy'}],
   };
+  // Your goals' tracker (T32), filled over the semester so far.
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(new Date());
+  const home = map['/api/group/s'] as {goals: Array<{mine: boolean; id: string} & Parameters<typeof trackerFor>[0][number]>};
+  map['/api/group/s/tracker'] = trackerFor(home.goals.filter((g) => g.mine), {today, logs: {
+    g1: weekly('2026-09-07', today, [6], 1, ['2026-10-05', '2026-10-12', '2026-11-02']),
+    g3: weekly('2026-08-24', today, [0, 2, 4, 5], 1, ['2026-09-28']),
+    g4: weekly('2026-08-24', today, [0, 1, 2, 3, 4], 30, ['2026-10-19']),
+  }});
   return map[path] ?? [];
 }
 
@@ -254,13 +263,16 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
   const {signedIn = true, role = 'officer', overrides = {}, onWrite} = options;
   await page.route('**/api/**', route => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
+    const path = url.pathname;
     if (!signedIn && path !== '/api/csrf') return route.fulfill({status: 401, json: {message: 'Sign in to continue.'}});
     if (request.method() !== 'GET') {
       let body: unknown = null;
       try { body = request.postDataJSON(); } catch { /* multipart */ }
       return route.fulfill({json: onWrite?.(path, body, request.method()) ?? (path.startsWith('/api/check-ins/') ? {status: 'ACCEPTED'} : {status: 'OK'})});
     }
+    // An override can name a query too ('/api/group/s/tracker?member=x0'); it wins over the bare path.
+    if (path + url.search in overrides) return route.fulfill({json: overrides[path + url.search]});
     if (path in overrides) return route.fulfill({json: overrides[path]});
     if (path.includes('photo')) return route.fulfill({status: 200, contentType: 'image/png', body: PNG});
     return route.fulfill({json: demoData(path, role)});

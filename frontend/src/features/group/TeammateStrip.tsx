@@ -1,12 +1,11 @@
 import {useEffect, useState} from 'react';
-import {Target} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
-import {EmptyState, SkeletonRows} from '@/components/kit';
+import {SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {cheerUpdate, groupPaths, type FeedItem, type GroupGoal, type GroupMember, type TeammateWeek} from '@/features/group/api';
-import {GoalCard} from '@/features/group/GoalCard';
+import {cheerUpdate, groupPaths, type FeedItem, type GroupMember, type TeammateWeek} from '@/features/group/api';
+import {TeammateTracker} from '@/features/group/Tracker';
 import {activityText} from '@/features/group/feedModel';
 import {CheerChip} from '@/features/group/Reactions';
 import {hasNews, stripNames, teammates, useTeammatesSeen} from '@/features/group/teammates';
@@ -103,15 +102,15 @@ function TeammateWeekSheet({semester, member, name, onSeen, onChange, onClose}: 
   }
 
   return (
-    <Sheet open onClose={onClose} title={`${name}'s week`} description="Their goals this week. Only your group can see them.">
+    <Sheet open onClose={onClose} title={`${name}'s week`} description="Their goals and latest update. Only your group can see them.">
       {live.error && <ErrorMessage message={live.error} />}
       {!week ? (
         !live.error && <SkeletonRows count={2} label={`Loading ${name}'s week`} />
       ) : (
         <div className="teammate-week">
           <section aria-labelledby="teammate-goals">
-            <h3 id="teammate-goals" className="list-heading">This week</h3>
-            <TeammateGoals goals={week.goals} name={name} />
+            <h3 id="teammate-goals" className="list-heading">Goals</h3>
+            <TeammateTracker semester={semester} member={member.id} name={name} />
           </section>
           <section aria-labelledby="teammate-latest">
             <h3 id="teammate-latest" className="list-heading">Latest update</h3>
@@ -125,29 +124,6 @@ function TeammateWeekSheet({semester, member, name, onSeen, onChange, onClose}: 
         </div>
       )}
     </Sheet>
-  );
-}
-
-/**
- * The goal cards in a teammate's week, read-only. This is the slot the goal tracker (T32) fills with its read-only
- * tracker cards; everything around it stays the same.
- */
-export function TeammateGoals({goals, name}: {goals: GroupGoal[]; name: string}) {
-  if (goals.length === 0) {
-    return (
-      <EmptyState icon={Target} title="No goals this week">
-        When {name} shares a goal with the group, it shows up here.
-      </EmptyState>
-    );
-  }
-  return (
-    <ul className="goal-list">
-      {goals.map((g) => (
-        <li key={g.id}>
-          <GoalCard goal={g} busy={false} />
-        </li>
-      ))}
-    </ul>
   );
 }
 

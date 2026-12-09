@@ -97,10 +97,14 @@ public class GoalService {
     return row;
   }
 
-  /** Monday 00:00 Central of the current week: habits count from here. */
+  /** Monday of the current week, Central Time: habits count from here. */
+  private LocalDate weekMonday() {
+    return LocalDate.now(clock.withZone(CENTRAL)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+  }
+
+  /** Monday 00:00 Central of the current week. */
   private Timestamp weekStart() {
-    LocalDate monday = LocalDate.now(clock.withZone(CENTRAL)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    return Timestamp.from(monday.atStartOfDay(CENTRAL).toInstant());
+    return Timestamp.from(weekMonday().atStartOfDay(CENTRAL).toInstant());
   }
 
   private void addUpdate(UUID goal, UUID member, String kind, Integer delta, String body) {
@@ -111,15 +115,15 @@ public class GoalService {
   // ---------------------------------------------------------------- reading
 
   /**
-   * A group's goals as a card shows them, for a viewer: parameters are the viewer, the week's start, the group and the
-   * viewer again. Archived goals are hidden from everyone, and Only me goals from everyone but their owner.
+   * A group's goals as a card shows them, for a viewer: parameters are the viewer, the week's Monday, the group and
+   * the viewer again. The week counts logs by their {@code logged_for} day, as the goal tracker does. Archived goals are hidden from everyone, and Only me goals from everyone but their owner.
    */
   private static final String GOALS = """
       SELECT g.id, g.member_id, m.display_name, g.title, g.kind, g.unit, g.visibility, g.color, g.emoji,
              g.target, g.progress, g.due_on, g.created_at, g.completed_at,
              (g.member_id = ?) AS mine,
              COALESCE((SELECT sum(u.delta) FROM goal_updates u
-                        WHERE u.goal_id = g.id AND u.kind = 'PROGRESS' AND u.created_at >= ?), 0)::integer AS week_progress,
+                        WHERE u.goal_id = g.id AND u.kind = 'PROGRESS' AND u.logged_for >= ?), 0)::integer AS week_progress,
              EXISTS (SELECT 1 FROM goal_updates u WHERE u.goal_id = g.id AND u.kind = 'PROGRESS') AS has_logs,
              (SELECT count(*) FROM goal_photos p WHERE p.goal_id = g.id)::integer AS photo_count
       FROM personal_goals g JOIN member_public_identity m ON m.id = g.member_id
@@ -147,7 +151,7 @@ public class GoalService {
     // My goals first, then the group's; finished goals last. Archived goals are hidden from everyone, and Only me
     // goals from everyone but their owner.
     result.put("goals", db.queryForList(GOALS + """
-        ORDER BY (g.member_id = ?) DESC, (g.completed_at IS NOT NULL), g.created_at DESC""", member, weekStart(), group, member, member));
+        ORDER BY (g.member_id = ?) DESC, (g.completed_at IS NOT NULL), g.created_at DESC""", member, weekMonday(), group, member, member));
     // The feed is a group view: Only me goals stay out of it, for their owner too.
     result.put("feed", db.queryForList("""
         SELECT u.id, u.kind, u.body, u.delta, u.created_at, u.member_id, m.display_name,
@@ -182,7 +186,7 @@ public class GoalService {
     result.put("member", db.queryForMap("SELECT id, display_name, has_photo, photo_revision FROM member_public_identity WHERE id = ?", teammate));
     result.put("goals", db.queryForList(GOALS + """
         AND g.member_id = ? AND (g.completed_at IS NULL OR g.completed_at >= ?)
-        ORDER BY (g.completed_at IS NOT NULL), g.created_at DESC""", viewer, monday, group, viewer, teammate, monday));
+        ORDER BY (g.completed_at IS NOT NULL), g.created_at DESC""", viewer, weekMonday(), group, viewer, teammate, monday));
     // Their own news on a goal the viewer may see, as the feed shows it; comments are conversation, not news.
     var latest = db.queryForList("""
         SELECT u.id, u.kind, u.body, u.delta, u.created_at, u.member_id, m.display_name,

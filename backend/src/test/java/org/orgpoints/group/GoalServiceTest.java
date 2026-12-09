@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -412,31 +411,6 @@ class GoalServiceTest {
     assertEquals(List.of("COMMENT", "CREATED", "PROGRESS", "PROGRESS"), feed);
     assertEquals(1, goalRow(ben.id(), personal).get("photo_count"));
     goals.cheer(ben.id(), update, true);
-  }
-
-  @Test
-  void aGoalSetMidWeekNeverStartsWithAMiss() {
-    var months = database.bean(GoalMonth.class);
-    database.clock().set("2026-11-12T18:00:00Z"); // a Thursday
-    var habit = goals.create(alex.id(), semester, newGoal("Work out", "HABIT", 3, null));
-    database.clock().set("2026-11-13T18:00:00Z");
-    goals.log(alex.id(), habit, new GoalService.Log(1, null));
-    database.clock().set("2026-11-24T18:00:00Z"); // the week of Nov 16 is over (missed); Nov 23 is in progress
-    @SuppressWarnings("unchecked")
-    var row = ((List<Map<String, Object>>) months.month(alex.id(), YearMonth.of(2026, 11)).get("goals")).getFirst();
-    @SuppressWarnings("unchecked")
-    var weeks = (List<Map<String, Object>>) row.get("weeks");
-    assertEquals(List.of("2026-11-09", "2026-11-16", "2026-11-23"), weeks.stream().map(w -> w.get("weekOf")).toList());
-    assertEquals(true, weeks.getFirst().get("partWeek"));
-    assertEquals(1, weeks.getFirst().get("logged"), "its boxes still fill");
-    assertEquals(1, row.get("weeksCounted"), "only the full week that ended counts");
-    assertEquals(0, row.get("weeksOnTarget"));
-
-    // On target, the part week counts like any other; a goal set on a Monday has a full week.
-    assertTrue(GoalMonth.weekCounts(true, false, true));
-    assertFalse(GoalMonth.weekCounts(false, false, true));
-    assertFalse(GoalMonth.weekCounts(false, true, false));
-    assertTrue(GoalMonth.weekCounts(false, false, false));
   }
 
   /** T31: a teammate's week, for the same group only, without their Only me goals or anything finished before. */

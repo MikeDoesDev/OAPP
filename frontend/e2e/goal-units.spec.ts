@@ -36,6 +36,16 @@ async function open(page: Page) {
   return writes;
 }
 
+/** Your goal's card opens its sheet (T32), which holds Log more, Edit and the rest. */
+async function openGoal(page: Page, title: string) {
+  await page.getByRole('region', {name: 'My goals'}).getByRole('article', {name: title}).getByRole('button', {name: title, exact: true}).click();
+}
+
+async function logMore(page: Page, title: string) {
+  await openGoal(page, title);
+  await page.getByRole('dialog').getByRole('button', {name: 'Log more'}).click();
+}
+
 const created = (writes: Write[], n: number) => writes.filter((w) => w.path === '/api/group/s/goals')[n]?.body;
 
 test('a goal counts times, minutes, miles or pages, with its own emoji, color and audience', async ({page}) => {
@@ -75,21 +85,21 @@ test('a goal counts times, minutes, miles or pages, with its own emoji, color an
   expect(created(writes, 2)).toBeUndefined();
 });
 
-test("one tap logs the unit's amount, and Log more steps by the unit", async ({page}) => {
+test("Check-in logs the unit's amount, and Log more steps by the unit", async ({page}) => {
   const writes = await open(page);
   const logs = (id: string) => writes.filter((w) => w.path === `/api/group/goals/${id}/log`).map((w) => w.body);
   const pray = page.getByRole('article', {name: 'Pray'});
   await expect(pray).toContainText('90 of 150 min this week');
-  await pray.getByRole('button', {name: 'Log +15 min'}).click();
+  await pray.getByRole('button', {name: /^Check in on Pray, \+15 min/}).click();
   await expect.poll(() => logs('p')).toEqual([{amount: 15, note: null}]);
   await expect(page.getByText('Logged +15 min')).toBeVisible();
 
   const miles = page.getByRole('article', {name: 'Marathon training'});
   await expect(miles).toContainText('3.1 of 26.2 mi');
-  await expect(miles.getByRole('button', {name: 'Log +1 mi'})).toBeVisible();
-  await expect(page.getByRole('article', {name: 'Read a book'}).getByRole('button', {name: 'Log +10 pages'})).toBeVisible();
+  await expect(miles.getByRole('button', {name: /^Check in on Marathon training, \+1 mi/})).toBeVisible();
+  await expect(page.getByRole('article', {name: 'Read a book'}).getByRole('button', {name: /^Check in on Read a book, \+10 pages/})).toBeVisible();
 
-  await miles.getByRole('button', {name: 'Log more'}).click();
+  await logMore(page, 'Marathon training');
   const sheet = page.getByRole('dialog', {name: 'Log progress'});
   const amount = sheet.getByLabel('How many miles?');
   await expect(amount).toHaveValue('1');
@@ -104,13 +114,13 @@ test("one tap logs the unit's amount, and Log more steps by the unit", async ({p
   await expect(page.getByText('Logged +1.5 mi')).toBeVisible();
 
   // A negative amount still fixes a mistake.
-  await miles.getByRole('button', {name: 'Log more'}).click();
+  await logMore(page, 'Marathon training');
   await amount.fill('-0.5');
   await sheet.getByRole('button', {name: 'Log progress'}).click();
   await expect.poll(() => logs('r')[1]).toEqual({amount: -5, note: null});
 });
 
-test('a small Times habit is one box per time, and a tap fills the next one at once', async ({page}) => {
+test('a small Times habit is one box per time, and a check-in fills the next one at once', async ({page}) => {
   await open(page);
   const workout = page.getByRole('article', {name: 'Work out'});
   const boxes = workout.locator('.goal-boxes li');
@@ -128,7 +138,7 @@ test('a small Times habit is one box per time, and a tap fills the next one at o
     await held;
     await route.fulfill({json: {progress: 2, completed: false}});
   });
-  await workout.getByRole('button', {name: 'Log +1 time'}).click();
+  await workout.getByRole('button', {name: /^Check in on Work out/}).click();
   await expect(workout.locator('.goal-boxes li.filled')).toHaveCount(2);
   await expect(workout).toContainText('2 of 3 this week');
   answer();
@@ -139,7 +149,7 @@ test('a failed one-tap log puts the box back and says why', async ({page}) => {
   await open(page);
   await page.route('**/api/group/goals/w/log', (route) => route.fulfill({status: 422, json: {message: 'This goal is archived.'}}));
   const workout = page.getByRole('article', {name: 'Work out'});
-  await workout.getByRole('button', {name: 'Log +1 time'}).click();
+  await workout.getByRole('button', {name: /^Check in on Work out/}).click();
   await expect(page.getByText('This goal is archived.')).toBeVisible();
   await expect(workout.locator('.goal-boxes li.filled')).toHaveCount(1);
 });
@@ -160,13 +170,12 @@ test('"Only me" is marked on your card, switched in the goal sheet, and the unit
   // A teammate's goals come from the server without anyone's Only me goals; theirs never show the switch.
   await expect(page.getByRole('region', {name: 'Group goals'}).getByRole('article')).toHaveCount(1);
 
-  await pray.getByRole('button', {name: 'Log more'}).click();
+  await logMore(page, 'Pray');
   await expect(page.getByRole('dialog', {name: 'Log progress'}).getByText('Only you see it.')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  const workout = page.getByRole('article', {name: 'Work out'});
-  await workout.getByRole('button', {name: 'More', exact: true}).click();
-  await workout.getByRole('button', {name: 'Edit'}).click();
+  await openGoal(page, 'Work out');
+  await page.getByRole('dialog').getByRole('button', {name: 'Edit'}).click();
   const sheet = page.getByRole('dialog', {name: 'Edit goal'});
   await expect(sheet.getByText('Counts times. The unit stays once progress is logged')).toBeVisible();
   await expect(sheet.getByRole('radiogroup', {name: 'Count in'})).toHaveCount(0);
@@ -178,9 +187,8 @@ test('"Only me" is marked on your card, switched in the goal sheet, and the unit
     .toEqual({title: 'Work out', target: 3, dueOn: null, unit: 'TIMES', visibility: 'ONLY_ME', color: 'green', emoji: '💪'});
 
   // Before the first log, the unit can still change.
-  const book = page.getByRole('article', {name: 'Read a book'});
-  await book.getByRole('button', {name: 'More', exact: true}).click();
-  await book.getByRole('button', {name: 'Edit'}).click();
+  await openGoal(page, 'Read a book');
+  await page.getByRole('dialog').getByRole('button', {name: 'Edit'}).click();
   await expect(sheet.getByRole('radio', {name: 'Pages'})).toHaveAttribute('aria-checked', 'true');
   await expect(sheet.getByLabel('How many pages? (optional)')).toHaveValue('300');
 });
@@ -201,7 +209,7 @@ for (const theme of ['light', 'dark'] as const) {
     await settle();
     await scan('add a goal');
     await page.keyboard.press('Escape');
-    await page.getByRole('article', {name: 'Marathon training'}).getByRole('button', {name: 'Log more'}).click();
+    await logMore(page, 'Marathon training');
     await settle();
     await scan('log more');
   });

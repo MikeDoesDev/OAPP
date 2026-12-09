@@ -134,6 +134,8 @@ export const groupPaths = {
   home: (semester: string) => '/api/group/' + semester,
   archived: (semester: string) => `/api/group/${semester}/archived`,
   week: (semester: string, member: string) => `/api/group/${semester}/members/${member}/week`,
+  /** A member's goal tracker (T32): yours, or a teammate's in the same group. */
+  tracker: (semester: string, member?: string) => `/api/group/${semester}/tracker` + (member ? '?member=' + encodeURIComponent(member) : ''),
   placements: (semester: string) => `/api/leadership/${semester}/placements`,
 };
 

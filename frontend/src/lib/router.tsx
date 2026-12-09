@@ -1,4 +1,4 @@
-import {useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent} from 'react';
+import {useEffect, useId, useRef, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent} from 'react';
 
 /**
  * A very small client-side router built on the History API.
@@ -22,7 +22,8 @@ const currentPath = () => window.location.pathname;
 /** Go to another screen. Scrolls to the top like a normal page load, unless told otherwise. */
 export function navigate(to: string, options: {replace?: boolean; keepScroll?: boolean} = {}) {
   if (to !== window.location.pathname + window.location.search) {
-    if (options.replace) window.history.replaceState(null, '', to);
+    // Leaving from an open sheet takes the sheet's place in the history, so Back returns to the screen under it.
+    if (options.replace || modalEntry()) window.history.replaceState(null, '', to);
     else window.history.pushState(null, '', to);
     listeners.forEach((listener) => listener());
   }
@@ -72,4 +73,56 @@ export function Link({to, replace, onClick, ...rest}: LinkProps) {
     navigate(to, {replace});
   }
   return <a href={to} onClick={handle} {...rest} />;
+}
+
+/*
+ * The phone's Back closes the top sheet or dialog before it leaves the screen. Each open one adds a history entry with
+ * the same address; Back removes it and closes the sheet. A sheet closed in the app (X, Escape, Save) takes its entry
+ * back off, so Back never lands on a sheet that is already gone.
+ */
+const MODAL = 'oaModal';
+type OpenModal = {id: string; close: () => void};
+const openModals: OpenModal[] = [];
+
+function modalEntry(): string | undefined {
+  const state: unknown = window.history.state;
+  return state && typeof state === 'object' && MODAL in state ? String((state as Record<string, unknown>)[MODAL]) : undefined;
+}
+
+/** Steps back over entries of sheets that were closed in the app (several can close at once, e.g. a confirm and its sheet). */
+function dropClosedEntries() {
+  const id = modalEntry();
+  if (id && !openModals.some((modal) => modal.id === id)) window.history.back();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    // Close every sheet opened after the entry we are back on: the top one, or all of them.
+    const current = modalEntry();
+    const keep = openModals.findIndex((modal) => modal.id === current) + 1;
+    openModals.splice(keep).reverse().forEach((modal) => modal.close());
+    dropClosedEntries();
+  });
+}
+
+/** While `open`, the phone's Back calls `close` instead of leaving the screen. Used by Dialog and Sheet. */
+export function useBackCloses(open: boolean, close: () => void) {
+  const id = useId();
+  const latestClose = useRef(close);
+  useEffect(() => {
+    latestClose.current = close;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const modal = {id, close: () => latestClose.current()};
+    openModals.push(modal);
+    if (modalEntry() !== id) window.history.pushState({[MODAL]: id}, '');
+    return () => {
+      const at = openModals.indexOf(modal);
+      if (at < 0) return; // closed by Back: its entry is already gone
+      openModals.splice(at, 1);
+      // Wait a moment: the same sheet may be opening again straight away (React's development double run).
+      setTimeout(dropClosedEntries);
+    };
+  }, [open, id]);
 }

@@ -7,8 +7,9 @@
  *
  * Privacy and freshness rules:
  *  - Never touches /api, sign-in or sign-out: member data is never cached here.
- *  - Pages: network first. Only if the server hasn't answered in 3 seconds is the saved shell used (the network
- *    answer still refreshes the copy for next time). After a deploy, the next fast load picks up the new shell.
+ *  - Pages: the saved shell answers at once, and the network refreshes the copy in the background for next time
+ *    (T24). After a deploy, the open after next picks up the new shell; a screen whose old code is gone says so and
+ *    reloads (onDemand.tsx). With no saved shell yet, the page comes from the network as usual.
  *  - /assets: their names change on every build, so a saved copy is always the right one.
  *
  * Phone notifications (T9): the server sends {title, body, url, tag}. A repeat with the same tag replaces the last
@@ -39,25 +40,25 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || NEVER.test(url.pathname)) return;
-  if (request.mode === 'navigate') event.respondWith(page(request));
+  if (request.mode === 'navigate') event.respondWith(page(event));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(cacheFirst(request));
   else if (STATIC_FILE.test(url.pathname)) event.respondWith(staleWhileRevalidate(request));
 });
 
-async function page(request) {
-  const network = fetch(request).then((response) => {
+async function page(event) {
+  const network = fetch(event.request).then((response) => {
     const html = (response.headers.get('content-type') || '').includes('text/html');
     if (response.ok && html && !response.redirected) {
       const copy = response.clone();
-      caches.open(SHELL).then((cache) => cache.put('/', copy));
+      return caches.open(SHELL).then((cache) => cache.put('/', copy)).then(() => response);
     }
     return response;
   });
-  const waited = new Promise((resolve) => setTimeout(() => resolve(null), 3000));
-  const first = await Promise.race([network.catch(() => null), waited]);
-  if (first) return first;
   const saved = await caches.match('/', {cacheName: SHELL});
-  return saved || network;
+  if (!saved) return network;
+  // Keep the worker alive until the fresh copy is saved; a sleeping server just leaves the old one in place.
+  event.waitUntil(network.catch(() => undefined));
+  return saved;
 }
 
 async function cacheFirst(request) {

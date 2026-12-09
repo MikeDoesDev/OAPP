@@ -121,8 +121,8 @@ export function useBackCloses(open: boolean, close: () => void) {
       const at = openModals.indexOf(modal);
       if (at < 0) return; // closed by Back: its entry is already gone
       openModals.splice(at, 1);
-      // Wait a moment: the same sheet may be opening again straight away (React's development double run).
-      setTimeout(dropClosedEntries);
+      // After this commit: the same sheet may be opening again straight away (React's development double run).
+      queueMicrotask(dropClosedEntries);
     };
   }, [open, id]);
 }

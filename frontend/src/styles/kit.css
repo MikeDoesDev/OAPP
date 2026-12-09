@@ -150,7 +150,7 @@
   .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction,.cheer,.sidebar-toggle,
   .toast-close,.calendar-day-button,.social-link,.request-photo,.money-receipt,.account-avatar):active:not(:disabled){
   opacity:1;transform:scale(.97);filter:brightness(.92)}
-:where(a.panel,button.panel,.card-open,.event-link,.past-card-link,.money-card,.legal-card,.recap-banner):active:not(:disabled){
+:where(a.panel,button.panel,.card-open,.event-link,.past-card-link,.recap-banner):active:not(:disabled){
   opacity:1;transform:scale(.99);filter:brightness(.96)}
 :where(a[href],button,summary,[role="button"]){
   transition-property:background,border-color,color,opacity,transform,filter;

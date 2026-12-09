@@ -85,6 +85,12 @@
   --card-border:1px solid var(--line);
   --shadow-pop:0 18px 50px rgba(37,18,17,.2);
   --scrim:rgba(6,8,30,.55);
+  /* Motion: quick for fades and tints, move for things that travel (sheets), press under 100 ms. Always ease-out;
+     reduced motion turns movement off. */
+  --motion-press:80ms;
+  --motion-quick:150ms;
+  --motion-move:220ms;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
   --font:'Archivo Variable','Segoe UI',system-ui,-apple-system,sans-serif;
   /* The scoreboard is the icon's navy in both themes, easing toward royal: the one bold moment. */
   --board:var(--oa-navy);

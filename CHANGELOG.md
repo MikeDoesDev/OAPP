@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Sheets swipe closed and the phone's Back closes them first; the app reopens instantly (T24, [MikeDoesDev/OAPP#39](https://github.com/MikeDoesDev/OAPP/pull/39))
 - Home shows the next three events with their points, and which are mandatory (T22, [MikeDoesDev/OAPP#37](https://github.com/MikeDoesDev/OAPP/pull/37))
 - Accountability buddies, ready for the officers to switch on: two members who both agree see each other's progress and can check in (T27, #<PR>)
 - Gladiator Dash sits on the main points card; tap it to see the details and request (T23, [MikeDoesDev/OAPP#38](https://github.com/MikeDoesDev/OAPP/pull/38))

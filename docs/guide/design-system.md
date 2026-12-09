@@ -63,6 +63,8 @@ stylesheets; the exceptions are listed under "What is not a token" below.
   `--radius-lg` 16 (cards, sheets, dialogs), `--radius-xl` 24 (the navy boards), `--radius-pill`.
 - **Elevation:** cards are flat with `--card-border` (a hairline). Only things that float (sheets, dialogs,
   toasts, the bulk-edit bar) get `--shadow-pop`, over `--scrim`.
+- **Motion:** `--motion-press` 80 ms (pressed states), `--motion-quick` 150 ms (fades, tints), `--motion-move`
+  220 ms (things that travel, like sheets), always `--ease-out`. No raw durations in new CSS.
 
 **What is not a token, on purpose:** control and icon sizes (44px tap targets, avatar and icon widths), layout
 offsets above 48px (the 96px tab-bar clearance, the 74/82px indent that lines notes up with event text), the
@@ -155,8 +157,8 @@ The other parts:
 | `PageHeader` | The top of every screen | `back={{to, label}}` for detail pages |
 | `Badge` | Status | See the table above |
 | `Field` | Every labeled input | `hint`, `error`, `optional`; wires label, help and error for screen readers |
-| `Sheet` | A form or detail opened from a button | Bottom sheet on phones, centered panel on desktop |
-| `Dialog` | Small centered modal | Used by confirm |
+| `Sheet` | A form or detail opened from a button | Bottom sheet on phones (drag handle, swipe down to close), centered panel on desktop |
+| `Dialog` | Small centered modal | Used by confirm. Like `Sheet`, the phone's Back closes it first |
 | `useConfirm()` | "Are you sure?" | Never `window.confirm`. Title is a question naming the action; the confirm button repeats the verb |
 | `useToast()` | Feedback after an action | `toast.success('Approved')`: same verb as the button |
 | `DataTable` | Any table | A table on desktop, labeled cards on phones. Mark one column `primary` and the buttons column `actions` |
@@ -200,8 +202,21 @@ button and "open in new tab" work. When a screen is added, add its first path se
 **Offline.** The banner appears by itself when a request can't reach the server. Nothing is queued: a check-in
 must reach the server inside the event's window.
 
-**Motion.** Sheets slide up, dialogs and toasts fade in, the confetti falls once. All of it is off under
-"reduce motion".
+**Motion.** Sheets slide up, dialogs and toasts fade in, the confetti falls once. Motion is 150–250 ms, ease-out,
+and never blocks a tap. All of it is off under "reduce motion" (instant, or a fade at most).
+
+**Pressed states.** Everything tappable answers the touch within 100 ms, from `kit.css`, not per screen: controls
+(buttons, tabs, chips, rows) press in and darken; whole cards that open something darken and give a little; anything
+else (a link in a sentence, a fold's summary) dims. Under reduced motion nothing moves, only the darken or dim. A new
+kind of control joins the list in `kit.css`.
+
+**Sheets and Back** (`components/Dialog.tsx`). Every `Sheet` and `Dialog` gets this without extra props:
+- The phone's Back closes the top sheet or dialog before it leaves the screen, and so does Escape: only the top one.
+  After a sheet is closed in the app (X, Escape, Save), the next Back still does something you can see, and a link
+  inside a sheet takes the sheet's place in the history, so Back returns to the screen under it.
+- On a phone a sheet has a drag handle and swipes down to close: past a third of its height, or a quick flick. It
+  only starts from the top of the sheet's content; scrolling up, sideways rows and the photo cropper are left alone.
+- Focus moves in, is trapped, and returns to the button that opened it.
 
 **Words.** Plain and specific. Say what will happen ("They will no longer be able to sign in"), not what the
 system calls it. Times are always Central Time. Points stay points; never hours.

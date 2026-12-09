@@ -54,6 +54,8 @@ export function openTab(tab: string, root: string, active: boolean) {
   } else {
     const to = lastIn.get(tab) ?? root;
     const top = scrolledTo.get(to) ?? 0;
-    void navigate(to, {keepScroll: true}).then(() => scrollBackTo(top));
+    void navigate(to, {scrollTo: top}).then(() => {
+      if (top) scrollBackTo(top);
+    });
   }
 }

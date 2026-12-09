@@ -36,10 +36,11 @@ test.describe('on a phone', () => {
   test.skip(({isMobile}) => !isMobile, 'the tab bar and pull to refresh are phone-only');
 
   test('a tab returns to the screen and scroll you left, and tapping it again goes to its first screen', async ({page}) => {
-    await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}}});
+    await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s/posts': []}});
     await page.goto('/group/activity');
     await tall(page);
-    await expect(page.getByRole('region', {name: 'Group activity'})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Group activity'}).getByRole('listitem')).toHaveCount(3);
+    await page.waitForLoadState('networkidle');
     await page.evaluate(() => window.scrollTo(0, 900));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
 
@@ -49,7 +50,8 @@ test.describe('on a phone', () => {
 
     await tabBar(page).getByRole('link', {name: /group/i}).click();
     await expect(page).toHaveURL(/\/group\/activity$/);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+    // Back where you were (the browser may nudge it to keep the same post in view as the feed refreshes).
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
 
     // Tapping the tab you are in: first to its first screen, then to the top.
     await tabBar(page).getByRole('link', {name: /group/i}).click();
@@ -118,7 +120,7 @@ test('the other tabs load while the app is idle, so Events opens without waiting
   await mockApi(page, {role: 'member'});
   await page.goto('/progress');
   await expect(page.getByRole('heading', {level: 1})).toBeVisible();
-  await expect.poll(() => loads.includes('/api/me/events'), {timeout: 10_000}).toBe(true);
+  await expect.poll(() => loads.includes('/api/me/absences'), {timeout: 10_000}).toBe(true);
   await page.waitForLoadState('networkidle');
 
   const before = loads.length;
@@ -128,8 +130,9 @@ test('the other tabs load while the app is idle, so Events opens without waiting
   await expect(page.getByRole('heading', {name: 'Events', level: 1})).toBeVisible();
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   expect(Date.now() - start).toBeLessThan(1_000);
-  // Opening it asked nothing new of the server: the list came from the idle load.
-  expect(loads.slice(before).filter((path) => path === '/api/me/events')).toEqual([]);
+  // Your absence requests came from the idle load: opening Events didn't ask for them again. (The events list is also
+  // on Progress, so it shows at once and refreshes, like any screen opened again.)
+  expect(loads.slice(before).filter((path) => path === '/api/me/absences')).toEqual([]);
 });
 
 test('a cheer shows at once, and goes back if it could not be saved', async ({page}) => {

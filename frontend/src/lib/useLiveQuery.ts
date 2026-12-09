@@ -102,7 +102,6 @@ export function createLiveStore(get: (path: string) => Promise<unknown>, paused:
     entry.tiers.set(notify, tier);
     if (unused && !entry.loading && !freshPrefetch(entry)) void load(path, true);
     else if (!entry.loading) schedule(path, entry); // may poll faster now
-    entry.prefetched = false;
     return () => {
       entry.tiers.delete(notify);
       schedule(path, entry);
@@ -110,6 +109,7 @@ export function createLiveStore(get: (path: string) => Promise<unknown>, paused:
       // counts as closed: kept for a while, then forgotten.
       setTimeout(() => {
         if (entry.tiers.size || entries.get(path) !== entry) return;
+        entry.prefetched = false; // seen now: next time it opens, it loads again
         entry.lastUsed = Date.now();
         prune();
       });

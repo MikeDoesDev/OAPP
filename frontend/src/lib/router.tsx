@@ -76,12 +76,12 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * Go to another screen. Scrolls to the top like a normal page load, unless told otherwise. Resolves once the new
+ * Go to another screen. Scrolls to the top like a normal page load, unless told otherwise (`scrollTo`, `keepScroll`). Resolves once the new
  * screen is drawn (after a transition has started), so a caller can scroll it.
  */
-export function navigate(to: string, options: {replace?: boolean; keepScroll?: boolean} = {}): Promise<void> {
+export function navigate(to: string, options: {replace?: boolean; keepScroll?: boolean; scrollTo?: number} = {}): Promise<void> {
   if (to === window.location.pathname + window.location.search) {
-    if (!options.keepScroll) window.scrollTo(0, 0);
+    if (!options.keepScroll) window.scrollTo(0, options.scrollTo ?? 0);
     return Promise.resolve();
   }
   const from = currentPath();
@@ -91,7 +91,7 @@ export function navigate(to: string, options: {replace?: boolean; keepScroll?: b
     if (options.replace || modalEntry()) window.history.replaceState(null, '', to);
     else window.history.pushState(null, '', to);
     here = undefined;
-    if (!options.keepScroll) window.scrollTo(0, 0);
+    if (!options.keepScroll) window.scrollTo(0, options.scrollTo ?? 0);
   }, path === from || options.replace ? null : direction(from, path)); // a redirect (replace) has no transition
 }
 

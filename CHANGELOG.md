@@ -9,6 +9,7 @@ When it merges, the line moves under that day's date with the pull request or me
 ## Unreleased
 
 - Every screen uses the same spacing and parts, so the app feels calmer and more consistent (T20, [MikeDoesDev/OAPP#34](https://github.com/MikeDoesDev/OAPP/pull/34))
+- Each finished wave step gets a tagged GitHub release with its changelog lines (S7, [MikeDoesDev/OAPP#33](https://github.com/MikeDoesDev/OAPP/pull/33))
 - Screens no longer slide sideways on phones, and People fits small screens (T19, [MikeDoesDev/OAPP#32](https://github.com/MikeDoesDev/OAPP/pull/32))
 - Members can share their email, phone, Venmo or Zelle with other members (T25, [MikeDoesDev/OAPP#28](https://github.com/MikeDoesDev/OAPP/pull/28))
 - The app opens with a One Army launch screen and explains slow server starts (T21, [MikeDoesDev/OAPP#31](https://github.com/MikeDoesDev/OAPP/pull/31))

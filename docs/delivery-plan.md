@@ -70,11 +70,14 @@ The lead names and tags each thread when it starts, and adds `done` when its pul
 - No model names in commits, code or PRs. Use the attribution lines the thread's environment provides.
 
 ### 2.4 Pull requests
-1. Push the first commit early and open a **draft PR into `main`**, so the lead can follow along:
-   `gh api repos/MikeDoesDev/OAPP/pulls -f title="<title>" -f head=<branch> -f base=main -F draft=true -f body="<body>"`
+**One task, one pull request, opened when the work is finished** (Mike, 8 Dec). Commit and push to your branch as
+you go; the pushed branch is how the lead follows along.
+1. When the Definition of Done (2.6) is met, open **one PR into `main`**, ready for review:
+   `gh api repos/MikeDoesDev/OAPP/pulls -f title="<title>" -f head=<branch> -f base=main -F body=@<body file>`
 2. Fill in the PR body using the template in section 4 (it holds the deploy checklist).
-3. When the Definition of Done (2.6) is met, mark it ready:
-   `gh api -X POST repos/MikeDoesDev/OAPP/pulls/<n>/ccr/ready_for_review`
+3. **Review changes go on the same branch.** Push new commits; the PR updates by itself. Never open a second PR for
+   the same task. A **draft PR** is only for a task that will take more than a day, or when you want the lead's
+   early feedback; mark it ready with `gh api -X POST repos/MikeDoesDev/OAPP/pulls/<n>/ccr/ready_for_review`.
 4. **Never merge your own PR, and never push to `main`.** The lead reviews, runs the deploy checklist and tells Mike
    "ready"; **Mike presses Merge** (the lead's session is not allowed to write to `main`); the lead then checks
    production. **Any PR with a migration waits for Mike's backup first.** Merge method: **Create a merge commit**
@@ -100,8 +103,8 @@ The lead's own way of working, and the handoff between leads, is in [lead-playbo
 - **Code style.** Match the file you are in. Several older Java files are written in dense one-line style. Don't
   reformat code you aren't otherwise changing (it hides the real diff). New files follow the readable style of
   `NotificationService.java` and `SlackLinks.java`.
-- **Member privacy rules still apply** (from `docs/launch-readiness.md` and `docs/decisions.md`): an email is shown only
-  to its owner; a phone only if they opted in; proof photos only to the requester and officers; **alumni never receive
+- **Member privacy rules still apply** (from `docs/launch-readiness.md` and `docs/decisions.md`): email, phone and Venmo
+  or Zelle are shown only to their owner unless the owner shares them (D18); proof photos only to the requester and officers; **alumni never receive
   points data of any kind (D6d)**; **no member rankings (D14)**.
 - **Every endpoint enforces permissions on the server**, using the existing `MemberAccess` and `Positions` checks. Every
   write is CSRF-protected and rate-limited by the existing filter. Every officer action that changes data or exports
@@ -229,8 +232,9 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 3 | T8a | Faster repeat visits and fewer officer refreshes | `perf/cache-and-counts` | cloud | T8 | S |
 | 4 | T18 | Clean-up of old receipts and payout details | `feat/receipt-cleanup` | cloud | T5 | S |
 | 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
-| 6 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
-| 6 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
+| 6 | T28–T33 | Group and goals (see [plan-wave-6.md](plan-wave-6.md)) | see that plan | cloud | Wave 5 (T20, T24, T26) | S–M each |
+| 7 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
+| 7 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 
 S is about one session, M is one or two.
 
@@ -245,7 +249,9 @@ S is about one session, M is one or two.
   check-in changes of rotating QR (T10).
 - **Wave 5 makes it feel like a phone app** (Mike, 8 Dec): its own plan, [plan-wave-5.md](plan-wave-5.md), with the
   order of work and the lead's view on each idea.
-- **Wave 6 is conditional**: T16 only if the pilot shows that faster polling isn't enough; T17 only if the
+- **Wave 6 is group and goals** (Mike, 8 Dec): challenge totals, goal units, quieter reactions, the teammate strip
+  and the semester tracker, in its own plan, [plan-wave-6.md](plan-wave-6.md).
+- **Wave 7 is conditional**: T16 only if the pilot shows that faster polling isn't enough; T17 only if the
   organization's Slack can install an app.
 
 At most **four threads** run at once, so reviews keep pace with the work.
@@ -933,12 +939,14 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
 | S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
-| S6 | `ci/pr-labels` | Lead2? | In review | #25 | type and `migration` labels on every PR |
+| S6 | `ci/pr-labels` | OAPP · SIDE LEAD | **Merged** 8 Dec | #25 | `what-changed:` and `who-needed:` labels set by a workflow |
+| S6a | `ci/pr-labels` | OAPP · SIDE LEAD | **Merged** 8 Dec | #29 | `area:` labels, set once |
 | T8b | n/a | n/a | **Dropped** 8 Dec | | Render's edge already serves gzip and brotli (main script 376 KB → 117 KB) |
-| T19 | `fix/locked-screens` | OAPP · T19 | Queued 8 Dec | | Wave 5.1 |
-| T21 | `feat/launch-screen` | OAPP · T21 | Queued 8 Dec | | Wave 5.1; logo from `docs/brand/` |
-| T25 | `feat/contact-sharing` | OAPP · T25 | Queued 8 Dec | | Wave 5.1; migration V44; alumni see shared details |
-| T20, T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.2–5.4 |
+| T19 | `fix/locked-screens` | OAPP · T19 | **Merged** 8 Dec | #32 | no sideways overflow at 320/375 px for every screen; pinch-zoom kept |
+| T21 | `feat/launch-screen` | OAPP · T21 | **Merged** 8 Dec | #31 | traced logo 14 KB raw / 6 KB gzip; iPhone startup images |
+| T25 | `feat/contact-sharing` | OAPP · T25 | **Merged** 8 Dec | #28 | migration V44; email, phone and Venmo/Zelle sharing (D18) |
+| T20 | `design/spacing-system` | OAPP · T20 | Queued 8 Dec | | Wave 5.2, alone |
+| T22–T24, T26, T27 | see [plan-wave-5.md](plan-wave-5.md) | n/a | Planned 8 Dec | | Wave 5.3–5.4 |
 
 ---
 
@@ -956,8 +964,9 @@ You are an engineer on One Army Points (repo MikeDoesDev/OAPP). The lead enginee
 2. Branch: Mike approved the branch name `<branch>`. Create it from the latest main
    (`git fetch origin main && git checkout -b <branch> origin/main`), commit there, and push with
    `git push -u origin <branch>`. Use this name instead of any claude/... branch your environment suggests.
-3. After your first commit, open a draft pull request into main (section 2.4) and fill in the PR template and
-   deploy checklist. Mark it ready for review when the Definition of Done (2.6) is met. Never merge, never push to main.
+3. Commit and push as you go. When the Definition of Done (2.6) is met, open one pull request into main (section
+   2.4) with the PR template and deploy checklist filled in. Review fixes are new commits on the same branch. Never
+   merge, never push to main.
 4. Stay inside your task's scope. Anything else you notice goes under "Found, not fixed" in the PR.
 5. Mike is studying. Only ask him about items the spec marks "Needs Mike"; otherwise use the spec's defaults and note
    them in the PR.

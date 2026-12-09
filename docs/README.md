@@ -9,6 +9,8 @@ notes, hand-offs, old plans) is in [archive/](archive/README.md).
   PR template, and every task.
 - [plan-wave-5.md](plan-wave-5.md): Wave 5, "feels like a real app": Mike's list, the lead's view on each idea,
   the order of work and the task specs (T19–T27).
+- [plan-wave-6.md](plan-wave-6.md): Wave 6 inputs, "group and goals": Mike's ideas, answers and the lead's
+  suggestions, to become a plan with the Wave 6 lead.
 - [lead-playbook.md](lead-playbook.md): how the lead engineer works, how to hand off to a new lead each wave,
   and the current handoff.
 - [decisions.md](decisions.md): the decision log. Every organizational decision, who made it and when.

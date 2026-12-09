@@ -76,7 +76,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
       ) : !data.assigned ? (
         <JoinGroup semester={semester} placement={data.placement} refresh={live.refresh} />
       ) : view === 'activity' ? (
-        <ActivityFeed semester={semester} feed={feed} memberId={data.memberId} refresh={live.refresh} />
+        <ActivityFeed semester={semester} feed={feed} memberId={data.memberId} optimistic={live.optimistic} />
       ) : (
         <Goals semester={semester} goals={Array.isArray(data.goals) ? data.goals : []} refresh={live.refresh} />
       )}

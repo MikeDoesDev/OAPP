@@ -13,6 +13,12 @@ export type Tier = typeof LIVE | typeof ACTIVE | typeof CALM | typeof ONCE;
 
 /** After a failed load the wait doubles (2×, 4× …) up to this, so a sleeping or broken server isn't hammered. */
 export const BACKOFF_LIMIT = 120_000;
+/** A closed screen's data is kept this long, so going back to it shows the last answer at once while it refreshes. */
+export const KEEP = 10 * 60_000;
+/** At most this many closed screens' answers are kept; the oldest go first. */
+export const KEEP_MAX = 40;
+/** Data loaded ahead (prefetch) that is younger than this is shown without loading it again when its screen opens. */
+export const PREFETCH_FRESH = 60_000;
 
 export type LiveResult<T> = {data: T | null; error: string; updatedAt: Date | null};
 const EMPTY: LiveResult<never> = {data: null, error: '', updatedAt: null};
@@ -24,13 +30,16 @@ type Entry = {
   version: number; // goes up with every load; only the newest load's answer counts
   failures: number; // in a row, for the backoff
   denied: boolean; // 401 or 403: no more polling until a fresh load
+  prefetched: boolean; // loaded ahead, and no screen has used the answer yet
+  lastUsed: number; // when the last screen using it closed (or it was prefetched)
   timer?: ReturnType<typeof setTimeout>;
 };
 
 /**
  * Shared queries: however many components on screen ask for the same path, one request serves them all, refreshed at
  * the fastest tier any of them asked for. `paused` says when polling should wait (app hidden or offline); call
- * resume() when that ends.
+ * resume() when that ends. A path nobody uses never polls, but its last answer is kept a while (KEEP), so a screen
+ * opened again shows it at once and refreshes behind it.
  */
 export function createLiveStore(get: (path: string) => Promise<unknown>, paused: () => boolean) {
   const entries = new Map<string, Entry>();
@@ -68,34 +77,77 @@ export function createLiveStore(get: (path: string) => Promise<unknown>, paused:
     return entry.loading;
   }
 
+  const newEntry = (): Entry => ({result: EMPTY, tiers: new Map(), loading: null, version: 0, failures: 0, denied: false, prefetched: false, lastUsed: 0});
+  const freshPrefetch = (entry: Entry) =>
+    entry.prefetched && entry.result.data !== null && !!entry.result.updatedAt && Date.now() - entry.result.updatedAt.getTime() < PREFETCH_FRESH;
+
+  /** Forgets closed screens' answers that are too old, and the oldest beyond KEEP_MAX. */
+  function prune() {
+    const unused = [...entries].filter(([, entry]) => entry.tiers.size === 0).sort(([, a], [, b]) => b.lastUsed - a.lastUsed);
+    unused.forEach(([path, entry], i) => {
+      if (i < KEEP_MAX && Date.now() - entry.lastUsed < KEEP) return;
+      clearTimeout(entry.timer);
+      entry.version++; // an answer still on its way is ignored
+      entries.delete(path);
+    });
+  }
+
   /** Starts using a path at a tier; returns the function that stops. */
   function subscribe(path: string, tier: Tier, notify: () => void): () => void {
-    const entry = entries.get(path) ?? {result: EMPTY, tiers: new Map(), loading: null, version: 0, failures: 0, denied: false};
-    // Components already on screen share what is there or on its way. A path nobody was using (new, or left behind
-    // by the screen just closed) loads again, so a newly opened screen never starts from old data.
+    const entry = entries.get(path) ?? newEntry();
+    // Components already on screen share what is there or on its way. A screen that opens shows what is kept from
+    // last time and loads it again, so it never stays on old data; only a fresh prefetch, not yet seen, is used as is.
     const unused = entry.tiers.size === 0;
     entries.set(path, entry);
     entry.tiers.set(notify, tier);
-    if (unused) void load(path);
+    if (unused && !entry.loading && !freshPrefetch(entry)) void load(path, true);
     else if (!entry.loading) schedule(path, entry); // may poll faster now
     return () => {
       entry.tiers.delete(notify);
       schedule(path, entry);
-      // Forget the path a moment later if nobody uses it: a component that only changed tier is back by then.
+      // A moment later, if nobody uses the path any more (a component that only changed tier is back by then), it
+      // counts as closed: kept for a while, then forgotten.
       setTimeout(() => {
         if (entry.tiers.size || entries.get(path) !== entry) return;
-        entry.version++;
-        entries.delete(path);
+        entry.prefetched = false; // seen now: next time it opens, it loads again
+        entry.lastUsed = Date.now();
+        prune();
       });
     };
   }
 
+  /** Loads a path ahead of its screen (once, no polling), unless it is already in use or kept. */
+  function prefetch(path: string): Promise<void> {
+    if (entries.has(path)) return entries.get(path)!.loading ?? Promise.resolve();
+    const entry = {...newEntry(), prefetched: true, lastUsed: Date.now()};
+    entries.set(path, entry);
+    prune();
+    return load(path);
+  }
+
+  /**
+   * Shows a change on screen before the server confirms it (an optimistic update): every user of the path sees it at
+   * once, and the next load replaces it with the server's answer.
+   */
+  function change(path: string, update: (data: unknown) => unknown) {
+    const entry = entries.get(path);
+    if (!entry || entry.result.data === null) return;
+    entry.result = {...entry.result, data: update(entry.result.data)};
+    entry.tiers.forEach((_, notify) => notify());
+  }
+
+  const inUse = () => [...entries].filter(([, entry]) => entry.tiers.size > 0).map(([path]) => path);
+
   return {
     subscribe,
     load,
+    prefetch,
+    change,
     read: (path: string) => entries.get(path)?.result ?? EMPTY,
     /** Refreshes every path in use. */
-    resume: () => entries.forEach((_, path) => void load(path)),
+    resume: () => inUse().forEach((path) => void load(path)),
+    /** Loads every path in use again now (pull to refresh); resolves when they have all answered or failed. */
+    refreshAll: () => Promise.all(inUse().map((path) => load(path, true))).then(() => undefined),
     /** Resolves once every load on its way now has answered or failed. */
     settled: () => Promise.all([...entries.values()].map((entry) => entry.loading)).then(() => undefined),
   };
@@ -112,6 +164,10 @@ if (typeof window !== 'undefined') {
 
 /** Resolves once every query loading now has answered or failed: the launch screen waits for the first screen's data. */
 export const liveQueriesSettled = store.settled;
+/** Loads a screen's first data ahead of time, while the app is idle (app/prefetch.ts). */
+export const prefetchQuery = store.prefetch;
+/** Loads everything on screen again (pull to refresh). */
+export const refreshLiveQueries = store.refreshAll;
 
 /**
  * Loads `path` (null: nothing yet) and keeps it fresh at `tier`, which may depend on the data (e.g. LIVE only while an
@@ -125,5 +181,25 @@ export function useLiveQuery<T>(path: string | null, tier: Tier | ((data: T | nu
   const refresh = useCallback(() => {
     if (path) void store.load(path, true);
   }, [path]);
-  return {...result, every, refresh};
+  /**
+   * A small action shown at once (cheers, reactions, marking read): `update` changes the data on screen, `save` tells
+   * the server. Success loads the server's answer; failure puts back what was there and passes the error on.
+   */
+  const optimistic = useCallback(
+    async (update: (data: T) => T, save: () => Promise<unknown>) => {
+      if (!path) return;
+      const before = store.read(path).data;
+      store.change(path, (data) => update(data as T));
+      try {
+        await save();
+      } catch (e) {
+        store.change(path, () => before);
+        throw e;
+      } finally {
+        void store.load(path, true);
+      }
+    },
+    [path],
+  );
+  return {...result, every, refresh, optimistic};
 }

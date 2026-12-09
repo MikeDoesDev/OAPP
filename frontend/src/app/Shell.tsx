@@ -16,7 +16,8 @@ import {
 import {AccountAvatarLink, AccountLink, useAccount} from '@/app/Account';
 import {InstallHint} from '@/app/InstallHint';
 import {OfflineBanner} from '@/app/OfflineBanner';
-import {Screen} from '@/app/Screen';
+import {prefetchTabs, Screen} from '@/app/Screen';
+import {whenIdle} from '@/app/prefetch';
 import {useSession} from '@/app/session';
 import {TabBar, type Tab} from '@/app/TabBar';
 import {ThemeToggle} from '@/app/ThemeToggle';
@@ -80,6 +81,12 @@ export function Shell({path, error}: {path: string; error: string}) {
   useEffect(() => {
     if (path === '/') navigate(alumnus ? '/members' : '/progress', {replace: true, keepScroll: true});
   }, [path, alumnus]);
+
+  // While idle, fetch the other tabs' code and first data, so a tab tap shows content at once (T24a).
+  useEffect(() => {
+    if (alumnus || !semester) return;
+    return whenIdle(() => prefetchTabs(semester));
+  }, [alumnus, semester]);
 
   // Phone tab bar (spec decision 23): the same five for members and officers. Officer Portal is first in More,
   // and More carries the officer's waiting count. Me opens from your photo in the top bar.
@@ -181,9 +188,12 @@ export function Shell({path, error}: {path: string; error: string}) {
         )}
         {error && <ErrorMessage message={error} />}
         {(path === '/' || path === '/progress') && <InstallHint />}
-        <Suspense fallback={<ScreenSkeleton label="Opening this screen" />}>
-          <Screen path={path} />
-        </Suspense>
+        {/* The part that moves in a screen transition (lib/router.tsx); the bars around it stay put. */}
+        <div className="screen-view">
+          <Suspense fallback={<ScreenSkeleton label="Opening this screen" />}>
+            <Screen path={path} />
+          </Suspense>
+        </div>
         <footer className="page-footer">Times shown in Central Time. Attendance credit is confirmed by the server.</footer>
       </main>
       <TabBar tabs={alumnus ? alumniTabs : tabs} />

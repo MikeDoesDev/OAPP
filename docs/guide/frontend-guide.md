@@ -62,7 +62,9 @@ My progress and check-in belong in the first download. The build warns if the ma
 Screens must tolerate a missing or oddly shaped response without crashing (`Array.isArray(...)`, optional
 chaining); one bad response should cost one section, not the whole app.
 
-Writes go through `api.post` (it fetches the CSRF token first) and then `refresh()`.
+Writes go through `api.post` (it fetches the CSRF token first) and then `refresh()`. For a small, safe action
+(a cheer, a reaction, mark as read) use `optimistic(update, save)`: the screen changes first, and goes back if the
+save fails.
 
 ## Launch screen
 

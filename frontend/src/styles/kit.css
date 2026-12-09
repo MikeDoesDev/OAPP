@@ -159,6 +159,37 @@
   :where(a[href],button,summary,[role="button"]):active{transform:none}
 }
 
+/* ---------- Screen transitions (T24a, lib/router.tsx) ----------
+   Only the screen moves: a short slide and fade going into a screen or back out, a cross-fade between tabs. The
+   bars around it swap in place. Taps go straight through to the new screen while it settles. Reduced motion: none
+   (the router doesn't start one). */
+.screen-view{view-transition-name:screen}
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root),::view-transition-group(screen){animation:none}
+::view-transition-old(screen),::view-transition-new(screen){animation-duration:var(--motion-move);animation-timing-function:var(--ease-out)}
+::view-transition-old(screen){animation-name:screen-leave}
+::view-transition-new(screen){animation-name:screen-enter}
+[data-screen-change="forward"]::view-transition-old(screen){animation-name:screen-leave-left}
+[data-screen-change="forward"]::view-transition-new(screen){animation-name:screen-enter-right}
+[data-screen-change="back"]::view-transition-old(screen){animation-name:screen-leave-right}
+[data-screen-change="back"]::view-transition-new(screen){animation-name:screen-enter-left}
+@keyframes screen-leave{to{opacity:0}}
+@keyframes screen-enter{from{opacity:0}}
+@keyframes screen-leave-left{to{opacity:0;transform:translateX(calc(-1*var(--space-6)))}}
+@keyframes screen-enter-right{from{opacity:0;transform:translateX(var(--space-6))}}
+@keyframes screen-leave-right{to{opacity:0;transform:translateX(var(--space-6))}}
+@keyframes screen-enter-left{from{opacity:0;transform:translateX(calc(-1*var(--space-6)))}}
+
+/* ---------- Pull to refresh (T24a, app/PullToRefresh.tsx) ----------
+   A round marker that slides out from under the phone's top bar as you pull, turns, and spins while loading.
+   (The screen area is its own layer for transitions, so the marker sits under the bar, which is what we want.) */
+.pull-refresh{position:fixed;z-index:60;top:calc(16px + env(safe-area-inset-top));left:50%;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--radius-pill);background:var(--surface);color:var(--muted);border:var(--card-border);box-shadow:var(--shadow-pop);pointer-events:none;transition:transform var(--motion-quick) var(--ease-out),opacity var(--motion-quick)}
+.pull-refresh.held{transition:none}
+.pull-refresh.ready,.pull-refresh.refreshing{color:var(--primary)}
+.pull-refresh.refreshing svg{animation:pull-spin .8s linear infinite}
+@keyframes pull-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.pull-refresh.refreshing svg{animation:none}}
+
 /* ---------- Phone tap targets (mobile-ux-plan item 9) ----------
    44 px on every control people tap with a thumb. Where the visual should stay small (a name in a sentence, a phone
    number), only the hit area grows. Month-grid days are already whole-cell targets. */

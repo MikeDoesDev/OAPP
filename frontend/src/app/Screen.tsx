@@ -1,12 +1,17 @@
 import {Suspense, useEffect} from 'react';
 import {onDemand} from '@/app/onDemand';
+import {PullToRefresh} from '@/app/PullToRefresh';
 import {useSession} from '@/app/session';
 import {Button} from '@/components/ui/button';
 import {CheckIn} from '@/features/events/CheckIn';
 import {NotificationCenter} from '@/features/notifications';
 import {PageHeader, SkeletonRows} from '@/components/kit';
 import {ProgressPage} from '@/features/progress/ProgressPage';
+import {eventPaths} from '@/features/events/api';
+import {groupPaths} from '@/features/group/api';
+import {progressPaths} from '@/features/progress/api';
 import {isWithin, Link, matchPath, navigate} from '@/lib/router';
+import {prefetchQuery} from '@/lib/useLiveQuery';
 
 // The first download holds only what opening the app needs: the shell, My progress and check-in. Every other screen
 // downloads the first time it opens (Shell shows a skeleton meanwhile), so members never download officer screens.
@@ -23,6 +28,23 @@ const ReimbursementsPage = onDemand(() => import('@/features/finance/Reimburseme
 const OfficerPortal = onDemand(() => import('@/features/officer/OfficerPortal'), (m) => m.OfficerPortal);
 const RecapPage = onDemand(() => import('@/features/recap/RecapPage'), (m) => m.RecapPage);
 const SemesterCreator = onDemand(() => import('@/features/officer/SemesterTab'), (m) => m.SemesterCreator);
+
+/**
+ * The tabs' screens and the first data each one asks for, fetched ahead while the app is idle (Shell, T24a), so a tab
+ * tap draws content at once. Loads each once; the screen keeps it fresh at its own tier when it opens.
+ */
+export function prefetchTabs(semester: string) {
+  [EventsPage, Leadership, MembersPage, MorePage].forEach((screen) => screen.preload());
+  [
+    progressPaths.mine(semester),
+    progressPaths.requirements(semester),
+    eventPaths.list(semester),
+    eventPaths.absences(semester),
+    '/api/leadership/' + semester + '/access',
+    groupPaths.home(semester),
+    '/api/members',
+  ].forEach((path) => void prefetchQuery(path));
+}
 
 /** My attendance moved onto Progress (Phase 1); old links still land on it. */
 function ToMyRecord() {
@@ -66,14 +88,30 @@ export function Screen({path}: {path: string}) {
       </section>
     );
 
-  if (path === '/' || path === '/progress') return <ProgressPage semester={semester} name={member.displayName} />;
+  // Progress, Events and Group load again with a pull from the top (T24a).
+  if (path === '/' || path === '/progress')
+    return (
+      <PullToRefresh>
+        <ProgressPage semester={semester} name={member.displayName} />
+      </PullToRefresh>
+    );
   if (path === '/recap') return <RecapPage />;
-  if (path === '/events' || path === '/events/calendar') return <EventsPage semester={semester} view={path === '/events' ? 'list' : 'calendar'} />;
+  if (path === '/events' || path === '/events/calendar')
+    return (
+      <PullToRefresh>
+        <EventsPage semester={semester} view={path === '/events' ? 'list' : 'calendar'} />
+      </PullToRefresh>
+    );
   const eventId = matchPath('/events/:id', path)?.id;
   if (eventId) return <EventDetail semester={semester} id={eventId} />;
   if (path === '/attendance') return <ToMyRecord />;
   if (path === '/group/month') return <MyMonthPage />;
-  if (isWithin('/group', path)) return <Leadership key={semester} semester={semester} path={path} />;
+  if (isWithin('/group', path))
+    return (
+      <PullToRefresh>
+        <Leadership key={semester} semester={semester} path={path} />
+      </PullToRefresh>
+    );
   if (isWithin('/officer', path) && isOfficer) return <OfficerPortal key={semester} semester={semester} path={path} />;
   return <NotFound />;
 }

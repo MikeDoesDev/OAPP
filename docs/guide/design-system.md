@@ -209,6 +209,23 @@ must reach the server inside the event's window.
 **Motion.** Sheets slide up, dialogs and toasts fade in, the confetti falls once. Motion is 150–250 ms, ease-out,
 and never blocks a tap. All of it is off under "reduce motion" (instant, or a fade at most).
 
+**Changing screens** (`lib/router.tsx`, `kit.css`). Only the screen area moves, with a View Transition: deeper
+screens slide in from the right, Back slides them out, and a change of tab cross-fades. A tap during a transition
+ends it at once, and nothing moves under reduced motion or where the browser has no View Transitions (or, on Back,
+when the phone already animated it). New screens get this for free through `navigate` and `Link`.
+
+**Tabs remember where you were** (`app/tabMemory.ts`, phone tab bar). Each tab returns to the last screen open in it,
+scrolled where you left it. Tapping the tab you are on goes to its first screen, then to the top.
+
+**Pull to refresh** (`app/PullToRefresh.tsx`). Progress, Events and Group load again when pulled down from the top
+(touch only, never from inside a sheet). Wrap a whole screen in `Screen.tsx`, not a part of one.
+
+**Quick actions show at once.** A cheer, a reaction or "mark as read" changes the screen before the server answers,
+and goes back with an error toast if the save fails: use `optimistic(update, save)` from `useLiveQuery`. Anything
+that costs points or can't be undone still waits for the server.
+
+**No jumps while loading.** Photos have a fixed frame (`aspect-ratio`) so the page doesn't move when they arrive.
+
 **Pressed states.** Everything tappable answers the touch within 100 ms, from `kit.css`, not per screen: controls
 (buttons, tabs, chips, rows) press in and darken; whole cards that open something darken and give a little; anything
 else (a link in a sentence, a fold's summary) dims. Under reduced motion nothing moves, only the darken or dim. A new

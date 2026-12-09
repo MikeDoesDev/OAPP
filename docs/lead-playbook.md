@@ -176,16 +176,15 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 9 December 2026, morning: Wave 5.3 merged (v0.5.3); 5.4 half done. Lead: "OAPP · lead · wave-5.2–6".**
+**As of 9 December 2026: Wave 5 merged (v0.5.4). Wave 6.1 queued. Lead: "OAPP · lead · wave-5.2–6".**
 
-- **Merged:** everything through Wave 5.3 plus T27 (T19–T25, T24a, T27, S1–S7a). Migrations V1–V45; T26 takes V46,
-  so the next free is V47 after it. Releases v0.5.1, v0.5.2, v0.5.3 published by the workflow.
-- **Running:** T26 (profiles v2, `feat/profile-v2`, needs Mike's backup before merge); its merge completes 5.4 and
-  becomes v0.5.4.
+- **Merged:** all of Wave 5 (T19–T27, T24a) and S1–S7a. Migrations V1–V46; next free V47 (T28 and T29 both need
+  one: the second to merge takes V48). Next free decision: D21. Releases v0.5.1–v0.5.4 published by the workflow.
+- **Wave 6.1 queued:** T28 challenge totals, T29 goal units and Only me, T30 quiet reactions. Then 6.2 (T31, T32)
+  after T29, then 6.3 (T33). Versions: v0.6.1, v0.6.2, v0.6.3.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
   `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Next, in order:** T26, then Wave 6 (`docs/plan-wave-6.md`, T28–T33, approved by
-  Mike), which starts once T20, T24 and T26 have merged. T16 and T17 move to Wave 7.
+- **Plan:** `docs/plan-wave-6.md` (section 4's "next free V45" is out of date: use V47). T16 and T17 move to Wave 7.
 - **Follow-ups from 5.1–5.3:** unused Gladiator Dash styles after T23 (`.gd-panel`, `.gd-text`, `.gd-list` in
   styles.css; `.gd-row .check-text`, `.gd-row-action`, `.gd-request-list`, `.gd-summary` in screens.css); iPad startup images; name one canonical
   navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method

@@ -10,6 +10,11 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+## v0.5.4 (9 December 2026)
+<!-- commit: 22b72a1b0dda43408dd589132e4aa9bcefbf61e8 -->
+
+Wave 5.4: Wave 5 is complete.
+
 - Profiles have a color band, pronouns, role badges and an About me, edited with a live preview (T26, [MikeDoesDev/OAPP#43](https://github.com/MikeDoesDev/OAPP/pull/43))
 
 ## v0.5.3 (9 December 2026)

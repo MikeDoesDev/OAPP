@@ -954,7 +954,9 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T24a | `feat/app-feel-2` | OAPP · T24 | **Merged** 9 Dec | #41 | part 2: transitions, tab memory, idle prefetch, pull to refresh, optimistic updates; release v0.5.3 |
 | T27 | `feat/accountability-buddy` | OAPP · T27 | **Merged** 9 Dec | #40 | migration V45; setting Off / Officers only / Everyone, default Off (decision 17) |
 | T26 | `feat/profile-v2` | OAPP · T26 | **Merged** 9 Dec | #43 | migration V46; six accent presets (`accents.ts`); release v0.5.4, Wave 5 done |
-| T28–T30 | see [plan-wave-6.md](plan-wave-6.md) | n/a | Queued 9 Dec | | Wave 6.1; T28 and T29 take V47/V48 |
+| T28 | `feat/challenge-totals` | OAPP · T28 | **Merged** 9 Dec | #45 | migration V47; groups ranked by Total or Per member; `lib/units.ts` |
+| T29 | `feat/goal-units` | OAPP · T29 | Running 9 Dec | | migration V48; D21; Only me |
+| T30 | `design/quiet-reactions` | OAPP · T30 | **Merged** 9 Dec | #46 | reaction chips and folded comments; frontend only |
 
 ---
 

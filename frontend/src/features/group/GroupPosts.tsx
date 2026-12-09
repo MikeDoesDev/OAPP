@@ -54,8 +54,28 @@ export function PostComposer({semester, onPosted}: {semester: string; onPosted: 
   );
 }
 
-/** One post with its reactions. Tapping a reaction adds or removes yours; its label lists who reacted. */
-export function PostItem({post, onChange}: {post: GroupPost; onChange: () => void}) {
+/** Adds or removes your reaction on one post, as the server will (an optimistic update before it answers). */
+export function withReaction(posts: GroupPost[], id: string, emoji: string, on: boolean): GroupPost[] {
+  return posts.map((post) => {
+    if (post.id !== id) return post;
+    const others = post.reactions.filter((r) => r.emoji !== emoji);
+    const was = post.reactions.find((r) => r.emoji === emoji);
+    if (!was && !on) return post;
+    const count = (was?.count ?? 0) + (on === !!was?.mine ? 0 : on ? 1 : -1);
+    const now = {emoji, count, mine: on, names: was?.names ?? []};
+    return {...post, reactions: count > 0 ? (was ? post.reactions.map((r) => (r.emoji === emoji ? now : r)) : [...others, now]) : others};
+  });
+}
+
+/**
+ * One post with its reactions. Tapping a reaction adds or removes yours, shown at once (`optimistic`, the feed's
+ * useLiveQuery); its label lists who reacted.
+ */
+export function PostItem({post, onChange, optimistic}: {
+  post: GroupPost;
+  onChange: () => void;
+  optimistic: (update: (posts: GroupPost[]) => GroupPost[], save: () => Promise<unknown>) => Promise<void>;
+}) {
   const toast = useToast();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
@@ -75,7 +95,11 @@ export function PostItem({post, onChange}: {post: GroupPost; onChange: () => voi
       setBusy(false);
     }
   }
-  const react = (emoji: string, on: boolean) => run(() => api.post(`/api/group/posts/${post.id}/react`, {emoji, on}));
+  const react = (emoji: string, on: boolean) =>
+    optimistic(
+      (posts) => withReaction(posts, post.id, emoji, on),
+      () => api.post(`/api/group/posts/${post.id}/react`, {emoji, on}),
+    ).catch((e: Error) => toast.error(e.message));
   const unused = REACTIONS.filter((r) => !post.reactions.some((x) => x.emoji === r));
 
   return (

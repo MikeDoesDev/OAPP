@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Sheets swipe closed, tabs remember where you were, and screens change with a short transition (T24a, [MikeDoesDev/OAPP#41](https://github.com/MikeDoesDev/OAPP/pull/41))
 - Sheets swipe closed and the phone's Back closes them first; the app reopens instantly (T24, [MikeDoesDev/OAPP#39](https://github.com/MikeDoesDev/OAPP/pull/39))
 - Home shows the next three events with their points, and which are mandatory (T22, [MikeDoesDev/OAPP#37](https://github.com/MikeDoesDev/OAPP/pull/37))
 - Accountability buddies, ready for the officers to switch on: two members who both agree see each other's progress and can check in (T27, [MikeDoesDev/OAPP#40](https://github.com/MikeDoesDev/OAPP/pull/40))

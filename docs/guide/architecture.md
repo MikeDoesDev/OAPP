@@ -129,7 +129,10 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
   - `ACTIVE`, every 30 seconds: officer request queues, the officer's waiting count and the notification bell;
   - `CALM`, every 2 minutes: member pages such as Progress, Events and Group, and most officer lists;
   - `ONCE`: load once, then refresh on return to the app or after a save.
-  Components on screen that ask for the same path share one request. Polling stops while the page is hidden or the
+  Components on screen that ask for the same path share one request. A screen opened again shows its last data at
+  once and refreshes it in the background (kept 10 minutes, at most 40 paths). When the app is idle and online, the
+  shell loads the other tabs' code and first data once (`app/prefetch.ts`, `prefetchTabs` in `Screen.tsx`); it skips
+  Data Saver and never polls. Pull to refresh reloads every path on screen (`refreshLiveQueries`). Polling stops while the page is hidden or the
   device is offline. After a failed refresh the wait doubles (2×, 4× …, at most 2 minutes) until one succeeds; the
   last data stays on screen with a warning. A `401` or `403` clears it and stops polling.
 - Only the shell, My progress and check-in are in the first download. Every other screen (and the Leadership

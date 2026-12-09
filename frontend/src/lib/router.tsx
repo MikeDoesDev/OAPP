@@ -1,4 +1,5 @@
 import {useEffect, useId, useRef, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent} from 'react';
+import {flushSync} from 'react-dom';
 
 /**
  * A very small client-side router built on the History API.
@@ -10,25 +11,88 @@ const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  window.addEventListener('popstate', listener);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener('popstate', listener);
   };
 }
 
 const currentPath = () => window.location.pathname;
 
-/** Go to another screen. Scrolls to the top like a normal page load, unless told otherwise. */
-export function navigate(to: string, options: {replace?: boolean; keepScroll?: boolean} = {}) {
-  if (to !== window.location.pathname + window.location.search) {
+/*
+ * Screen transitions (T24a), where the browser has View Transitions: a short slide for going into a screen and back,
+ * a cross-fade between tabs, nothing with reduced motion. Only the screen moves (styles.css, .screen-view); the bars
+ * stay put. A tap during a transition ends it at once and lands on the new screen: it never waits.
+ */
+type Direction = 'forward' | 'back' | 'across';
+let running: {skipTransition: () => void} | null = null;
+
+/** Which way a change of address goes: deeper into a section, back out of it, or across to another. */
+export function direction(from: string, to: string): Direction {
+  const a = from.split('/').filter(Boolean);
+  const b = to.split('/').filter(Boolean);
+  if (a[0] !== b[0] || a.length === b.length) return 'across';
+  return b.length > a.length ? 'forward' : 'back';
+}
+
+/** Shows the screen for the address `change` moves to, with a transition when the screen itself changes. */
+function show(change: () => void, way: Direction | null): Promise<void> {
+  const notify = () => listeners.forEach((listener) => listener());
+  const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!way || !motion || !document.startViewTransition) {
+    change();
+    notify();
+    return Promise.resolve();
+  }
+  running?.skipTransition();
+  document.documentElement.dataset.screenChange = way;
+  // The new screen must be drawn before the browser takes its picture of it.
+  const transition = document.startViewTransition(() => {
+    change();
+    flushSync(notify);
+  });
+  running = transition;
+  void transition.finished.finally(() => {
+    if (running !== transition) return;
+    running = null;
+    delete document.documentElement.dataset.screenChange;
+  });
+  return transition.updateCallbackDone;
+}
+
+if (typeof window !== 'undefined') {
+  // The address has already changed when Back fires: show the screen for it (going back), unless only a sheet closed.
+  let shown = currentPath();
+  window.addEventListener('popstate', (event) => {
+    const from = shown;
+    shown = currentPath();
+    // iPhone's edge swipe draws its own transition; don't add a second one.
+    const own = from !== shown && !(event as PopStateEvent & {hasUAVisualTransition?: boolean}).hasUAVisualTransition;
+    void show(() => {}, own ? 'back' : null);
+  });
+  window.addEventListener('pointerdown', () => running?.skipTransition(), {capture: true});
+  listeners.add(() => {
+    shown = currentPath();
+  });
+}
+
+/**
+ * Go to another screen. Scrolls to the top like a normal page load, unless told otherwise (`scrollTo`, `keepScroll`). Resolves once the new
+ * screen is drawn (after a transition has started), so a caller can scroll it.
+ */
+export function navigate(to: string, options: {replace?: boolean; keepScroll?: boolean; scrollTo?: number} = {}): Promise<void> {
+  if (to === window.location.pathname + window.location.search) {
+    if (!options.keepScroll) window.scrollTo(0, options.scrollTo ?? 0);
+    return Promise.resolve();
+  }
+  const from = currentPath();
+  const path = new URL(to, window.location.href).pathname;
+  return show(() => {
     // Leaving from a sheet (open or spent) takes its place in the history, so Back returns to the screen under it.
     if (options.replace || modalEntry()) window.history.replaceState(null, '', to);
     else window.history.pushState(null, '', to);
     here = undefined;
-    listeners.forEach((listener) => listener());
-  }
-  if (!options.keepScroll) window.scrollTo(0, 0);
+    if (!options.keepScroll) window.scrollTo(0, options.scrollTo ?? 0);
+  }, path === from || options.replace ? null : direction(from, path)); // a redirect (replace) has no transition
 }
 
 /** The current path, e.g. "/events/123". Re-renders the component when it changes. */

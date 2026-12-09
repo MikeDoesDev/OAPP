@@ -1,9 +1,8 @@
-import {useState} from 'react';
 import {Heart, Trophy} from 'lucide-react';
 import {useToast} from '@/components/feedback';
 import {EmptyState, Section} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {cheerUpdate, type FeedItem} from '@/features/group/api';
+import {cheerUpdate, type FeedItem, type GroupHome} from '@/features/group/api';
 import {PostComposer, PostItem, postPaths, type GroupPost} from '@/features/group/GroupPosts';
 import {useMarkPostsSeen} from '@/features/group/unread';
 import {Avatar} from '@/features/me/Profile';
@@ -30,24 +29,27 @@ function activityText(item: FeedItem): string {
  * The group's shared space: posts from members (mobile-ux-plan item 4) and goal activity, newest first. Refreshes
  * itself every few seconds while open, so new posts appear without reloading.
  */
-export function ActivityFeed({semester, feed, memberId, refresh}: {semester: string; feed: FeedItem[]; memberId: string; refresh: () => void}) {
+export function ActivityFeed({semester, feed, memberId, optimistic}: {
+  semester: string;
+  feed: FeedItem[];
+  memberId: string;
+  /** The Group page's optimistic update (useLiveQuery), so a cheer shows at once. */
+  optimistic: (update: (home: GroupHome) => GroupHome, save: () => Promise<unknown>) => Promise<void>;
+}) {
   const postsLive = useLiveQuery<GroupPost[]>(postPaths.list(semester), CALM);
   const posts = Array.isArray(postsLive.data) ? postsLive.data : [];
   // Opening Activity (and each newer post while it's open) clears the dot on the Group tab.
   useMarkPostsSeen(Array.isArray(postsLive.data) ? posts[0]?.id ?? 'none' : undefined);
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
 
-  async function cheer(item: FeedItem) {
-    setBusy(true);
-    try {
-      await cheerUpdate(item.id, !item.cheered);
-      refresh();
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  // Shown at once; a refusal puts it back and says why.
+  function cheer(item: FeedItem) {
+    const cheered = !item.cheered;
+    const flip = (home: GroupHome): GroupHome => ({
+      ...home,
+      feed: home.feed?.map((f) => (f.id === item.id ? {...f, cheered, cheers: f.cheers + (cheered ? 1 : -1)} : f)),
+    });
+    optimistic(flip, () => cheerUpdate(item.id, cheered)).catch((e: Error) => toast.error(e.message));
   }
 
   type Entry = {kind: 'post'; at: string; post: GroupPost} | {kind: 'activity'; at: string; item: FeedItem};
@@ -81,7 +83,7 @@ export function ActivityFeed({semester, feed, memberId, refresh}: {semester: str
       <PostComposer semester={semester} onPosted={postsLive.refresh} />
       <ol className="activity">
         {entries.map((entry) => entry.kind === 'post' ? (
-          <PostItem key={'p' + entry.post.id} post={entry.post} onChange={postsLive.refresh} />
+          <PostItem key={'p' + entry.post.id} post={entry.post} onChange={postsLive.refresh} optimistic={postsLive.optimistic} />
         ) : ((item) => (
           <li key={item.id} className={'activity-item activity-' + item.kind.toLowerCase()}>
             <Link to={'/members/' + item.member_id} className="activity-avatar" aria-hidden="true" tabIndex={-1}>
@@ -104,8 +106,7 @@ export function ActivityFeed({semester, feed, memberId, refresh}: {semester: str
               className={'cheer' + (item.cheered ? ' cheered' : '')}
               aria-pressed={item.cheered}
               aria-label={`${item.cheered ? 'Remove your cheer' : 'Cheer'} for ${item.display_name}, ${item.cheers} so far`}
-              disabled={busy}
-              onClick={() => void cheer(item)}
+              onClick={() => cheer(item)}
             >
               <Heart size={18} aria-hidden="true" />
               <span aria-hidden="true">{item.cheers}</span>

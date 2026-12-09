@@ -1,9 +1,15 @@
 import {api} from '@/lib/api';
+import type {GoalUnit} from '@/lib/units';
 
 /* The Group tab: goals, logging and the group's activity feed. Only members of the same group can read these. */
 
-/** DONE: one thing to finish. COUNT: a number to reach, or a tally with no target. HABIT: times per week. */
+/** DONE: one thing to finish. COUNT: an amount to reach, or a tally with no target. HABIT: an amount per week. */
 export type GoalKind = 'DONE' | 'COUNT' | 'HABIT';
+
+/** GROUP: the group sees it (the default). ONLY_ME: only its owner does, with its logs, photos and comments. */
+export type GoalVisibility = 'GROUP' | 'ONLY_ME';
+
+export type {GoalUnit};
 
 export type GroupGoal = {
   id: string;
@@ -11,11 +17,19 @@ export type GroupGoal = {
   display_name: string;
   title: string;
   kind: GoalKind;
+  /** Missing from servers before T29: Times. Amounts are stored in the unit's steps (tenths of a mile; see lib/units). */
+  unit?: GoalUnit;
+  visibility?: GoalVisibility;
+  /** A profile color preset's key (features/me/accents.ts), or none. */
+  color?: string | null;
+  emoji?: string | null;
   target: number | null;
   /** All-time total. */
   progress: number;
   /** What was logged since Monday (Central Time); what a habit is measured by. */
   week_progress: number;
+  /** Whether any progress was ever logged: the unit is fixed from then on. */
+  has_logs?: boolean;
   due_on: string | null;
   completed_at: string | null;
   mine: boolean;
@@ -36,6 +50,7 @@ export type FeedItem = {
   goal_id: string;
   goal_title: string;
   goal_kind: GoalKind;
+  goal_unit?: GoalUnit;
   goal_target: number | null;
   goal_progress: number;
   cheers: number;
@@ -85,9 +100,20 @@ export const withdrawPlacement = (semester: string, requestId: string) =>
 export const approvePlacement = (id: string, groupId: string) => api.post<{status: string}>(`/api/leadership/placements/${id}/approve`, {groupId});
 export const declinePlacement = (id: string, note: string | null) => api.post<{status: string}>(`/api/leadership/placements/${id}/decline`, {note});
 
-export type ArchivedGoal = {id: string; title: string; kind: GoalKind; target: number | null; progress: number};
+export type ArchivedGoal = {id: string; title: string; kind: GoalKind; unit?: GoalUnit; target: number | null; progress: number};
 
-export type NewGoal = {title: string; kind: GoalKind; target: number | null; dueOn: string | null};
+/** What the add and edit sheets send. Amounts are stored amounts (lib/units toStored). */
+export type GoalFields = {
+  title: string;
+  target: number | null;
+  dueOn: string | null;
+  unit: GoalUnit;
+  visibility: GoalVisibility;
+  color: string | null;
+  emoji: string | null;
+};
+
+export type NewGoal = GoalFields & {kind: GoalKind};
 
 export const groupPaths = {
   home: (semester: string) => '/api/group/' + semester,
@@ -96,24 +122,10 @@ export const groupPaths = {
 };
 
 export const createGoal = (semester: string, goal: NewGoal) => api.post<{id: string}>(`/api/group/${semester}/goals`, goal);
-export const editGoal = (id: string, goal: {title: string; target: number | null; dueOn: string | null}) => api.post<unknown>('/api/group/goals/' + id, goal);
+export const editGoal = (id: string, goal: GoalFields) => api.post<unknown>('/api/group/goals/' + id, goal);
 export const logProgress = (id: string, amount: number, note: string | null) =>
   api.post<{progress: number; completed: boolean}>(`/api/group/goals/${id}/log`, {amount, note});
 export const setGoalCompleted = (id: string, on: boolean) => api.post<unknown>(`/api/group/goals/${id}/complete`, {on});
 export const setGoalArchived = (id: string, on: boolean) => api.post<unknown>(`/api/group/goals/${id}/archive`, {on});
 export const commentOnGoal = (id: string, body: string) => api.post<unknown>(`/api/group/goals/${id}/comments`, {body});
 export const cheerUpdate = (id: string, on: boolean) => api.post<unknown>(`/api/group/updates/${id}/cheer`, {on});
-
-/** How far along a goal is, in the words a member would use. */
-export function goalProgressText(g: Pick<GroupGoal, 'kind' | 'target' | 'progress' | 'week_progress' | 'completed_at'>): string {
-  if (g.kind === 'DONE') return g.completed_at ? 'Done' : 'Not done yet';
-  if (g.kind === 'HABIT') return `${g.week_progress} of ${g.target} this week`;
-  return g.target === null ? `${g.progress} so far` : `${g.progress} of ${g.target}`;
-}
-
-/** 0 to 1 for the progress bar, or null when the goal has no finish line. */
-export function goalFraction(g: Pick<GroupGoal, 'kind' | 'target' | 'progress' | 'week_progress' | 'completed_at'>): number | null {
-  if (g.kind === 'DONE') return g.completed_at ? 1 : 0;
-  if (g.target === null || g.target === 0) return null;
-  return Math.min(1, (g.kind === 'HABIT' ? g.week_progress : g.progress) / g.target);
-}

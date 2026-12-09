@@ -110,8 +110,9 @@ export function PrivacyPage() {
                 phone or email you want to be paid with.
               </li>
               <li>
-                <strong>Group activity:</strong> your goals and updates, group posts, cheers and reactions, bulletin
-                replies and poll votes. In an anonymous poll, the app never shows anyone who chose what.
+                <strong>Group activity:</strong> your goals (with what they count, their color and emoji, and whether
+                your group sees them) and updates, group posts, cheers and reactions, bulletin replies and poll votes. In
+                an anonymous poll, the app never shows anyone who chose what.
               </li>
               <li>
                 <strong>Accountability buddies</strong> (only once officers switch them on): who invited whom, whether
@@ -162,7 +163,13 @@ export function PrivacyPage() {
                 <strong>Proof photos</strong> on point requests are seen only by you and officers, never other members.
               </li>
               <li>
-                <strong>Goal and challenge photos</strong> are seen by your group.
+                <strong>Your goals</strong>, with their progress, notes, photos and the comments on them, are seen by
+                your group, unless you set a goal to <strong>Only me</strong>: then only you see it, and it's left out
+                of everything your group sees, counts included. Switching it back shows it again; nothing is deleted.
+                Officers see your goals only if they're in your group.
+              </li>
+              <li>
+                <strong>Challenge photos</strong> are seen by your group.
               </li>
               <li>
                 <strong>Reimbursements, receipts and payout handles</strong> are seen only by you and the officers who

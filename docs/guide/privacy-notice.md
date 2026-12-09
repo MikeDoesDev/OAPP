@@ -37,6 +37,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Profiles v2 (T26, D20, 9 December):** "What we store" adds pronouns and a profile color; "Who can see what"
   adds them to the profile members and alumni see, with the badges the app adds from its records (positions, group
   this semester, "Member since").
+- **Goal visibility (T29, D21, 9 December):** "Who can see what" says goals, with their progress, notes, photos and
+  comments, are seen by the group unless the member sets a goal to Only me, which leaves it out of every group view
+  and count; "What we store" adds each goal's unit, color, emoji and visibility.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

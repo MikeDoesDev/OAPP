@@ -14,7 +14,7 @@ public class LeadershipController{
  private boolean manager(UUID m,UUID s){return Positions.leadsChallenges(db,m,s);}
  private UUID officer(OidcUser u,UUID s){UUID m=member(u);if(!manager(m,s))throw denied();return m;}
  private UUID group(UUID m,UUID s){var rows=db.queryForList("SELECT group_id FROM group_members WHERE member_id=? AND semester_id=?",m,s);if(rows.isEmpty())throw denied();return (UUID)rows.getFirst().get("group_id");}
- private Map<String,Object> goal(UUID m,UUID id){var rows=db.queryForList("SELECT g.* FROM personal_goals g JOIN leadership_groups t ON t.id=g.group_id JOIN group_members x ON x.group_id=t.id AND x.semester_id=t.semester_id WHERE g.id=? AND x.member_id=?",id,m);if(rows.isEmpty())throw denied();return rows.getFirst();}
+ private Map<String,Object> goal(UUID m,UUID id){var rows=db.queryForList("SELECT g.* FROM personal_goals g JOIN leadership_groups t ON t.id=g.group_id JOIN group_members x ON x.group_id=t.id AND x.semester_id=t.semester_id WHERE g.id=? AND x.member_id=?",id,m);if(rows.isEmpty())throw denied();var g=rows.getFirst();if(GoalService.onlyMe(g)&&!m.equals(g.get("member_id")))throw new ApiException(HttpStatus.NOT_FOUND,"GOAL_NOT_FOUND","This goal isn't available.");return g;}
  public record Group(@NotBlank @Size(max=80) String name){}
  public record Assignment(@NotNull UUID groupId,@NotNull UUID memberId){}
  public record Goal(@NotBlank @Size(max=160) String title,@Min(1) @Max(1000000) int target,@NotNull LocalDate dueOn){}
@@ -41,10 +41,10 @@ public class LeadershipController{
           WHERE x.group_id=?""", group),
       "goals",db.queryForList("""
           SELECT g.*,m.display_name FROM personal_goals g JOIN member_public_identity m ON m.id=g.member_id
-          WHERE g.group_id=? ORDER BY due_on DESC""", group),
+          WHERE g.group_id=? AND (g.visibility='GROUP' OR g.member_id=?) ORDER BY due_on DESC""", group, member),
       "updates",db.queryForList("""
           SELECT x.*,m.display_name,g.title FROM goal_updates x JOIN personal_goals g ON g.id=x.goal_id
-          JOIN member_public_identity m ON m.id=x.member_id WHERE g.group_id=? ORDER BY x.created_at DESC LIMIT 100""", group));
+          JOIN member_public_identity m ON m.id=x.member_id WHERE g.group_id=? AND g.visibility='GROUP' ORDER BY x.created_at DESC LIMIT 100""", group));
  }
  @PostMapping("/{semester}/goals") Object createGoal(@AuthenticationPrincipal OidcUser u,@PathVariable UUID semester,@Valid @RequestBody Goal r){UUID m=member(u),g=group(m,semester),id=UUID.randomUUID();db.update("INSERT INTO personal_goals(id,group_id,member_id,title,target,due_on) VALUES (?,?,?,?,?,?)",id,g,m,r.title().trim(),r.target(),r.dueOn());return Map.of("id",id);}
  @PostMapping("/goals/{id}/progress") @Transactional public Object progress(@AuthenticationPrincipal OidcUser u,@PathVariable UUID id,@Valid @RequestBody Update r){UUID m=member(u);var g=goal(m,id);if(!m.equals(g.get("member_id")))throw denied();db.update("UPDATE personal_goals SET progress=? WHERE id=?",r.progress(),id);db.update("INSERT INTO goal_updates(id,goal_id,member_id,body) VALUES (?,?,?,?)",UUID.randomUUID(),id,m,"Progress "+r.progress()+": "+r.note());return Map.of("status","SAVED");}

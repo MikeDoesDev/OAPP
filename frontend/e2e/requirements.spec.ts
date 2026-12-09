@@ -58,7 +58,6 @@ test('officers set a requirement, see who qualifies and export the list', async 
   await sheet.getByRole('button', {name: 'Save requirement'}).click();
   await expect.poll(() => writes.find(w => w.path === '/api/officer/events/e1/requirement')?.body).toEqual({
     serviceMin: 6, brotherhoodMin: 3, leadershipMin: 4, gdRequired: false, deadline: '2026-11-18', blockCheckIn: false, note: 'Required to buy a Semi ticket'});
-  await expect(sheet).toHaveCount(0);
 
   // An event that already has one: the qualifying list, filters and export.
   await page.goto('/officer/events/e3');

@@ -211,9 +211,9 @@ else (a link in a sentence, a fold's summary) dims. Under reduced motion nothing
 kind of control joins the list in `kit.css`.
 
 **Sheets and Back** (`components/Dialog.tsx`). Every `Sheet` and `Dialog` gets this without extra props:
-- The phone's Back closes the top sheet or dialog before it leaves the screen. Closing it in the app (X, Escape,
-  Save) takes that Back step with it, and a link inside a sheet replaces the sheet's step, so Back returns to the
-  screen under it.
+- The phone's Back closes the top sheet or dialog before it leaves the screen, and so does Escape: only the top one.
+  After a sheet is closed in the app (X, Escape, Save), the next Back still does something you can see, and a link
+  inside a sheet takes the sheet's place in the history, so Back returns to the screen under it.
 - On a phone a sheet has a drag handle and swipes down to close: past a third of its height, or a quick flick. It
   only starts from the top of the sheet's content; scrolling up, sideways rows and the photo cropper are left alone.
 - Focus moves in, is trapped, and returns to the button that opened it.

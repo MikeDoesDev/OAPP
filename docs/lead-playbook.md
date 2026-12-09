@@ -66,6 +66,10 @@ build things he didn't think were possible. The lead's job is to steer him there
   wave** with the handoff. Each merge costs every other open PR a CI run, so this saves runs and Mike's clicks. Open
   it earlier only when an engineer must read something from `main`; the task card usually carries it instead.
 - CHANGELOG conflicts are normal: keep both lines, newest on top.
+- **One release per wave step** (Mike, 9 Dec): v0.5.1 is everything through Wave 5.1, v0.5.2 is T20, and so on. When a
+  step's last PR merges, the lead moves that step's CHANGELOG lines under `## vX.Y.Z (date)` on `docs/wave-N`, with
+  `<!-- commit: <merge sha> -->` under it, and opens the docs PR then (small, so worth the exception to one PR per wave). When it merges, the release
+  workflow tags that commit and publishes the release. Cloud sessions can't create releases (HTTP 403); the workflow can.
 
 ## 6. Talking to Mike
 
@@ -81,6 +85,9 @@ build things he didn't think were possible. The lead's job is to steer him there
 - **A new lead each wave.** The lead re-reads its whole conversation on every check-in, so a long lead gets expensive.
   Hand off when no thread is mid-task and expecting the old lead's messages (or tell running threads the new lead's
   session). See section 9.
+- **Start the next lead before compacting** (Mike, 9 Dec). At about two-thirds of the context window, write the
+  handoff, open the docs PR, start the next lead yourself with `create_session` (the section 9 message as its
+  prompt, plus the current state), and tell Mike. Never let a lead compact: a summary loses what the repo doesn't hold.
 - **Engineers do the heavy work** in their own threads. The lead reads diffs and key files, not whole folders.
 - **Wait with background watchers**, not repeated checks: one small script that exits when a PR is clean or merged, or
   when a live change appears.
@@ -127,6 +134,9 @@ tasks named in the handoff) and 9 of docs/delivery-plan.md. Don't read old conve
 Then: name and tag yourself, find running threads by title (list your sessions; titles start with "OAPP ·"), send
 each one your session so they message you, and tell me in a few lines what's next and when you'll need me.
 ```
+
+The outgoing lead starts the new lead itself with `create_session` (section 7), tells running threads its session,
+and tells Mike; the message above is the fallback if that fails.
 
 **Incoming lead:** read only what the message says, confirm the board against GitHub (`gh api` the open PRs), and
 start the loop.

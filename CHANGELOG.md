@@ -4,9 +4,16 @@ What changed in One Army Points, newest first, one line per merged change. Mergi
 once CI passes, so the date is the day it went live.
 
 How to add a line: a pull request adds one line under **Unreleased** saying what changes for members or officers.
-When it merges, the line moves under that day's date with the pull request or merge commit.
+When a wave step is done, the lead moves its lines under a version heading, `## vX.Y.Z (date)`. When that heading
+reaches `main`, a workflow tags that version and publishes a GitHub release with those lines. A
+`<!-- commit: <sha> -->` line right under the heading tags that commit instead of the merge (for a late heading).
 
 ## Unreleased
+
+## v0.5.1 (8 December 2026)
+<!-- commit: 376b725a5b2b6764243529ff427bc1fa51a3b15c -->
+
+Everything through Wave 5.1.
 
 - Screens no longer slide sideways on phones, and People fits small screens (T19, [MikeDoesDev/OAPP#32](https://github.com/MikeDoesDev/OAPP/pull/32))
 - Members can share their email, phone, Venmo or Zelle with other members (T25, [MikeDoesDev/OAPP#28](https://github.com/MikeDoesDev/OAPP/pull/28))

@@ -4,13 +4,27 @@ What changed in One Army Points, newest first, one line per merged change. Mergi
 once CI passes, so the date is the day it went live.
 
 How to add a line: a pull request adds one line under **Unreleased** saying what changes for members or officers.
-When it merges, the line moves under that day's date with the pull request or merge commit.
+When a wave step is done, the lead moves its lines under a version heading, `## vX.Y.Z (date)`. When that heading
+reaches `main`, a workflow tags that version and publishes a GitHub release with those lines. A
+`<!-- commit: <sha> -->` line right under the heading tags that commit instead of the merge (for a late heading).
 
 ## Unreleased
 
 - Gladiator Dash sits on the main points card; tap it to see the details and request (T23, [MikeDoesDev/OAPP#38](https://github.com/MikeDoesDev/OAPP/pull/38))
+
+## v0.5.2 (9 December 2026)
+<!-- commit: 97dfc4a8f8f782a560b5142825db027b3a70ee95 -->
+
+Wave 5.2.
+
 - Every screen uses the same spacing and parts, so the app feels calmer and more consistent (T20, [MikeDoesDev/OAPP#34](https://github.com/MikeDoesDev/OAPP/pull/34))
 - Each finished wave step gets a tagged GitHub release with its changelog lines (S7, [MikeDoesDev/OAPP#33](https://github.com/MikeDoesDev/OAPP/pull/33))
+
+## v0.5.1 (8 December 2026)
+<!-- commit: 376b725a5b2b6764243529ff427bc1fa51a3b15c -->
+
+Everything through Wave 5.1.
+
 - Screens no longer slide sideways on phones, and People fits small screens (T19, [MikeDoesDev/OAPP#32](https://github.com/MikeDoesDev/OAPP/pull/32))
 - Members can share their email, phone, Venmo or Zelle with other members (T25, [MikeDoesDev/OAPP#28](https://github.com/MikeDoesDev/OAPP/pull/28))
 - The app opens with a One Army launch screen and explains slow server starts (T21, [MikeDoesDev/OAPP#31](https://github.com/MikeDoesDev/OAPP/pull/31))

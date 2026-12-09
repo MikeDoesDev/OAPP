@@ -52,10 +52,13 @@
 .modal .event-form{margin-top:var(--space-3)}
 @keyframes modal-in{from{opacity:0;transform:translateY(8px)}}
 @keyframes sheet-up{from{transform:translateY(100%)}}
-.modal[open]{animation:modal-in .16s ease-out}
+.modal[open]{animation:modal-in var(--motion-quick) var(--ease-out)}
+/* The drag handle says "swipe me down"; it shows only where the sheet sits at the bottom of the screen. */
+.sheet-handle{display:none}
 @media(max-width:760px){
   .modal-sheet{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:var(--radius-xl) var(--radius-xl) 0 0;border-width:1px 0 0;max-height:92dvh}
-  .modal-sheet[open]{animation:sheet-up .22s cubic-bezier(.2,.8,.2,1)}
+  .modal-sheet[open]{animation:sheet-up var(--motion-move) var(--ease-out)}
+  .sheet-handle{display:block;width:40px;height:5px;margin:var(--space-2) auto 0;border-radius:var(--radius-pill);background:var(--line-strong)}
   .modal-sheet .modal-body{padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom))}
   .modal-foot{flex-direction:column-reverse}
   .modal-foot .button{width:100%}
@@ -63,7 +66,7 @@
 
 /* ---------- Toasts ---------- */
 .toasts{position:fixed;z-index:200;right:var(--space-6);bottom:var(--space-6);display:grid;gap:var(--space-2);width:min(380px,calc(100vw - 32px));pointer-events:none}
-.toast{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-3) var(--space-3) var(--space-3);border-radius:var(--radius);background:var(--ink);color:var(--surface);font-size:var(--text-caption);font-weight:600;box-shadow:var(--shadow-pop);pointer-events:auto;animation:modal-in .18s ease-out}
+.toast{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-3) var(--space-3) var(--space-3);border-radius:var(--radius);background:var(--ink);color:var(--surface);font-size:var(--text-caption);font-weight:600;box-shadow:var(--shadow-pop);pointer-events:auto;animation:modal-in var(--motion-quick) var(--ease-out)}
 .toast>svg{flex:none}
 .toast>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .toast-close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border:0;border-radius:var(--radius-pill);background:transparent;color:inherit;opacity:.8}
@@ -136,16 +139,24 @@
   .modal[open],.modal-sheet[open],.toast,.skeleton{animation:none}
 }
 
-/* ---------- Pressed state (mobile-ux-plan item 8) ----------
-   The grey tap flash is off (it flashes whole cards), so every tappable control answers the touch itself:
-   a quick press-in and darken. Under reduced motion it only darkens. */
+/* ---------- Pressed state (mobile-ux-plan item 8, T24) ----------
+   The grey tap flash is off (it flashes whole cards), so everything tappable answers the touch itself, within 100 ms:
+   - controls (buttons, tabs, chips, rows) press in and darken;
+   - whole cards that open something darken and give a little;
+   - anything else (a link in a sentence, a fold's summary) dims.
+   Under reduced motion nothing moves: only the darken or dim. */
+:where(a[href],button,summary,[role="button"]):active:not(:disabled){opacity:.7}
 :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,a.card-row,button.card-row,
-  .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){
-  transform:scale(.97);filter:brightness(.92)}
-:where(.button,.portal-tab,.segment,.chip,.tab,.member-row,a.stat-tile,.reaction){transition-property:background,border-color,color,transform,filter;transition-duration:.15s,.15s,.15s,.08s,.08s}
+  .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction,.cheer,.sidebar-toggle,
+  .toast-close,.calendar-day-button,.social-link,.request-photo,.money-receipt,.account-avatar):active:not(:disabled){
+  opacity:1;transform:scale(.97);filter:brightness(.92)}
+:where(a.panel,button.panel,.card-open,.event-link,.past-card-link,.recap-banner):active:not(:disabled){
+  opacity:1;transform:scale(.99);filter:brightness(.96)}
+:where(a[href],button,summary,[role="button"]){
+  transition-property:background,border-color,color,opacity,transform,filter;
+  transition-duration:var(--motion-quick),var(--motion-quick),var(--motion-quick),var(--motion-press),var(--motion-press),var(--motion-press)}
 @media(prefers-reduced-motion:reduce){
-  :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,a.card-row,button.card-row,
-    .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction):active:not(:disabled){transform:none}
+  :where(a[href],button,summary,[role="button"]):active{transform:none}
 }
 
 /* ---------- Phone tap targets (mobile-ux-plan item 9) ----------

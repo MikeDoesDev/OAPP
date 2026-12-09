@@ -1,4 +1,4 @@
-import {useState, type SyntheticEvent} from 'react';
+import {useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Check, ChevronRight} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
@@ -30,12 +30,6 @@ function Track({track}: {track: GdTrack}) {
 }
 
 /**
- * Escape in a request form closes only that form. React passes a dialog's cancel event on to the dialogs around it in
- * its tree, so this sheet stops it. (React runs onCancel on any element, though its types list it only for <dialog>.)
- */
-const keepCancelInside = {onCancel: (event: SyntheticEvent) => event.stopPropagation()};
-
-/**
  * Gladiator Dash as the fourth row of the scoreboard (T23): its status and three small tracks. The whole row opens a
  * sheet with the full checklist and the request buttons, like the category rows open their points.
  */
@@ -64,9 +58,7 @@ export function GdScoreRow({gd}: {gd: GdStatus}) {
       {/* Outside the navy board, so the sheet keeps the light card styles. */}
       {open && createPortal(
         <Sheet open onClose={() => setOpen(false)} title="Gladiator Dash">
-          <div {...keepCancelInside}>
-            <GdOwnRows gd={gd} />
-          </div>
+          <GdOwnRows gd={gd} />
         </Sheet>,
         document.body,
       )}

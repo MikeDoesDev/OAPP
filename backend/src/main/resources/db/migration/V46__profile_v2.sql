@@ -1,4 +1,4 @@
--- V45: Profiles, version 2 (docs/plan-wave-5.md T26).
+-- V46: Profiles, version 2 (docs/plan-wave-5.md T26).
 -- A member may pick a color for the band at the top of their profile and add their pronouns. Both are optional and
 -- shown to signed-in members and alumni, like the rest of the profile. Only the preset's key is stored (the list is
 -- ProfileAccents.java and frontend/src/features/me/accents.ts), so the colors can change without a migration.

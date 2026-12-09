@@ -72,6 +72,9 @@ public class Settings {
   public static final String ATTENDANCE_HIGH_PERCENT = "attendance.high_percent";
   /** Events whose QR code changes every 30 seconds on a screen (RotatingQr). */
   public static final String ROTATING_QR_GRACE_SECONDS = "checkin.rotating_qr_grace_seconds";
+  /** Accountability buddies (T27, officer decision 17): OFF, OFFICERS (officers try it with each other) or EVERYONE. */
+  public static final String BUDDIES = "buddies.enabled";
+  public static final String BUDDY_ALERT_PERCENT = "buddies.attendance_alert_percent";
 
   static final List<Definition> DEFINITIONS = List.of(
       Definition.number(GD_CALLS, "Points rules", "Gladiator Dash: calls required",
@@ -128,6 +131,16 @@ public class Settings {
           "For events that show their QR code on a screen. A code still works this long after it first appears, so a "
               + "slow sign-in on a weak connection still counts. Shorter makes shared screenshots stop working sooner.",
           90, 60, 600),
+      Definition.choice(BUDDIES, "Accountability buddies", "Accountability buddies",
+          "Two members who both agree see each other's points, pace, attendance rate and next useful events, and can "
+              + "send one check-in a day. Nobody else sees a pair, and there is no list or ranking. While off, members "
+              + "see \"Coming soon: accountability buddies\" on Me.",
+          "OFF",
+          new Option("OFF", "Off: members see \"Coming soon\""),
+          new Option("OFFICERS", "Officers only, to try it with each other"),
+          new Option("EVERYONE", "Every active member")),
+      Definition.number(BUDDY_ALERT_PERCENT, "Accountability buddies", "A buddy's card turns amber below this attendance (%)",
+          "The card also turns amber when the buddy is behind pace in any category. Only their buddy sees it.", 40, 0, 100),
       Definition.number(STORAGE_LIMIT_MB, "Storage", "Database size limit (MB)",
           "The size your database plan allows. The storage meter warns as the database approaches it.", 1024, 100, 1048576));
 

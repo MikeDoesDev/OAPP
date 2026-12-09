@@ -27,3 +27,20 @@ test('a reopened app draws itself without the server, and nothing from /api is k
   expect(kept.some((p) => p.startsWith('/assets/'))).toBe(true);
   expect(kept.filter((p) => /^\/(api|oauth2|login|logout|sign-in)/.test(p))).toEqual([]);
 });
+
+test('a reopened app answers from its saved page at once while a sleeping server wakes', async ({page, context}) => {
+  await page.goto('/progress');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  // The server takes 10 seconds to answer a page (asleep on the free host); the API never answers.
+  await context.route(/\/(events|progress)$/, async (route) => { await new Promise((r) => setTimeout(r, 10_000)); await route.continue().catch(() => {}); });
+  await context.route('**/api/**', () => { /* asleep */ });
+  const started = Date.now();
+  await page.goto('/events', {waitUntil: 'domcontentloaded'});
+  expect(Date.now() - started).toBeLessThan(2_000);
+  // The launch screen is up and still explains a slow start.
+  await expect(page.locator('#launch')).toBeVisible();
+  await expect(page.locator('#launch .launch-note')).toContainText('Waking up the server', {timeout: 8_000});
+});

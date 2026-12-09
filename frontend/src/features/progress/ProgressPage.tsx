@@ -9,6 +9,7 @@ import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
+import {BuddyCard} from '@/features/buddies/BuddyCard';
 import {ComingUp} from '@/features/progress/ComingUp';
 import {GdScoreRow} from '@/features/progress/GdScoreRow';
 import {RequirementsSection} from '@/features/progress/Requirements';
@@ -95,6 +96,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
         )}
         {data && <AttendanceStrip summary={events.data?.summary} />}
       </section>
+      <BuddyCard semester={semester} />
       <RecapBanner />
       {error && <ErrorMessage message={error} />}
       {data && <NeedsAttention events={eventList} categories={data.categories} />}

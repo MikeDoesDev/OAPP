@@ -12,6 +12,8 @@ Four parts:
 - **Work**: work details and how to reach you (folded for current members, open for alumni).
 - **Settings**: **Privacy** (contact sharing, below), notification preferences, the private calendar link, install,
   and appearance (Light, Dark, System).
+- **My records** links also hold the **Accountability buddy** row (`/me?buddy=1` opens it), or "Coming soon:
+  accountability buddies" while officers have it off ([points-and-requests.md](points-and-requests.md#accountability-buddies-t27-decision-d19)).
 - **Account**: sign out. **Your responsibilities** appears for CCAs, the Head CCA and the GD role
   ([group-and-leadership.md](group-and-leadership.md#responsibilities-cca-head-cca-and-gd)).
 
@@ -64,9 +66,9 @@ the app can't save shows why under it; **Done** saves what's left in a field and
 part that can't be saved. If the server refuses a part, it goes back to what was saved, with the reason. The request
 is the same `POST /api/me/profile`, carrying the last saved value of every other part (`profileDraft.ts`).
 
-Endpoints: `GET`/`POST /api/me/profile` (`pronouns`, `accent` since V45), `POST /api/me/profile/sharing`, `POST /api/me/profile/photo`,
+Endpoints: `GET`/`POST /api/me/profile` (`pronouns`, `accent` since V46), `POST /api/me/profile/sharing`, `POST /api/me/profile/photo`,
 `POST /api/me/profile/photo/delete`, `GET /api/members`, `GET /api/members/{id}`, `GET /api/members/{id}/photo`.
-`GET`/`PUT`/`DELETE /api/me/payout` (the saved Venmo or Zelle). Tables from V11, V25, V44 and V45
+`GET`/`PUT`/`DELETE /api/me/payout` (the saved Venmo or Zelle). Tables from V11, V25, V44 and V46
 (`member_profiles.accent`, `member_profiles.pronouns`).
 
 ## Contact sharing (T25, decision D18)

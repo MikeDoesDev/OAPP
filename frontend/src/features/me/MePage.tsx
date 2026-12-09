@@ -16,6 +16,7 @@ import {ProfileSheet} from '@/features/me/ProfileSheet';
 import {ContactSharing} from '@/features/me/ContactSharing';
 import {CalendarFeedSettings, NotificationPreferences, PhoneNotifications} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
+import {BuddyEntry} from '@/features/buddies/BuddyEntry';
 
 type Progress = {categories: Record<string, Standing>};
 
@@ -135,6 +136,7 @@ export function MePage() {
               <Row to="/attendance" icon={ClipboardList} title="My attendance and point requests" detail="Request points and see every check-in" />
               <Row to="/progress" icon={ShieldCheck} title="My progress" detail="Requirements, pace and Gladiator Dash" />
               <Row to="/events" icon={CalendarDays} title="Events and absence requests" detail="What's coming up and excuses you've asked for" />
+              <BuddyEntry semester={semester} />
             </>
           )}
         </ul>

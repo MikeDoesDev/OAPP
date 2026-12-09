@@ -4,14 +4,19 @@ import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, PageHeader, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {calendarDay, todayCentral} from '@/lib/format';
+import {formatProgress, formatTally, type GoalUnit} from '@/lib/units';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {Target} from 'lucide-react';
 
-type Week = {weekOf: string; logged: number; target?: number | null; onTarget?: boolean; inProgress?: boolean};
+/** partWeek: the goal was set after this week's Monday, so the week is never a miss (T29). */
+type Week = {weekOf: string; logged: number; target?: number | null; onTarget?: boolean; inProgress?: boolean; partWeek?: boolean};
 type MonthGoal = {
   id: string;
   title: string;
   kind: 'DONE' | 'COUNT' | 'HABIT';
+  /** Amounts are stored in the unit's steps (lib/units). Missing from servers before T29: Times. */
+  unit?: GoalUnit;
+  emoji?: string | null;
   startedThisMonth: boolean;
   completedThisMonth?: boolean;
   status?: 'OPEN' | 'DONE_EARLIER' | 'DONE_THIS_MONTH';
@@ -39,7 +44,7 @@ function shift(ym: string, delta: number): string {
 }
 
 /** One habit's weeks as bars against its target, each with its numbers in words (docs/product-plan.md §7). */
-function HabitWeeks({weeks}: {weeks: Week[]}) {
+function HabitWeeks({weeks, unit}: {weeks: Week[]; unit?: GoalUnit}) {
   const top = Math.max(1, ...weeks.map((w) => Math.max(w.logged, w.target ?? 0)));
   return (
     <ul className="habit-weeks" aria-label="Weeks">
@@ -50,12 +55,10 @@ function HabitWeeks({weeks}: {weeks: Week[]}) {
             {w.target != null && <span className="habit-tick" style={{bottom: `${(100 * w.target) / top}%`}} />}
           </span>
           <span className="habit-label">
-            <strong>
-              {w.logged} of {w.target ?? '?'}
-            </strong>
+            <strong>{w.target != null ? formatProgress(w.logged, w.target, unit) : formatTally(w.logged, unit)}</strong>
             <span className="muted small">
               {calendarDay(w.weekOf)}
-              {w.inProgress ? ' · this week' : w.onTarget ? ' · on target' : w.logged === 0 ? ' · nothing logged' : ''}
+              {w.inProgress ? ' · this week' : w.onTarget ? ' · on target' : w.partWeek ? ' · set mid-week' : w.logged === 0 ? ' · nothing logged' : ''}
             </span>
           </span>
         </li>
@@ -68,16 +71,21 @@ function GoalRow({g}: {g: MonthGoal}) {
   let detail: string;
   if (g.kind === 'DONE') detail = g.status === 'DONE_THIS_MONTH' ? 'Done this month' : g.status === 'DONE_EARLIER' ? 'Done earlier' : 'Not done yet';
   else if (g.kind === 'COUNT')
-    detail = `${g.logged ?? 0} logged this month` + (g.target ? ` · ${g.cumulative ?? 0} of ${g.target} in all` : ` · ${g.cumulative ?? 0} in all`);
+    detail =
+      `${formatTally(g.logged ?? 0, g.unit)} logged this month · ` +
+      (g.target ? `${formatProgress(g.cumulative ?? 0, g.target, g.unit)} in all` : `${formatTally(g.cumulative ?? 0, g.unit)} in all`);
   else detail = g.weeksCounted ? `${g.weeksOnTarget} of ${g.weeksCounted} weeks on target` : 'No full weeks yet';
   return (
     <li className="month-goal">
       <div className="row-with-action">
-        <h3>{g.title}</h3>
+        <h3>
+          {g.emoji && <span aria-hidden="true">{g.emoji} </span>}
+          {g.title}
+        </h3>
         <span className="muted small">{g.startedThisMonth ? 'New this month' : ''}</span>
       </div>
       <p className="small">{detail}</p>
-      {g.kind === 'HABIT' && g.weeks && g.weeks.length > 0 && <HabitWeeks weeks={g.weeks} />}
+      {g.kind === 'HABIT' && g.weeks && g.weeks.length > 0 && <HabitWeeks weeks={g.weeks} unit={g.unit} />}
     </li>
   );
 }

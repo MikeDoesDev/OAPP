@@ -20,6 +20,9 @@ import org.orgpoints.platform.ApiException;
  *       (habits) or the month's last day (counts). Changing a target never rewrites earlier weeks.</li>
  *   <li>A log counts on its logged_for day. A correction (negative amount) counts on the day it was made.</li>
  *   <li>Nothing logged is "nothing logged", never "failed". There is no combined score across goal kinds.</li>
+ *   <li>A goal can be set on any day (T29): a part week (set after its Monday) counts only if it's on target, never as
+ *       a miss.</li>
+ *   <li>Amounts are in the goal's unit, as stored (tenths for miles; see {@link GoalUnit}).</li>
  * </ul>
  */
 @Service
@@ -40,13 +43,21 @@ public class GoalMonth {
     return weeks;
   }
 
+  /**
+   * Whether a habit week counts toward "weeks on target" (and, later, streaks). A week on target always counts. A week
+   * still in progress, or the part week a goal was set in (after its Monday), is never a miss: it counts once on target.
+   */
+  static boolean weekCounts(boolean onTarget, boolean inProgress, boolean partWeek) {
+    return onTarget || (!inProgress && !partWeek);
+  }
+
   public Map<String, Object> month(UUID member, YearMonth month) {
     LocalDate today = LocalDate.now(clock.withZone(CENTRAL));
     if (month.isAfter(YearMonth.from(today))) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_MONTH", "That month hasn't started yet.");
     LocalDate first = month.atDay(1), last = month.atEndOfMonth();
     boolean partial = month.equals(YearMonth.from(today));
     var goals = db.queryForList("""
-        SELECT id, title, kind, target, (created_at AT TIME ZONE 'America/Chicago')::date AS created_on,
+        SELECT id, title, kind, unit, color, emoji, target, (created_at AT TIME ZONE 'America/Chicago')::date AS created_on,
           (completed_at AT TIME ZONE 'America/Chicago')::date AS completed_on, (archived_at AT TIME ZONE 'America/Chicago')::date AS archived_on
         FROM personal_goals WHERE member_id=? AND (created_at AT TIME ZONE 'America/Chicago')::date <= ?
           AND (archived_at IS NULL OR (archived_at AT TIME ZONE 'America/Chicago')::date >= ?)
@@ -65,6 +76,9 @@ public class GoalMonth {
       row.put("id", id);
       row.put("title", g.get("title"));
       row.put("kind", kind);
+      row.put("unit", g.get("unit"));
+      row.put("color", g.get("color"));
+      row.put("emoji", g.get("emoji"));
       row.put("startedThisMonth", !created.isBefore(first));
       if (completedOn != null && !completedOn.isBefore(first) && !completedOn.isAfter(last)) { completed++; row.put("completedThisMonth", true); }
       switch (kind) {
@@ -89,16 +103,17 @@ public class GoalMonth {
             int logged = sum(id, monday, monday.plusDays(6));
             Integer target = targetOn(id, monday, (Integer) g.get("target"));
             boolean onTarget = target != null && logged >= target;
-            // A week still in progress isn't a miss yet: it counts only once it's on target.
             boolean inProgress = !monday.plusDays(6).isBefore(today);
+            boolean partWeek = created.isAfter(monday); // set after its Monday
             var w = new LinkedHashMap<String, Object>();
             w.put("weekOf", monday.toString());
             w.put("logged", logged);
             w.put("target", target);
             w.put("onTarget", onTarget);
             w.put("inProgress", inProgress);
+            w.put("partWeek", partWeek);
             weeks.add(w);
-            if (!inProgress || onTarget) counted++;
+            if (weekCounts(onTarget, inProgress, partWeek)) counted++;
             if (onTarget) hit++;
           }
           row.put("weeks", weeks);

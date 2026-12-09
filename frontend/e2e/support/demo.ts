@@ -104,9 +104,10 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/group/s': {assigned: true, memberId: 'm', group: {id: 'g', name: 'Group A'},
       members: [{id: 'm', display_name: 'Alex Member', has_photo: false}, {id: 'x0', display_name: 'Ben Hardy', has_photo: false}, {id: 'x1', display_name: 'Carlos Reyes', has_photo: false}],
       goals: [
-      {id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', kind: 'COUNT', target: 3, progress: 1, week_progress: 1, due_on: '2026-12-01', completed_at: null, mine: true, photo_count: 0},
-      {id: 'g3', member_id: 'm', display_name: 'Alex Member', title: 'Work out', kind: 'HABIT', target: 4, progress: 9, week_progress: 2, due_on: null, completed_at: null, mine: true, photo_count: 0},
-      {id: 'g2', member_id: 'x0', display_name: 'Ben Hardy', title: 'Run a half marathon', kind: 'DONE', target: 1, progress: 0, week_progress: 0, due_on: '2026-12-10', completed_at: null, mine: false, photo_count: 0}],
+      {id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', kind: 'COUNT', unit: 'TIMES', visibility: 'GROUP', color: null, emoji: '📚', target: 3, progress: 1, week_progress: 1, has_logs: true, due_on: '2026-12-01', completed_at: null, mine: true, photo_count: 0},
+      {id: 'g3', member_id: 'm', display_name: 'Alex Member', title: 'Work out', kind: 'HABIT', unit: 'TIMES', visibility: 'GROUP', color: 'green', emoji: '💪', target: 4, progress: 9, week_progress: 2, has_logs: true, due_on: null, completed_at: null, mine: true, photo_count: 0},
+      {id: 'g4', member_id: 'm', display_name: 'Alex Member', title: 'Pray', kind: 'HABIT', unit: 'MINUTES', visibility: 'ONLY_ME', color: 'royal', emoji: '🙏', target: 150, progress: 400, week_progress: 90, has_logs: true, due_on: null, completed_at: null, mine: true, photo_count: 0},
+      {id: 'g2', member_id: 'x0', display_name: 'Ben Hardy', title: 'Run a half marathon', kind: 'DONE', unit: 'TIMES', visibility: 'GROUP', color: 'crimson', emoji: null, target: 1, progress: 0, week_progress: 0, has_logs: false, due_on: '2026-12-10', completed_at: null, mine: false, photo_count: 0}],
       feed: [
       {id: 'f1', kind: 'PROGRESS', body: 'Finished Dune', delta: 1, created_at: daysAgo(0.1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
         goal_id: 'g1', goal_title: 'Read 3 books', goal_kind: 'COUNT', goal_target: 3, goal_progress: 1, cheers: 2, cheered: false},
@@ -132,6 +133,8 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/leadership/challenges/c1/logs': [],
     '/api/leadership/goals/g1/photos': [],
     '/api/leadership/goals/g2/photos': [],
+    '/api/leadership/goals/g3/photos': [],
+    '/api/leadership/goals/g4/photos': [],
     '/api/leadership/s/groups': [{id: 'g', name: 'Group A', member_id: 'm', display_name: 'Alex Member'}, {id: 'g2', name: 'Group B', member_id: 'x1', display_name: 'Ben Hardy'}],
     '/api/leadership/s/roster': [{id: 'm', display_name: 'Alex Member'}],
     '/api/leadership/s/officers': [],

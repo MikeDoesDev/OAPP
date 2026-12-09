@@ -251,7 +251,7 @@ class PlacementTest {
     var leadership = leadership();
     var viewer = user("alex.waiting@example.com");
     var today = LocalDate.now(database.clock());
-    UUID goal = goals.create(ASSIGNED, FALL, new GoalService.NewGoal("Read a chapter", "DONE", null, null));
+    UUID goal = goals.create(ASSIGNED, FALL, new GoalService.NewGoal("Read a chapter", "DONE", null, null, null, null, null, null));
     UUID photo = UUID.randomUUID();
     db.update("INSERT INTO goal_photos(id,goal_id,member_id,image) VALUES (?,?,?,?)", photo, goal, ASSIGNED, new byte[]{1, 2, 3});
     UUID challenge = challenges.publish(manager, FALL,

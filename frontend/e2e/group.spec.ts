@@ -22,7 +22,7 @@ test('a goal needs only a title, and an idea can be tapped to start', async ({pa
   const sheet = page.getByRole('dialog', {name: 'Add a goal'});
   await sheet.getByLabel("What's the goal?").fill('Call my grandfather');
   await sheet.getByRole('button', {name: 'Add goal'}).click();
-  await expect.poll(() => writes.find(w => w.path === '/api/group/s/goals')?.body).toEqual({title: 'Call my grandfather', kind: 'DONE', target: null, dueOn: null});
+  await expect.poll(() => writes.find(w => w.path === '/api/group/s/goals')?.body).toEqual({title: 'Call my grandfather', kind: 'DONE', target: null, dueOn: null, unit: 'TIMES', visibility: 'GROUP', color: null, emoji: null});
   await expect(sheet).toHaveCount(0);
   await expect(page.getByText('Goal added')).toBeVisible();
 
@@ -32,7 +32,7 @@ test('a goal needs only a title, and an idea can be tapped to start', async ({pa
   await expect(sheet.getByRole('spinbutton', {name: 'Times a week'})).toHaveValue('4');
   await sheet.getByRole('button', {name: 'Add goal'}).click();
   await expect.poll(() => writes.filter(w => w.path === '/api/group/s/goals').length).toBe(2);
-  expect(writes.filter(w => w.path === '/api/group/s/goals')[1].body).toEqual({title: 'Work out', kind: 'HABIT', target: 4, dueOn: null});
+  expect(writes.filter(w => w.path === '/api/group/s/goals')[1].body).toEqual({title: 'Work out', kind: 'HABIT', target: 4, dueOn: null, unit: 'TIMES', visibility: 'GROUP', color: null, emoji: null});
 });
 
 test('progress is logged in one tap, with a sheet for more or a note', async ({page}) => {
@@ -42,13 +42,13 @@ test('progress is logged in one tap, with a sheet for more or a note', async ({p
   await expect(books).toContainText('1 of 3');
   await expect(page.getByRole('article', {name: 'Work out'})).toContainText('2 of 4 this week');
 
-  await books.getByRole('button', {name: 'Log 1'}).click();
+  await books.getByRole('button', {name: 'Log +1 time'}).click();
   await expect.poll(() => writes.find(w => w.path === '/api/group/goals/g1/log')?.body).toEqual({amount: 1, note: null});
-  await expect(page.getByText('Logged +1')).toBeVisible();
+  await expect(page.getByText('Logged +1 time')).toBeVisible();
 
-  await books.getByRole('button', {name: 'Log more or add a note'}).click();
+  await books.getByRole('button', {name: 'Log more'}).click();
   const sheet = page.getByRole('dialog', {name: 'Log progress'});
-  await sheet.getByLabel('How much?').fill('2');
+  await sheet.getByLabel('How many times?').fill('2');
   await sheet.getByLabel('Note (optional)').fill('Finished two this week');
   await sheet.getByRole('button', {name: 'Log progress'}).click();
   await expect.poll(() => writes.filter(w => w.path === '/api/group/goals/g1/log')[1]?.body).toEqual({amount: 2, note: 'Finished two this week'});

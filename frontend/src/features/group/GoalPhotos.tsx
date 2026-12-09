@@ -6,8 +6,12 @@ import {Button} from '@/components/ui/button';
 import {api} from '@/lib/api';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
-/** Optional photos on a goal. Only the group can see them; only the owner can add or delete. */
-export function GoalPhotos({goal, owner}: {goal: string; owner: boolean}) {
+/**
+ * Optional photos on a goal. Only the group can see them (only the owner, on an Only me goal); only the owner can add
+ * or delete.
+ */
+export function GoalPhotos({goal, owner, onlyMe = false}: {goal: string; owner: boolean; onlyMe?: boolean}) {
+  const audience = onlyMe ? 'you' : 'your group';
   const live = useLiveQuery<Array<{id: string}>>('/api/leadership/goals/' + goal + '/photos', CALM);
   const confirm = useConfirm();
   const toast = useToast();
@@ -33,7 +37,7 @@ export function GoalPhotos({goal, owner}: {goal: string; owner: boolean}) {
   }
 
   async function remove(id: string) {
-    const yes = await confirm({title: 'Delete this photo?', body: 'It is removed for everyone in your group.', confirmLabel: 'Delete photo', tone: 'danger'});
+    const yes = await confirm({title: 'Delete this photo?', body: onlyMe ? 'It is deleted for good.' : 'It is removed for everyone in your group.', confirmLabel: 'Delete photo', tone: 'danger'});
     if (!yes) return;
     try {
       await api.post('/api/leadership/photos/' + id + '/delete', {});
@@ -49,7 +53,7 @@ export function GoalPhotos({goal, owner}: {goal: string; owner: boolean}) {
     <div className="goal-photos">
       {(error || live.error) && <ErrorMessage message={error || live.error} />}
       {photos.length > 0 && (
-        <ul className="photo-grid" aria-label="Goal photos, visible only to your group">
+        <ul className="photo-grid" aria-label={`Goal photos, visible only to ${audience}`}>
           {photos.map((p) => (
             <li key={p.id}>
               <img src={'/api/leadership/photos/' + p.id} alt="Group goal progress photo" loading="lazy" />
@@ -69,7 +73,7 @@ export function GoalPhotos({goal, owner}: {goal: string; owner: boolean}) {
           <input type="file" accept="image/jpeg,image/png" className="sr-only" disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
       )}
-      {owner && <p className="muted small">JPEG or PNG up to 20 MB. Only your group can see it.</p>}
+      {owner && <p className="muted small">JPEG or PNG up to 20 MB. Only {audience} can see it.</p>}
     </div>
   );
 }

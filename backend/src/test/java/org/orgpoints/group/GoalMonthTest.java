@@ -54,7 +54,7 @@ class GoalMonthTest {
   @SuppressWarnings("unchecked")
   @Test void aHabitOfFourWithTwoLogsIsTwoOfFourNotFiveMissedDays() {
     database.clock().set("2026-11-02T18:00:00Z");
-    UUID habit = goals.create(alex.id(), semester, new GoalService.NewGoal("Work out", "HABIT", 4, null));
+    UUID habit = goals.create(alex.id(), semester, GoalServiceTest.newGoal("Work out", "HABIT", 4, null));
     logOn(habit, "2026-11-03", 1);
     logOn(habit, "2026-11-05", 1);
     database.clock().set("2026-11-20T18:00:00Z"); // a Friday: weeks of Nov 2 and 9 are over, Nov 16 in progress
@@ -76,7 +76,7 @@ class GoalMonthTest {
   @SuppressWarnings("unchecked")
   @Test void aTargetChangedMidMonthDoesNotRewriteEarlierWeeks() {
     database.clock().set("2026-11-02T18:00:00Z");
-    UUID habit = goals.create(alex.id(), semester, new GoalService.NewGoal("Read", "HABIT", 3, null));
+    UUID habit = goals.create(alex.id(), semester, GoalServiceTest.newGoal("Read", "HABIT", 3, null));
     for (String d : List.of("2026-11-03", "2026-11-04", "2026-11-05")) logOn(habit, d, 1);
     // Target raised to 5 on Nov 11; the trigger dates it by the database clock, so set it explicitly for the fixture.
     database.db().update("INSERT INTO goal_targets (goal_id, kind, target, effective_from) VALUES (?, 'HABIT', 5, '2026-11-09')", habit);
@@ -91,7 +91,7 @@ class GoalMonthTest {
 
   @Test void countsAddUpWithCorrectionsAndOnlyTheOwnerHasAMonth() {
     database.clock().set("2026-10-20T18:00:00Z");
-    UUID books = goals.create(alex.id(), semester, new GoalService.NewGoal("Pages", "COUNT", 300, null));
+    UUID books = goals.create(alex.id(), semester, GoalServiceTest.newGoal("Pages", "COUNT", 300, null));
     logOn(books, "2026-10-25", 40);
     logOn(books, "2026-11-04", 60);
     logOn(books, "2026-11-06", -10); // a correction counts on the day it was made

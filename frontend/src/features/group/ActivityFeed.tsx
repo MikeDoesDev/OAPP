@@ -11,6 +11,7 @@ import {useMarkPostsSeen} from '@/features/group/unread';
 import {Avatar} from '@/features/me/Profile';
 import {relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
+import {formatProgress, formatTally} from '@/lib/units';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** What a feed entry says, e.g. "logged 2 on Read 3 books". */
@@ -22,7 +23,7 @@ function activityText(item: FeedItem): string {
       return 'completed';
     case 'PROGRESS':
       if (item.goal_kind === 'DONE') return 'finished';
-      return (item.delta ?? 0) < 0 ? `corrected progress (${item.delta}) on` : `logged ${item.delta ?? 1} on`;
+      return (item.delta ?? 0) < 0 ? `corrected progress (${formatTally(item.delta!, item.goal_unit)}) on` : `logged ${formatTally(item.delta ?? 1, item.goal_unit)} on`;
     default:
       return 'commented on';
   }
@@ -120,7 +121,7 @@ export function ActivityFeed({semester, feed, memberId, optimistic, refresh}: {
               {item.body && !threadOnly && <p className="activity-note">{item.body}</p>}
               <p className="muted small">
                 {relativeTime(item.created_at)}
-                {item.kind === 'PROGRESS' && item.goal_kind === 'COUNT' && item.goal_target !== null ? ` · now ${item.goal_progress} of ${item.goal_target}` : ''}
+                {item.kind === 'PROGRESS' && item.goal_kind === 'COUNT' && item.goal_target !== null ? ` · now ${formatProgress(item.goal_progress, item.goal_target, item.goal_unit)}` : ''}
               </p>
               {!threadOnly && (
                 <div className="reaction-bar" role="group" aria-label="Cheers">

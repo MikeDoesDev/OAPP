@@ -8,7 +8,8 @@ Class Candidate Advisor and GD responsibilities. Services: `GoalService`, `GoalM
 ## What members get
 
 Three views, each with its own address:
-- **Goals** (`/group`): your goals with a one-tap **Log 1** / **Mark done** button, then your group's goals.
+- **Goals** (`/group`): your goals with a one-tap log button ("+1 time", "+15 min") or **Mark done**, then your
+  group's goals.
 - **Activity** (`/group/activity`): posts and goal activity, newest first.
 - **Challenges** (`/group/challenges`): the current group challenges with their leaderboard, upcoming ones, and past
   results.
@@ -22,8 +23,23 @@ week in progress is never a miss, and there is no combined score. Only you see i
 - A goal needs only a title. Three kinds: **Do it once**, **Reach a number** (the number is optional; without one
   it's a running count) and **Weekly habit** (the count starts over every Monday, Central Time). A deadline is
   optional.
-- **Log 1** adds one in a single tap. **Log more or add a note** takes a number and a note; a negative number fixes a
-  mistake. Progress never goes below zero.
+- **Units (T29, V48):** a habit or number counts **Times** (the default), **Minutes**, **Miles** or **Pages**: "150 min
+  a week", "Read 300 pages". Miles take one decimal and are stored in tenths (3.1 mi is 31), in the same columns as
+  the rest. The unit is fixed once progress is logged. All unit wording comes from `frontend/src/lib/units.ts` and
+  `GoalUnit.java`; components never spell a unit. The weekly ceilings are 50 times, 5,000 min, 100 mi, 5,000 pages.
+- **One tap** logs the unit's usual amount: +1 time, +15 min, +1 mi, +10 pages, shown on the card at once and put
+  back with a message if the save fails. **Log more** opens a stepper (steps of 1, 5, 0.5 and 1) and a note; a
+  negative amount fixes a mistake. Progress never goes below zero.
+- **The week at a glance:** a Times habit of 7 or less shows one box per time (☑☐☐), drawn from the current target;
+  larger targets and other units show a slim bar with "90 of 150 min". `weekBreakdown`, `quickLog`, `dueChip` and
+  `goalProgressText` in `features/group/goalModel.ts` are the shared functions for this.
+- **Set on any day:** a habit set after its week's Monday never counts that part week as a miss
+  (`GoalMonth.weekCounts`); its boxes still fill, and My month marks it "set mid-week".
+- **Deadlines** show as a chip: "Due Thu" within the coming week, "Due Dec 14" further out, amber "Due today" on the
+  day, and a quiet "Past due" after. No reminders.
+- **Looks:** an optional emoji and one of the six profile color presets (`features/me/accents.ts`, keys in
+  `ProfileAccents.java`); the card carries the color as a band along its top and in its boxes and bar.
+- **"Show to my group"** (on by default) in the add and edit sheets. Off, the goal is **Only me** (D21): see below.
 - Reaching the number completes the goal; dropping back under it reopens it. Habits and running counts are completed
   by hand.
 - Under **More**: edit, mark complete or reopen, archive, and photos. **Archive** hides a goal and its activity from
@@ -65,6 +81,12 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
 
 - Goals, progress, notes, comments, cheers, posts and goal photos are visible **only to members of the same group**
   for that semester.
+- **Only me goals** (T29, D21) are visible to their owner only, with all their logs, photos and comments. Every group
+  query filters them in SQL (the goal list, Activity, photos and the older `/api/leadership/{semester}/my-group`), so
+  they appear in no teammate's list or count, and not in the owner's Activity either (it's a group view). A teammate
+  who asks for one directly (comment, cheer, photos) gets **404**, the same as a goal that doesn't exist. Switching
+  back to the group shows everything again; nothing is deleted. Later views of goals (teammate sheet, tracker,
+  semester glance) must filter them the same way.
 - Officers and Leadership Officers get **no** access through their role. They see a group only if they are in it.
   The Leadership Portal manages groups and challenges and never shows goals.
 - Only a goal's owner can log, edit, complete or archive it.
@@ -150,5 +172,6 @@ Amounts and units are written by one helper, `frontend/src/lib/units.ts` (`chall
 unit text. Leaderboard ranking and bar scaling are `rankGroups` in `challengeModel.ts`.
 
 `GoalServiceTest`, `GoalMonthTest`, `GroupPostsTest`, `PlacementTest`, `LeadershipChallengeTest`,
-`ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `group-feed`, `my-month`, `placement`,
-`challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser.
+`ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `goal-units`, `group-feed`, `my-month`,
+`placement`, `challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser; `lib/units.test.ts`
+and `features/group/goalModel.test.ts` for units, the weekly breakdown and the due chip.

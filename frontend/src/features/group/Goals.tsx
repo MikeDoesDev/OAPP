@@ -14,12 +14,14 @@ import {
   setGoalCompleted,
   type ArchivedGoal,
   type GroupGoal,
+  type GroupHome,
   type NewGoal,
 } from '@/features/group/api';
 import {GoalCard} from '@/features/group/GoalCard';
 import {AddGoalSheet, EditGoalSheet, GOAL_IDEAS, LogSheet} from '@/features/group/GoalSheets';
 import {GroupProgress} from '@/features/group/History';
 import {Link} from '@/lib/router';
+import {formatProgress, formatSoFar, goalAmount} from '@/lib/units';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Panel = {kind: 'add'; start?: NewGoal} | {kind: 'edit'; goal: GroupGoal} | {kind: 'log'; goal: GroupGoal} | null;
@@ -30,6 +32,8 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
   const confirm = useConfirm();
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState(false);
+  // The same shared query GroupPage shows, so a one-tap log can show on the card before the server answers.
+  const {optimistic} = useLiveQuery<GroupHome>(groupPaths.home(semester), CALM);
   // Open goals first, so the first card's Log button is the screen's main action; finished ones follow.
   const mine = goals.filter((g) => g.mine).sort((a, b) => Number(!!a.completed_at) - Number(!!b.completed_at));
   const hasOpenGoal = mine.some((g) => !g.completed_at);
@@ -54,6 +58,22 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
   async function quick(action: () => Promise<unknown>, success: string) {
     const failed = await run(action, success);
     if (failed) toast.error(failed);
+  }
+
+  /** One tap: the boxes fill and the numbers move at once; they go back with a message if the save fails. */
+  async function logNow(goal: GroupGoal, amount: number, success: string) {
+    const add = (g: GroupGoal): GroupGoal => {
+      if (g.id !== goal.id) return g;
+      const progress = g.kind === 'DONE' ? 1 : g.progress + amount;
+      const finished = g.kind === 'DONE' || (g.kind === 'COUNT' && g.target !== null && progress >= g.target);
+      return {...g, progress, week_progress: g.week_progress + amount, has_logs: true, completed_at: finished ? (g.completed_at ?? new Date().toISOString()) : g.completed_at};
+    };
+    try {
+      await optimistic((home) => ({...home, goals: home.goals?.map(add)}), () => logProgress(goal.id, amount, null));
+      toast.success(success);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
 
   async function archive(goal: GroupGoal) {
@@ -102,7 +122,7 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
               <GoalCard
                 goal={g}
                 busy={busy}
-                onLogOne={() => void quick(() => logProgress(g.id, 1, null), g.kind === 'DONE' ? 'Marked done' : 'Logged +1')}
+                onLog={(amount, success) => void logNow(g, amount, success)}
                 onLogMore={() => setPanel({kind: 'log', goal: g})}
                 onEdit={() => setPanel({kind: 'edit', goal: g})}
                 onComplete={(on) => void quick(() => setGoalCompleted(g.id, on), on ? 'Goal completed' : 'Goal reopened')}
@@ -164,7 +184,7 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
           busy={busy}
           onClose={() => setPanel(null)}
           onSubmit={async (amount, note) => {
-            const failed = await run(() => logProgress(panel.goal.id, amount, note), amount > 0 ? `Logged +${amount}` : 'Progress corrected');
+            const failed = await run(() => logProgress(panel.goal.id, amount, note), amount > 0 ? `Logged +${goalAmount(amount, panel.goal.unit)}` : 'Progress corrected');
             if (!failed) setPanel(null);
             return failed;
           }}
@@ -189,7 +209,7 @@ function ArchivedGoals({semester, onRestore, busy}: {semester: string; onRestore
           <li key={g.id} className="row-with-action">
             <div>
               <strong>{g.title}</strong>
-              <div className="muted small">{g.target === null ? `${g.progress} logged` : `${g.progress} of ${g.target}`}</div>
+              <div className="muted small">{g.target === null ? formatSoFar(g.progress, g.unit) : formatProgress(g.progress, g.target, g.unit)}</div>
             </div>
             <Button variant="secondary" disabled={busy} onClick={() => onRestore(g.id)}>
               Restore

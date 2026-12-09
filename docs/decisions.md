@@ -74,3 +74,9 @@ One line per organizational decision: what was decided, who decided it, and when
 | # | Decision |
 |---|---|
 | D20 | **Profiles v2 (T26):** members may add **pronouns** (optional, up to 40 characters) and pick a **profile color** from six presets in the One Army palette (only the preset's key is stored, so the colors can change without a migration; the six are proposed in the T26 pull request and wait for Mike's choice). Both are visible to signed-in members and alumni, like the rest of the profile. Profiles and People cards also show **badges from the app's records**: officer positions, the member's group this semester and CC class, and "Member since" (the first semester in a group; the roster keeps no join date). **Alumni can add, change or remove their saved Venmo or Zelle**, so they can share it (D18); reimbursements stay closed to them (D6d). |
+
+## 9 December 2026 (T29, Mike's Wave 6 answers 1, 5 and 7)
+
+| # | Decision |
+|---|---|
+| D21 | **Goal units and "Only me" (T29):** a goal counts **times, minutes, miles or pages** (Times by default; miles kept in tenths). The unit is fixed once progress is logged, so history keeps its meaning. Each goal has a **"Show to my group"** switch, on by default as before. **Off ("Only me")**, the goal and all its logs, photos and comments are shown to its owner only: the server leaves it out of every group view (goals, Activity, photos, the older Leadership endpoints) and every count, and a teammate who asks for it directly gets 404. Switching it back shows it again; nothing is deleted, and teammates' earlier comments return with it. A goal may have an optional **emoji** and one of the **profile color presets** (D20). A **goal set mid-week** never starts with a miss: the part week counts only once it's on target. |

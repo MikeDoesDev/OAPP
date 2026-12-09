@@ -181,8 +181,9 @@
 @keyframes screen-enter-left{from{opacity:0;transform:translateX(calc(-1*var(--space-6)))}}
 
 /* ---------- Pull to refresh (T24a, app/PullToRefresh.tsx) ----------
-   A round button-like marker that follows the pull down from under the top edge, turns, and spins while loading. */
-.pull-refresh{position:fixed;z-index:60;top:calc(-44px + env(safe-area-inset-top));left:50%;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--radius-pill);background:var(--surface);color:var(--muted);border:var(--card-border);box-shadow:var(--shadow-pop);pointer-events:none;transition:transform var(--motion-quick) var(--ease-out),opacity var(--motion-quick)}
+   A round marker that slides out from under the phone's top bar as you pull, turns, and spins while loading.
+   (The screen area is its own layer for transitions, so the marker sits under the bar, which is what we want.) */
+.pull-refresh{position:fixed;z-index:60;top:calc(16px + env(safe-area-inset-top));left:50%;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--radius-pill);background:var(--surface);color:var(--muted);border:var(--card-border);box-shadow:var(--shadow-pop);pointer-events:none;transition:transform var(--motion-quick) var(--ease-out),opacity var(--motion-quick)}
 .pull-refresh.held{transition:none}
 .pull-refresh.ready,.pull-refresh.refreshing{color:var(--primary)}
 .pull-refresh.refreshing svg{animation:pull-spin .8s linear infinite}

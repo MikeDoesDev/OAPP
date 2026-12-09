@@ -438,4 +438,60 @@ class GoalServiceTest {
     assertFalse(GoalMonth.weekCounts(false, true, false));
     assertTrue(GoalMonth.weekCounts(false, false, false));
   }
+
+  /** T31: a teammate's week, for the same group only, without their Only me goals or anything finished before. */
+  @Test
+  void teammatesOpenEachOthersWeekAndNoOneElseCan() {
+    database.clock().set("2026-11-03T18:00:00Z"); // last week
+    var finished = goals.create(ben.id(), semester, newGoal("Call home", "DONE", null, null));
+    goals.log(ben.id(), finished, new GoalService.Log(1, null));
+    database.clock().set("2026-11-10T18:00:00Z");
+    var run = goals.create(ben.id(), semester, new GoalService.NewGoal("Run", "HABIT", 100, null, "MILES", null, "green", "🏃"));
+    var journal = goals.create(ben.id(), semester, new GoalService.NewGoal("Journal", "HABIT", 3, null, null, "ONLY_ME", null, null));
+    goals.log(ben.id(), journal, new GoalService.Log(1, "private"));
+    database.clock().set("2026-11-10T19:00:00Z");
+    goals.log(ben.id(), run, new GoalService.Log(31, "River trail"));
+    database.clock().set("2026-11-10T20:00:00Z");
+    goals.log(ben.id(), journal, new GoalService.Log(1, "still private"));
+    goals.comment(ben.id(), run, new GoalService.Comment("Shin splints, taking it easy")); // conversation, not news
+    goals.create(alex.id(), semester, newGoal("Read", "COUNT", 3, null));
+
+    // Alex sees Ben's shared goals this week, with this week's amounts, and his latest news to cheer.
+    var week = goals.week(alex.id(), semester, ben.id());
+    assertEquals("Ben Hardy", ((Map<?, ?>) week.get("member")).get("display_name"));
+    var cards = list(week, "goals");
+    assertEquals(List.of(run), cards.stream().map(g -> g.get("id")).toList(), "no Only me goal, nothing finished last week, nothing of Alex's");
+    assertEquals(31, cards.getFirst().get("week_progress"));
+    assertEquals("MILES", cards.getFirst().get("unit"));
+    assertEquals(false, cards.getFirst().get("mine"));
+    var latest = (Map<?, ?>) week.get("latest");
+    assertEquals("River trail", latest.get("body"));
+    assertEquals(run, latest.get("goal_id"));
+    assertEquals(0, latest.get("cheers"));
+    goals.cheer(alex.id(), (UUID) latest.get("id"), true);
+    latest = (Map<?, ?>) goals.week(alex.id(), semester, ben.id()).get("latest");
+    assertEquals(1, latest.get("cheers"));
+    assertEquals(true, latest.get("cheered"));
+
+    // The strip's dot: when Ben last had news the group can see (his Only me log at 20:00 doesn't count).
+    var bens = list(goals.home(alex.id(), semester), "members").stream().filter(m -> m.get("id").equals(ben.id())).findFirst().orElseThrow();
+    assertEquals(Instant.parse("2026-11-10T19:00:00Z"), ((java.sql.Timestamp) bens.get("last_activity")).toInstant());
+
+    // Another group gets 404, someone in no group (an officer, by role alone) 403, and a stranger's id 404.
+    assertEquals(404, status(() -> goals.week(outsider.id(), semester, ben.id())));
+    assertEquals(404, status(() -> goals.week(alex.id(), semester, outsider.id())));
+    assertEquals(403, status(() -> goals.week(officer.id(), semester, ben.id())));
+    assertEquals(404, status(() -> goals.week(alex.id(), semester, UUID.randomUUID())));
+    // An officer in another group is just a member of that group.
+    group("Group C", officer);
+    assertEquals(404, status(() -> goals.week(officer.id(), semester, ben.id())));
+    // Alumni can't reach the Group tab's endpoints at all (D6d): AlumniTest.
+
+    // With no news yet, there's nothing to cheer and no dot.
+    var quiet = database.member("Quinn Quiet", "member");
+    database.db().update("INSERT INTO group_members (group_id, semester_id, member_id) VALUES (?, ?, ?)", groupA, semester, quiet.id());
+    var empty = goals.week(alex.id(), semester, quiet.id());
+    assertTrue(list(empty, "goals").isEmpty());
+    assertNull(empty.get("latest"));
+  }
 }

@@ -7,6 +7,15 @@ Class Candidate Advisor and GD responsibilities. Services: `GoalService`, `GoalM
 
 ## What members get
 
+**Teammate strip (T31)** at the top of Group: your teammates' photos and first names (with a last initial when two
+share one), alphabetical (D14), in a row that scrolls sideways inside its own box. You aren't in it. A gold dot marks a
+teammate who logged, set or finished a goal the group can see since you last opened their week (before a first look,
+news from the last 7 days). "Last opened" is kept on the device only (`localStorage`, key `teammates-seen`), so the
+dot may come back on another phone; it's a nicety, not a record. Tap a face for **their week**, a sheet with their
+shared goals this week (open ones, and any finished this week) with units, weekly boxes and deadlines, read-only, and
+their latest update with the 👏 cheer chip. No points or attendance. `View profile` goes to their profile. The goal
+list in the sheet is `TeammateGoals`, the slot the tracker (T32) fills with its read-only cards.
+
 Three views, each with its own address:
 - **Goals** (`/group`): your goals with a one-tap log button ("+1 time", "+15 min") or **Mark done**, then your
   group's goals.
@@ -87,6 +96,10 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
   who asks for one directly (comment, cheer, photos) gets **404**, the same as a goal that doesn't exist. Switching
   back to the group shows everything again; nothing is deleted. Later views of goals (teammate sheet, tracker,
   semester glance) must filter them the same way.
+- **A teammate's week** (T31, `GET /api/group/{semester}/members/{memberId}/week`): the viewer must be in a group that
+  semester (403 otherwise) and the member in the same one (**404** for anyone else, as if they didn't exist). It
+  filters Only me goals like the goal list, and returns no points or attendance. The strip's dot uses `last_activity`
+  on the Group home's members, built from the same group-visible updates the feed shows (comments excluded).
 - Officers and Leadership Officers get **no** access through their role. They see a group only if they are in it.
   The Leadership Portal manages groups and challenges and never shows goals.
 - Only a goal's owner can log, edit, complete or archive it.

@@ -7,6 +7,16 @@ and the Class Candidate Advisor and GD responsibilities. Services: `GoalService`
 
 ## What members get
 
+**Teammate strip (T31)** at the top of Group: your teammates' photos and first names (with a last initial when two
+share one), alphabetical (D14), in a row that scrolls sideways inside its own box. You aren't in it. A gold dot marks a
+teammate who logged, set or finished a goal the group can see since you last opened their week (before a first look,
+news from the last 7 days). "Last opened" is kept on the device only (`localStorage`, key `teammates-seen`), so the
+dot may come back on another phone; it's a nicety, not a record. Tap a face for **their week**, a sheet with their
+shared goals as read-only tracker cards (T32: the same Day | Month | Semester switch, grids, streaks, units, weekly
+boxes and deadlines, no Check-in) and their latest update with the 👏 cheer chip. No points or attendance.
+`View profile` goes to their profile. The cards come from the tracker endpoint (`TeammateTracker`); the week
+endpoint's own `goals` list is no longer shown.
+
 Three views, each with its own address:
 - **Goals** (`/group`): your goals as tracker cards with a **Check-in** button, then your group's goals.
 - **Activity** (`/group/activity`): posts and goal activity, newest first.
@@ -45,9 +55,11 @@ semester. It replaced **My month** (retired with its screen and `/api/me/goals/m
   for screen readers ("Work out: 9 of 12 weeks on target, logged on 23 days").
 - **Server:** `GET /api/group/{semester}/tracker?member=<id>` (`GoalTracker`): one answer for all three views, with
   each day's amount and shade, the weeks and the streak, all worked out in Java. Yours (no `member`), or a
-  teammate's in the same group that semester; anyone else gets 403, alumni too (D6d), and teammates never get Only
-  me goals. `TeammateTracker` (`features/group/Tracker.tsx`) shows a teammate's cards read-only with the same switch,
-  for the teammate sheet (T31).
+  teammate's in the same group that semester. As for a teammate's week: a viewer in no group gets 403, a member
+  outside your group **404** (as if they didn't exist), alumni 403 (D6d), and teammates never get Only me goals.
+  `TeammateTracker` (`features/group/Tracker.tsx`) shows a teammate's cards read-only with the same switch, in the
+  teammate sheet (T31). The cards' `week_progress` (Group home, a teammate's week) counts logs by `logged_for`, like
+  the tracker, so the two never disagree about which week a log is in.
 
 ### Goals
 
@@ -115,8 +127,12 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
   query filters them in SQL (the goal list, Activity, photos and the older `/api/leadership/{semester}/my-group`), so
   they appear in no teammate's list or count, and not in the owner's Activity either (it's a group view). A teammate
   who asks for one directly (comment, cheer, photos) gets **404**, the same as a goal that doesn't exist. Switching
-  back to the group shows everything again; nothing is deleted. The tracker filters them the same way; later views
-  (teammate sheet, semester glance) must too.
+  back to the group shows everything again; nothing is deleted. Later views of goals (teammate sheet, tracker,
+  semester glance) must filter them the same way.
+- **A teammate's week** (T31, `GET /api/group/{semester}/members/{memberId}/week`): the viewer must be in a group that
+  semester (403 otherwise) and the member in the same one (**404** for anyone else, as if they didn't exist). It
+  filters Only me goals like the goal list, and returns no points or attendance. The strip's dot uses `last_activity`
+  on the Group home's members, built from the same group-visible updates the feed shows (comments excluded).
 - Officers and Leadership Officers get **no** access through their role. They see a group only if they are in it.
   The Leadership Portal manages groups and challenges and never shows goals.
 - Only a goal's owner can log, edit, complete or archive it.

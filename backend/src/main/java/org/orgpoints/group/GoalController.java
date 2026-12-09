@@ -63,6 +63,12 @@ public class GoalController {
     return goals.archived(member(user), semester);
   }
 
+  /** A teammate's week (T31): same group only; anyone else is 404, whatever their role. */
+  @GetMapping("/{semester}/members/{memberId}/week")
+  Object week(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester, @PathVariable UUID memberId) {
+    return goals.week(member(user), semester, memberId);
+  }
+
   @PostMapping("/{semester}/goals")
   @ResponseStatus(HttpStatus.CREATED)
   Object create(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester, @Valid @RequestBody GoalService.NewGoal input) {

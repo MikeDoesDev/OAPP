@@ -259,10 +259,6 @@
 .activity-body p{margin:0}
 .activity-note{margin:var(--space-2) 0!important;padding:var(--space-2) var(--space-3);border-radius:var(--radius);background:var(--surface-2)}
 .activity-trophy{display:inline-block;vertical-align:-2px;margin-left:var(--space-1);color:var(--done)}
-.cheer{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);flex:none;min-width:56px;min-height:44px;padding:0 var(--space-2);border:1px solid var(--line-strong);border-radius:var(--radius-pill);background:var(--surface);color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
-.cheer:hover{border-color:var(--primary);color:var(--primary)}
-.cheer.cheered{background:var(--navy-tint);border-color:var(--primary);color:var(--primary)}
-.cheer.cheered svg{fill:currentColor}
 @media(max-width:760px){
   .goal-actions .button{flex:1 1 auto}
   .goal-actions .log-button{flex:1 1 100%}
@@ -716,15 +712,45 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .post-composer-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
 .post-edit{display:grid;gap:var(--space-2);margin:var(--space-2) 0}
 .post-body{margin:var(--space-1) 0 var(--space-1)!important;white-space:pre-wrap}
-.reactions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-top:var(--space-2)}
-.reaction{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);padding:0 var(--space-3);border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
-.reaction.mine{border-color:var(--info);background:var(--info-bg);font-weight:600}
-.reaction:active{transform:scale(.96)}
-.reaction-picker{display:inline-flex;flex-wrap:wrap;gap:var(--space-2)}
+/* ---------- Quiet reactions and comments (T30) ----------
+   Chips look small (a 28px pill) but each button is a 44px tap area; the bar pulls up by the difference so the
+   spacing reads like the pill's. */
+.reaction-bar{display:flex;flex-wrap:wrap;align-items:center;min-width:0;margin:calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) calc(var(--space-2) * -1);padding-top:var(--space-2)}
+.reaction{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 var(--space-1);border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;-webkit-touch-callout:none;user-select:none}
+.reaction-pill{display:inline-flex;align-items:center;gap:var(--space-1);height:28px;min-width:28px;justify-content:center;padding:0 var(--space-2);border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--surface-2);font-size:var(--text-caption);line-height:1;transition:background var(--motion-quick) var(--ease-out),border-color var(--motion-quick) var(--ease-out)}
+.reaction-count{font-weight:650;font-variant-numeric:tabular-nums;color:var(--muted)}
+.reaction:hover .reaction-pill{border-color:var(--line-strong)}
+.reaction.mine .reaction-pill{border-color:var(--primary);background:var(--navy-tint)}
+.reaction.mine .reaction-count{color:var(--primary)}
+.reaction-add .reaction-pill{padding:0;width:28px;color:var(--muted);background:var(--surface)}
+.reaction-add-wrap{position:relative;display:inline-flex}
+.reaction-popover{position:absolute;z-index:20;top:100%;left:0;display:grid;gap:var(--space-1);padding:var(--space-2);border:var(--card-border);border-radius:var(--radius-lg);background:var(--surface);box-shadow:var(--shadow-pop);animation:modal-in var(--motion-quick) var(--ease-out)}
+.reaction-choices{display:flex;gap:var(--space-1)}
+.reaction-choice{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:var(--radius-pill);background:none;font-size:var(--text-title);cursor:pointer}
+.reaction-choice:hover{background:var(--surface-2)}
+.reaction-choice.mine{border-color:var(--primary);background:var(--navy-tint)}
+.modal .reaction-choices{justify-content:space-between;margin-bottom:var(--space-2)}
+.reaction-who{justify-self:start}
+.who-reacted{list-style:none;margin:0;padding:0}
+.who-reacted li{display:flex;align-items:flex-start;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.who-reacted li:first-child{border-top:0;padding-top:0}
+.who-reacted-emoji{flex:none;font-size:var(--text-title);line-height:1.2}
 .post-own-actions{margin-left:auto;display:inline-flex;gap:var(--space-1)}
-@media (prefers-reduced-motion:reduce){.reaction:active{transform:none}}
+.comments{margin-top:var(--space-1)}
+.comments-fold{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-height:44px;padding:var(--space-1) 0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--text-caption);text-align:left;cursor:pointer}
+.comments-count{display:inline-flex;align-items:center;gap:var(--space-1);color:var(--muted);font-weight:650}
+.comments-chevron{transition:transform var(--motion-quick) var(--ease-out)}
+.comments-fold[aria-expanded="true"] .comments-chevron{transform:rotate(180deg)}
+.comments-latest{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.comments-thread{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2);margin-top:var(--space-1)}
+.comment-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2)}
+.comment{display:flex;align-items:flex-start;gap:var(--space-2)}
+.comment-body{flex:1;min-width:0;font-size:var(--text-caption);overflow-wrap:anywhere}
+.comment .reaction{margin-top:calc(var(--space-2) * -1)}
+.comment-reply{display:flex;gap:var(--space-2);align-items:center}
+.comment-reply input{flex:1;min-width:0}
+@media (prefers-reduced-motion:reduce){.reaction-popover{animation:none}.comments-chevron{transition:none}}
 .gd-summary{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
-.reaction-names{margin:var(--space-2) 0 0!important}
 
 /* Events search (mobile-ux-plan item 13) */
 .event-search{margin:0 0 var(--space-4)}

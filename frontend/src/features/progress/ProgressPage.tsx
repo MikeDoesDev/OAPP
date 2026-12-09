@@ -9,10 +9,10 @@ import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
 import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
+import {GdScoreRow} from '@/features/progress/GdScoreRow';
 import {RequirementsSection} from '@/features/progress/Requirements';
 import {RecapBanner} from '@/features/recap/RecapBanner';
 import {LedgerButton, NeedsAttention} from '@/features/progress/Ledger';
-import {GladiatorDashCard} from '@/features/progress/Standing';
 import {shortDate, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
@@ -91,6 +91,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
                 </article>
               );
             })}
+            {data.gd && <GdScoreRow gd={data.gd} />}
           </div>
         )}
         {data && <AttendanceStrip summary={events.data?.summary} />}
@@ -103,7 +104,6 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
       {data && (
         <>
           <RequirementsSection items={Array.isArray(requirements.data) ? requirements.data : []} />
-          {data.gd && <GladiatorDashCard gd={data.gd} />}
           <NextChances semester={semester} needed={Object.entries(data.categories).filter(([, s]) => s.remaining > 0).map(([name]) => name)} />
           <MyRecord semester={semester} />
         </>

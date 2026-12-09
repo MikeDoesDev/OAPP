@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Gladiator Dash sits on the main points card; tap it to see the details and request (T23, [MikeDoesDev/OAPP#38](https://github.com/MikeDoesDev/OAPP/pull/38))
+
 ## v0.5.2 (9 December 2026)
 <!-- commit: 97dfc4a8f8f782a560b5142825db027b3a70ee95 -->
 

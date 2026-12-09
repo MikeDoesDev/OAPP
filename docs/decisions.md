@@ -80,3 +80,9 @@ One line per organizational decision: what was decided, who decided it, and when
 | # | Decision |
 |---|---|
 | D21 | **Goal units and "Only me" (T29):** a goal counts **times, minutes, miles or pages** (Times by default; miles kept in tenths). The unit is fixed once progress is logged, so history keeps its meaning. Each goal has a **"Show to my group"** switch, on by default as before. **Off ("Only me")**, the goal and all its logs, photos and comments are shown to its owner only: the server leaves it out of every group view (goals, Activity, photos, the older Leadership endpoints) and every count, and a teammate who asks for it directly gets 404. Switching it back shows it again; nothing is deleted, and teammates' earlier comments return with it. A goal may have an optional **emoji** and one of the **profile color presets** (D20). A **goal set mid-week** never starts with a miss: the part week counts only once it's on target. |
+
+## 9 December 2026 (T32, Mike's Wave 6 answers 2, 4 and 5)
+
+| # | Decision |
+|---|---|
+| D22 | **The goal tracker (T32):** your goals are **tracker cards** with a **Day \| Month \| Semester** switch (Semester by default), and the tracker **replaces My month**: its rules (the target in force each week, a week in progress or the part week a goal was set in never a miss, nothing logged never "failed", no combined score) carry over, and its screen and endpoint are retired. **Streaks count weeks, not days** ("🔥 3 wk"): a habit's weeks on target, a count goal's weeks with something logged; a week that isn't a miss never breaks one. Amount goals shade a day in three steps by its share of the week's target (none, some, a lot: a quarter or more). A **teammate in the same group that semester** may read your tracker (never your Only me goals); anyone else, officers through their role and alumni get nothing. Streaks and shading are worked out on the server only. |

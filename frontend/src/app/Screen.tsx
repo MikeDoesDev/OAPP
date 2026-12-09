@@ -18,7 +18,6 @@ import {prefetchQuery} from '@/lib/useLiveQuery';
 const EventsPage = onDemand(() => import('@/features/events/EventsPage'), (m) => m.EventsPage);
 const EventDetail = onDemand(() => import('@/features/events/EventDetail'), (m) => m.EventDetail);
 const Leadership = onDemand(() => import('@/features/group/Leadership'), (m) => m.Leadership);
-const MyMonthPage = onDemand(() => import('@/features/group/MyMonth'), (m) => m.MyMonthPage);
 const MembersPage = onDemand(() => import('@/features/me/MembersPage'), (m) => m.MembersPage);
 const MePage = onDemand(() => import('@/features/me/MePage'), (m) => m.MePage);
 const WorkspacePage = onDemand(() => import('@/features/me/Workspace'), (m) => m.WorkspacePage);
@@ -105,7 +104,6 @@ export function Screen({path}: {path: string}) {
   const eventId = matchPath('/events/:id', path)?.id;
   if (eventId) return <EventDetail semester={semester} id={eventId} />;
   if (path === '/attendance') return <ToMyRecord />;
-  if (path === '/group/month') return <MyMonthPage />;
   if (isWithin('/group', path))
     return (
       <PullToRefresh>

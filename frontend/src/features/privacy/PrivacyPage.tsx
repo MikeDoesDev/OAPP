@@ -166,7 +166,9 @@ export function PrivacyPage() {
                 <strong>Your goals</strong>, with their progress, notes, photos and the comments on them, are seen by
                 your group, unless you set a goal to <strong>Only me</strong>: then only you see it, and it's left out
                 of everything your group sees, counts included. Switching it back shows it again; nothing is deleted.
-                Officers see your goals only if they're in your group.
+                Officers see your goals only if they're in your group. Teammates can open your week from the top of
+                Group: your shared goals, with the days you logged them this semester, and your latest update, never
+                your Only me goals or your points.
               </li>
               <li>
                 <strong>Challenge photos</strong> are seen by your group.

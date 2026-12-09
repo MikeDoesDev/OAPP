@@ -4,30 +4,15 @@ import {EmptyState, Section} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {cheerUpdate, commentOnGoal, type FeedItem, type GroupHome} from '@/features/group/api';
 import {CommentThread} from '@/features/group/Comments';
-import {foldComments} from '@/features/group/feedModel';
+import {activityText, foldComments} from '@/features/group/feedModel';
 import {PostComposer, PostItem, postPaths, type GroupPost} from '@/features/group/GroupPosts';
 import {CheerChip} from '@/features/group/Reactions';
 import {useMarkPostsSeen} from '@/features/group/unread';
 import {Avatar} from '@/features/me/Profile';
 import {relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
-import {formatProgress, formatTally} from '@/lib/units';
+import {formatProgress} from '@/lib/units';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
-
-/** What a feed entry says, e.g. "logged 2 on Read 3 books". */
-function activityText(item: FeedItem): string {
-  switch (item.kind) {
-    case 'CREATED':
-      return 'set a new goal:';
-    case 'COMPLETED':
-      return 'completed';
-    case 'PROGRESS':
-      if (item.goal_kind === 'DONE') return 'finished';
-      return (item.delta ?? 0) < 0 ? `corrected progress (${formatTally(item.delta!, item.goal_unit)}) on` : `logged ${formatTally(item.delta ?? 1, item.goal_unit)} on`;
-    default:
-      return 'commented on';
-  }
-}
 
 /**
  * The group's shared space: posts from members (mobile-ux-plan item 4) and goal activity, newest first, with the

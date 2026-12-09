@@ -97,10 +97,14 @@ public class GoalService {
     return row;
   }
 
-  /** Monday 00:00 Central of the current week: habits count from here. */
+  /** Monday of the current week, Central Time: habits count from here. */
+  private LocalDate weekMonday() {
+    return LocalDate.now(clock.withZone(CENTRAL)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+  }
+
+  /** Monday 00:00 Central of the current week. */
   private Timestamp weekStart() {
-    LocalDate monday = LocalDate.now(clock.withZone(CENTRAL)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    return Timestamp.from(monday.atStartOfDay(CENTRAL).toInstant());
+    return Timestamp.from(weekMonday().atStartOfDay(CENTRAL).toInstant());
   }
 
   private void addUpdate(UUID goal, UUID member, String kind, Integer delta, String body) {
@@ -109,6 +113,22 @@ public class GoalService {
   }
 
   // ---------------------------------------------------------------- reading
+
+  /**
+   * A group's goals as a card shows them, for a viewer: parameters are the viewer, the week's Monday, the group and
+   * the viewer again. The week counts logs by their {@code logged_for} day, as the goal tracker does. Archived goals are hidden from everyone, and Only me goals from everyone but their owner.
+   */
+  private static final String GOALS = """
+      SELECT g.id, g.member_id, m.display_name, g.title, g.kind, g.unit, g.visibility, g.color, g.emoji,
+             g.target, g.progress, g.due_on, g.created_at, g.completed_at,
+             (g.member_id = ?) AS mine,
+             COALESCE((SELECT sum(u.delta) FROM goal_updates u
+                        WHERE u.goal_id = g.id AND u.kind = 'PROGRESS' AND u.logged_for >= ?), 0)::integer AS week_progress,
+             EXISTS (SELECT 1 FROM goal_updates u WHERE u.goal_id = g.id AND u.kind = 'PROGRESS') AS has_logs,
+             (SELECT count(*) FROM goal_photos p WHERE p.goal_id = g.id)::integer AS photo_count
+      FROM personal_goals g JOIN member_public_identity m ON m.id = g.member_id
+      WHERE g.group_id = ? AND g.archived_at IS NULL AND (g.visibility = 'GROUP' OR g.member_id = ?)
+      """;
 
   /** Everything the Group tab shows, in one request. */
   public Map<String, Object> home(UUID member, UUID semester) {
@@ -119,23 +139,19 @@ public class GoalService {
     if (group == null) return result;
 
     result.put("group", db.queryForMap("SELECT id, name FROM leadership_groups WHERE id = ?", group));
+    // Alphabetical (D14). last_activity is when each one last logged, set or finished a goal the group can see: the
+    // teammate strip's "something new" dot (T31). It is the same news the feed shows, so it reveals nothing new.
     result.put("members", db.queryForList("""
-        SELECT m.id, m.display_name, m.has_photo, m.photo_revision
+        SELECT m.id, m.display_name, m.has_photo, m.photo_revision,
+               (SELECT max(u.created_at) FROM goal_updates u JOIN personal_goals g ON g.id = u.goal_id
+                 WHERE u.member_id = m.id AND g.member_id = m.id AND g.group_id = x.group_id AND u.kind <> 'COMMENT'
+                   AND g.archived_at IS NULL AND (g.visibility = 'GROUP' OR g.member_id = ?)) AS last_activity
         FROM member_public_identity m JOIN group_members x ON x.member_id = m.id
-        WHERE x.group_id = ? ORDER BY lower(m.display_name), m.id""", group));
+        WHERE x.group_id = ? ORDER BY lower(m.display_name), m.id""", member, group));
     // My goals first, then the group's; finished goals last. Archived goals are hidden from everyone, and Only me
     // goals from everyone but their owner.
-    result.put("goals", db.queryForList("""
-        SELECT g.id, g.member_id, m.display_name, g.title, g.kind, g.unit, g.visibility, g.color, g.emoji,
-               g.target, g.progress, g.due_on, g.created_at, g.completed_at,
-               (g.member_id = ?) AS mine,
-               COALESCE((SELECT sum(u.delta) FROM goal_updates u
-                          WHERE u.goal_id = g.id AND u.kind = 'PROGRESS' AND u.created_at >= ?), 0)::integer AS week_progress,
-               EXISTS (SELECT 1 FROM goal_updates u WHERE u.goal_id = g.id AND u.kind = 'PROGRESS') AS has_logs,
-               (SELECT count(*) FROM goal_photos p WHERE p.goal_id = g.id)::integer AS photo_count
-        FROM personal_goals g JOIN member_public_identity m ON m.id = g.member_id
-        WHERE g.group_id = ? AND g.archived_at IS NULL AND (g.visibility = 'GROUP' OR g.member_id = ?)
-        ORDER BY (g.member_id = ?) DESC, (g.completed_at IS NOT NULL), g.created_at DESC""", member, weekStart(), group, member, member));
+    result.put("goals", db.queryForList(GOALS + """
+        ORDER BY (g.member_id = ?) DESC, (g.completed_at IS NOT NULL), g.created_at DESC""", member, weekMonday(), group, member, member));
     // The feed is a group view: Only me goals stay out of it, for their owner too.
     result.put("feed", db.queryForList("""
         SELECT u.id, u.kind, u.body, u.delta, u.created_at, u.member_id, m.display_name,
@@ -148,6 +164,43 @@ public class GoalService {
         JOIN member_public_identity m ON m.id = u.member_id
         WHERE g.group_id = ? AND g.archived_at IS NULL AND g.visibility = 'GROUP'
         ORDER BY u.created_at DESC, u.id LIMIT ?""", member, group, FEED_LIMIT));
+    return result;
+  }
+
+  /** Anyone outside the viewer's group, to the viewer: the same answer as a member who doesn't exist. */
+  private static ApiException notATeammate() {
+    return new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND", "This member isn't in your group.");
+  }
+
+  /**
+   * A teammate's week (T31): their goals this week, as their cards show them, and their latest update with its cheers.
+   * Only for members of the same group that semester; no role unlocks it, and Only me goals never leave their owner.
+   * Goals finished before this week are left out: the sheet is about this week. No points or attendance.
+   */
+  public Map<String, Object> week(UUID viewer, UUID semester, UUID teammate) {
+    UUID group = groupOf(viewer, semester);
+    if (group == null) throw denied();
+    if (!group.equals(groupOf(teammate, semester))) throw notATeammate();
+    Timestamp monday = weekStart();
+    var result = new LinkedHashMap<String, Object>();
+    result.put("member", db.queryForMap("SELECT id, display_name, has_photo, photo_revision FROM member_public_identity WHERE id = ?", teammate));
+    result.put("goals", db.queryForList(GOALS + """
+        AND g.member_id = ? AND (g.completed_at IS NULL OR g.completed_at >= ?)
+        ORDER BY (g.completed_at IS NOT NULL), g.created_at DESC""", viewer, weekMonday(), group, viewer, teammate, monday));
+    // Their own news on a goal the viewer may see, as the feed shows it; comments are conversation, not news.
+    var latest = db.queryForList("""
+        SELECT u.id, u.kind, u.body, u.delta, u.created_at, u.member_id, m.display_name,
+               m.has_photo, m.photo_revision,
+               g.id AS goal_id, g.title AS goal_title, g.kind AS goal_kind, g.unit AS goal_unit, g.target AS goal_target, g.progress AS goal_progress,
+               (SELECT count(*) FROM goal_cheers c WHERE c.update_id = u.id)::integer AS cheers,
+               EXISTS (SELECT 1 FROM goal_cheers c WHERE c.update_id = u.id AND c.member_id = ?) AS cheered
+        FROM goal_updates u
+        JOIN personal_goals g ON g.id = u.goal_id
+        JOIN member_public_identity m ON m.id = u.member_id
+        WHERE g.group_id = ? AND g.member_id = ? AND u.member_id = ? AND u.kind <> 'COMMENT'
+          AND g.archived_at IS NULL AND (g.visibility = 'GROUP' OR g.member_id = ?)
+        ORDER BY u.created_at DESC, u.id LIMIT 1""", viewer, group, teammate, teammate, viewer);
+    result.put("latest", latest.isEmpty() ? null : latest.getFirst());
     return result;
   }
 

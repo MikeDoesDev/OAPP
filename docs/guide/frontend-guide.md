@@ -15,7 +15,7 @@ features/
   events/         Events list and calendar views, event page, check-in, past event cards, history,
                   point requests, absence requests, officer tools on the event page
   gd/             Gladiator Dash requests (member rows, request sheet, reviewer queue)
-  group/          Group tab (goals, activity and posts, challenges, My month, joining) and the Leadership Portal
+  group/          Group tab (goals, activity and posts, challenges, the goal tracker, joining) and the Leadership Portal
   me/             Me, profile and photo cropper, work profile, People and the alumni map, More, responsibilities
   onboarding/     Getting started
   community/      bulletin, polls, documents, Slack links

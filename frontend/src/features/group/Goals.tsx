@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {CalendarDays, Plus, Target} from 'lucide-react';
+import {Plus, Target} from 'lucide-react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useConfirm, useToast} from '@/components/feedback';
 import {EmptyState} from '@/components/kit';
@@ -20,13 +20,19 @@ import {
 import {GoalCard} from '@/features/group/GoalCard';
 import {AddGoalSheet, EditGoalSheet, GOAL_IDEAS, LogSheet} from '@/features/group/GoalSheets';
 import {GroupProgress} from '@/features/group/History';
-import {Link} from '@/lib/router';
+import {quickLog} from '@/features/group/goalModel';
+import {GoalDetailSheet, MonthStepper, TrackerCard, TrackerSwitch, useTrackerMonth, useTrackerView, type TrackerSpan} from '@/features/group/Tracker';
+import {cardFromGroupGoal, withCheckIn, type Tracker} from '@/features/group/trackerModel';
+import {todayCentral} from '@/lib/format';
 import {formatProgress, formatSoFar, goalAmount} from '@/lib/units';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
-type Panel = {kind: 'add'; start?: NewGoal} | {kind: 'edit'; goal: GroupGoal} | {kind: 'log'; goal: GroupGoal} | null;
+type Panel = {kind: 'add'; start?: NewGoal} | {kind: 'edit'; goal: GroupGoal} | {kind: 'log'; goal: GroupGoal} | {kind: 'detail'; id: string} | null;
 
-/** The Goals view of the Group tab: your goals, your group's goals, and your archived goals. */
+/**
+ * The Goals view of the Group tab: your goals as tracker cards (T32) with the Day | Month | Semester switch, your
+ * group's goals, and your archived goals.
+ */
 export function Goals({semester, goals, refresh}: {semester: string; goals: GroupGoal[]; refresh: () => void}) {
   const toast = useToast();
   const confirm = useConfirm();
@@ -34,10 +40,18 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
   const [busy, setBusy] = useState(false);
   // The same shared query GroupPage shows, so a one-tap log can show on the card before the server answers.
   const {optimistic} = useLiveQuery<GroupHome>(groupPaths.home(semester), CALM);
-  // Open goals first, so the first card's Log button is the screen's main action; finished ones follow.
+  // The tracker fills each card's grid and streak; the cards show at once from the Group tab and fill in when it answers.
+  const live = useLiveQuery<Tracker>(groupPaths.tracker(semester), CALM);
+  const tracker = live.data && Array.isArray(live.data.goals) ? live.data : null;
+  const [view, setView] = useTrackerView();
+  const today = tracker?.today ?? todayCentral();
+  const [month, setMonth] = useTrackerMonth(tracker, today);
+  // Open goals first, so the first card's Check-in is the screen's main action; finished ones follow.
   const mine = goals.filter((g) => g.mine).sort((a, b) => Number(!!a.completed_at) - Number(!!b.completed_at));
-  const hasOpenGoal = mine.some((g) => !g.completed_at);
   const theirs = goals.filter((g) => !g.mine);
+  const cards = mine.map((g, i) => cardFromGroupGoal(g, tracker?.goals.find((t) => t.id === g.id), i));
+  const detail = panel?.kind === 'detail' ? mine.find((g) => g.id === panel.id) : undefined;
+  const span: TrackerSpan = {view, month, today, startsOn: tracker?.startsOn ?? today, endsOn: tracker?.endsOn ?? today, ready: !!tracker};
 
   /** Runs a change and refreshes. Returns '' on success or the error message for a form to show. */
   async function run(action: () => Promise<unknown>, success: string): Promise<string> {
@@ -46,6 +60,7 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
       await action();
       toast.success(success);
       refresh();
+      live.refresh();
       return '';
     } catch (e) {
       return (e as Error).message;
@@ -60,7 +75,7 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
     if (failed) toast.error(failed);
   }
 
-  /** One tap: the boxes fill and the numbers move at once; they go back with a message if the save fails. */
+  /** One tap: the dot, the boxes and the numbers move at once; they go back with a message if the save fails. */
   async function logNow(goal: GroupGoal, amount: number, success: string) {
     const add = (g: GroupGoal): GroupGoal => {
       if (g.id !== goal.id) return g;
@@ -69,7 +84,10 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
       return {...g, progress, week_progress: g.week_progress + amount, has_logs: true, completed_at: finished ? (g.completed_at ?? new Date().toISOString()) : g.completed_at};
     };
     try {
-      await optimistic((home) => ({...home, goals: home.goals?.map(add)}), () => logProgress(goal.id, amount, null));
+      await optimistic(
+        (home) => ({...home, goals: home.goals?.map(add)}),
+        () => live.optimistic((t) => withCheckIn(t, goal.id, amount), () => logProgress(goal.id, amount, null)),
+      );
       toast.success(success);
     } catch (e) {
       toast.error((e as Error).message);
@@ -87,23 +105,13 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
 
   return (
     <>
-      <section aria-labelledby="my-goals">
-        <div className="section-heading list-heading">
+      <section aria-labelledby="my-goals" className="my-goals">
+        <div className="section-heading list-heading tracker-top">
           <h2 id="my-goals">My goals</h2>
-          <span className="button-row">
-            {/* Was a fourth tab; on phones it wrapped to a second row (mobile-ux-plan item 7). */}
-            <Button asChild variant="quiet">
-              <Link to="/group/month">
-                <CalendarDays size={18} aria-hidden="true" />
-                My month
-              </Link>
-            </Button>
-            <Button variant={hasOpenGoal ? 'secondary' : 'primary'} onClick={() => setPanel({kind: 'add'})}>
-              <Plus size={18} aria-hidden="true" />
-              Add a goal
-            </Button>
-          </span>
+          {mine.length > 0 && <TrackerSwitch view={view} onChange={setView} />}
         </div>
+        {mine.length > 0 && view === 'month' && tracker && <MonthStepper tracker={tracker} month={month} onChange={setMonth} />}
+        {live.error && mine.length > 0 && <ErrorMessage message={live.error} />}
         {mine.length === 0 && (
           <EmptyState icon={Target} title="Set your first goal">
             A title is all it takes. Tap an idea to start from it, or add your own.
@@ -117,20 +125,29 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
           </EmptyState>
         )}
         <ul className="goal-list">
-          {mine.map((g) => (
+          {mine.map((g, i) => (
             <li key={g.id}>
-              <GoalCard
-                goal={g}
-                busy={busy}
-                onLog={(amount, success) => void logNow(g, amount, success)}
-                onLogMore={() => setPanel({kind: 'log', goal: g})}
-                onEdit={() => setPanel({kind: 'edit', goal: g})}
-                onComplete={(on) => void quick(() => setGoalCompleted(g.id, on), on ? 'Goal completed' : 'Goal reopened')}
-                onArchive={() => void archive(g)}
+              <TrackerCard
+                goal={cards[i]}
+                span={span}
+                onOpen={() => setPanel({kind: 'detail', id: g.id})}
+                checkIn={{
+                  onCheckIn: () => {
+                    if (g.kind === 'DONE') void logNow(g, 1, 'Marked done');
+                    else void logNow(g, quickLog(g.unit).amount, 'Logged ' + quickLog(g.unit).label);
+                  },
+                  onLogMore: () => setPanel({kind: 'log', goal: g}),
+                }}
               />
             </li>
           ))}
         </ul>
+        {/* New goal: a round "+" in the bottom corner, above the tab bar, resting after the last card. */}
+        <div className="new-goal">
+          <Button className="new-goal-button" aria-label="Add a goal" title="Add a goal" onClick={() => setPanel({kind: 'add'})}>
+            <Plus size={26} aria-hidden="true" />
+          </Button>
+        </div>
       </section>
 
       <GroupProgress semester={semester} />
@@ -163,6 +180,22 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
             const failed = await run(() => createGoal(semester, goal), 'Goal added');
             if (!failed) setPanel(null);
             return failed;
+          }}
+        />
+      )}
+      {detail && (
+        <GoalDetailSheet
+          goal={cards.find((c) => c.id === detail.id)!}
+          onClose={() => setPanel(null)}
+          own={{
+            busy,
+            onLogMore: () => setPanel({kind: 'log', goal: detail}),
+            onEdit: () => setPanel({kind: 'edit', goal: detail}),
+            onComplete: (on) => void quick(() => setGoalCompleted(detail.id, on), on ? 'Goal completed' : 'Goal reopened'),
+            onArchive: () => {
+              setPanel(null);
+              void archive(detail);
+            },
           }}
         />
       )}

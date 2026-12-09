@@ -10,7 +10,12 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
-- Your teammates' faces sit at the top of Group, with a dot for news; tap one to see their week and cheer them on (T31)
+## v0.6.2 (9 December 2026)
+<!-- commit: c4abaadcdf4c3b1761ca4139774dc475ccd1e9e0 -->
+
+Wave 6.2: the teammate strip and the goal tracker.
+
+- Your teammates' faces sit at the top of Group, with a dot for news; tap one to see their week and cheer them on (T31, [MikeDoesDev/OAPP#48](https://github.com/MikeDoesDev/OAPP/pull/48))
 - Your goals are color cards that fill up over the semester, with Check-in, weekly streaks and a Day, Month or Semester view; My month moves into it (T32, [MikeDoesDev/OAPP#49](https://github.com/MikeDoesDev/OAPP/pull/49))
 
 ## v0.6.1 (9 December 2026)

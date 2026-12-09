@@ -958,7 +958,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T29 | `feat/goal-units` | OAPP · T29 | **Merged** 9 Dec | #47 | migration V48; D21; Only me; roll forward, not back |
 | T30 | `design/quiet-reactions` | OAPP · T30 | **Merged** 9 Dec | #46 | reaction chips and folded comments; frontend only |
 | T31 | `feat/teammate-strip` | T31: Teammate strip | **Merged** 9 Dec | #48 | same-group week sheet; no migration |
-| T32 | `feat/goal-tracker` | T32: Goal tracker | Running 9 Dec | | no migration (V48 has color and emoji); replaces My month |
+| T32 | `feat/goal-tracker` | T32: Goal tracker | **Merged** 9 Dec | #49 | no migration (V48 has color and emoji); replaces My month |
 
 ---
 

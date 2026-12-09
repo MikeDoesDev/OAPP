@@ -66,10 +66,11 @@ build things he didn't think were possible. The lead's job is to steer him there
   wave** with the handoff. Each merge costs every other open PR a CI run, so this saves runs and Mike's clicks. Open
   it earlier only when an engineer must read something from `main`; the task card usually carries it instead.
 - CHANGELOG conflicts are normal: keep both lines, newest on top.
-- **One release per wave step** (Mike, 9 Dec): v0.5.1 is everything through Wave 5.1, v0.5.2 is T20, and so on. When a
-  step's last PR merges, the lead moves that step's CHANGELOG lines under `## vX.Y.Z (date)` on `docs/wave-N`, with
-  `<!-- commit: <merge sha> -->` under it, and opens the docs PR then (small, so worth the exception to one PR per wave). When it merges, the release
-  workflow tags that commit and publishes the release. Cloud sessions can't create releases (HTTP 403); the workflow can.
+- **One release per wave step** (Mike, 9 Dec): v0.5.1 is everything through Wave 5.1, v0.5.2 is T20, and so on.
+  When a step's last PR merges, the lead moves that step's CHANGELOG lines under `## vX.Y.Z (date)` on `docs/wave-N`,
+  with `<!-- commit: <merge sha> -->` under it, and opens the docs PR then (small, so worth the exception to one PR
+  per wave). When it merges, the release workflow tags that commit and publishes the release. Cloud sessions can't
+  create releases (HTTP 403); the workflow can.
 
 ## 6. Talking to Mike
 

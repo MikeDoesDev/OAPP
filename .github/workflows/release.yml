@@ -1,6 +1,8 @@
 # Tags each `## vX.Y.Z (date)` heading in CHANGELOG.md and publishes a GitHub release with its lines, once the heading
-# reaches main. Versions already tagged are skipped, so a re-run (Run workflow) is harmless. The parsing lives in
-# scripts/release-from-changelog.sh, which CI tests.
+# reaches main. Versions already tagged and released are skipped, so a re-run (Run workflow) is harmless. The parsing lives in
+# scripts/release-from-changelog.sh, which CI tests. It pushes each tag with git and then creates the release from it:
+# asking the releases API to create a new tag was refused with 403 (S7a). The token is GITHUB_TOKEN unless Mike adds a
+# RELEASE_TOKEN repository secret (a fine-grained token for this repository only, with Contents and Workflows: read and write).
 name: Release
 
 on:
@@ -27,7 +29,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
       - name: Create releases for new versions
         run: scripts/release-from-changelog.sh CHANGELOG.md
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}

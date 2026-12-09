@@ -32,13 +32,22 @@ import org.orgpoints.platform.PhotoProcessor;
  *  - rounds:     entries add up (e.g. nickels and dimes rounds).
  *  - distance:   entries add up with up to two decimals (e.g. miles).
  *
+ * Scoring (how groups are ranked):
+ *  - CAPPED_AVERAGE: each participant's progress toward the target, capped at 100%, averaged per group. Completion
+ *                    challenges, and every challenge published before totals existed.
+ *  - TOTAL:          everything the group logged, added up (distinct days for daily). The default for new challenges.
+ *  - PER_MEMBER:     the total divided by the group's participants frozen at publication, so a quiet member counts.
+ * Standings always carry the total and per-member numbers; the scoring only decides the order.
+ *
  * Challenge scores never touch attendance points. Participants are frozen at publication.
  */
 @Service
 public class ChallengeService {
   static final ZoneId CENTRAL = ZoneId.of("America/Chicago");
   static final Set<String> FORMATS = Set.of("completion", "daily", "count", "rounds", "distance");
-  static final BigDecimal MAX_ENTRY = new BigDecimal("10000");
+  static final Set<String> SCORINGS = Set.of("CAPPED_AVERAGE", "TOTAL", "PER_MEMBER");
+  static final int MAX_UNIT_LABEL = 12;
+  static final BigDecimal MAX_ENTRY = new BigDecimal("100000"); // a lifting session can be tens of thousands of lb
   static final BigDecimal MAX_DISTANCE_ENTRY = new BigDecimal("1000");
 
   /** Per-participant progress for challenge alias c; requires a lateral join over challenge_logs l. */
@@ -65,10 +74,11 @@ public class ChallengeService {
       @NotBlank @Size(max = 160) String title,
       @NotBlank @Size(max = 2000) String instructions,
       @NotBlank String format,
-      @Size(max = 40) String unit,
+      @Size(max = MAX_UNIT_LABEL) String unit,
       @NotNull @DecimalMin("0.01") @DecimalMax("100000") BigDecimal target,
       @NotNull LocalDate startsOn,
-      @NotNull LocalDate endsOn) {}
+      @NotNull LocalDate endsOn,
+      String scoring) {}
 
   public record NewLog(
       @NotNull LocalDate entryDate,
@@ -115,6 +125,8 @@ public class ChallengeService {
 
     BigDecimal target = r.target();
     String unit = r.unit() == null ? "" : r.unit().trim();
+    if (unit.length() > MAX_UNIT_LABEL) throw bad("Keep the unit to " + MAX_UNIT_LABEL + " characters, for example \"lb\".");
+    String scoring = scoring(format, r.scoring());
     switch (format) {
       case "completion" -> { target = BigDecimal.ONE; unit = "completion"; }
       case "daily" -> {
@@ -124,17 +136,11 @@ public class ChallengeService {
         }
         unit = "days";
       }
-      case "rounds" -> {
-        if (!isWhole(target)) throw bad("A rounds target is a whole number.");
-        if (unit.isEmpty()) unit = "rounds";
-      }
-      case "count" -> {
-        if (!isWhole(target)) throw bad("A count target is a whole number.");
-        if (unit.isEmpty()) throw bad("Name what is being counted, for example \"kind acts\".");
+      case "rounds", "count" -> {
+        if (!isWhole(target)) throw bad("A " + format + " target is a whole number.");
       }
       case "distance" -> {
         if (target.stripTrailingZeros().scale() > 2) throw bad("Use at most two decimal places.");
-        if (unit.isEmpty()) throw bad("Name the distance unit, for example \"miles\".");
       }
       default -> throw bad("Choose a supported challenge format.");
     }
@@ -148,10 +154,10 @@ public class ChallengeService {
     UUID id = UUID.randomUUID();
     db.update("""
         INSERT INTO leadership_challenges
-          (id, semester_id, title, instructions, unit, target, starts_on, ends_on, format, created_by)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+          (id, semester_id, title, instructions, unit, target, starts_on, ends_on, format, scoring, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         id, semester, r.title().trim(), r.instructions().trim(), unit, target,
-        r.startsOn(), r.endsOn(), format, actor);
+        r.startsOn(), r.endsOn(), format, scoring, actor);
     db.update("""
         INSERT INTO challenge_participants (challenge_id, group_id, member_id)
         SELECT ?, group_id, member_id FROM group_members WHERE semester_id = ?""", id, semester);
@@ -160,11 +166,29 @@ public class ChallengeService {
     return id;
   }
 
+  /**
+   * How a new challenge ranks groups. A completion challenge keeps the capped average: a total of "done" is a head
+   * count that favors big groups. Every other format adds up, by total (the default) or per member.
+   */
+  static String scoring(String format, String requested) {
+    String scoring = requested == null || requested.isBlank() ? null : requested.trim().toUpperCase();
+    if (scoring != null && !SCORINGS.contains(scoring)) throw bad("Choose Total or Per member.");
+    if (format.equals("completion")) {
+      if (scoring != null && !scoring.equals("CAPPED_AVERAGE")) {
+        throw bad("A completion challenge is scored by how many finish, not by a total.");
+      }
+      return "CAPPED_AVERAGE";
+    }
+    if (scoring == null) return "TOTAL";
+    if (scoring.equals("CAPPED_AVERAGE")) throw bad("Rank this challenge by Total or Per member.");
+    return scoring;
+  }
+
   /** Every challenge in the semester with the caller's own progress and a timing status. */
   public List<Map<String, Object>> list(UUID member, UUID semester) {
     LocalDate today = today();
     var rows = db.queryForList("""
-        SELECT c.id, c.title, c.instructions, c.format, c.unit, c.target, c.starts_on, c.ends_on,
+        SELECT c.id, c.title, c.instructions, c.format, c.unit, c.target, c.starts_on, c.ends_on, c.scoring,
                (p.member_id IS NOT NULL) AS participating, x.progress AS my_progress
         FROM leadership_challenges c
         LEFT JOIN challenge_participants p ON p.challenge_id = c.id AND p.member_id = ?
@@ -183,21 +207,35 @@ public class ChallengeService {
     return rows;
   }
 
-  public List<Map<String, Object>> standings(UUID challenge) {
+  /**
+   * One row per group, ranked by the challenge's scoring: the capped-average score, the total, and the total per
+   * frozen participant. Only the viewer's own group is marked `mine`, and only that row carries `you`, the viewer's
+   * own contribution. No row ever lists members: groups are ranked, members never are (D14).
+   */
+  public List<Map<String, Object>> standings(UUID viewer, UUID challenge) {
     return db.queryForList("""
-        SELECT g.name, count(*) AS participants,
-               count(*) FILTER (WHERE x.progress >= c.target) AS completed,
-               round(100 * avg(LEAST(x.progress / c.target, 1)), 1) AS score
-        FROM challenge_participants p
-        JOIN leadership_challenges c ON c.id = p.challenge_id
-        JOIN leadership_groups g ON g.id = p.group_id
-        CROSS JOIN LATERAL (
-          SELECT %s AS progress FROM challenge_logs l
-          WHERE l.challenge_id = p.challenge_id AND l.member_id = p.member_id AND l.voided_at IS NULL
-        ) x
-        WHERE p.challenge_id = ?
-        GROUP BY g.id, g.name
-        ORDER BY score DESC, g.name""".formatted(PROGRESS), challenge);
+        SELECT name, participants, completed, score, total, per_member, mine,
+               CASE WHEN mine THEN you END AS you
+        FROM (
+          SELECT g.name, c.scoring, count(*) AS participants,
+                 count(*) FILTER (WHERE x.progress >= c.target) AS completed,
+                 round(100 * avg(LEAST(x.progress / c.target, 1)), 1) AS score,
+                 sum(x.progress) AS total,
+                 round(sum(x.progress) / count(*), 2) AS per_member,
+                 bool_or(p.member_id = ?) AS mine,
+                 sum(x.progress) FILTER (WHERE p.member_id = ?) AS you
+          FROM challenge_participants p
+          JOIN leadership_challenges c ON c.id = p.challenge_id
+          JOIN leadership_groups g ON g.id = p.group_id
+          CROSS JOIN LATERAL (
+            SELECT %s AS progress FROM challenge_logs l
+            WHERE l.challenge_id = p.challenge_id AND l.member_id = p.member_id AND l.voided_at IS NULL
+          ) x
+          WHERE p.challenge_id = ?
+          GROUP BY g.id, g.name, c.scoring
+        ) s
+        ORDER BY CASE scoring WHEN 'TOTAL' THEN total WHEN 'PER_MEMBER' THEN per_member ELSE score END DESC, name"""
+        .formatted(PROGRESS), viewer, viewer, challenge);
   }
 
   @Transactional

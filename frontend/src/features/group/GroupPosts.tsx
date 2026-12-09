@@ -1,12 +1,12 @@
 import {useState, type FormEvent} from 'react';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Button} from '@/components/ui/button';
+import {ReactionBar, type ReactionCount} from '@/features/group/Reactions';
 import {Avatar} from '@/features/me/Profile';
 import {api} from '@/lib/api';
 import {relativeTime} from '@/lib/format';
 import {Link} from '@/lib/router';
 
-export const REACTIONS = ['👍', '❤️', '🔥', '💪', '😂'] as const;
 export type GroupPost = {
   id: string;
   member_id: string;
@@ -17,7 +17,7 @@ export type GroupPost = {
   created_at: string;
   edited_at: string | null;
   mine: boolean;
-  reactions: Array<{emoji: string; count: number; mine: boolean; names: string[]}>;
+  reactions: ReactionCount[];
 };
 
 export const postPaths = {list: (semester: string) => `/api/group/${semester}/posts`};
@@ -68,8 +68,8 @@ export function withReaction(posts: GroupPost[], id: string, emoji: string, on: 
 }
 
 /**
- * One post with its reactions. Tapping a reaction adds or removes yours, shown at once (`optimistic`, the feed's
- * useLiveQuery); its label lists who reacted.
+ * One post with its quiet reaction bar. Tapping a reaction adds or removes yours, shown at once (`optimistic`, the
+ * feed's useLiveQuery); holding one shows who reacted.
  */
 export function PostItem({post, onChange, optimistic}: {
   post: GroupPost;
@@ -81,7 +81,6 @@ export function PostItem({post, onChange, optimistic}: {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.body);
   const [busy, setBusy] = useState(false);
-  const [picking, setPicking] = useState(false);
 
   async function run(work: () => Promise<unknown>, done?: string) {
     setBusy(true);
@@ -100,7 +99,6 @@ export function PostItem({post, onChange, optimistic}: {
       (posts) => withReaction(posts, post.id, emoji, on),
       () => api.post(`/api/group/posts/${post.id}/react`, {emoji, on}),
     ).catch((e: Error) => toast.error(e.message));
-  const unused = REACTIONS.filter((r) => !post.reactions.some((x) => x.emoji === r));
 
   return (
     <li className="activity-item activity-post">
@@ -133,35 +131,7 @@ export function PostItem({post, onChange, optimistic}: {
           {relativeTime(post.created_at)}
           {post.edited_at ? ' · edited' : ''}
         </p>
-        <div className="reactions" role="group" aria-label="Reactions">
-          {post.reactions.map((r) => (
-            <button
-              key={r.emoji}
-              type="button"
-              className={'reaction' + (r.mine ? ' mine' : '')}
-              aria-pressed={r.mine}
-              disabled={busy}
-              title={r.names.join(', ')}
-              onClick={() => void react(r.emoji, !r.mine)}
-            >
-              <span aria-hidden="true">{r.emoji}</span> {r.count}
-              <span className="sr-only"> reacted {r.emoji}: {r.names.join(', ')}. {r.mine ? 'Remove yours' : 'Add yours'}</span>
-            </button>
-          ))}
-          {unused.length > 0 && (
-            <button type="button" className="reaction add" aria-expanded={picking} onClick={() => setPicking(!picking)}>
-              <span aria-hidden="true">＋</span><span className="sr-only">Add a reaction</span>
-            </button>
-          )}
-          {picking && (
-            <span className="reaction-picker">
-              {unused.map((r) => (
-                <button key={r} type="button" className="reaction" disabled={busy} onClick={() => { setPicking(false); void react(r, true); }}>
-                  <span aria-hidden="true">{r}</span><span className="sr-only">React {r}</span>
-                </button>
-              ))}
-            </span>
-          )}
+        <ReactionBar reactions={post.reactions} onReact={(emoji, on) => void react(emoji, on)} disabled={busy}>
           {post.mine && !editing && (
             <span className="post-own-actions">
               <Button variant="quiet" onClick={() => { setDraft(post.body); setEditing(true); }}>Edit</Button>
@@ -177,13 +147,7 @@ export function PostItem({post, onChange, optimistic}: {
               </Button>
             </span>
           )}
-        </div>
-        {post.reactions.length > 0 && (
-          // Who reacted, readable on a phone (no hover there). Screen readers get it from each reaction's label.
-          <p className="muted small reaction-names" aria-hidden="true">
-            {post.reactions.map((r) => `${r.emoji} ${r.names.map((n) => n.split(' ')[0]).join(', ')}`).join(' · ')}
-          </p>
-        )}
+        </ReactionBar>
       </div>
     </li>
   );

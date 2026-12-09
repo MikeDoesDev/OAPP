@@ -75,23 +75,6 @@ test("a teammate's goal can be encouraged but not changed", async ({page}) => {
   await expect.poll(() => writes.find(w => w.path === '/api/group/goals/g2/comments')?.body).toEqual({body: 'You have got this'});
 });
 
-test('the activity feed shows what happened and takes a cheer', async ({page}) => {
-  const writes = await open(page, {'/api/group/s/posts': []}); // posts have their own tests (group-feed.spec.ts)
-  await page.goto('/group/activity');
-  const feed = page.getByRole('region', {name: 'Group activity'});
-  await expect(feed.getByRole('listitem')).toHaveCount(3);
-  await expect(feed.getByRole('listitem').first()).toContainText('You logged 1 on Read 3 books');
-  await expect(feed.getByRole('listitem').first()).toContainText('Finished Dune');
-  await expect(feed.getByRole('listitem').first()).toContainText('now 1 of 3');
-  await expect(feed.getByRole('listitem').nth(1)).toContainText('Carlos Reyes commented on Run a half marathon');
-
-  await feed.getByRole('button', {name: /^Cheer for Alex Member/}).click();
-  await expect.poll(() => writes.find(w => w.path === '/api/group/updates/f1/cheer')?.body).toEqual({on: true});
-  await feed.getByRole('button', {name: /^Remove your cheer for Carlos Reyes/}).click();
-  await expect.poll(() => writes.find(w => w.path === '/api/group/updates/f2/cheer')?.body).toEqual({on: false});
-  await expectNoSidewaysScroll(page);
-});
-
 test('each group view has its own address and challenges stay one tap away', async ({page}) => {
   await open(page);
   await page.goto('/group/challenges');

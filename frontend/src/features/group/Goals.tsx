@@ -21,7 +21,7 @@ import {GoalCard} from '@/features/group/GoalCard';
 import {AddGoalSheet, EditGoalSheet, GOAL_IDEAS, LogSheet} from '@/features/group/GoalSheets';
 import {GroupProgress} from '@/features/group/History';
 import {Link} from '@/lib/router';
-import {formatAmount, formatProgress, formatSoFar} from '@/lib/units';
+import {formatProgress, formatSoFar, goalAmount} from '@/lib/units';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 type Panel = {kind: 'add'; start?: NewGoal} | {kind: 'edit'; goal: GroupGoal} | {kind: 'log'; goal: GroupGoal} | null;
@@ -184,7 +184,7 @@ export function Goals({semester, goals, refresh}: {semester: string; goals: Grou
           busy={busy}
           onClose={() => setPanel(null)}
           onSubmit={async (amount, note) => {
-            const failed = await run(() => logProgress(panel.goal.id, amount, note), amount > 0 ? `Logged +${formatAmount(amount, panel.goal.unit)}` : 'Progress corrected');
+            const failed = await run(() => logProgress(panel.goal.id, amount, note), amount > 0 ? `Logged +${goalAmount(amount, panel.goal.unit)}` : 'Progress corrected');
             if (!failed) setPanel(null);
             return failed;
           }}

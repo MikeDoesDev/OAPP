@@ -11,7 +11,8 @@ Three views, each with its own address:
 - **Goals** (`/group`): your goals with a one-tap log button ("+1 time", "+15 min") or **Mark done**, then your
   group's goals.
 - **Activity** (`/group/activity`): posts and goal activity, newest first.
-- **Challenges** (`/group/challenges`): the current group challenges, upcoming ones, and past results.
+- **Challenges** (`/group/challenges`): the current group challenges with their leaderboard, upcoming ones, and past
+  results.
 
 **My month** (a button in the "My goals" header) shows your own goals for one month: habits week by week against the
 target in force that week ("2 of 4"), count goals' month and running totals, and whether one-time goals are done. A
@@ -22,7 +23,7 @@ week in progress is never a miss, and there is no combined score. Only you see i
 - A goal needs only a title. Three kinds: **Do it once**, **Reach a number** (the number is optional; without one
   it's a running count) and **Weekly habit** (the count starts over every Monday, Central Time). A deadline is
   optional.
-- **Units (T29, V47):** a habit or number counts **Times** (the default), **Minutes**, **Miles** or **Pages**: "150 min
+- **Units (T29, V48):** a habit or number counts **Times** (the default), **Minutes**, **Miles** or **Pages**: "150 min
   a week", "Read 300 pages". Miles take one decimal and are stored in tenths (3.1 mi is 31), in the same columns as
   the rest. The unit is fixed once progress is logged. All unit wording comes from `frontend/src/lib/units.ts` and
   `GoalUnit.java`; components never spell a unit. The weekly ceilings are 50 times, 5,000 min, 100 mi, 5,000 pages.
@@ -49,12 +50,21 @@ week in progress is never a miss, and there is no combined score. Only you see i
 
 - **Say something to your group** posts to Activity. Posts appear for the rest of the group within about 2 minutes,
   or straight away when they open or come back to the app.
-  Five reactions (👍 ❤️ 🔥 💪 😂), one tap to add or remove yours, with a line saying who reacted. Authors edit or
-  delete their own posts. No photos in posts.
+  Authors edit or delete their own posts. No photos in posts.
+- **Reactions are quiet** (T30, `features/group/Reactions.tsx`): under a post, only the reactions someone used, as
+  small chips (emoji and count, tinted when one is yours), then one round **add reaction** button that opens the
+  five (👍 ❤️ 🔥 💪 😂) in a small popover, or a bottom sheet on phones. Tap a chip to add or remove yours. **Who
+  reacted** opens in a sheet: hold a chip (or right-click it), or use *Who reacted* in the add menu. Chips look small
+  but each is a 44 px tap area. Every change shows at once and goes back with a message if the save fails.
 - New posts put a small dot on the Group tab and a count on Activity; opening Activity clears it on every device
   (V36, V37).
-- Goal updates show who, what, the goal, the note and when. Anyone in the group can cheer an update (one cheer each)
-  or comment on a teammate's goal.
+- Goal updates show who, what, the goal, the note and when. Anyone in the group can cheer an update (one cheer each),
+  shown as a 👏 chip with its count, the same as a reaction. Comment on a teammate's goal from **Encourage** on its
+  card, or reply in Activity.
+- **Comments fold** under the newest update about their goal: "2 comments" and the newest one in one line. Tap to
+  open the thread (oldest first, each with its own 👏), and to reply. Comments on a goal whose updates are no longer
+  in the feed (it holds the newest 60) stay together as one entry. Folding is done on the phone
+  (`features/group/feedModel.ts`); the server and data are unchanged.
 
 ### Joining a group
 
@@ -98,14 +108,33 @@ What they can do:
 - **Challenges**: publish dated challenges in five formats: completion, daily habit (one entry per day), count,
   rounds, and distance (two decimals). Dates offer This week (today to Sunday), Next week (Monday to Sunday) and Two
   weeks; a challenge runs at most 120 days. Participant groups are frozen at publication.
+  - **Unit** (optional): a short label of at most 12 characters ("lb", "push-ups", "miles"). Daily challenges show
+    "days". Without a label the number stands alone. It's separate from goal units on purpose (Wave 6, Q3).
+  - **Rank groups by** (every format except completion): **Total** (the default) or **Per member**, see Scoring.
 - Members log dated entries (between the start and today, Central Time, while the challenge is open) with an
   optional note and one optional photo (at most 20 per member per challenge). Entries add up; daily habits count
-  distinct days.
+  distinct days. One entry is at most 100,000 (1,000 for distance).
+- **Log in one tap:** the **Log** button on a challenge opens a sheet with the amount (and unit), today's date, a
+  note and a photo. Your group's bar moves as soon as you tap Log; if the server says no, it goes back and the card
+  says why.
 - **Review**: a per-challenge table of entries. Members may remove their own entries while the challenge is open;
   the Leadership Officer may remove any entry, with a required reason. Removed entries are kept with who removed them
   and why.
-- **Scoring**: each participant's progress toward the target capped at 100%, averaged per group. No points are
-  awarded. Ended challenges show group standings in a results history, including later audited corrections (they are
+- **Scoring** (V47): each challenge says how groups are ranked, and the leaderboard shows it ("Ranked by total").
+  Removed entries never count, and no points are awarded.
+  - **Total**: everything the group logged, added up (distinct days for daily). Every session moves the bar.
+  - **Per member**: the total divided by the group's participants **frozen at publication**, not by who logged, so a
+    group can't improve its average by its quiet members staying quiet. Fair for groups of different sizes.
+  - **Capped average**: each participant's progress toward the target, capped at 100%, averaged per group.
+    Completion challenges always use it (a total of "done" is a head count that favors big groups), and so does
+    every challenge published before V47.
+- **Leaderboard** (`GET /api/leadership/challenges/{id}/standings`): one bar per group, ranked by the challenge's
+  scoring and scaled to the leader (the capped average to 100%), with the total and the per-member number. Only your
+  own group is marked, and only its bar shows **your own** contribution ("You: 12,000 lb"). There is never a list of
+  members inside a group: groups are ranked, members are not (D14). The Leadership Officer's review table (who logged
+  what) stays officer-only. The card refreshes every 2 minutes while open, when you come back to the app, and right
+  after you log.
+- Ended challenges show the same leaderboard in the results history, including later audited corrections (they are
   not frozen snapshots). No goal text, photos or attendance are included.
 - **Activity history**: appointments, revocations, challenge publications and entry removals, 50 rows per page
   (`GET /api/leadership/{semester}/audit`), visible to Leadership Officers only.
@@ -138,6 +167,9 @@ photo is stored at about 220 KB. Photos are stored in Postgres and served only t
 who may see them. Uploaders can delete their own photos.
 
 ## Tests
+
+Amounts and units are written by one helper, `frontend/src/lib/units.ts` (`challengeAmount`); components never build
+unit text. Leaderboard ranking and bar scaling are `rankGroups` in `challengeModel.ts`.
 
 `GoalServiceTest`, `GoalMonthTest`, `GroupPostsTest`, `PlacementTest`, `LeadershipChallengeTest`,
 `ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `goal-units`, `group-feed`, `my-month`,

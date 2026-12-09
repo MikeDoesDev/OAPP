@@ -147,7 +147,7 @@
    Under reduced motion nothing moves: only the darken or dim. */
 :where(a[href],button,summary,[role="button"]):active:not(:disabled){opacity:.7}
 :where(.button,.portal-tab,.segment,.chip,.tab,.nav-link,.member-row,a.stat-tile,a.card-row,button.card-row,
-  .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction,.cheer,.sidebar-toggle,
+  .group-roster-open,.calendar-chip,.calendar-more,.tg-chip,.tg-dayhead,.link-button,.reaction,.reaction-choice,.sidebar-toggle,
   .toast-close,.calendar-day-button,.social-link,.request-photo,.money-receipt,.account-avatar):active:not(:disabled){
   opacity:1;transform:scale(.97);filter:brightness(.92)}
 :where(a.panel,button.panel,.card-open,.event-link,.past-card-link,.recap-banner):active:not(:disabled){

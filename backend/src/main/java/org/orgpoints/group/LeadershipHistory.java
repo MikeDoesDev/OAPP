@@ -40,7 +40,9 @@ public class LeadershipHistory {
           Map<String,Object> result = new LinkedHashMap<>();
           result.put("id", c.get("id")); result.put("title", c.get("title"));
           result.put("ends_on", c.get("ends_on"));
-          result.put("standings", challenges.standings((UUID)c.get("id")));
+          result.put("format", c.get("format")); result.put("unit", c.get("unit"));
+          result.put("scoring", c.get("scoring"));
+          result.put("standings", challenges.standings(member, (UUID)c.get("id")));
           return result;
         }).toList();
   }

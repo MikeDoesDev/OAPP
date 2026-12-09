@@ -1,4 +1,4 @@
--- V47: Goal units, looks and "Only me" (docs/plan-wave-6.md T29, decision D21).
+-- V48: Goal units, looks and "Only me" (docs/plan-wave-6.md T29, decision D21).
 -- A goal counts times, minutes, miles or pages. Miles are kept in tenths in the existing whole-number columns
 -- (target, progress, goal_updates.delta, goal_targets.target), like cents for money; the other units are whole.
 -- An "Only me" goal, with its logs, photos and comments, is shown to its owner and to no one else.

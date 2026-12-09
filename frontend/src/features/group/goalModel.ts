@@ -1,6 +1,6 @@
 import type {GroupGoal} from '@/features/group/api';
 import {calendarDay} from '@/lib/format';
-import {formatAmount, formatProgress, formatSoFar, unitOf} from '@/lib/units';
+import {formatProgress, formatSoFar, goalAmount, unitOf} from '@/lib/units';
 
 /* What a goal card shows, as plain functions (T29). The teammate sheet (T31) and the tracker (T32) reuse them. */
 
@@ -40,7 +40,7 @@ export function weekBreakdown(logged: number, target: number, unit: string | nul
 export function quickLog(unit: string | null | undefined): {amount: number; label: string} {
   const info = unitOf(unit);
   const amount = info.quick * info.scale;
-  return {amount, label: '+' + formatAmount(amount, info.unit)};
+  return {amount, label: '+' + goalAmount(amount, info.unit)};
 }
 
 export type DueChip = {label: string; tone: 'neutral' | 'warning' | 'quiet'};

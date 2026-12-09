@@ -10,7 +10,7 @@ import {ACCENTS, accentStyle} from '@/features/me/accents';
 import '@/features/me/profile.css'; // .accented: the color preset for the current theme
 import '@/features/group/goals.css';
 import {dateOnly} from '@/lib/format';
-import {formatNumber, fromStored, GOAL_UNITS, toStored, unitOf} from '@/lib/units';
+import {formatAmount, fromStored, GOAL_UNITS, toStored, unitOf} from '@/lib/units';
 
 const KINDS: Array<{kind: GoalKind; label: string; example: string; Icon: LucideIcon}> = [
   {kind: 'DONE', label: 'Do it once', example: 'Run a 5K', Icon: CheckCircle2},
@@ -269,12 +269,12 @@ export function LogSheet({goal, busy, onClose, onSubmit}: {
         <div className="field">
           <label htmlFor={id}>How many {info.word}?</label>
           <div className="stepper">
-            <Button type="button" variant="secondary" className="icon-button" aria-label={`${formatNumber(info.step)} less`} onClick={() => step(-info.step)}>
+            <Button type="button" variant="secondary" className="icon-button" aria-label={`${formatAmount(info.step)} less`} onClick={() => step(-info.step)}>
               <Minus size={18} aria-hidden="true" />
             </Button>
             <input id={id} name="amount" type="number" inputMode="decimal" required min={-max} max={max} step={1 / info.scale}
               value={value} onChange={(e) => setValue(e.target.value)} aria-describedby={id + '-hint'} />
-            <Button type="button" variant="secondary" className="icon-button" aria-label={`${formatNumber(info.step)} more`} onClick={() => step(info.step)}>
+            <Button type="button" variant="secondary" className="icon-button" aria-label={`${formatAmount(info.step)} more`} onClick={() => step(info.step)}>
               <Plus size={18} aria-hidden="true" />
             </Button>
           </div>

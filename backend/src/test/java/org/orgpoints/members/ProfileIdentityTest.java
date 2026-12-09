@@ -275,7 +275,7 @@ class ProfileIdentityTest {
     var challenges = database.bean(ChallengeService.class);
     var date = LocalDate.of(2026, 11, 10);
     UUID challenge = challenges.publish(peer, semester,
-        new ChallengeService.NewChallenge("Practice", "Log it", "completion", null, BigDecimal.ONE, date, date));
+        new ChallengeService.NewChallenge("Practice", "Log it", "completion", null, BigDecimal.ONE, date, date, null));
     UUID log = challenges.log(owner, challenge, new ChallengeService.NewLog(date, null, null));
     challenges.remove(owner, log, null);
 

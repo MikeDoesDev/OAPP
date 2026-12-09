@@ -206,3 +206,13 @@ for (const theme of ['light', 'dark'] as const) {
     await scan('log more');
   });
 }
+
+test('Activity writes logged amounts in the goal\'s unit', async ({page}) => {
+  const item = {id: 'f9', kind: 'PROGRESS', body: null, delta: 25, created_at: new Date().toISOString(), member_id: 'x0', display_name: 'Ben Hardy',
+    has_photo: false, goal_id: 'r', goal_title: 'Marathon training', goal_kind: 'COUNT', goal_unit: 'MILES', goal_target: 262, goal_progress: 56,
+    cheers: 0, cheered: false, comments: []};
+  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s/posts': [], '/api/group/s': {...HOME, feed: [item]}}});
+  await page.goto('/group/activity');
+  await expect(page.getByRole('region', {name: 'Group activity'})).toContainText('Ben Hardy logged 2.5 mi on Marathon training');
+  await expect(page.getByRole('region', {name: 'Group activity'})).toContainText('now 5.6 of 26.2 mi');
+});

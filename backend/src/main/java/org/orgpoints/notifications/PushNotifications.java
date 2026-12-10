@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 public class PushNotifications {
   private static final Logger log = LoggerFactory.getLogger(PushNotifications.class);
   /** A request decision or post that a phone couldn't receive for a day isn't news any more. */
-  private static final Duration TTL = Duration.ofDays(1);
+  private static final Duration TTL = Deliveries.FRESH;
 
   private static final String DEVICES = """
       SELECT d.key, d.type, d.title, d.href, d.detail, d.starts_at, p.endpoint, p.p256dh, p.auth

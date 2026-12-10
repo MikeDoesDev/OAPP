@@ -108,7 +108,9 @@ sends the real updates, following the member's own preferences above.
 - **How (`PushNotifications`):** a job every 2 minutes picks what is due for every member with a device in one
   query, writes each (member, item key) to `push_deliveries` (V49; per channel since V50) in that same statement and then sends, so a
   notification goes out at most once even across restarts or two servers. After the free server sleeps, the next
-  run sends what is due and skips reminders for events that already started. Messages live a day at the push service
+  run sends what is due and skips reminders for events that already started. Request decisions, posts, polls and
+  the recap go out only within a day of happening (`Deliveries.FRESH`, T17 review), so turning a type back on or a
+  long sleep never sends a backlog. Messages live a day at the push service
   (a reminder until its event starts). The tag is a short hash of the item key.
 - Endpoints: `GET /api/push/config`; `POST` and `DELETE /api/me/push-subscriptions`; `POST
   /api/me/push-subscriptions/test` (3 an hour per member). Writes need sign-in and CSRF. Code: `WebPushSender`,

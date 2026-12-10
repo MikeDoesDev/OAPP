@@ -3,6 +3,7 @@ package org.orgpoints.notifications;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
@@ -22,7 +23,8 @@ import org.orgpoints.officer.Settings;
  *   <li><b>Once per channel</b>: each (member, key, channel) is written to {@code push_deliveries} in the same
  *       statement that picks it, before sending. A restart can at worst lose one, never repeat one.</li>
  *   <li><b>No flood of old items</b>: only items from after the channel's switch went on and after the member
- *       joined the channel (their first device, or connecting Slack).</li>
+ *       joined the channel (their first device, or connecting Slack), and from the last day ({@link #FRESH}), so
+ *       turning a type back on or a server that slept for days sends at most a day's worth.</li>
  *   <li><b>Mandatory event reminders</b>: once, "push.reminder_hours" before the event starts, while it hasn't
  *       started, to members who haven't checked in or been excused. Cancelled events leave the source.</li>
  *   <li><b>Quiet hours</b> (10 pm to 7 am Central, "push.quiet_hours"): items wait until 7 am, except reminders for
@@ -33,6 +35,8 @@ import org.orgpoints.officer.Settings;
 final class Deliveries {
   static final LocalTime QUIET_FROM = LocalTime.of(22, 0);
   static final LocalTime QUIET_UNTIL = LocalTime.of(7, 0);
+  /** A request decision, post, poll or recap older than this isn't news any more, so it is never sent. */
+  static final Duration FRESH = Duration.ofDays(1);
 
   /** A delivery channel: its master switch, its {@code push_deliveries.channel} and who is on it since when. */
   enum Channel {
@@ -70,7 +74,8 @@ final class Deliveries {
         + NotificationService.SOURCE + """
         , due AS (
           SELECT v.* FROM t, visible v JOIN who w ON w.member_id=v.member_id
-          WHERE v.type IN ('REQUEST_DECISION','POST','POLL','RECAP') AND v.occurred_at BETWEEN w.since AND t.now AND NOT t.quiet
+          WHERE v.type IN ('REQUEST_DECISION','POST','POLL','RECAP') AND v.occurred_at BETWEEN w.since AND t.now
+            AND v.occurred_at > t.now - make_interval(hours => %d) AND NOT t.quiet
           UNION ALL
           SELECT v.* FROM t, visible v
           WHERE v.type='MANDATORY_EVENT' AND v.starts_at-t.ahead<=t.now AND v.starts_at>t.now
@@ -82,7 +87,7 @@ final class Deliveries {
           INSERT INTO push_deliveries(member_id,source_key,channel,sent_at) SELECT d.member_id,d.key,'%s',t.now FROM t, due d
           ON CONFLICT DO NOTHING RETURNING member_id, source_key
         )
-        """.formatted(channel.name().toLowerCase());
+        """.formatted(FRESH.toHours(), channel.name().toLowerCase());
   }
 
   /** The item a due row describes, with the extra columns the wording uses. */

@@ -145,6 +145,28 @@ class SlackNotificationsTest {
     assertEquals("NOTIFICATIONS", code(() -> accounts.preference(member, NotificationService.Type.BUDDY, true)));
   }
 
+  @Test void turningATypeBackOnSendsAtMostADaysWorthOnBothChannels() {
+    database.db().update("INSERT INTO push_subscriptions(id,member_id,endpoint,p256dh,auth,created_at) VALUES (?,?,?,?,?,'2026-11-01T00:00:00Z')",
+        UUID.randomUUID(), member, PushSubscriptionsTest.endpoint(1), PushSubscriptionsTest.P256DH, PushSubscriptionsTest.AUTH);
+    setting(Settings.PUSH_ENABLED, "true", "2026-11-10T17:00:00Z");
+    var phone = new FakeSender();
+    var push = new PushNotifications(database.db(), database.clock(), new PushSubscriptions(database.db(), database.clock(), phone, Runnable::run));
+    notifications.preference(member, NotificationService.Type.POST, false);
+    notifications.preference(other, NotificationService.Type.POST, false);
+    post("Yesterday's news", "2026-11-10T17:30:00Z");
+    at("2026-11-11T18:00:00Z");
+    post("Today's news", "2026-11-11T17:00:00Z");
+    assertEquals(0, job.run() + push.run());
+    notifications.preference(member, NotificationService.Type.POST, true);
+    notifications.preference(other, NotificationService.Type.POST, true);
+    job.run();
+    push.run();
+    assertEquals(2, slack.messages().size());
+    assertTrue(slack.messages().stream().allMatch(m -> m.contains("Today's news")));
+    assertEquals(1, phone.payloads.size());
+    assertTrue(new String(phone.payloads.getFirst()).contains("Today's news"));
+  }
+
   @Test void decisionsGoOnlyToTheirOwnerWithThePhonesWording() {
     UUID meeting = event("Chapter meeting", "2026-11-12T01:00:00Z");
     database.db().update("INSERT INTO absence_requests(id,member_id,event_id,reason,status,decided_at) VALUES (?,?,?,'private reason','APPROVED','2026-11-10T17:30:00Z')",

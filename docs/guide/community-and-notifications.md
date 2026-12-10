@@ -50,24 +50,26 @@ channel link. **Nothing is ever posted to Slack** by the app (V35).
 
 - The bell (desktop header) or the OA logo (phone top bar, with the unread count on its corner) opens recent updates
   at `/notifications`.
-- Four kinds, each with its own on/off preference in Me → Settings: **request decisions** (point requests, absences
-  and reimbursements, including "Reimbursement paid"), **bulletin posts**, **open polls**, and **upcoming mandatory
-  events**. A fifth, **Semester recap**, comes once a semester when the recap opens and has no preference (see
-  [points-and-requests.md](points-and-requests.md#semester-recap)). A sixth, **Accountability buddy**, appears only
-  while buddies are switched on: an invitation waiting for you, or your buddy's check-in. It has no preference either;
-  ending the pair stops it ([points-and-requests.md](points-and-requests.md#accountability-buddies-t27-decision-d19)).
+- Five kinds, each with its own on/off preference in Me → Settings: **request decisions** (point requests, absences
+  and reimbursements, including "Reimbursement paid"), **bulletin posts**, **open polls**, **upcoming mandatory
+  events** (shown until the event starts), and the **semester recap**, once a semester when the recap opens (see
+  [points-and-requests.md](points-and-requests.md#semester-recap); it can be turned off since T12, D23). A sixth,
+  **Accountability buddy**, appears only while buddies are switched on: an invitation waiting for you, or your
+  buddy's check-in. It has no preference; ending the pair stops it
+  ([points-and-requests.md](points-and-requests.md#accountability-buddies-t27-decision-d19)).
+- The same preferences decide what reaches the member's phone (below).
 - The feed is built from the source records each time, so a removed post disappears and no background job makes
   duplicates. It holds up to 200 items from the last 90 days, plus mandatory events in the next 7 days. Unread counts
   refer to that window. Read markers belong to their owner.
-- **No email or SMS is sent.** Phone notifications (below) can be turned on per device; part 1 sends only a test.
+- **No email or SMS is sent.** Phone notifications (below) can be turned on per device.
 
 Endpoints: `GET /api/me/notifications`, `GET`/`POST /api/me/notifications/preferences`,
 `POST /api/me/notifications/read`.
 
 ## Phone notifications (Web Push)
 
-Delivery plan T9 (part 1): a member turns notifications on for a device and sends themselves a test. Part 2 (T12)
-sends the real updates, following the same four preferences.
+Delivery plan T9 (part 1): a member turns notifications on for a device and sends themselves a test. T12 (part 2)
+sends the real updates, following the member's own preferences above.
 - **Where:** Me → Settings → Notifications → **Phone notifications**. One plain line says the state of this device:
   on, off, blocked in the browser, not available in this browser, or (on iPhone) add the app to the Home Screen
   first (iOS 16.4+ only delivers push to Home Screen apps). Buttons: **Turn on**, **Send a test**, **Turn off on this
@@ -87,9 +89,28 @@ sends the real updates, following the same four preferences.
   from a small background pool with a 10-second timeout. Tapping a notification only ever opens a path on this site.
 - A message's `tag` is also sent as the `Topic` header (a newer message with the same topic replaces one still
   waiting at the push service), so a tag must be 32 characters or fewer from the base64url alphabet (`A–Z a–z 0–9 - _`).
+- **What arrives (T12):** request decisions, new bulletin posts, new polls and the semester recap, each once, and
+  **one reminder before each mandatory event**. Each goes to every device the member turned on, says something
+  specific ("Absence excused: Your absence for Chapter meeting on Wednesday, Nov 11 was excused.", "Mandatory: Chapter
+  meeting, Today at 7:00 pm in Rudder 601") and opens the right screen when tapped. Buddy items stay in the app.
+- **Officer settings** (Officer Portal → Settings → Phone notifications):
+  - **Send phone notifications** (`push.enabled`, off by default): the master switch. Only items from after it was
+    switched on are sent, so turning it on (or off and on again) never sends a flood of old ones.
+  - **Quiet hours, 10 pm to 7 am** (`push.quiet_hours`, on by default): Central time. Items wait until 7 am, except a
+    reminder for an event that starts before 7 am, which goes at its time.
+  - **Remind members of mandatory events** (`push.reminder_hours`, 2 by default, 1 to 48): hours before the event
+    starts. Only to active members who haven't checked in or been excused; never for a cancelled event.
+- **Who gets them:** only active members, and only items their notification center shows: the same query
+  (`NotificationService.SOURCE`), the same preferences and privacy rules. Alumni get nothing but the test (D6d). A
+  member's first device sets their start: items from before they turned notifications on aren't sent.
+- **How (`PushNotifications`):** a job every 2 minutes picks what is due for every member with a device in one
+  query, writes each (member, item key) to `push_deliveries` (V49) in that same statement and then sends, so a
+  notification goes out at most once even across restarts or two servers. After the free server sleeps, the next
+  run sends what is due and skips reminders for events that already started. Messages live a day at the push service
+  (a reminder until its event starts). The tag is a short hash of the item key.
 - Endpoints: `GET /api/push/config`; `POST` and `DELETE /api/me/push-subscriptions`; `POST
   /api/me/push-subscriptions/test` (3 an hour per member). Writes need sign-in and CSRF. Code: `WebPushSender`,
-  `PushSubscriptions`, `PushController`, `public/sw.js` (`push`, `notificationclick`),
+  `PushSubscriptions`, `PushController`, `PushNotifications`, `PushCopy`, `public/sw.js` (`push`, `notificationclick`),
   `frontend/src/features/notifications/PhoneNotifications.tsx`.
 
 ## Private calendar link
@@ -108,6 +129,6 @@ subscribes in one tap.
 ## Tests
 
 `CommunicationTest`, `NotificationCalendarTest`, `CalendarFeedSecurityTest`, `WebPushSenderTest` (the RFC 8291
-Appendix A example), `PushSubscriptionsTest` and `PushSecurityTest` on the server; `push.test.ts` and `sw.test.ts`
+Appendix A example), `PushSubscriptionsTest`, `PushNotificationsTest` and `PushSecurityTest` on the server; `push.test.ts` and `sw.test.ts`
 as unit tests; `community`, `amendment-tally`, `resource-hub`, `slack`, `notifications` and `phone-notifications` in
 the browser.

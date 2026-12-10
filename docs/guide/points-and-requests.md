@@ -74,7 +74,7 @@ tests) if officers want different rules.
 
 - **When.** From 14 days before the semester's last day (Central Time), and for every past semester. A semester
   without an end date has a recap once it is closed. My progress shows a banner then, and **Your updates** gets one
-  item ("Your Fall 2026 recap is ready"), which has no on/off preference.
+  item ("Your Fall 2026 recap is ready"), which members can turn off in their notification preferences (D23).
 - **What.** Points per category against the requirement and how many categories are complete; events attended;
   mandatory meetings attended (excused ones left out); the **longest streak** (same rules as the streak above, the
   best run anywhere in the semester); the first event attended and the busiest month; Gladiator Dash complete or not;

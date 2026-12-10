@@ -8,6 +8,7 @@ import {HomeReimbursements} from '@/features/finance/HomeReimbursements';
 import {GettingStarted} from '@/features/onboarding/GettingStarted';
 import {progressPaths, type MyRequirement, type Progress} from '@/features/progress/api';
 import {PaceBadge, PaceBar, PaceDetail, shortDay} from '@/features/progress/Pace';
+import {allComplete} from '@/features/progress/allComplete';
 import {AttendanceStrip} from '@/features/progress/AttendanceStrip';
 import {BuddyCard} from '@/features/buddies/BuddyCard';
 import {ComingUp} from '@/features/progress/ComingUp';
@@ -23,6 +24,7 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
   const events = useLiveQuery<EventsResponse>(eventPaths.list(semester), CALM);
   const eventList = Array.isArray(events.data?.events) ? events.data!.events : null;
   const daysLeft = data ? Object.values(data.categories)[0]?.pace?.daysLeft : undefined;
+  const done = data ? allComplete(data) : false;
   // /attendance (old links, notifications) lands here scrolled to My record.
   useEffect(() => {
     if (window.location.hash !== '#my-record') return;
@@ -37,9 +39,10 @@ export function ProgressPage({semester, name}: {semester: string; name: string})
   }, []);
   return (
     <>
-      <section className="scoreboard" aria-labelledby="progress-title">
+      <section className={'scoreboard' + (done ? ' all-complete' : '')} aria-labelledby="progress-title">
         <div className="scoreboard-head">
           <h1 id="progress-title">Keep showing up, {name.split(' ')[0]}.</h1>
+          {done && <p className="sr-only">All requirements met this semester.</p>}
           {data?.semester?.endsOn ? (
             <p className="semester-due">
               <CalendarDays size={16} aria-hidden="true" />

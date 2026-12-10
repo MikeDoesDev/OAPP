@@ -41,7 +41,7 @@
   --seg-excused:var(--gold);
   --seg-missed:#c92a3a;
   --seg-removed:var(--slate);
-  /* Done: green, never gold. 5:1 on white; the board needs a lighter one. */
+  /* Done: green, never gold (except every requirement met on the scoreboard, T34). 5:1 on white; the board needs a lighter one. */
   --done:#2f7a47;
   --done-on-board:#8fd19e;
   --done-ink:#12301b;

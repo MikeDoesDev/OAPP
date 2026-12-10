@@ -134,7 +134,7 @@ class NotificationCalendarTest {
     assertEquals(1, notifications.feed(member, semester).unreadCount());
   }
 
-  @Test void recapItemArrivesTwoWeeksBeforeTheEndAndCannotBeTurnedOff() {
+  @Test void recapItemArrivesTwoWeeksBeforeTheEndAndCanBeTurnedOff() {
     database.clock().set("2026-12-17T05:00:00Z"); // still 16 December in Central Time
     assertTrue(notifications.feed(member, semester).items().stream().noneMatch(n -> n.type() == NotificationService.Type.RECAP));
     database.clock().set("2026-12-17T06:00:00Z"); // midnight on 17 December, 14 days before 31 December
@@ -142,11 +142,22 @@ class NotificationCalendarTest {
     assertEquals(1, recap.size());
     assertEquals("Your Fall recap is ready", recap.getFirst().title());
     assertEquals("/recap", recap.getFirst().href());
-    assertFalse(notifications.preferences(member).containsKey(NotificationService.Type.RECAP), "no toggle for it");
-    assertEquals("NOTIFICATIONS", assertThrows(ApiException.class,
-        () -> notifications.preference(member, NotificationService.Type.RECAP, false)).code);
     notifications.read(member, semester, List.of(recap.getFirst().key()));
     assertTrue(notifications.feed(member, semester).items().stream().filter(n -> n.type() == NotificationService.Type.RECAP).allMatch(NotificationService.Item::read));
+    // D23: members may turn it off, like the other types (it was always on before T12).
+    assertTrue(notifications.preferences(member).get(NotificationService.Type.RECAP));
+    notifications.preference(member, NotificationService.Type.RECAP, false);
+    assertTrue(notifications.feed(member, semester).items().stream().noneMatch(n -> n.type() == NotificationService.Type.RECAP));
+    assertFalse(notifications.preferences(member).containsKey(NotificationService.Type.BUDDY), "buddy items still have no toggle");
+    assertEquals("NOTIFICATIONS", assertThrows(ApiException.class,
+        () -> notifications.preference(member, NotificationService.Type.BUDDY, false)).code);
+  }
+
+  @Test void aMandatoryEventStaysUpcomingUntilItStartsNotUntilCheckInOpens() {
+    database.db().update("UPDATE events SET opens_at='2026-11-10T17:00:00Z', starts_at='2026-11-10T19:00:00Z', ends_at='2026-11-10T20:00:00Z', closes_at='2026-11-10T20:00:00Z' WHERE id=?", event);
+    assertTrue(notifications.feed(member, semester).items().stream().anyMatch(n -> n.type() == NotificationService.Type.MANDATORY_EVENT));
+    database.clock().set("2026-11-10T19:00:01Z");
+    assertTrue(notifications.feed(member, semester).items().stream().noneMatch(n -> n.type() == NotificationService.Type.MANDATORY_EVENT));
   }
 
   @Test void communitySourcesAreIdempotentAndRespectRemovalAndPollOpening() {

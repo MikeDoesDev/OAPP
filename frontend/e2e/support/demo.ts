@@ -219,7 +219,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
       {key: 'n1', type: 'REQUEST_DECISION', title: 'Your point request was approved: +2 Service', href: '/attendance', occurredAt: daysAgo(0.1), read: false},
       {key: 'n2', type: 'MANDATORY_EVENT', title: 'Firesides is in 4 days (mandatory)', href: '/events/u1', occurredAt: daysAgo(0.3), read: false},
       {key: 'n3', type: 'POST', title: 'New post: Service Saturday recap', href: '/more/bulletin', occurredAt: daysAgo(3), read: true}]},
-    '/api/me/notifications/preferences': {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true},
+    '/api/me/notifications/preferences': {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true, RECAP: true},
     '/api/me/calendar-feed': {enabled: false, semesterId: null},
     '/api/push/config': {enabled: false, publicKey: null},
     '/api/leadership/s/audit': [

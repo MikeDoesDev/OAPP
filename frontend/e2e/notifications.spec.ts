@@ -2,7 +2,7 @@ import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 async function setup(page: Page, options: {empty?: boolean; malformed?: boolean; failPreferences?: boolean; failRead?: boolean} = {}) {
-  const preferences: Record<string, boolean> = {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true};
+  const preferences: Record<string, boolean> = {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true, RECAP: true};
   let read = false, enabled = false, rotations = 0;
   const writes: {path: string; body: Record<string, unknown>}[] = [];
   await page.route('**/api/**', async route => {
@@ -53,6 +53,16 @@ test('bell, read state, links and per-type preference persistence', async ({page
   await page.reload();
   await expect(page.getByRole('checkbox', {name: 'New polls'})).not.toBeChecked();
   await expect(page.getByRole('checkbox', {name: 'New bulletin posts'})).toBeChecked();
+});
+
+test('the semester recap can be turned off like the other types (D23)', async ({page}) => {
+  const writes = await setup(page);
+  const recap = page.getByRole('checkbox', {name: 'Semester recap'});
+  await expect(recap).toBeChecked();
+  await recap.click();
+  await expect(recap).not.toBeChecked();
+  expect(writes.find(w => w.path.endsWith('/preferences'))?.body).toEqual({type: 'RECAP', enabled: false});
+  await expect(page.getByText('if you turned them on, as phone notifications')).toBeVisible();
 });
 
 test('failed saves keep preferences and unread state unchanged', async ({page}) => {

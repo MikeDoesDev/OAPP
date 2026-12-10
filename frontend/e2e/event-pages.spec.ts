@@ -145,13 +145,14 @@ test.describe('check-in page', () => {
     await page.goto('/check-in/t');
     await page.route('**/api/check-ins/t', route => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()));
     await page.getByRole('button', {name: 'Confirm my attendance'}).click();
-    await expect(page.getByRole('alert').filter({hasText: "You're not checked in yet"})).toBeVisible();
+    // Saved on the phone (T14), and plainly not checked in.
+    await expect(page.getByRole('status').filter({hasText: 'Saved on this phone. You are NOT checked in yet.'})).toBeVisible();
     await expect(page.getByText('Your points have been recorded.')).toHaveCount(0);
     await expect(page.getByText("You're offline.")).toBeVisible();
 
-    // Back online: the same button works and the banner clears.
+    // Back online: the banner's Retry reaches the server, the saved check-in is sent, and the banner clears.
     await page.unroute('**/api/check-ins/t');
-    await page.getByRole('button', {name: 'Confirm my attendance'}).click();
+    await page.getByRole('button', {name: 'Retry'}).click();
     await expect(page.getByText('You’re checked in. Your points have been recorded.')).toBeVisible();
     await expect(page.getByText("You're offline.")).toHaveCount(0);
     await expect(page.getByRole('link', {name: 'See my progress'})).toBeVisible();

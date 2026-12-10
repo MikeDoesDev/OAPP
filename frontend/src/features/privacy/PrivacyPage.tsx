@@ -269,6 +269,11 @@ export function PrivacyPage() {
                 <strong>Slack</strong>, only if you connect it in Me, delivers your direct messages: each message's title,
                 its short line and a link to the app leave the app for Slack.
               </li>
+              <li>
+                <strong>Slack</strong> also gets the organization's announcements when officers turn them on: new bulletin
+                posts, new polls and event details (name, time, place) are posted to the organization's Slack channel.
+                Never group posts, requests, points or anything about you.
+              </li>
             </ul>
             <p>
               Connections to the app are encrypted (HTTPS). The app's source code is public on GitHub, but no member data

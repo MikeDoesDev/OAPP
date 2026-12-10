@@ -89,9 +89,10 @@ class PolicyDatabaseTest {
     assertEquals(30, settings.number(Settings.SESSION_IDLE_MINUTES));
     assertEquals(5, settings.number(Settings.GD_CALLS));
     assertEquals(3, settings.number(Settings.GD_ACTIVITIES));
-    // Every definition is listed for the Settings screen with its default as the current value.
+    // Every definition is listed for the Settings screen with its default as the current value, except the Slack
+    // channel's: the test server has no Slack token (SlackChannelTest).
     var all = settings.all();
-    assertEquals(Settings.DEFINITIONS.size(), all.size());
+    assertEquals(Settings.DEFINITIONS.size() - 3, all.size());
     assertTrue(all.stream().allMatch(s -> s.get("value").equals(s.get("defaultValue"))));
   }
 

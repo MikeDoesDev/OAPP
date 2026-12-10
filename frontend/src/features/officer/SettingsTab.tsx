@@ -4,7 +4,7 @@ import {useToast} from '@/components/feedback';
 import {DataTable, Section, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {saveSetting, type Setting, type Storage} from '@/features/officer/api';
-import {formatTime} from '@/lib/format';
+import {formatTime, relativeTime} from '@/lib/format';
 import {ONCE, useLiveQuery} from '@/lib/useLiveQuery';
 import {PositionPermissions} from '@/features/officer/PositionPermissions';
 import {CalendarSyncSettings} from '@/features/officer/CalendarSyncSettings';
@@ -75,6 +75,11 @@ function SettingRow({setting: s, onSaved}: {setting: Setting; onSaved: () => voi
           {s.value === s.defaultValue ? 'Default' : 'Changed from the default'}
           {s.updatedByName && s.updatedAt ? ` · last changed by ${s.updatedByName}, ${formatTime(s.updatedAt)}` : ''}
         </p>
+        {s.status && (
+          <p className="small danger-text">
+            Last try {relativeTime(s.status.at)} failed: {s.status.message}
+          </p>
+        )}
         {error && (
           <p className="field-error" role="alert">
             {error}
@@ -97,16 +102,20 @@ function SettingRow({setting: s, onSaved}: {setting: Setting; onSaved: () => voi
             <span aria-hidden="true">{s.value === 'true' ? 'On' : 'Off'}</span>
           </label>
         )}
-        {s.kind === 'NUMBER' && (
+        {(s.kind === 'NUMBER' || s.kind === 'TEXT') && (
           <form
-            className="number-setting"
+            className={s.kind === 'TEXT' ? 'number-setting text-setting' : 'number-setting'}
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
-              void save(draft);
+              void save(draft.trim());
             }}
           >
-            <input id={id} type="number" aria-describedby={id + '-help'} min={s.min} max={s.max} step={1} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} required />
-            <Button variant="secondary" disabled={busy || draft === s.value}>
+            {s.kind === 'NUMBER' ? (
+              <input id={id} type="number" aria-describedby={id + '-help'} min={s.min} max={s.max} step={1} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} required />
+            ) : (
+              <input id={id} type="text" aria-describedby={id + '-help'} maxLength={40} autoComplete="off" spellCheck={false} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} />
+            )}
+            <Button variant="secondary" disabled={busy || draft.trim() === s.value}>
               Save
             </Button>
           </form>

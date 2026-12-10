@@ -57,6 +57,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   group and semester, and its reports (reporter and reason) are shown to officers whose position has the `posts`
   switch, and nothing else from any group; nobody in the group sees who reported it. "What the app stores" adds
   reports on group posts and what officers decided.
+- **Slack channel announcements (T39, D26, 10 December):** "Where it is hosted" adds that, when officers turn it on,
+  bulletin posts, polls and event details (name, time, place) are posted to the organization's Slack channel, and
+  never group posts, requests, points or anything about one member. Nothing new is stored about members.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

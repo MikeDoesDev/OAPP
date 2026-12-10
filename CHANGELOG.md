@@ -10,7 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
-- Members can report a group post; officers review only reported posts and can remove them (T38, [MikeDoesDev/OAPP#<PR>](https://github.com/MikeDoesDev/OAPP/pull/<PR>))
+- Members can report a group post; officers review only reported posts and can remove them (T38, [MikeDoesDev/OAPP#62](https://github.com/MikeDoesDev/OAPP/pull/62))
 
 ## v0.7.2 (10 December 2026)
 <!-- commit: 3c41f33045b964300c75e9ea7888cb78885009cb -->

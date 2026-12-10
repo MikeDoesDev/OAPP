@@ -176,13 +176,13 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 10 December 2026 (evening): Wave 7.1 merged (v0.7.1). Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). T17 (Slack DMs) running; then 7.2 (T37, T38). Migrations through V49; next free V50 (T17 expects it). Next free decision D24.**
+**As of 10 December 2026 (evening): Wave 7.1 (v0.7.1) and T17 (v0.7.2) merged. Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). T37 and T38 running (release v0.7.3). Migrations through V50; next free V51 (T38 expects it). Next free decision D25.**
 
 - **Merged:** Waves 5 and 6 (v0.5.1–v0.6.3) and Wave 7.1: T12 #54 (push reminders, V49, D23), T14 #56 (offline
-  check-in), T35 #55 (flaky reaction tests). Release v0.7.1. Migrations V1–V49; next free V50. Next free decision D24.
-- **Next:** T17 Slack DMs (running; Slack app "One Army Points" already installed by Mike, token goes into Render as
-  `SLACK_BOT_TOKEN` after merge; tell Mike when Slack threads start). Then 7.2: T37 tidy-up and T38 officer post
-  removal. T36 (tracker download) later; T16 parked. See [plan-wave-7.md](plan-wave-7.md) section 6 for Mike's answers.
+  check-in), T35 #55 (flaky reaction tests): v0.7.1. T17 #58 (Slack DMs, V50, D24): v0.7.2. Next free V51, D25.
+- **Next:** 7.2 (v0.7.3): T37 tidy-up and T38 report a group post (members report; officers with `posts` see only
+  reported posts). Slack: app installed; Mike adds `SLACK_BOT_TOKEN` in Render; `slack.enabled` is off until officers
+  switch it on. Tell Mike when any Slack work starts. T36 (tracker download) later; T16 parked. See [plan-wave-7.md](plan-wave-7.md) section 6 for Mike's answers.
 - **Push is off until officers switch it on** (Officer Portal → Settings → Phone notifications). Mike hasn't tested
   it on a real phone yet.
 - **T14 proposal (not decided):** cache the member id on the device so a check-in link opened with no signal at all

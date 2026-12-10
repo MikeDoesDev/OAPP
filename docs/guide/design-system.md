@@ -184,7 +184,8 @@ change is audited. Use a confirm dialog for removals; use the danger button for 
 access away.
 
 **Feedback.** Every successful action gets a toast. Never show success for something the server did not confirm:
-a failed or offline check-in says "You're not checked in yet".
+a failed check-in says "You're not checked in yet", and one saved with no signal says "Saved on this phone. You
+are NOT checked in yet."
 
 **Loading, empty, error.** Every list has all three. A new member with no activity must see what the screen is for
 and one next step.
@@ -203,8 +204,8 @@ card shows what it earned and the semester total it brought you to, under a bar 
 button and "open in new tab" work. When a screen is added, add its first path segment to `AppRoutes.java` and
 `PortalController.java` on the server, or a refresh on that screen will 404.
 
-**Offline.** The banner appears by itself when a request can't reach the server. Nothing is queued: a check-in
-must reach the server inside the event's window.
+**Offline.** The banner appears by itself when a request can't reach the server. Only check-ins are saved and
+sent later (the banner counts them; see [events-and-check-in.md](events-and-check-in.md)); nothing else is queued.
 
 **Motion.** Sheets slide up, dialogs and toasts fade in, the confetti falls once. Motion is 150–250 ms, ease-out,
 and never blocks a tap. All of it is off under "reduce motion" (instant, or a fade at most).

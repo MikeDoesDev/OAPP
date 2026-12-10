@@ -73,9 +73,16 @@ export const myPointRequestsPath = (semester: string) => '/api/me/point-requests
 /** Progress-page panel: request credit QR check-in couldn't capture, and track those requests. */
 /**
  * The request form, in a sheet. With `event` it asks for that event's points only (opened from the event's card or
- * page); without, the member picks a recent event or describes another activity.
+ * page); without, the member picks a recent event or describes another activity. `description` pre-fills what
+ * happened, for the member to check and send.
  */
-export function PointRequestSheet({semester, event, onClose, onSent}: {semester: string; event?: MemberEvent; onClose: () => void; onSent: () => void}) {
+export function PointRequestSheet({semester, event, description, onClose, onSent}: {
+  semester: string;
+  event?: MemberEvent;
+  description?: string;
+  onClose: () => void;
+  onSent: () => void;
+}) {
   const mine = useLiveQuery<PointRequest[]>(event ? null : myPointRequestsPath(semester), CALM);
   const events = useLiveQuery<{events: MemberEvent[]}>(event ? null : '/api/me/events?semesterId=' + semester, CALM);
   const officers = useLiveQuery<Array<{id: string; display_name: string}>>('/api/me/point-requests/officers', ONCE);
@@ -173,7 +180,7 @@ export function PointRequestSheet({semester, event, onClose, onSent}: {semester:
             </>
           )}
           <label className="wide">What did you do?
-            <textarea name="description" required maxLength={1000}
+            <textarea name="description" required maxLength={1000} defaultValue={description}
               placeholder={event || kind === 'EVENT' ? 'e.g. My phone died, so I couldn’t scan the QR code.' : 'e.g. Volunteered 3 hours at the food bank with Ben.'}/>
           </label>
           <label>Officer who can confirm (optional)

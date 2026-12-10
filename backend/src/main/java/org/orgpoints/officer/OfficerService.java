@@ -138,7 +138,8 @@ public class OfficerService {
  }
  /**
   * How many decisions wait for this officer (the badge on More), by the same rules as each queue: point requests and
-  * absences in the areas they decide, GD requests if they review them, reimbursements (waiting or to pay) with finance.
+  * absences in the areas they decide, GD requests if they review them, reimbursements (waiting or to pay) with finance,
+  * reported group posts with the posts switch.
   * A queue they can't act on is left out. COUNT queries only; the queues themselves stay on the Requests screen.
   */
  public Map<String,Long> waiting(MemberAccess.Member officer,UUID semester){
@@ -152,6 +153,8 @@ public class OfficerService {
    out.put("gd",db.queryForObject("SELECT count(*) FROM gd_requests WHERE semester_id=? AND status='PENDING'",Long.class,semester));
   if(perms.contains("finance"))
    out.put("reimbursements",db.queryForObject("SELECT count(*) FROM reimbursements WHERE status IN ('PENDING','APPROVED')",Long.class));
+  if(perms.contains("posts"))
+   out.put("reportedPosts",org.orgpoints.group.PostReports.waiting(db));
   out.put("total",out.values().stream().mapToLong(Long::longValue).sum());
   return out;
  }

@@ -113,6 +113,14 @@ semester. It replaced **My month** (retired with its screen and `/api/me/goals/m
   but each is a 44 px tap area. Every change shows at once and goes back with a message if the save fails.
 - New posts put a small dot on the Group tab and a count on Activity; opening Activity clears it on every device
   (V36, V37).
+- **Report a post** (T38, D25, V51, `features/group/PostReport.tsx`, `PostReports`): someone else's post has a quiet
+  **…** at the end of its reaction row (44 px, no text, so the feed stays calm); it opens **Report this post** with an
+  optional reason (up to 280 characters). The reporter sees "Reported. Officers will take a look." One report per
+  member per post; reporting again updates the reason. Nobody in the group sees who reported, or that anyone did.
+  Officers with the `posts` switch review it under **Officer Portal → Requests → Reported posts**
+  ([officer-portal-and-positions.md](officer-portal-and-positions.md)). A post they **remove** stays in the feed as
+  "Removed by an officer", without its text, reactions or "…", and nobody can edit or react to it; it no longer
+  counts as unread. `POST /api/group/posts/{id}/report` with `{reason}`.
 - Goal updates show who, what, the goal, the note and when. Anyone in the group can cheer an update (one cheer each),
   shown as a 👏 chip with its count, the same as a reaction. Comment on a teammate's goal from **Encourage** on its
   card, or reply in Activity.
@@ -135,7 +143,8 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
 ## Who sees what
 
 - Goals, progress, notes, comments, cheers, posts and goal photos are visible **only to members of the same group**
-  for that semester.
+  for that semester. The one exception is a **reported post** (D25): officers with the `posts` switch see that post,
+  its author, group and semester, and its reports, and nothing else from any group.
 - **Only me goals** (T29, D21) are visible to their owner only, with all their logs, photos and comments. Every group
   query filters them in SQL (the goal list, Activity and photos), so
   they appear in no teammate's list or count, and not in the owner's Activity either (it's a group view). A teammate
@@ -230,8 +239,8 @@ who may see them. Uploaders can delete their own photos.
 Amounts and units are written by one helper, `frontend/src/lib/units.ts` (`challengeAmount`); components never build
 unit text. Leaderboard ranking and bar scaling are `rankGroups` in `challengeModel.ts`.
 
-`GoalServiceTest`, `GoalTrackerTest`, `GroupPostsTest`, `PlacementTest`, `LeadershipChallengeTest`,
+`GoalServiceTest`, `GoalTrackerTest`, `GroupPostsTest`, `PostReportsTest`, `PlacementTest`, `LeadershipChallengeTest`,
 `ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `goal-units`, `group-feed`, `goal-tracker`,
-`placement`, `challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser; `lib/units.test.ts`
+`post-reports`, `placement`, `challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser; `lib/units.test.ts`
 and `features/group/goalModel.test.ts` for units, the weekly breakdown and the due chip, and
 `features/group/trackerModel.test.ts` for the tracker grids (a semester starting mid-week) and Check-in.

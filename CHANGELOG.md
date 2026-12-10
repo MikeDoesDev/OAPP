@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Members can report a group post; officers review only reported posts and can remove them (T38, [MikeDoesDev/OAPP#62](https://github.com/MikeDoesDev/OAPP/pull/62))
 - The teammate sheet has one Semester control instead of two (T37, [MikeDoesDev/OAPP#60](https://github.com/MikeDoesDev/OAPP/pull/60))
 
 ## v0.7.2 (10 December 2026)

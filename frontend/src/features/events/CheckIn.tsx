@@ -59,6 +59,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
     if (!saved?.problem) return;
     setRefused({problem: saved.problem, message: saved.message, eventId: saved.eventId});
     if (saved.problem === 'code-expired') setExpired(true);
+    if (saved.problem === 'password') setPassword('');
     queue.remove(saved);
   }, [saved]);
 
@@ -162,6 +163,8 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
   const phase = phaseOf(event, now);
   const done = result !== null;
   const waiting = !done && !!saved && !saved.problem;
+  // The server's word beats this phone's clock: once it said check-in closed, the form doesn't come back.
+  const closedByServer = !done && refused?.problem === 'closed';
 
   return (
     <section className={'check-in-board' + (done ? ' done' : '')} aria-labelledby="check-in-title">
@@ -235,7 +238,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
 
       {waiting && <SavedNotice needsSignIn={pending.needsSignIn} />}
 
-      {!done && refused?.problem === 'closed' && (
+      {closedByServer && (
         <div className="board-notice" role="alert">
           <Clock size={26} aria-hidden="true" />
           <span>
@@ -267,7 +270,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
         </p>
       )}
 
-      {!done && !expired && !waiting && phase === 'OPEN' && (
+      {!done && !expired && !waiting && !closedByServer && phase === 'OPEN' && (
         <form onSubmit={submit} className="board-form">
           {event.password_required && (
             <label className="board-field">
@@ -293,12 +296,12 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
           <p className="board-note">Keep this page open. The button unlocks when check-in opens.</p>
         </>
       )}
-      {!done && refused?.problem === 'closed' && (
+      {closedByServer && (
         <Link className="button board-button" to={`/events/${refused.eventId}?request=points`}>
           Request points for this event
         </Link>
       )}
-      {!done && !waiting && refused?.problem !== 'closed' && phase === 'CLOSED' && (
+      {!done && !waiting && !closedByServer && phase === 'CLOSED' && (
         <>
           <Button className="board-button" disabled>
             Check-in closed

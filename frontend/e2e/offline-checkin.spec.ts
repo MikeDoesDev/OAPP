@@ -1,5 +1,6 @@
 import {test, expect, type Page} from '@playwright/test';
 import {daysAgo, daysAhead, ev, mockApi} from './support/demo';
+import {expectNoSidewaysScroll} from './support/layout';
 
 // T14: a check-in made with no signal is saved on the phone and sent when signal returns. The app never says
 // "checked in" before the server does, and every refusal gives the member a next step.
@@ -84,6 +85,8 @@ test('after the window closed, the member is offered a pre-filled point request 
   answer({status: 410, json: {code: 'CHECK_IN_CLOSED', message: 'The check-in window is closed.'}});
   await signal(true);
   await expect(page.getByRole('alert').filter({hasText: 'Your phone reconnected after check-in closed.'})).toContainText("You're not checked in.");
+  // The server's clock decides: the form stays hidden even though this phone thinks the window is still open.
+  await expect(page.getByRole('button', {name: 'Confirm my attendance'})).toHaveCount(0);
   expect(await stored(page)).toBeNull();
 
   await page.getByRole('link', {name: 'Request points for this event'}).click();
@@ -170,4 +173,21 @@ test('another member’s saved check-in is never sent or shown, and old ones exp
   const left = JSON.parse((await stored(page))!) as Array<{memberId: string}>;
   expect(left.map((e) => e.memberId)).toEqual(['someone-else']);
   expect(await stored(page)).not.toContain('stale');
+});
+
+test('the saved and refused states fit a 320 px phone and 200% text', async ({page}) => {
+  const {answer, signal} = await open(page);
+  for (const width of [320, 188]) {
+    await page.setViewportSize({width, height: 640});
+    await page.goto('/check-in/t');
+    await saveOffline(page, signal);
+    await expectNoSidewaysScroll(page, ` saved, at ${width} px`);
+    await page.getByRole('link', {name: 'Back to my progress'}).click();
+    answer({status: 410, json: {code: 'CHECK_IN_CLOSED', message: 'The check-in window is closed.'}});
+    await signal(true);
+    await page.getByRole('link', {name: 'See what to do'}).click();
+    await expect(page.getByRole('link', {name: 'Request points for this event'})).toBeVisible();
+    await expectNoSidewaysScroll(page, ` closed, at ${width} px`);
+    answer({json: {status: 'ACCEPTED'}});
+  }
 });

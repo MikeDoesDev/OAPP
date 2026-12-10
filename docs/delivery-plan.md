@@ -962,7 +962,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T32 | `feat/goal-tracker` | T32: Goal tracker | **Merged** 9 Dec | #49 | no migration (V48 has color and emoji); replaces My month |
 | T33 | `feat/semester-glance` | T33: Semester at a glance | **Merged** 10 Dec | #52 | goals-by-weeks grid in the teammate sheet and on profiles; no migration; release v0.6.3, Wave 6 done |
 | T34 | `design/gold-complete` | T34: Gold finish | **Merged** 10 Dec | #51 | points-card bars turn gold when every requirement is met (Mike, 9 Dec); frontend only |
-| T35 | `test/flaky-reaction` | OAPP · T35 | **In review** 10 Dec | #55 | Wave 7.0 ([plan-wave-7.md](plan-wave-7.md)); test-only |
+| T35 | `test/flaky-reaction` | OAPP · T35 | **Merged** 10 Dec | #55 | Wave 7.0 ([plan-wave-7.md](plan-wave-7.md)); test-only; also fixed the same race in quiet-reactions.spec.ts; release v0.7.1 |
 | T36 | `feat/tracker-download` | n/a | Later (Mike, 10 Dec) | | owner-only tracker CSV |
 | T37 | `refactor/wave-7-tidy` | n/a | Wave 7.2 | | loose ends; hide tracker switch in teammate sheet |
 | T38 | `feat/officer-post-removal` | n/a | Wave 7.2 | | `posts` switch; audited |

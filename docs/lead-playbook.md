@@ -176,7 +176,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 10 December 2026: Wave 6 merged (v0.6.3). Wave 7 not planned yet. Lead: "OAPP · lead · wave-5.2–6".**
+**As of 10 December 2026 (evening): Wave 7.1 merged (v0.7.1). Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). T17 (Slack DMs) running; then 7.2 (T37, T38). Migrations through V49; next free V50 (T17 expects it). Next free decision D24.**
 
 - **Merged:** all of Wave 5 (T19–T27, T24a), Wave 6.1 (T28 #45, T29 #47, T30 #46), Wave 6.2 (T31 #48, T32 #49), Wave 6.3 (T33 #52, T34 #51) and S1–S7a. Migrations V1–V48;
   next free V49. Next free decision: D23. Releases v0.5.1–v0.6.3 published by the workflow.

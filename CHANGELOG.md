@@ -12,6 +12,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 - Phones get request decisions, new posts and polls, the semester recap and a reminder before mandatory events, once each, once officers switch it on; the recap can now be turned off (T12, [MikeDoesDev/OAPP#54](https://github.com/MikeDoesDev/OAPP/pull/54))
 - A check-in made with no signal is saved on your phone and sent as soon as signal returns; you're told plainly that you're not checked in until the server confirms, and what to do if it can't be recorded (T14, [MikeDoesDev/OAPP#56](https://github.com/MikeDoesDev/OAPP/pull/56))
+- Members can connect Slack in Me and get the same notifications as their phone as direct messages from the One Army Points app, once each, choosing which kinds; off until officers switch it on (T17, [MikeDoesDev/OAPP#58](https://github.com/MikeDoesDev/OAPP/pull/58))
 
 ## v0.6.3 (10 December 2026)
 <!-- commit: 1005e89e27b0cbf90c0f2908d37579be073d8b1e -->

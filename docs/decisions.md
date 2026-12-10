@@ -86,3 +86,9 @@ One line per organizational decision: what was decided, who decided it, and when
 | # | Decision |
 |---|---|
 | D22 | **The goal tracker (T32):** your goals are **tracker cards** with a **Day \| Month \| Semester** switch (Semester by default), and the tracker **replaces My month**: its rules (the target in force each week, a week in progress or the part week a goal was set in never a miss, nothing logged never "failed", no combined score) carry over, and its screen and endpoint are retired. **Streaks count weeks, not days** ("🔥 3 wk"): a habit's weeks on target, a count goal's weeks with something logged; a week that isn't a miss never breaks one. Amount goals shade a day in three steps by its share of the week's target (none, some, a lot: a quarter or more). A **teammate in the same group that semester** may read your tracker (never your Only me goals); anyone else, officers through their role and alumni get nothing. Streaks and shading are worked out on the server only. |
+
+## 10 December 2026 (T12, phone notifications part 2)
+
+| # | Decision |
+|---|---|
+| D23 | **Phone notifications (T12):** one set of per-type preferences decides both the notification center and the phone, and the **semester recap can be turned off** like the other types (on by default; it was always on before). Phones get request decisions, new posts and polls, the recap and **one reminder before each mandatory event**; buddy items stay in the app. Only active members receive them (alumni: D6d), only what their own notification center shows, and only items from after officers switched delivery on and after the member turned on their first device, so nobody gets a flood of old items. Spec defaults, chosen without asking Mike: off until officers switch it on, quiet hours 10 pm to 7 am Central (on), reminder 2 hours before the start. |

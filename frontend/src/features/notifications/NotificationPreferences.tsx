@@ -27,7 +27,7 @@ export function NotificationPreferences() {
   return (
     <section className="notification-panel" aria-label="Notification preferences">
       <h2>Notification preferences</h2>
-      <p className="muted">Choose what appears in your notification center. These settings only affect you.</p>
+      <p className="muted">Choose what appears in your notification center and, if you turned them on, as phone notifications. These settings only affect you.</p>
       {(live.error || error) && (
         <div role="alert">
           <p>{error || live.error}</p>

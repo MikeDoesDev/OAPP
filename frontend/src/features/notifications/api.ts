@@ -1,10 +1,10 @@
 import {api, withQuery} from '@/lib/api';
 
-export const notificationTypes = ['REQUEST_DECISION', 'POST', 'POLL', 'MANDATORY_EVENT'] as const;
+export const notificationTypes = ['REQUEST_DECISION', 'POST', 'POLL', 'MANDATORY_EVENT', 'RECAP'] as const;
 export type NotificationType = (typeof notificationTypes)[number];
 export type Preferences = Record<NotificationType, boolean>;
-/** RECAP (the semester recap is ready) and BUDDY (an invitation or a buddy's check-in) have no on/off preference. */
-export type NotificationItem = {key: string; type: NotificationType | 'RECAP' | 'BUDDY'; title: string; href: string; occurredAt: string; read: boolean};
+/** BUDDY (an invitation or a buddy's check-in) has no on/off preference: ending the pair stops it. */
+export type NotificationItem = {key: string; type: NotificationType | 'BUDDY'; title: string; href: string; occurredAt: string; read: boolean};
 export type NotificationFeed = {items: NotificationItem[]; unreadCount: number};
 export type CalendarStatus = {enabled: boolean; semesterId: string | null};
 export type CalendarIssued = {path: string; semesterId: string};
@@ -19,7 +19,7 @@ export const saveNotificationPreference = (type: NotificationType, enabled: bool
 export const rotateCalendarFeed = (semesterId: string) => api.post<CalendarIssued>('/api/me/calendar-feed/rotate', {semesterId});
 export const revokeCalendarFeed = () => api.post('/api/me/calendar-feed/revoke', {});
 
-export const notificationLabels: Record<NotificationType | 'RECAP' | 'BUDDY', string> = {
+export const notificationLabels: Record<NotificationType | 'BUDDY', string> = {
   REQUEST_DECISION: 'Request decisions',
   POST: 'New bulletin posts',
   POLL: 'New polls',

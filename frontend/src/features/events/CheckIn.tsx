@@ -42,7 +42,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
   const {member} = useSession();
   const pending = usePendingCheckIns(member.id);
   const saved = pending.list.find((e) => e.token === token);
-  const [refused, setRefused] = useState<{problem: queue.Problem; message?: string; eventId: string} | null>(null);
+  const [refused, setRefused] = useState<{problem: queue.Problem; message?: string} | null>(null);
 
   const show = useCallback((response: CheckInResult) => {
     setResult(response.status);
@@ -57,7 +57,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
   // A saved check-in the server turned down is explained here once, then forgotten.
   useEffect(() => {
     if (!saved?.problem) return;
-    setRefused({problem: saved.problem, message: saved.message, eventId: saved.eventId});
+    setRefused({problem: saved.problem, message: saved.message});
     if (saved.problem === 'code-expired') setExpired(true);
     if (saved.problem === 'password') setPassword('');
     queue.remove(saved);
@@ -297,7 +297,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
         </>
       )}
       {closedByServer && (
-        <Link className="button board-button" to={`/events/${refused.eventId}?request=points`}>
+        <Link className="button board-button" to={`/events/${event.id}?request=points`}>
           Request points for this event
         </Link>
       )}

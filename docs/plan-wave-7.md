@@ -40,7 +40,7 @@ check-in), lets members keep their own record, and sheds the loose ends Waves 5 
 | 7.0 | **T35** flaky test | (rides with 7.1) | Green CI for everything after it. Started 10 Dec. |
 | 7.1 | **T12** push reminders · **T14** offline check-in | v0.7.1 | Separate files: a new backend job and migration; the check-in screen and service worker. |
 | 7.2 | **T37** tidy-up · **T38** officer post removal | v0.7.2 | T37 touches shared styles; it goes after 7.1 so it doesn't collide with T14's screen work. |
-| 7.3 | **T17** Slack DMs | v0.7.3 | Reuses T12's job and delivery keys, so it starts once T12 is merged. |
+| 7.3 | **T17** Slack DMs | v0.7.3 | Reuses T12's job and delivery keys, so it starts once T12 is merged. **Tell Mike when the T17 thread starts** (he asked, 10 Dec). |
 | later | **T36** tracker download · **T16** live attendance | | T36 deferred (answer 4); T16 parked. |
 
 ## 4. Shared rules for this wave

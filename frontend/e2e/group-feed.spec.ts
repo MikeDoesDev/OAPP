@@ -57,8 +57,8 @@ test('reactions are small chips: tap toggles yours, and only the ones used are s
   const writes = await open(page);
   const first = page.locator('ol.activity > li').first();
   const bar = first.getByRole('group', {name: 'Reactions'});
-  // Only 💪 was used, then the one round add button. No line of names any more.
-  await expect(bar.getByRole('button')).toHaveText(['💪2', '']);
+  // Only 💪 was used, then the one round add button, then the post's quiet "…" (T38). No line of names any more.
+  await expect(bar.getByRole('button')).toHaveText(['💪2', '', '']);
   const flex = bar.getByRole('button', {name: 'React with muscle, 2 people'});
   await expect(flex).toHaveAttribute('aria-pressed', 'false');
   await expect(first.getByText(/Carlos, Ben/)).toHaveCount(0);

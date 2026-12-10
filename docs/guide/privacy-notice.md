@@ -53,6 +53,10 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   what was already delivered, phone push addresses, and the Slack user ID and connection time for members who
   connect Slack, deleted when they disconnect). "Where it is hosted" adds Slack: only for members who connect it,
   each message's title, short line and link go to Slack. The phone push addresses (T9) were missing until now.
+- **Reported group posts (T38, D25, 10 December):** "Who can see what" adds that a reported group post, its author,
+  group and semester, and its reports (reporter and reason) are shown to officers whose position has the `posts`
+  switch, and nothing else from any group; nobody in the group sees who reported it. "What the app stores" adds
+  reports on group posts and what officers decided.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

@@ -966,8 +966,8 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T36 | `feat/tracker-download` | n/a | Later (Mike, 10 Dec) | | owner-only tracker CSV |
 | T37 | `refactor/wave-7-tidy` | OAPP · T37 | **Merged** 10 Dec | #60 | loose ends; hide tracker switch in teammate sheet |
 | T14a | `test/dropped-connection` | OAPP · T14 | **Merged** 10 Dec | #61 | event-pages dropped-connection test flaked 3 in 10 after T14; now aborts every /api request while offline |
-| T38 | `feat/post-reports` | OAPP · T38 | **In review** 10 Dec | #62 | members report; officers with `posts` see only reported posts (Mike, 10 Dec) |
-| T39 | `feat/slack-channel` | OAPP · T39 | **In review** 10 Dec | #63 | Mike, 10 Dec: bulletin posts, polls, Monday events digest and event reminders (Off/Mandatory/All, default Mandatory) in #oapp; own switch; V52, D26 |
+| T38 | `feat/post-reports` | OAPP · T38 | **Merged** 10 Dec | #62 | members report; officers with `posts` see only reported posts (Mike, 10 Dec) |
+| T39 | `feat/slack-channel` | OAPP · T39 | **Merged** 10 Dec | #63 | Mike, 10 Dec: bulletin posts, polls, Monday events digest and event reminders (Off/Mandatory/All, default Mandatory) in #oapp; own switch; V52, D26; release v0.7.3, Wave 7 done |
 
 ---
 

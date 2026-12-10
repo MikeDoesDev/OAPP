@@ -161,6 +161,13 @@ start the loop.
 
 Newest first. Each lead adds one to three when handing off; Mike reads them at the start of a wave.
 
+- **End of Wave 7 (10 Dec, night):**
+  - Check a new feature against the earlier privacy rules before queueing it: T38 as first written ("officers remove
+    any group post") couldn't work, because officers can't see group posts. Asking Mike turned it into reports.
+  - Ask Mike the "who receives it" question for anything that sends messages: he wanted a Slack channel, not DMs to
+    everyone, and the DMs were already built.
+  - Merge migrations in number order (V51 before V52): Flyway refuses a lower number after a higher one.
+
 - **End of Waves 3–4 (8 Dec, evening):**
   - Start a new lead for Wave 5 with the starter message in section 9; this lead's context is spent.
   - Message each thread when it's its turn: threads don't wake on merges to `main`, and updating only the next PR in
@@ -176,18 +183,22 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 10 December 2026 (evening): Wave 7.1 (v0.7.1) and T17 (v0.7.2) merged. Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). T37, T38 and T39 running (release v0.7.3). Migrations through V50; next free V51 (T38 expects it). Next free decision D25.**
+**As of 10 December 2026 (night): Wave 7 merged (v0.7.1–v0.7.3). Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). No open PRs, no running threads. Migrations V1–V52; next free V53. Next free decision D27.**
 
-- **Merged:** Waves 5 and 6 (v0.5.1–v0.6.3) and Wave 7.1: T12 #54 (push reminders, V49, D23), T14 #56 (offline
-  check-in), T35 #55 (flaky reaction tests): v0.7.1. T17 #58 (Slack DMs, V50, D24): v0.7.2. Next free V51, D25.
-- **Next:** 7.2 (v0.7.3): T37 tidy-up and T38 report a group post (members report; officers with `posts` see only
-  reported posts). T39: Slack channel posts to #oapp. Slack token is in Render. **Keep `slack.enabled` (DMs) off: Mike wants channel
-  posts only.** Tell Mike when any Slack work starts. T36 (tracker download) later; T16 parked. See [plan-wave-7.md](plan-wave-7.md) section 6 for Mike's answers.
+- **Merged:** Waves 5 and 6 (v0.5.1–v0.6.3). Wave 7: T12 #54, T14 #56, T35 #55 (v0.7.1); T17 #58 (v0.7.2); T37 #60,
+  T14a #61, T38 #62 (post reports, V51, D25), T39 #63 (Slack channel posts, V52, D26) (v0.7.3).
+- **Next: plan Wave 8 with Mike.** Candidates: T36 (Download my tracker, deferred), T16 (parked), the T14 proposal
+  below, the follow-ups below, and a small fix for the flaky `RotatingQrTest.theQrImageCarriesTheCurrentAddress`
+  (ZXing sometimes can't decode a random code; seen once on #63, re-run passed).
+- **Slack:** the bot token is in Render. **Direct messages (`slack.enabled`) stay off: Mike wants channel posts
+  only.** Channel posts (T39) go to #oapp once Mike invites the app, sets the channel ID and switches "Slack channel
+  posts" on; check he did.
 - **Push is off until officers switch it on** (Officer Portal → Settings → Phone notifications). Mike hasn't tested
   it on a real phone yet.
 - **T14 proposal (not decided):** cache the member id on the device so a check-in link opened with no signal at all
   can still be saved (today `/api/me` fails and the app shows sign-in).
-- **Do not roll back past T29:** the older version doesn't know "Only me" and would show private goals to the group.
+- **Do not roll back past T38** (removed group posts would show again) **or T29** (the older version doesn't know "Only me"
+  and would show private goals to the group).
   Fix forward.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
   `curl -H 'Accept-Encoding: gzip'` before planning speed work.

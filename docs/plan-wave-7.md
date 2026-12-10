@@ -40,7 +40,8 @@ check-in), lets members keep their own record, and sheds the loose ends Waves 5 
 | 7.0 | **T35** flaky test | (rides with 7.1) | Green CI for everything after it. Started 10 Dec. |
 | 7.1 | **T12** push reminders · **T14** offline check-in | v0.7.1 | Separate files: a new backend job and migration; the check-in screen and service worker. |
 | 7.2 | **T37** tidy-up · **T38** officer post removal | v0.7.2 | T37 touches shared styles; it goes after 7.1 so it doesn't collide with T14's screen work. |
-| later | **T36** tracker download · **T17** Slack DMs · **T16** live attendance | | T36 deferred (answer 4); T17 waits for Mike to find out about the Slack app; T16 parked. |
+| 7.3 | **T17** Slack DMs | v0.7.3 | Reuses T12's job and delivery keys, so it starts once T12 is merged. |
+| later | **T36** tracker download · **T16** live attendance | | T36 deferred (answer 4); T16 parked. |
 
 ## 4. Shared rules for this wave
 
@@ -99,6 +100,6 @@ by an officer". Every removal is written to `AuditLog`. Soft delete if it needs 
 6. Hide the tracker's Day | Month | Semester switch inside the teammate sheet? **Yes** (in T37).
 7. Hide the semester recap for members with no attended events? **No, show it anyway.** Dropped from the follow-ups.
 8. **T38** officers with the `posts` switch remove group posts, audited? **Yes, in 7.2.**
-9. **T17** Slack DMs: can the workspace install an app? **No: One Army is at its app limit** (free Slack plan).
-   Parked; it comes back only if officers free a slot by removing an unused app.
+9. **T17** Slack DMs: can the workspace install an app? **Yes, after Mike removed Google Meet** (unused) to get under
+   the free plan's app limit. T17 is step 7.3, after T12 merges. The token goes into Render as `SLACK_BOT_TOKEN`.
 10. **T16** live attendance? **Park it.**

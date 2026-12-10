@@ -17,11 +17,20 @@ screen. Sections:
 | **Overview** | At-risk members (behind pace or at risk), waiting requests, mandatory events in the next 7 days, the last event's attendance, the storage meter, and a Leadership Portal shortcut for those with challenge powers. Join requests are organization-wide; the rest is for the selected semester |
 | **Events** | Create event, Edit events (bulk), filters (all, upcoming and open, past and closed, calendar only), and each event's live attendance (`/officer/events/:id`). See [events-and-check-in.md](events-and-check-in.md) |
 | **Member points** | Totals per category, pace flags, unexcused absences, a Gladiator Dash column and filters; one member's history and corrections (`/officer/members/:id`); **Download CSV** |
-| **Requests** | Tabs **All · Service · Brotherhood · Leadership · Gladiator Dash · Absences**, plus **Reimbursements** for finance reviewers. An officer sees only what their position decides |
+| **Requests** | Tabs **All · Service · Brotherhood · Leadership · Gladiator Dash · Absences**, plus **Reimbursements** for finance reviewers and **Reported posts** for the `posts` switch. An officer sees only what their position decides |
 | **Admin** | **Roster** (members, invitations, join requests, graduates; [roster.md](roster.md)), **Roles** (positions and access, responsibilities), **Semester** (dates, start a semester, close or reopen, Leadership Officer appointments), **Settings**, **Audit history** |
 
 Ordinary members never receive officer data: every officer endpoint checks the account's active roster role and the
 needed switch on the server.
+
+**Reported posts** (T38, D25, `ReportedPosts.tsx`, `PostReports`) lists **only group posts with open reports**,
+newest report first: the post's text, author, group and semester, then each report (who reported it and the reason, or
+"No reason given"). **Remove** asks first, then the post stays in its group's feed as "Removed by an officer", with its
+reactions hidden; **Dismiss** closes the reports and leaves the post. Either closes every open report on it, and each
+report, removal and dismissal is in Audit history. Reports about your own post show a note instead of the buttons;
+another officer reviews them. Officers see nothing else from any group, and the `posts` switch opens no group feed. The
+count is part of "N decisions waiting" (`reportedPosts`). Endpoints: `GET /api/officer/post-reports`,
+`POST /api/officer/post-reports/{postId}/remove` and `.../dismiss`.
 
 ## Downloads (CSV)
 
@@ -99,7 +108,7 @@ audited (POSITION_PERMISSION_CHANGED). The defaults below are what the migration
 | `requests_brotherhood` / `requests_service` / `requests_leadership` | decide that category's point requests and absences | Brotherhood / Service / Leadership |
 | `points_correct` | point adjustments, removing or restoring credit | President, Vice President |
 | `gd` | run Gladiator Dash and Blitz events, record Gladiator Dash, review GD requests, decide absences for GD events | President, Vice President |
-| `posts` | bulletin posts, polls, documents | President, Vice President, Social |
+| `posts` | bulletin posts, polls, documents; review reported group posts | President, Vice President, Social |
 | `challenges` | Leadership Officer powers in every semester: groups, challenges, entry review, leadership history | Leadership, President, Vice President |
 | `roster` | roster, invitations, join requests, Leadership Officer appointments | President, Vice President |
 | `semesters` | semester dates, new semesters (closing stays Admin-only) | President, Vice President |

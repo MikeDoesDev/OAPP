@@ -12,8 +12,8 @@ share one), alphabetical (D14), in a row that scrolls sideways inside its own bo
 teammate who logged, set or finished a goal the group can see since you last opened their week (before a first look,
 news from the last 7 days). "Last opened" is kept on the device only (`localStorage`, key `teammates-seen`), so the
 dot may come back on another phone; it's a nicety, not a record. Tap a face for **their week**, a sheet with their
-shared goals as read-only tracker cards (T32: the same Day | Month | Semester switch, grids, streaks, units, weekly
-boxes and deadlines, no Check-in) and their latest update with the 👏 cheer chip. No points or attendance.
+shared goals as read-only tracker cards (T32: this week's boxes or bar, streaks, units and deadlines, no Check-in)
+and their latest update with the 👏 cheer chip. No points or attendance.
 `View profile` goes to their profile. The cards come from the tracker endpoint (`TeammateTracker`); the week
 endpoint (`GET /api/group/{semester}/members/{id}/week`) answers only who they are and their latest update (T33 dropped
 its unused `goals` list).
@@ -69,8 +69,9 @@ semester. It replaced **My month** (retired with its screen and `/api/me/goals/m
   each day's amount and shade, the weeks and the streak, all worked out in Java. Yours (no `member`), or a
   teammate's in the same group that semester. As for a teammate's week: a viewer in no group gets 403, a member
   outside your group **404** (as if they didn't exist), alumni 403 (D6d), and teammates never get Only me goals.
-  `TeammateTracker` (`features/group/Tracker.tsx`) shows a teammate's cards read-only with the same switch, in the
-  teammate sheet (T31). The cards' `week_progress` (Group home, a teammate's week) counts logs by `logged_for`, like
+  `TeammateTracker` (`features/group/Tracker.tsx`) shows a teammate's cards read-only in the teammate sheet (T31),
+  always in the Day view: the sheet's This week | Semester tabs are its only control, so the cards have no switch of
+  their own (T37). The cards' `week_progress` (Group home, a teammate's week) counts logs by `logged_for`, like
   the tracker, so the two never disagree about which week a log is in.
 
 ### Goals
@@ -112,6 +113,14 @@ semester. It replaced **My month** (retired with its screen and `/api/me/goals/m
   but each is a 44 px tap area. Every change shows at once and goes back with a message if the save fails.
 - New posts put a small dot on the Group tab and a count on Activity; opening Activity clears it on every device
   (V36, V37).
+- **Report a post** (T38, D25, V51, `features/group/PostReport.tsx`, `PostReports`): someone else's post has a quiet
+  **…** at the end of its reaction row (44 px, no text, so the feed stays calm); it opens **Report this post** with an
+  optional reason (up to 280 characters). The reporter sees "Reported. Officers will take a look." One report per
+  member per post; reporting again updates the reason. Nobody in the group sees who reported, or that anyone did.
+  Officers with the `posts` switch review it under **Officer Portal → Requests → Reported posts**
+  ([officer-portal-and-positions.md](officer-portal-and-positions.md)). A post they **remove** stays in the feed as
+  "Removed by an officer", without its text, reactions or "…", and nobody can edit or react to it; it no longer
+  counts as unread. `POST /api/group/posts/{id}/report` with `{reason}`.
 - Goal updates show who, what, the goal, the note and when. Anyone in the group can cheer an update (one cheer each),
   shown as a 👏 chip with its count, the same as a reaction. Comment on a teammate's goal from **Encourage** on its
   card, or reply in Activity.
@@ -134,9 +143,10 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
 ## Who sees what
 
 - Goals, progress, notes, comments, cheers, posts and goal photos are visible **only to members of the same group**
-  for that semester.
+  for that semester. The one exception is a **reported post** (D25): officers with the `posts` switch see that post,
+  its author, group and semester, and its reports, and nothing else from any group.
 - **Only me goals** (T29, D21) are visible to their owner only, with all their logs, photos and comments. Every group
-  query filters them in SQL (the goal list, Activity, photos and the older `/api/leadership/{semester}/my-group`), so
+  query filters them in SQL (the goal list, Activity and photos), so
   they appear in no teammate's list or count, and not in the owner's Activity either (it's a group view). A teammate
   who asks for one directly (comment, cheer, photos) gets **404**, the same as a goal that doesn't exist. Switching
   back to the group shows everything again; nothing is deleted. Later views of goals (teammate sheet, tracker,
@@ -229,8 +239,8 @@ who may see them. Uploaders can delete their own photos.
 Amounts and units are written by one helper, `frontend/src/lib/units.ts` (`challengeAmount`); components never build
 unit text. Leaderboard ranking and bar scaling are `rankGroups` in `challengeModel.ts`.
 
-`GoalServiceTest`, `GoalTrackerTest`, `GroupPostsTest`, `PlacementTest`, `LeadershipChallengeTest`,
+`GoalServiceTest`, `GoalTrackerTest`, `GroupPostsTest`, `PostReportsTest`, `PlacementTest`, `LeadershipChallengeTest`,
 `ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `goal-units`, `group-feed`, `goal-tracker`,
-`placement`, `challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser; `lib/units.test.ts`
+`post-reports`, `placement`, `challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser; `lib/units.test.ts`
 and `features/group/goalModel.test.ts` for units, the weekly breakdown and the due chip, and
 `features/group/trackerModel.test.ts` for the tracker grids (a semester starting mid-week) and Check-in.

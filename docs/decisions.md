@@ -99,6 +99,12 @@ One line per organizational decision: what was decided, who decided it, and when
 |---|---|
 | D24 | **Slack direct messages (T17):** members who connect Slack in Me get exactly what their phone would get (same types, preferences, privacy rules, quiet hours and reminder), as direct messages from the One Army Points Slack app, once per item. Members are looked up by their app email **only when they tap Connect**, and only the **Slack user ID** (and when they connected) is stored; disconnecting deletes it. Each message's title, short line and a link to the app leave the app for Slack, so the privacy notice says so. Per type, a member can keep an item out of Slack while it still reaches the app and phone (all on to start). Spec defaults, chosen without asking Mike: hidden without `SLACK_BOT_TOKEN`, off until officers turn on "Send Slack direct messages" (`slack.enabled`), quiet hours and reminder time shared with phone notifications, only active members can connect. A Slack account Slack reports as gone is disconnected; errors about the token itself disconnect nobody. On both channels, request decisions, posts, polls and the recap are sent only within a day of happening (lead review), so turning a type back on, or a server that slept for days, never sends a backlog. |
 
+## 10 December 2026 (T38, Mike: "members report it")
+
+| # | Decision |
+|---|---|
+| D25 | **Reported group posts (T38):** any member can report a post in their own group (not their own), with an optional reason of up to 280 characters; one report per member per post, and reporting again updates the reason (and reopens it if it was dismissed). The reporter sees "Reported. Officers will take a look."; **nobody else in the group sees who reported a post, or that it was reported**. Officers whose position has the existing **`posts`** switch see **only posts with open reports**: the post's text, author, group and semester, and the reports with each reporter and reason. **Nothing else from any group becomes visible to officers**, and being an officer opens no group feed (GroupPosts' rule stands). They **remove** the post (soft: the group sees "Removed by an officer" in its place, its reactions hidden with it, and nobody can edit, react to or report it again) or **dismiss** the reports (the post stays). An officer can't act on reports about their own post. Every report, removal and dismissal is written to the audit log. Reported posts count toward the officer's "decisions waiting" badge. |
+
 ## 10 December 2026 (T39, announcements in a Slack channel)
 
 | # | Decision |

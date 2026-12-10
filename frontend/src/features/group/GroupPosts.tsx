@@ -1,6 +1,7 @@
 import {useState, type FormEvent} from 'react';
 import {useConfirm, useToast} from '@/components/feedback';
 import {Button} from '@/components/ui/button';
+import {PostMoreActions} from '@/features/group/PostReport';
 import {ReactionBar, type ReactionCount} from '@/features/group/Reactions';
 import {Avatar} from '@/features/me/Profile';
 import {api} from '@/lib/api';
@@ -13,10 +14,13 @@ export type GroupPost = {
   display_name: string;
   has_photo: boolean;
   photo_revision?: string | null;
-  body: string;
+  /** Null once an officer removed the post after a report (T38). */
+  body: string | null;
   created_at: string;
   edited_at: string | null;
   mine: boolean;
+  /** Removed by an officer: shown in place, without its text or reactions, and nobody can change it. */
+  removed: boolean;
   reactions: ReactionCount[];
 };
 
@@ -69,7 +73,8 @@ export function withReaction(posts: GroupPost[], id: string, emoji: string, on: 
 
 /**
  * One post with its quiet reaction bar. Tapping a reaction adds or removes yours, shown at once (`optimistic`, the
- * feed's useLiveQuery); holding one shows who reacted.
+ * feed's useLiveQuery); holding one shows who reacted. Your own post has Edit and Delete; anyone else's has a quiet
+ * "…" with Report.
  */
 export function PostItem({post, onChange, optimistic}: {
   post: GroupPost;
@@ -79,7 +84,7 @@ export function PostItem({post, onChange, optimistic}: {
   const toast = useToast();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(post.body);
+  const [draft, setDraft] = useState(post.body ?? '');
   const [busy, setBusy] = useState(false);
 
   async function run(work: () => Promise<unknown>, done?: string) {
@@ -109,7 +114,9 @@ export function PostItem({post, onChange, optimistic}: {
         <p>
           <Link to={'/members/' + post.member_id} className="activity-name"><strong>{post.mine ? 'You' : post.display_name}</strong></Link>
         </p>
-        {editing ? (
+        {post.removed ? (
+          <p className="post-body post-removed">Removed by an officer</p>
+        ) : editing ? (
           <form
             className="post-edit"
             onSubmit={(e) => {
@@ -131,10 +138,10 @@ export function PostItem({post, onChange, optimistic}: {
           {relativeTime(post.created_at)}
           {post.edited_at ? ' · edited' : ''}
         </p>
-        <ReactionBar reactions={post.reactions} onReact={(emoji, on) => void react(emoji, on)} disabled={busy}>
+        {!post.removed && <ReactionBar reactions={post.reactions} onReact={(emoji, on) => void react(emoji, on)} disabled={busy}>
           {post.mine && !editing && (
             <span className="post-own-actions">
-              <Button variant="quiet" onClick={() => { setDraft(post.body); setEditing(true); }}>Edit</Button>
+              <Button variant="quiet" onClick={() => { setDraft(post.body ?? ''); setEditing(true); }}>Edit</Button>
               <Button
                 variant="quiet"
                 disabled={busy}
@@ -147,7 +154,8 @@ export function PostItem({post, onChange, optimistic}: {
               </Button>
             </span>
           )}
-        </ReactionBar>
+          {!post.mine && <PostMoreActions postId={post.id} author={post.display_name} />}
+        </ReactionBar>}
       </div>
     </li>
   );

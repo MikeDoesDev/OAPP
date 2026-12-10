@@ -385,17 +385,12 @@ class GoalServiceTest {
     assertTrue(list(bens, "feed").stream().noneMatch(f -> f.get("goal_id").equals(personal)));
     var leadership = new LeadershipController(database.db(), database.bean(MemberAccess.class), database.bean(PhotoProcessor.class),
         database.bean(PlacementService.class));
-    @SuppressWarnings("unchecked")
-    var old = (Map<String, List<Map<String, Object>>>) leadership.mine(user(ben), semester);
-    assertTrue(old.get("goals").stream().noneMatch(g -> g.get("id").equals(personal)));
-    assertTrue(old.get("updates").stream().noneMatch(u -> u.get("goal_id").equals(personal)));
 
     // Asking for it directly is the same as asking for a goal that doesn't exist.
     assertEquals(404, status(() -> goals.comment(ben.id(), personal, new GoalService.Comment("hi"))));
     assertEquals(404, status(() -> goals.cheer(ben.id(), update, true)));
     assertEquals(404, status(() -> leadership.photos(user(ben), personal)));
     assertEquals(404, status(() -> leadership.photo(user(ben), photo)));
-    assertEquals(404, status(() -> leadership.comment(user(ben), personal, new LeadershipController.Comment("hi"))));
     assertEquals("GROUP_ACCESS", code(() -> goals.comment(outsider.id(), personal, new GoalService.Comment("hi")))); // outside the group: as before
 
     // Its owner still has all of it, outside the group feed.

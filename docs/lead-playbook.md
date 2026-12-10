@@ -176,28 +176,24 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 10 December 2026: Wave 6 merged (v0.6.3). Wave 7 not planned yet. Lead: "OAPP · lead · wave-5.2–6".**
+**As of 10 December 2026 (evening): Wave 7.1 merged (v0.7.1). Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). T17 (Slack DMs) running; then 7.2 (T37, T38). Migrations through V49; next free V50 (T17 expects it). Next free decision D24.**
 
-- **Merged:** all of Wave 5 (T19–T27, T24a), Wave 6.1 (T28 #45, T29 #47, T30 #46), Wave 6.2 (T31 #48, T32 #49), Wave 6.3 (T33 #52, T34 #51) and S1–S7a. Migrations V1–V48;
-  next free V49. Next free decision: D23. Releases v0.5.1–v0.6.3 published by the workflow.
-- **Next: plan Wave 7 with Mike.** Known candidates: T16 and T17 (moved from Wave 6), T12 and T14 (unblocked), a
-  "Download my tracker" CSV (plan-wave-6.md, answer 8), and the follow-ups below. Write `docs/plan-wave-7.md` first, as
-  `plan-wave-6.md` was, and get Mike's answers before queueing threads. Versions: v0.7.x, one per wave step.
-- **Open UX question (T33):** the teammate sheet has "This week | Semester" tabs and the tracker's own Day | Month |
-  Semester switch. If Mike finds two "Semester" controls confusing, hide the tracker switch inside the sheet.
+- **Merged:** Waves 5 and 6 (v0.5.1–v0.6.3) and Wave 7.1: T12 #54 (push reminders, V49, D23), T14 #56 (offline
+  check-in), T35 #55 (flaky reaction tests). Release v0.7.1. Migrations V1–V49; next free V50. Next free decision D24.
+- **Next:** T17 Slack DMs (running; Slack app "One Army Points" already installed by Mike, token goes into Render as
+  `SLACK_BOT_TOKEN` after merge; tell Mike when Slack threads start). Then 7.2: T37 tidy-up and T38 officer post
+  removal. T36 (tracker download) later; T16 parked. See [plan-wave-7.md](plan-wave-7.md) section 6 for Mike's answers.
+- **Push is off until officers switch it on** (Officer Portal → Settings → Phone notifications). Mike hasn't tested
+  it on a real phone yet.
+- **T14 proposal (not decided):** cache the member id on the device so a check-in link opened with no signal at all
+  can still be saved (today `/api/me` fails and the app shows sign-in).
 - **Do not roll back past T29:** the older version doesn't know "Only me" and would show private goals to the group.
   Fix forward.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
   `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Plan:** `docs/plan-wave-6.md`; next free migration V49. T16 and T17 move to Wave 7.
-- **Follow-ups from 5.1–5.3:** unused Gladiator Dash styles after T23 (`.gd-panel`, `.gd-text`, `.gd-list` in
-  styles.css; `.gd-row .check-text`, `.gd-row-action`, `.gd-request-list`, `.gd-summary` in screens.css); iPad startup images; name one canonical
-  navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method
-  (`AlumniGate`) and Me has no preview of the Contact section as others see it. T12 and T14 are unblocked but come after Wave 5
-  unless Mike says otherwise.
-- **Follow-ups found:** the reaction test in `group-feed.spec.ts:51` is flaky on main (about 1 in 8 runs; worth a small fix task); LeadershipController's old goal endpoints are unused since V17; officers removing group posts; an audit entry for the old client-side Export CSV; a
-  `withdrawn_at` column for reimbursements; an off switch for the RECAP item (T12); icons still sent no-store; hide
-  the recap for members with no attended events, if Mike finds the empty ones odd.
-- **Mike's open steps:** check M2 (VAPID keys) by seeing "Phone notifications" under Me → Settings → Notifications;
-  M3 (Google service account, before T13); M4 (privacy link in Google Branding); M5 (officers' meeting with
+- **Follow-ups left (outside T37/T38):** iPad startup images; alumni can't edit a saved payout method (`AlumniGate`);
+  Me has no preview of the Contact section as others see it; an audit entry for the old client-side Export CSV; a
+  `withdrawn_at` column for reimbursements; a double tap on a reaction could leave it on if two writes arrive out of
+  order (T35 note). The GD styles, old goal endpoints, icon caching and navy are T37; officer post removal is T38.
+- **Mike's open steps:** M2 done (10 Dec); M3 (Google service account, before T13); M4 (privacy link in Google Branding); M5 (officers' meeting with
   `docs/officer-decisions.md`, decisions 1–17); weekly backups; deleting backups older than 90 days.

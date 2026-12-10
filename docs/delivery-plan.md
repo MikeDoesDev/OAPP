@@ -233,7 +233,8 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 4 | T18 | Clean-up of old receipts and payout details | `feat/receipt-cleanup` | cloud | T5 | S |
 | 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
 | 6 | T28–T33 | Group and goals (see [plan-wave-6.md](plan-wave-6.md)) | see that plan | cloud | Wave 5 (T20, T24, T26) | S–M each |
-| 7 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
+| 7 | T35–T38, T12, T14 | Reach and reliability (see [plan-wave-7.md](plan-wave-7.md)) | see that plan | cloud | Wave 6 | S–M each |
+| 7 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed (parked) | M |
 | 7 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 
 S is about one session, M is one or two.
@@ -930,12 +931,12 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T9 | `feat/web-push` | OAPP · T9 | **Merged** 8 Dec | #22 | migration V43; push is on only with the VAPID keys (M2) |
 | T10 | `feat/rotating-qr` | OAPP · T10 | **Merged** 8 Dec | #16 | migration V42 |
 | T11 | `feat/csv-exports` | OAPP · T11 | **Merged** 8 Dec | #18 | |
-| T12 | `feat/push-reminders` | n/a | Ready (T9 merged) | | add an off switch for the RECAP item |
+| T12 | `feat/push-reminders` | OAPP · T12 | **Merged** 10 Dec | #54 | migration V49; D23 (recap can be turned off); off until officers switch `push.enabled` on |
 | T13 | `feat/sheets-export` | n/a | Waiting for T5, M3 | | |
-| T14 | `feat/offline-checkin` | n/a | Ready (T10 merged) | | |
+| T14 | `feat/offline-checkin` | OAPP · T14 | **Merged** 10 Dec | #56 | frontend only; proposal: cache member id so a link opened with no signal can still be saved |
 | T15 | `feat/semester-recap` | OAPP · T15 | **Merged** 8 Dec | #21 | Fall recap open now (Mike: fine if thin) |
-| T16 | `feat/live-updates` | n/a | Conditional | | |
-| T17 | `feat/slack-dm` | n/a | Conditional | | |
+| T16 | `feat/live-updates` | n/a | Parked (Mike, 10 Dec) | | revisit if officers report lag |
+| T17 | `feat/slack-dm` | OAPP · T17 | **In progress** 10 Dec | | Slack app "One Army Points" installed in One Army (10 Dec, after removing Google Meet); token waits for Render as `SLACK_BOT_TOKEN`; scopes `chat:write`, `users:read`, `users:read.email` (the email scope needs `users:read`) |
 | T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
 | S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
@@ -961,6 +962,10 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T32 | `feat/goal-tracker` | T32: Goal tracker | **Merged** 9 Dec | #49 | no migration (V48 has color and emoji); replaces My month |
 | T33 | `feat/semester-glance` | T33: Semester at a glance | **Merged** 10 Dec | #52 | goals-by-weeks grid in the teammate sheet and on profiles; no migration; release v0.6.3, Wave 6 done |
 | T34 | `design/gold-complete` | T34: Gold finish | **Merged** 10 Dec | #51 | points-card bars turn gold when every requirement is met (Mike, 9 Dec); frontend only |
+| T35 | `test/flaky-reaction` | OAPP · T35 | **Merged** 10 Dec | #55 | Wave 7.0 ([plan-wave-7.md](plan-wave-7.md)); test-only; also fixed the same race in quiet-reactions.spec.ts; release v0.7.1 |
+| T36 | `feat/tracker-download` | n/a | Later (Mike, 10 Dec) | | owner-only tracker CSV |
+| T37 | `refactor/wave-7-tidy` | n/a | Wave 7.2 | | loose ends; hide tracker switch in teammate sheet |
+| T38 | `feat/officer-post-removal` | n/a | Wave 7.2 | | `posts` switch; audited |
 
 ---
 

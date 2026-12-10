@@ -78,13 +78,13 @@ export function ReportedPosts({rows, error, refresh}: {rows: ReportedPost[] | nu
             </div>
             <blockquote className="queue-reason">{post.body}</blockquote>
             <p className="muted small">Posted {relativeTime(post.created_at)}{post.edited_at ? ' · edited' : ''}</p>
-            <ul className="reported-reasons small" aria-label={post.reports.length === 1 ? '1 report' : `${post.reports.length} reports`}>
+            <div className="reported-reasons small">
               {post.reports.map((r) => (
-                <li key={r.reporter + r.created_at}>
+                <p key={r.reporter + r.created_at}>
                   <strong>{r.reporter}</strong>: {r.reason ?? <span className="muted">No reason given</span>}
-                </li>
+                </p>
               ))}
-            </ul>
+            </div>
             {post.member_id === member.id ? (
               <p className="muted small">Another officer reviews reports on your own post.</p>
             ) : (

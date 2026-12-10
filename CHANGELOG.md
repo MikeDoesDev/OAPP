@@ -10,8 +10,12 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
-- Members can connect Slack in Me and get the same notifications as their phone as direct messages from the One Army Points app, once each, choosing which kinds; off until officers switch it on (T17, [MikeDoesDev/OAPP#58](https://github.com/MikeDoesDev/OAPP/pull/58))
 - Officers can have bulletin posts, polls, a weekly events digest and event reminders posted in a Slack channel (T39, [MikeDoesDev/OAPP#<PR>](https://github.com/MikeDoesDev/OAPP/pull/<PR>))
+
+## v0.7.2 (10 December 2026)
+<!-- commit: 3c41f33045b964300c75e9ea7888cb78885009cb -->
+
+- Members can connect Slack in Me and get the same notifications as their phone as direct messages from the One Army Points app, once each, choosing which kinds; off until officers switch it on (T17, [MikeDoesDev/OAPP#58](https://github.com/MikeDoesDev/OAPP/pull/58))
 
 ## v0.7.1 (10 December 2026)
 <!-- commit: 3ce56f1f2e7e575e6da6a43305cb865c5ae5f428 -->

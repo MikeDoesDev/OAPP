@@ -175,6 +175,7 @@
 .switch input:checked::after{transform:translateX(22px);background:var(--on-primary)}
 .number-setting{display:flex;gap:var(--space-2)}
 .number-setting input{width:110px}
+.text-setting input{width:160px}
 .inline-add{display:flex;align-items:flex-end;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-4)}
 .inline-add .field{flex:1 1 240px}
 .storage-line{margin:0 0 var(--space-2);font-size:var(--text-title)}

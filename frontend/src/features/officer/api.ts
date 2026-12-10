@@ -123,7 +123,7 @@ export type Setting = {
   group: string;
   label: string;
   help: string;
-  kind: 'CHOICE' | 'TOGGLE' | 'NUMBER';
+  kind: 'CHOICE' | 'TOGGLE' | 'NUMBER' | 'TEXT';
   value: string;
   defaultValue: string;
   options: Array<{value: string; label: string}>;
@@ -131,6 +131,8 @@ export type Setting = {
   max: number;
   updatedAt: string | null;
   updatedByName: string | null;
+  /** A problem the feature reports under this setting, such as Slack's last error (T39). */
+  status?: {message: string; at: string} | null;
 };
 
 export const saveSetting = (key: string, value: string) => api.post<unknown>('/api/officer/settings/' + encodeURIComponent(key), {value});

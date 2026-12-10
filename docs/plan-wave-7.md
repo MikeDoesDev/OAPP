@@ -99,5 +99,6 @@ by an officer". Every removal is written to `AuditLog`. Soft delete if it needs 
 6. Hide the tracker's Day | Month | Semester switch inside the teammate sheet? **Yes** (in T37).
 7. Hide the semester recap for members with no attended events? **No, show it anyway.** Dropped from the follow-ups.
 8. **T38** officers with the `posts` switch remove group posts, audited? **Yes, in 7.2.**
-9. **T17** Slack DMs: can the workspace install an app? **Mike is finding out.** Parked until he does.
+9. **T17** Slack DMs: can the workspace install an app? **No: One Army is at its app limit** (free Slack plan).
+   Parked; it comes back only if officers free a slot by removing an unused app.
 10. **T16** live attendance? **Park it.**

@@ -936,7 +936,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T14 | `feat/offline-checkin` | OAPP · T14 | **Merged** 10 Dec | #56 | frontend only; proposal: cache member id so a link opened with no signal can still be saved |
 | T15 | `feat/semester-recap` | OAPP · T15 | **Merged** 8 Dec | #21 | Fall recap open now (Mike: fine if thin) |
 | T16 | `feat/live-updates` | n/a | Parked (Mike, 10 Dec) | | revisit if officers report lag |
-| T17 | `feat/slack-dm` | OAPP · T17 | **Merged** 10 Dec | #58 | Slack app "One Army Points" installed in One Army (10 Dec, after removing Google Meet); token waits for Render as `SLACK_BOT_TOKEN`; scopes `chat:write`, `users:read`, `users:read.email` (the email scope needs `users:read`) |
+| T17 | `feat/slack-dm` | OAPP · T17 | **Merged** 10 Dec | #58 | **DMs stay switched off (`slack.enabled`): Mike wants channel posts only (T39), not per-member DMs.** Slack app "One Army Points" installed in One Army (10 Dec, after removing Google Meet); token waits for Render as `SLACK_BOT_TOKEN`; scopes `chat:write`, `users:read`, `users:read.email` (the email scope needs `users:read`) |
 | T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
 | S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
@@ -966,6 +966,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T36 | `feat/tracker-download` | n/a | Later (Mike, 10 Dec) | | owner-only tracker CSV |
 | T37 | `refactor/wave-7-tidy` | OAPP · T37 | **In progress** 10 Dec | | loose ends; hide tracker switch in teammate sheet |
 | T38 | `feat/post-reports` | OAPP · T38 | **In progress** 10 Dec | | members report; officers with `posts` see only reported posts (Mike, 10 Dec) |
+| T39 | `feat/slack-channel` | OAPP · T39 | **In progress** 10 Dec | | Mike, 10 Dec: bulletin posts, polls, Monday events digest and event reminders (Off/Mandatory/All, default Mandatory) in #oapp; own switch; V52, D26 |
 
 ---
 

@@ -53,3 +53,6 @@ app:
     vapid-public-key: ${VAPID_PUBLIC_KEY:}
     vapid-private-key: ${VAPID_PRIVATE_KEY:}
     vapid-subject: ${VAPID_SUBJECT:}
+  # Slack direct messages (T17): the One Army Points app's bot token (xoxb-...). Without it Slack is off and hidden.
+  slack:
+    bot-token: ${SLACK_BOT_TOKEN:}

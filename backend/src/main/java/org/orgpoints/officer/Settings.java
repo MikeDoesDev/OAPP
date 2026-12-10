@@ -79,6 +79,8 @@ public class Settings {
   public static final String PUSH_ENABLED = "push.enabled";
   public static final String PUSH_QUIET_HOURS = "push.quiet_hours";
   public static final String PUSH_REMINDER_HOURS = "push.reminder_hours";
+  /** Slack direct messages (T17, SlackNotifications): the master switch. Quiet hours and reminders follow push. */
+  public static final String SLACK_ENABLED = "slack.enabled";
 
   static final List<Definition> DEFINITIONS = List.of(
       Definition.number(GD_CALLS, "Points rules", "Gladiator Dash: calls required",
@@ -153,6 +155,10 @@ public class Settings {
           "Notifications wait until 7 am. A reminder for an event that starts before 7 am still goes at its time.", true),
       Definition.number(PUSH_REMINDER_HOURS, "Phone notifications", "Remind members of mandatory events (hours before)",
           "One reminder, only to active members who haven't checked in or been excused. Never for cancelled events.", 2, 1, 48),
+      Definition.toggle(SLACK_ENABLED, "Slack messages", "Send Slack direct messages",
+          "Members who connect Slack in Me get the same notifications as phones, as direct messages from the One Army "
+              + "Points Slack app, following their own preferences. Quiet hours and the reminder time above apply. "
+              + "Nothing from before this is switched on is sent. Needs the server's Slack token; without it nothing is sent.", false),
       Definition.number(STORAGE_LIMIT_MB, "Storage", "Database size limit (MB)",
           "The size your database plan allows. The storage meter warns as the database approaches it.", 1024, 100, 1048576));
 

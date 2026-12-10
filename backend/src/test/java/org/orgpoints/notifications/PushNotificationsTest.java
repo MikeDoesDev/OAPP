@@ -233,8 +233,8 @@ class PushNotificationsTest {
     assertNotEquals(PushCopy.tag("post:a"), PushCopy.tag("post:b"));
     var item = new PushCopy.Item("point:x", NotificationService.Type.REQUEST_DECISION, "Point request approved", "/attendance", "a".repeat(300), null);
     assertEquals(120, PushCopy.of(item, now).body().length());
-    assertNull(PushNotifications.quietEnds(now));
-    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), PushNotifications.quietEnds(Instant.parse("2026-11-11T04:00:00Z")));
-    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), PushNotifications.quietEnds(Instant.parse("2026-11-11T10:00:00Z")));
+    assertNull(Deliveries.quietEnds(now));
+    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), Deliveries.quietEnds(Instant.parse("2026-11-11T04:00:00Z")));
+    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), Deliveries.quietEnds(Instant.parse("2026-11-11T10:00:00Z")));
   }
 }

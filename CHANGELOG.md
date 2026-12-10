@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- When you've met every requirement for the semester, the bars on your points card turn gold (T34, [MikeDoesDev/OAPP#51](https://github.com/MikeDoesDev/OAPP/pull/51))
+
 ## v0.6.2 (9 December 2026)
 <!-- commit: c4abaadcdf4c3b1761ca4139774dc475ccd1e9e0 -->
 

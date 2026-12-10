@@ -44,7 +44,8 @@ decision about quorum or the constitutional process; amendments are parked for n
 Decision D17, first step. **Copy for Slack** on events and documents copies text that links to the event's own page,
 never to a check-in link. Officers set one channel link per topic (More → Documents → Slack channel links;
 `POST /api/officer/slack/links/{topic}`); then **Discuss in #channel** appears. Members never receive the officers'
-channel link. **Nothing is ever posted to Slack** by the app (V35).
+channel link. **Nothing is ever posted to a Slack channel** by the app (V35); the only thing it sends is a member's
+own direct messages, once they connect Slack ([below](#slack-direct-messages)).
 
 ## In-app updates
 
@@ -57,11 +58,12 @@ channel link. **Nothing is ever posted to Slack** by the app (V35).
   **Accountability buddy**, appears only while buddies are switched on: an invitation waiting for you, or your
   buddy's check-in. It has no preference; ending the pair stops it
   ([points-and-requests.md](points-and-requests.md#accountability-buddies-t27-decision-d19)).
-- The same preferences decide what reaches the member's phone (below).
+- The same preferences decide what reaches the member's phone and Slack (below).
 - The feed is built from the source records each time, so a removed post disappears and no background job makes
   duplicates. It holds up to 200 items from the last 90 days, plus mandatory events in the next 7 days. Unread counts
   refer to that window. Read markers belong to their owner.
-- **No email or SMS is sent.** Phone notifications (below) can be turned on per device.
+- **No email or SMS is sent.** Phone notifications (below) can be turned on per device, and Slack direct messages
+  per member.
 
 Endpoints: `GET /api/me/notifications`, `GET`/`POST /api/me/notifications/preferences`,
 `POST /api/me/notifications/read`.
@@ -104,7 +106,7 @@ sends the real updates, following the member's own preferences above.
   (`NotificationService.SOURCE`), the same preferences and privacy rules. Alumni get nothing but the test (D6d). A
   member's first device sets their start: items from before they turned notifications on aren't sent.
 - **How (`PushNotifications`):** a job every 2 minutes picks what is due for every member with a device in one
-  query, writes each (member, item key) to `push_deliveries` (V49) in that same statement and then sends, so a
+  query, writes each (member, item key) to `push_deliveries` (V49; per channel since V50) in that same statement and then sends, so a
   notification goes out at most once even across restarts or two servers. After the free server sleeps, the next
   run sends what is due and skips reminders for events that already started. Messages live a day at the push service
   (a reminder until its event starts). The tag is a short hash of the item key.
@@ -112,6 +114,39 @@ sends the real updates, following the member's own preferences above.
   /api/me/push-subscriptions/test` (3 an hour per member). Writes need sign-in and CSRF. Code: `WebPushSender`,
   `PushSubscriptions`, `PushController`, `PushNotifications`, `PushCopy`, `public/sw.js` (`push`, `notificationclick`),
   `frontend/src/features/notifications/PhoneNotifications.tsx`.
+
+## Slack direct messages
+
+Delivery plan T17, decision D24. The same notifications as phones, as direct messages from the **One Army Points**
+Slack app in the One Army workspace.
+- **Where:** Me → Settings → Notifications → **Slack messages**, under Phone notifications. **Connect Slack** looks
+  the member up by their app email (`users.lookupByEmail`), only when they tap it, and shows "Connected as
+  alex@…" or, plainly, "No Slack account with alex@… in the One Army workspace." Once connected, **Also send to
+  Slack** has a box per type (all on to start) to keep single types out of Slack while they still reach the app and
+  phone. **Disconnect Slack** forgets the Slack user ID. Only active members can connect; alumni don't see it (D6d).
+- **Hidden unless set up and switched on.** The server needs `SLACK_BOT_TOKEN` (the app's bot token, scopes
+  `chat:write`, `users:read`, `users:read.email`); without it the block is hidden, `GET /api/me/slack` answers
+  `{"available": false}` and the job does nothing. Officers then turn on **Send Slack direct messages**
+  (`slack.enabled`, Officer Portal → Settings → Slack messages, off by default). While it is off the block is hidden,
+  except for a member still connected, who sees "Officers have paused Slack messages for now." and can disconnect.
+- **What arrives:** exactly what the member's phone would get: request decisions, new posts and polls, the recap and
+  one reminder before each mandatory event, with the same wording, plus a link to the screen it opens. Same rules:
+  active members only, the member's own preferences, buddy items stay in the app, quiet hours and the reminder time
+  from the phone settings above, and nothing from before the switch went on or before the member connected.
+- **What's stored (V50):** `slack_accounts` holds the member's Slack user ID and when they connected (nothing else from
+  Slack); `notification_preferences.slack` holds the per-type choice; `push_deliveries.channel` makes each item go
+  once per channel (`push` or `slack`).
+- **How (`SlackNotifications`):** a job every 2 minutes uses the phone's own query (`Deliveries`), records each
+  (member, item, `slack`) and hands the messages to one sending thread, so Slack never holds up a request or another
+  job. `chat.postMessage` with the member's Slack user ID as the channel opens the app's DM with them. On 429 it waits
+  the `Retry-After` time (at most a minute) and tries up to 3 times. If Slack says the account is gone
+  (`user_not_found`, `channel_not_found`, `user_disabled` and similar) the member is disconnected; errors about the
+  token itself (`invalid_auth`, `account_inactive`, `token_revoked`) are logged by code and nobody is disconnected.
+  A type turned off for Slack only is marked handled without sending, so turning it back on never sends old items.
+  JDK `HttpClient` only, no Slack SDK. The token is only ever in the Authorization header, never logged.
+- Endpoints: `GET`, `POST` (connect) and `DELETE` (disconnect) `/api/me/slack`; `POST /api/me/slack/preferences`.
+  Only ever the signed-in member's own; writes need CSRF. Code: `SlackApi`, `SlackAccounts`, `SlackController`,
+  `SlackNotifications`, `frontend/src/features/notifications/SlackMessages.tsx`.
 
 ## Private calendar link
 
@@ -129,6 +164,7 @@ subscribes in one tap.
 ## Tests
 
 `CommunicationTest`, `NotificationCalendarTest`, `CalendarFeedSecurityTest`, `WebPushSenderTest` (the RFC 8291
-Appendix A example), `PushSubscriptionsTest`, `PushNotificationsTest` and `PushSecurityTest` on the server; `push.test.ts` and `sw.test.ts`
-as unit tests; `community`, `amendment-tally`, `resource-hub`, `slack`, `notifications` and `phone-notifications` in
-the browser.
+Appendix A example), `PushSubscriptionsTest`, `PushNotificationsTest`, `PushSecurityTest`, `SlackNotificationsTest` (against a fake Slack on
+localhost) and `SlackSecurityTest` on the server; `push.test.ts` and `sw.test.ts`
+as unit tests; `community`, `amendment-tally`, `resource-hub`, `slack`, `notifications`, `phone-notifications` and
+`slack-messages` in the browser.

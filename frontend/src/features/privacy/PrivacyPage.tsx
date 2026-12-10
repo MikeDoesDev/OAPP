@@ -119,6 +119,12 @@ export function PrivacyPage() {
                 the other accepted, when it ended, and the check-in messages you send each other.
               </li>
               <li>
+                <strong>Notifications:</strong> the kinds you turned off, which ones already went to your phone or Slack
+                (so none is sent twice), and the push address of each device you turned phone notifications on for. If
+                you connect Slack, your Slack user ID in the One Army workspace, found by your sign-in email, and when you
+                connected. Disconnecting deletes it.
+              </li>
+              <li>
                 <strong>Sign-in and records:</strong> your sign-in session, and a log of officer actions (who changed
                 what, and when) so mistakes can be traced and fixed.
               </li>
@@ -251,6 +257,10 @@ export function PrivacyPage() {
               </li>
               <li>
                 <strong>Google</strong> handles sign-in.
+              </li>
+              <li>
+                <strong>Slack</strong>, only if you connect it in Me, delivers your direct messages: each message's title,
+                its short line and a link to the app leave the app for Slack.
               </li>
             </ul>
             <p>

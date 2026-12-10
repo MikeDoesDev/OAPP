@@ -147,7 +147,9 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 - Browser caching (`StaticFileCaching`): files under `/assets/` are named after their content by the build, so
   browsers keep them for a year without asking again. The app shell (`/index.html`, which `/` and every screen address
   return), `sw.js` and `manifest.json` are `no-cache`: kept, but checked with the server on every load (a small
-  "304 Not Modified" when nothing changed). `/api` answers are never stored.
+  "304 Not Modified" when nothing changed). Icons and launch images (favicons, Home Screen and manifest icons, the
+  brand mark, `/startup/`) keep the same name when the picture changes, so they are kept for a day and then checked
+  (`max-age=86400, must-revalidate`) rather than for a year. `/api` answers are never stored.
 
 ## Environment variables (names only)
 

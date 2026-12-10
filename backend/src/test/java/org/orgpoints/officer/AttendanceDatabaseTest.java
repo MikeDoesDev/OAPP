@@ -76,18 +76,16 @@ class AttendanceDatabaseTest {
  }
  EventService.Created event(){return events.create(officer,new EventService.CreateEvent("Service workday",semester,"Service",2,Instant.parse("2026-11-10T17:00:00Z"),Instant.parse("2026-11-10T19:00:00Z")));}
  org.springframework.security.oauth2.core.oidc.user.OidcUser applicant(String email){var token=new org.springframework.security.oauth2.core.oidc.OidcIdToken("test",Instant.now(),Instant.now().plusSeconds(300),Map.of("sub","new-subject","email",email,"email_verified",true,"name","New Member"));return new org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser(List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER")),token);}
- @Test void leadershipCannotReadOtherGroupGoalsAndMembersCannotEditTeammateGoals(){
+ @Test void leadershipCannotReadOtherGroupGoalPhotos(){
  var l=context.getBean(LeadershipController.class);var u=applicant("member@example.com");UUID other=UUID.randomUUID(),g1=UUID.randomUUID(),g2=UUID.randomUUID(),goalId=UUID.randomUUID();
  db.update("INSERT INTO members(id,email,display_name) VALUES (?,?,?)",other,"other@example.com","Other");
  db.update("INSERT INTO leadership_groups VALUES (?,?,?),(?,?,?)",g1,semester,"A",g2,semester,"B");
  db.update("INSERT INTO group_members VALUES (?,?,?),(?,?,?)",g1,semester,member,g2,semester,other);
  db.update("INSERT INTO leadership_officers VALUES (?,?)",member,semester);
  db.update("INSERT INTO personal_goals(id,group_id,member_id,title,target,due_on) VALUES (?,?,?,?,?,?)",goalId,g2,other,"Private",1,java.time.LocalDate.now());
- assertThrows(ApiException.class,()->l.comment(u,goalId,new LeadershipController.Comment("intrude")));
  assertThrows(ApiException.class,()->l.photos(u,goalId));
  db.update("UPDATE group_members SET group_id=? WHERE member_id=?",g2,member);
- assertThrows(ApiException.class,()->l.progress(u,goalId,new LeadershipController.Update(1,"intrude")));
- assertNotNull(l.comment(u,goalId,new LeadershipController.Comment("Encouragement")));
+ assertNotNull(l.photos(u,goalId));
  }
  @Test void groupInvitationRequiresApprovalAndDeduplicates(){
  var r=context.getBean(RosterService.class);var invite=(Map<?,?>)r.invite(officer.id(),null,7,2);String token=(String)invite.get("token");

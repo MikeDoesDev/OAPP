@@ -12,8 +12,8 @@ share one), alphabetical (D14), in a row that scrolls sideways inside its own bo
 teammate who logged, set or finished a goal the group can see since you last opened their week (before a first look,
 news from the last 7 days). "Last opened" is kept on the device only (`localStorage`, key `teammates-seen`), so the
 dot may come back on another phone; it's a nicety, not a record. Tap a face for **their week**, a sheet with their
-shared goals as read-only tracker cards (T32: the same Day | Month | Semester switch, grids, streaks, units, weekly
-boxes and deadlines, no Check-in) and their latest update with the 👏 cheer chip. No points or attendance.
+shared goals as read-only tracker cards (T32: this week's boxes or bar, streaks, units and deadlines, no Check-in)
+and their latest update with the 👏 cheer chip. No points or attendance.
 `View profile` goes to their profile. The cards come from the tracker endpoint (`TeammateTracker`); the week
 endpoint (`GET /api/group/{semester}/members/{id}/week`) answers only who they are and their latest update (T33 dropped
 its unused `goals` list).
@@ -69,8 +69,9 @@ semester. It replaced **My month** (retired with its screen and `/api/me/goals/m
   each day's amount and shade, the weeks and the streak, all worked out in Java. Yours (no `member`), or a
   teammate's in the same group that semester. As for a teammate's week: a viewer in no group gets 403, a member
   outside your group **404** (as if they didn't exist), alumni 403 (D6d), and teammates never get Only me goals.
-  `TeammateTracker` (`features/group/Tracker.tsx`) shows a teammate's cards read-only with the same switch, in the
-  teammate sheet (T31). The cards' `week_progress` (Group home, a teammate's week) counts logs by `logged_for`, like
+  `TeammateTracker` (`features/group/Tracker.tsx`) shows a teammate's cards read-only in the teammate sheet (T31),
+  always in the Day view: the sheet's This week | Semester tabs are its only control, so the cards have no switch of
+  their own (T37). The cards' `week_progress` (Group home, a teammate's week) counts logs by `logged_for`, like
   the tracker, so the two never disagree about which week a log is in.
 
 ### Goals
@@ -136,7 +137,7 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
 - Goals, progress, notes, comments, cheers, posts and goal photos are visible **only to members of the same group**
   for that semester.
 - **Only me goals** (T29, D21) are visible to their owner only, with all their logs, photos and comments. Every group
-  query filters them in SQL (the goal list, Activity, photos and the older `/api/leadership/{semester}/my-group`), so
+  query filters them in SQL (the goal list, Activity and photos), so
   they appear in no teammate's list or count, and not in the owner's Activity either (it's a group view). A teammate
   who asks for one directly (comment, cheer, photos) gets **404**, the same as a goal that doesn't exist. Switching
   back to the group shows everything again; nothing is deleted. Later views of goals (teammate sheet, tracker,

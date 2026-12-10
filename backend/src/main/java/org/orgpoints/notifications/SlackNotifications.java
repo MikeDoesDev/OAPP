@@ -115,8 +115,13 @@ public class SlackNotifications {
 
   /** The phone's title in bold, its line, and a link to the screen it opens. */
   String text(PushSubscriptions.Message message) {
-    String link = "<" + publicUrl.replaceAll("/+$", "") + message.url() + "|Open in One Army Points>";
-    return "*" + escape(message.title()) + "*\n" + (message.body().isEmpty() ? "" : escape(message.body()) + "\n") + link;
+    return text(publicUrl, message.title(), message.body(), message.url());
+  }
+
+  /** A Slack message: the title in bold, the body if any, and a link to {@code path} in the app. Shared with SlackChannel. */
+  static String text(String publicUrl, String title, String body, String path) {
+    String link = "<" + publicUrl.replaceAll("/+$", "") + path + "|Open in One Army Points>";
+    return "*" + escape(title) + "*\n" + (body.isEmpty() ? "" : escape(body) + "\n") + link;
   }
 
   /** Slack's three control characters; everything else is shown as typed. */

@@ -176,12 +176,14 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 9 December 2026: Wave 6.1 merged (v0.6.1). Wave 6.2 next. Lead: "OAPP · lead · wave-5.2–6".**
+**As of 9 December 2026: Wave 6.2 merged (v0.6.2). Wave 6.3 (T33) next. Lead: "OAPP · lead · wave-5.2–6".**
 
-- **Merged:** all of Wave 5 (T19–T27, T24a), Wave 6.1 (T28 #45, T29 #47, T30 #46) and S1–S7a. Migrations V1–V48;
-  next free V49. Next free decision: D22. Releases v0.5.1–v0.6.1 published by the workflow.
-- **Wave 6.2 next:** T31 teammate strip, T32 goal tracker (both touch `Goals.tsx`; reuse `goalModel.ts` exports and
-  `GoalMonth.weekCounts` from T29). Then 6.3 (T33). Versions: v0.6.2, v0.6.3.
+- **Merged:** all of Wave 5 (T19–T27, T24a), Wave 6.1 (T28 #45, T29 #47, T30 #46), Wave 6.2 (T31 #48, T32 #49) and S1–S7a. Migrations V1–V48;
+  next free V49. Next free decision: D23. Releases v0.5.1–v0.6.2 published by the workflow.
+- **Wave 6.3 next:** T33 semester at a glance (version v0.6.3). It reuses T32's `GET /api/group/{semester}/tracker`
+  (`GoalTracker.java`, `trackerModel.ts`, `Tracker.tsx`) and T31's sheet (`TeammateStrip.tsx`, now `TeammateTracker`).
+  `GoalMonth` is gone; its rules live in `GoalTracker`. Fold in: drop the unused `goals` from the week endpoint, and move
+  `.stat-tile{display:flex}` from screens.css to the officer dashboard's styles.
 - **Do not roll back past T29:** the older version doesn't know "Only me" and would show private goals to the group.
   Fix forward.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with

@@ -4,7 +4,7 @@ import {visibleAreas} from '@/features/officer/requests';
 import {ACTIVE, useLiveQuery} from '@/lib/useLiveQuery';
 
 /** GET /api/officer/waiting: decisions waiting in the queues and areas this officer decides (the server leaves out the rest). */
-export type WaitingCounts = {pointRequests?: number; absences?: number; gd?: number; reimbursements?: number; total: number};
+export type WaitingCounts = {pointRequests?: number; absences?: number; gd?: number; reimbursements?: number; reportedPosts?: number; total: number};
 
 /**
  * How many decisions are waiting for this officer, from one small request shared by the badge on More, the More page

@@ -4,10 +4,11 @@ import {PointRequestQueue} from '@/features/officer/PointRequestQueue';
 import {AREA_LABELS, POINT_AREAS, isGdCategory, type RequestArea, type RequestQueues} from '@/features/officer/requests';
 import {GdRequestQueue} from '@/features/gd/GdRequestQueue';
 import {ReimbursementQueue} from '@/features/finance/ReimbursementQueue';
+import {ReportedPosts} from '@/features/officer/ReportedPosts';
 
 /** Officer Portal → Requests: one tab per area this officer decides (spec decisions 13–16). `onDecided` updates the waiting count. */
 export function RequestsScreen({area, queues, onDecided}: {area: RequestArea; queues: RequestQueues; onDecided: () => void}) {
-  const {areas, points, absences, gd, finance, pointRows, absenceRows, gdRows, financeRows, counts} = queues;
+  const {areas, points, absences, gd, finance, reported, pointRows, absenceRows, gdRows, financeRows, reportedRows, counts} = queues;
   const pointsIn = (keep: (category: string | null) => boolean) => (pointRows ? pointRows.filter((r) => keep(r.category)) : null);
   const andCount = (refresh: () => void) => () => { refresh(); onDecided(); };
   const refreshAll = () => { points.refresh(); absences.refresh(); gd.refresh(); finance.refresh(); onDecided(); };
@@ -16,6 +17,7 @@ export function RequestsScreen({area, queues, onDecided}: {area: RequestArea; qu
   const showGd = (area === 'all' || area === 'gd') && areas.includes('gd');
   const showAbsences = (area === 'all' && areas.includes('absences')) || area === 'absences';
   const showFinance = (area === 'all' || area === 'reimbursements') && areas.includes('reimbursements');
+  const showReported = (area === 'all' || area === 'posts') && areas.includes('posts');
   const gdPointRows = pointsIn(isGdCategory);
   return (
     <>
@@ -38,6 +40,7 @@ export function RequestsScreen({area, queues, onDecided}: {area: RequestArea; qu
       )}
       {showAbsences && <AbsenceQueue rows={absenceRows} error={absences.error} refresh={andCount(absences.refresh)} />}
       {showFinance && <ReimbursementQueue rows={financeRows} error={finance.error} refresh={andCount(finance.refresh)} />}
+      {showReported && <ReportedPosts rows={reportedRows} error={reported.error} refresh={andCount(reported.refresh)} />}
     </>
   );
 }

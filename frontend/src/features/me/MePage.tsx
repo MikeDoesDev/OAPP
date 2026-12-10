@@ -14,7 +14,7 @@ import {type MemberProfile} from '@/features/me/Profile';
 import {ProfileView} from '@/features/me/ProfileView';
 import {ProfileSheet} from '@/features/me/ProfileSheet';
 import {ContactSharing} from '@/features/me/ContactSharing';
-import {CalendarFeedSettings, NotificationPreferences, PhoneNotifications} from '@/features/notifications';
+import {CalendarFeedSettings, NotificationPreferences, PhoneNotifications, SlackMessages} from '@/features/notifications';
 import {GettingStartedLink} from '@/features/onboarding/GettingStarted';
 import {BuddyEntry} from '@/features/buddies/BuddyEntry';
 
@@ -160,6 +160,7 @@ export function MePage() {
         <div className="fold-part">
           <NotificationPreferences />
           <PhoneNotifications />
+          <SlackMessages />
         </div>
       )}
       {semester && (

@@ -27,3 +27,10 @@ export const notificationLabels: Record<NotificationType | 'BUDDY', string> = {
   RECAP: 'Semester recap',
   BUDDY: 'Accountability buddy',
 };
+
+/** Slack direct messages (T17). Hidden unless the server has a Slack token and officers turned Slack on. */
+export type SlackStatus = {available: boolean; connected: boolean; email: string | null; types: Partial<Preferences>};
+export const slackPath = '/api/me/slack';
+export const connectSlack = () => api.post<SlackStatus>(slackPath, {});
+export const disconnectSlack = () => api.delete(slackPath, {});
+export const saveSlackPreference = (type: NotificationType, enabled: boolean) => api.post(slackPath + '/preferences', {type, enabled});

@@ -118,6 +118,7 @@ class PushNotificationsTest {
     notifications.preference(member, NotificationService.Type.POST, false);
     notifications.preference(member, NotificationService.Type.RECAP, false);
     post("News", "2026-11-10T17:30:00Z");
+    job.run();
     at("2026-12-17T14:00:00Z"); // the recap is ready two weeks before 31 December
     job.run();
     assertEquals(List.of("2:New bulletin post", "2:Your Fall 2026 recap is ready"), sent().stream().sorted().toList());
@@ -233,8 +234,8 @@ class PushNotificationsTest {
     assertNotEquals(PushCopy.tag("post:a"), PushCopy.tag("post:b"));
     var item = new PushCopy.Item("point:x", NotificationService.Type.REQUEST_DECISION, "Point request approved", "/attendance", "a".repeat(300), null);
     assertEquals(120, PushCopy.of(item, now).body().length());
-    assertNull(PushNotifications.quietEnds(now));
-    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), PushNotifications.quietEnds(Instant.parse("2026-11-11T04:00:00Z")));
-    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), PushNotifications.quietEnds(Instant.parse("2026-11-11T10:00:00Z")));
+    assertNull(Deliveries.quietEnds(now));
+    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), Deliveries.quietEnds(Instant.parse("2026-11-11T04:00:00Z")));
+    assertEquals(Instant.parse("2026-11-11T13:00:00Z"), Deliveries.quietEnds(Instant.parse("2026-11-11T10:00:00Z")));
   }
 }

@@ -49,6 +49,10 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Semester at a glance (T33, 10 December):** "Who can see what" adds that your profile shows your semester grid to
   your group only (and the teammate sheet's Semester tab shows the same grid). Still never Only me goals, never to
   alumni.
+- **Slack direct messages (T17, D24, 10 December):** "What the app stores" adds a Notifications item (preferences,
+  what was already delivered, phone push addresses, and the Slack user ID and connection time for members who
+  connect Slack, deleted when they disconnect). "Where it is hosted" adds Slack: only for members who connect it,
+  each message's title, short line and link go to Slack. The phone push addresses (T9) were missing until now.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

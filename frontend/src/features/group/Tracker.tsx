@@ -27,7 +27,7 @@ import {
 import {accentStyle} from '@/features/me/accents';
 import '@/features/me/profile.css'; // .accented: the color preset for the current theme
 import '@/features/group/goals.css';
-import {calendarDay, todayCentral} from '@/lib/format';
+import {calendarDay} from '@/lib/format';
 import {useStored} from '@/lib/stored';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
@@ -351,14 +351,13 @@ export function GoalDetailSheet({goal, onClose, own}: {goal: CardGoal; onClose: 
 }
 
 /**
- * A teammate's tracker cards, read-only, with the same switch: the goals in their week sheet (T31). The server shows
+ * A teammate's tracker cards, read-only: the goals on the This week tab of their sheet (T31), always in the Day view.
+ * The sheet's own This week | Semester tabs are its only control, so the cards carry no switch (T37). The server shows
  * only goals of the group you share, never Only me ones. No detail sheet: this already sits in one.
  */
 export function TeammateTracker({semester, member, name}: {semester: string; member: string; name: string}) {
   const live = useLiveQuery<Tracker>(groupPaths.tracker(semester, member), CALM);
   const tracker = live.data && Array.isArray(live.data.goals) ? live.data : null;
-  const [view, setView] = useTrackerView();
-  const [month, setMonth] = useTrackerMonth(tracker, todayCentral());
   if (live.error) return <ErrorMessage message={live.error} />;
   if (!tracker) return <SkeletonRows count={2} label={`Loading ${name}'s goals`} />;
   if (tracker.goals.length === 0) {
@@ -368,19 +367,15 @@ export function TeammateTracker({semester, member, name}: {semester: string; mem
       </EmptyState>
     );
   }
-  const span: TrackerSpan = {view, month, today: tracker.today, startsOn: tracker.startsOn, endsOn: tracker.endsOn, ready: true};
+  const span: TrackerSpan = {view: 'day', month: tracker.today.slice(0, 7), today: tracker.today, startsOn: tracker.startsOn, endsOn: tracker.endsOn, ready: true};
   return (
-    <>
-      <TrackerSwitch view={view} onChange={setView} />
-      {view === 'month' && <MonthStepper tracker={tracker} month={month} onChange={setMonth} />}
-      <ul className="goal-list">
-        {tracker.goals.map((g, i) => (
-          <li key={g.id}>
-            <TrackerCard goal={cardFromTracker(g, tracker.today, i)} span={span} />
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul className="goal-list">
+      {tracker.goals.map((g, i) => (
+        <li key={g.id}>
+          <TrackerCard goal={cardFromTracker(g, tracker.today, i)} span={span} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

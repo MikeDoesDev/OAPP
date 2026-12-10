@@ -58,5 +58,5 @@ notes, hand-offs, old plans) is in [archive/](archive/README.md).
 
 ## Other folders
 
-- [brand/](brand/): the original One Army logos. Never redraw them.
+- [brand/](brand/): the original One Army logos (they use `#030048`; the app's navy is `#070552`). Never redraw them.
 - [archive/](archive/README.md): everything historical, kept with its git history.

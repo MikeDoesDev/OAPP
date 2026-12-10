@@ -10,7 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
-- Officers can have bulletin posts, polls, a weekly events digest and event reminders posted in a Slack channel (T39, [MikeDoesDev/OAPP#<PR>](https://github.com/MikeDoesDev/OAPP/pull/<PR>))
+- Officers can have bulletin posts, polls, a weekly events digest and event reminders posted in a Slack channel (T39, [MikeDoesDev/OAPP#63](https://github.com/MikeDoesDev/OAPP/pull/63))
 
 ## v0.7.2 (10 December 2026)
 <!-- commit: 3c41f33045b964300c75e9ea7888cb78885009cb -->

@@ -931,12 +931,12 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T9 | `feat/web-push` | OAPP · T9 | **Merged** 8 Dec | #22 | migration V43; push is on only with the VAPID keys (M2) |
 | T10 | `feat/rotating-qr` | OAPP · T10 | **Merged** 8 Dec | #16 | migration V42 |
 | T11 | `feat/csv-exports` | OAPP · T11 | **Merged** 8 Dec | #18 | |
-| T12 | `feat/push-reminders` | OAPP · T12 | **In progress** 10 Dec | | Wave 7.1; migration V49; RECAP off switch; M2 confirmed |
+| T12 | `feat/push-reminders` | OAPP · T12 | **Merged** 10 Dec | #54 | migration V49; D23 (recap can be turned off); off until officers switch `push.enabled` on |
 | T13 | `feat/sheets-export` | n/a | Waiting for T5, M3 | | |
 | T14 | `feat/offline-checkin` | OAPP · T14 | **In progress** 10 Dec | | Wave 7.1; frontend only |
 | T15 | `feat/semester-recap` | OAPP · T15 | **Merged** 8 Dec | #21 | Fall recap open now (Mike: fine if thin) |
 | T16 | `feat/live-updates` | n/a | Parked (Mike, 10 Dec) | | revisit if officers report lag |
-| T17 | `feat/slack-dm` | n/a | Wave 7.3, after T12 | | Slack app "One Army Points" installed in One Army (10 Dec, after removing Google Meet); token waits for Render as `SLACK_BOT_TOKEN`; scopes `chat:write`, `users:read`, `users:read.email` (the email scope needs `users:read`) |
+| T17 | `feat/slack-dm` | OAPP · T17 | **In progress** 10 Dec | | Slack app "One Army Points" installed in One Army (10 Dec, after removing Google Meet); token waits for Render as `SLACK_BOT_TOKEN`; scopes `chat:write`, `users:read`, `users:read.email` (the email scope needs `users:read`) |
 | T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
 | S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |
@@ -962,7 +962,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T32 | `feat/goal-tracker` | T32: Goal tracker | **Merged** 9 Dec | #49 | no migration (V48 has color and emoji); replaces My month |
 | T33 | `feat/semester-glance` | T33: Semester at a glance | **Merged** 10 Dec | #52 | goals-by-weeks grid in the teammate sheet and on profiles; no migration; release v0.6.3, Wave 6 done |
 | T34 | `design/gold-complete` | T34: Gold finish | **Merged** 10 Dec | #51 | points-card bars turn gold when every requirement is met (Mike, 9 Dec); frontend only |
-| T35 | `test/flaky-reaction` | T35: Flaky reaction test | **In progress** 10 Dec | | Wave 7.0 ([plan-wave-7.md](plan-wave-7.md)); test-only |
+| T35 | `test/flaky-reaction` | OAPP · T35 | **In review** 10 Dec | #55 | Wave 7.0 ([plan-wave-7.md](plan-wave-7.md)); test-only |
 | T36 | `feat/tracker-download` | n/a | Later (Mike, 10 Dec) | | owner-only tracker CSV |
 | T37 | `refactor/wave-7-tidy` | n/a | Wave 7.2 | | loose ends; hide tracker switch in teammate sheet |
 | T38 | `feat/officer-post-removal` | n/a | Wave 7.2 | | `posts` switch; audited |

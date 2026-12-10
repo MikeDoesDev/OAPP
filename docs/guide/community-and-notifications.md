@@ -130,7 +130,7 @@ Slack app in the One Army workspace.
 - **Hidden unless set up and switched on.** The server needs `SLACK_BOT_TOKEN` (the app's bot token, scopes
   `chat:write`, `users:read`, `users:read.email`); without it the block is hidden, `GET /api/me/slack` answers
   `{"available": false}` and the job does nothing. Officers then turn on **Send Slack direct messages**
-  (`slack.enabled`, Officer Portal → Settings → Slack messages, off by default). While it is off the block is hidden,
+  (`slack.enabled`, Officer Portal → Settings → Slack direct messages, off by default). While it is off the block is hidden,
   except for a member still connected, who sees "Officers have paused Slack messages for now." and can disconnect.
 - **What arrives:** exactly what the member's phone would get: request decisions, new posts and polls, the recap and
   one reminder before each mandatory event, with the same wording, plus a link to the screen it opens. Same rules:
@@ -160,7 +160,7 @@ Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points
   if the week has none) and **event reminders** "Remind members of mandatory events (hours before)" before an event
   starts. **Never** group posts, request decisions, points or anything about one member: alumni and people outside
   the organization may be in the workspace (D6d, D14). Every message links to the app (`app.public-url`).
-- **Officer setup** (Officer Portal → Settings → Slack messages; Admins only, like every setting, and every change is
+- **Officer setup** (Officer Portal → Settings → Slack channel posts; Admins only, like every setting, and every change is
   in the activity log):
   1. In Slack, open the channel (for example #oapp), click its name, and copy the **Channel ID** at the bottom of
      **About** (it looks like `C0123ABCD`; private channels start with `G` or `C`).
@@ -170,7 +170,7 @@ Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points
   4. Choose **Event reminders in the channel**: None, Mandatory events (the default) or Every event.
   5. Turn on **Post announcements in a Slack channel** (off by default). Only items from after this moment are posted.
 - **Hidden unless set up.** The three settings appear only while the server has `SLACK_BOT_TOKEN`, and nothing is
-  posted until the switch is on and a channel is set. They don't depend on **Send Slack direct messages**.
+  posted until the switch is on and a channel is set. They are independent of **Send Slack direct messages** (`slack.enabled`), which can stay off.
 - **Rules:** each item is posted once (the next run, within 2 minutes). Posts and polls wait for quiet hours (10 pm to
   7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late; reminders go at their time
   and never for cancelled or already started events (all-day events get none). If the server was asleep at 8 am on

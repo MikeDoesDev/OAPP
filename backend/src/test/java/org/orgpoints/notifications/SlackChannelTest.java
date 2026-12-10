@@ -87,6 +87,7 @@ class SlackChannelTest {
   @Test void postsAndPollsArePostedOnceWithTheirWording() {
     post("Dues & <fees>", "x".repeat(400), "2026-11-10T17:30:00Z");
     poll("Formal theme?", "2026-11-10T17:40:00Z", "2026-11-13T23:00:00Z");
+    assertFalse(Boolean.parseBoolean(Settings.read(database.db(), Settings.SLACK_ENABLED)), "direct messages stay off: the channel doesn't need them");
     assertEquals(2, job.run());
     assertEquals(List.of(CHANNEL, CHANNEL), slack.calls.stream().map(c -> c.message().get("channel").asString()).toList());
     assertEquals("Bearer " + FakeSlack.TOKEN, slack.calls.getFirst().authorization());

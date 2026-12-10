@@ -186,18 +186,18 @@ public class Settings {
           "Notifications wait until 7 am. A reminder for an event that starts before 7 am still goes at its time.", true),
       Definition.number(PUSH_REMINDER_HOURS, "Phone notifications", "Remind members of mandatory events (hours before)",
           "One reminder, only to active members who haven't checked in or been excused. Never for cancelled events.", 2, 1, 48),
-      Definition.toggle(SLACK_ENABLED, "Slack messages", "Send Slack direct messages",
+      Definition.toggle(SLACK_ENABLED, "Slack direct messages", "Send Slack direct messages",
           "Members who connect Slack in Me get the same notifications as phones, as direct messages from the One Army "
               + "Points Slack app, following their own preferences. Quiet hours and the reminder time above apply. "
               + "Nothing from before this is switched on is sent. Needs the server's Slack token; without it nothing is sent.", false),
-      Definition.toggle(SLACK_CHANNEL_ENABLED, "Slack messages", "Post announcements in a Slack channel",
+      Definition.toggle(SLACK_CHANNEL_ENABLED, "Slack channel posts", "Post announcements in a Slack channel",
           "New bulletin posts, new polls, a weekly events digest (Mondays at 8 am) and event reminders go to the channel "
               + "below. Never group posts, requests, points or anything personal. Nothing from before this is switched on "
-              + "is posted. Posts and polls wait for quiet hours to end.", false),
-      Definition.text(SLACK_CHANNEL_ID, "Slack messages", "Slack channel ID",
+              + "is posted. Posts and polls wait for quiet hours to end. Separate from Slack direct messages.", false),
+      Definition.text(SLACK_CHANNEL_ID, "Slack channel posts", "Slack channel ID",
           "In Slack, open the channel, click its name, and copy the Channel ID at the bottom of About (it looks like "
               + "C0123ABCD). Then invite the app there: type /invite @One Army Points in the channel.", "^[CG][A-Z0-9]{6,}$"),
-      Definition.choice(SLACK_CHANNEL_REMINDERS, "Slack messages", "Event reminders in the channel",
+      Definition.choice(SLACK_CHANNEL_REMINDERS, "Slack channel posts", "Event reminders in the channel",
           "One reminder per event, at the reminder time above. Never for cancelled events or events that have started.",
           "MANDATORY",
           new Option("OFF", "None"),

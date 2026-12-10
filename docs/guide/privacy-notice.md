@@ -53,6 +53,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   what was already delivered, phone push addresses, and the Slack user ID and connection time for members who
   connect Slack, deleted when they disconnect). "Where it is hosted" adds Slack: only for members who connect it,
   each message's title, short line and link go to Slack. The phone push addresses (T9) were missing until now.
+- **Slack channel announcements (T39, D26, 10 December):** "Where it is hosted" adds that, when officers turn it on,
+  bulletin posts, polls and event details (name, time, place) are posted to the organization's Slack channel, and
+  never group posts, requests, points or anything about one member. Nothing new is stored about members.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

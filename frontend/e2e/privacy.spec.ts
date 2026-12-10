@@ -38,6 +38,7 @@ test('/privacy opens signed out, with every section, and calls no API and nothin
   await expect(page.getByText(/never see points/)).toBeVisible();
   await expect(page.getByRole('main').getByText('Render', {exact: true})).toBeVisible();
   await expect(page.getByRole('main').getByText('Supabase', {exact: true})).toBeVisible();
+  await expect(page.getByText(/posted to the organization's Slack channel/)).toBeVisible();
   await expect(page.getByRole('link', {name: 'onearmy.president@gmail.com'})).toHaveAttribute(
     'href',
     'mailto:onearmy.president@gmail.com',

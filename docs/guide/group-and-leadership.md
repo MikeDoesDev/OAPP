@@ -136,7 +136,7 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
 - Goals, progress, notes, comments, cheers, posts and goal photos are visible **only to members of the same group**
   for that semester.
 - **Only me goals** (T29, D21) are visible to their owner only, with all their logs, photos and comments. Every group
-  query filters them in SQL (the goal list, Activity, photos and the older `/api/leadership/{semester}/my-group`), so
+  query filters them in SQL (the goal list, Activity and photos), so
   they appear in no teammate's list or count, and not in the owner's Activity either (it's a group view). A teammate
   who asks for one directly (comment, cheer, photos) gets **404**, the same as a goal that doesn't exist. Switching
   back to the group shows everything again; nothing is deleted. Later views of goals (teammate sheet, tracker,

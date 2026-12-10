@@ -3,6 +3,7 @@ package org.orgpoints.officer;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
@@ -98,7 +99,7 @@ class OfficerWaitingTest {
   }
 
   @Test void thePresidentSeesEveryQueue() {
-    assertEquals(Map.of("pointRequests", 3L, "absences", 2L, "gd", 1L, "reimbursements", 2L, "total", 8L), waiting(officerIn("Pres Officer", "president")));
+    assertEquals(Map.of("pointRequests", 3L, "absences", 2L, "gd", 1L, "reimbursements", 2L, "reportedPosts", 0L, "total", 8L), waiting(officerIn("Pres Officer", "president")));
   }
 
   @Test void anAreaChairCountsOnlyTheirArea() {
@@ -123,8 +124,20 @@ class OfficerWaitingTest {
     assertFalse(waiting(officerIn("Vic VP", "vice_president")).containsKey("reimbursements"), "deciding requests isn't finance");
   }
 
+  @Test void reportedGroupPostsNeedThePostsSwitch() {
+    var author = database.member("Ana Author", "member");
+    var reporter = database.member("Cy Reporter", "member");
+    UUID group = UUID.randomUUID();
+    database.db().update("INSERT INTO leadership_groups (id, semester_id, name) VALUES (?, ?, 'A')", group, semester);
+    for (var m : List.of(author, reporter)) database.db().update("INSERT INTO group_members (group_id, semester_id, member_id) VALUES (?, ?, ?)", group, semester, m.id());
+    UUID post = database.bean(org.orgpoints.group.GroupPosts.class).post(author.id(), semester, "Hello");
+    database.bean(org.orgpoints.group.PostReports.class).report(reporter.id(), post, null);
+    assertEquals(Map.of("reportedPosts", 1L, "total", 1L), waiting(officerIn("Sam Social", "social")));
+    assertFalse(waiting(officerIn("Tess Treasurer", "treasurer")).containsKey("reportedPosts"));
+  }
+
   @Test void anOfficerWhoDecidesNothingGetsZero() {
-    assertEquals(Map.of("total", 0L), waiting(officerIn("Sam Social", "social")));
+    assertEquals(Map.of("total", 0L), waiting(officerIn("Fay Fundraising", "fundraising")));
   }
 
   @Test void membersAndSignedOutCallersAreRefused() {

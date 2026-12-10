@@ -233,7 +233,8 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 4 | T18 | Clean-up of old receipts and payout details | `feat/receipt-cleanup` | cloud | T5 | S |
 | 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
 | 6 | T28–T33 | Group and goals (see [plan-wave-6.md](plan-wave-6.md)) | see that plan | cloud | Wave 5 (T20, T24, T26) | S–M each |
-| 7 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed | M |
+| 7 | T35–T38, T12, T14 | Reach and reliability (see [plan-wave-7.md](plan-wave-7.md)) | see that plan | cloud | Wave 6 | S–M each |
+| 7 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed (parked) | M |
 | 7 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 
 S is about one session, M is one or two.
@@ -961,6 +962,10 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T32 | `feat/goal-tracker` | T32: Goal tracker | **Merged** 9 Dec | #49 | no migration (V48 has color and emoji); replaces My month |
 | T33 | `feat/semester-glance` | T33: Semester at a glance | **Merged** 10 Dec | #52 | goals-by-weeks grid in the teammate sheet and on profiles; no migration; release v0.6.3, Wave 6 done |
 | T34 | `design/gold-complete` | T34: Gold finish | **Merged** 10 Dec | #51 | points-card bars turn gold when every requirement is met (Mike, 9 Dec); frontend only |
+| T35 | `test/flaky-reaction` | T35: Flaky reaction test | **In progress** 10 Dec | | Wave 7.0 ([plan-wave-7.md](plan-wave-7.md)); test-only |
+| T36 | `feat/tracker-download` | n/a | Later (Mike, 10 Dec) | | owner-only tracker CSV |
+| T37 | `refactor/wave-7-tidy` | n/a | Wave 7.2 | | loose ends; hide tracker switch in teammate sheet |
+| T38 | `feat/officer-post-removal` | n/a | Wave 7.2 | | `posts` switch; audited |
 
 ---
 

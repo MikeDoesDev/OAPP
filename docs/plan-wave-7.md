@@ -1,7 +1,7 @@
 # Wave 7 plan: reach and reliability
 
 Written 10 December 2026 by the Wave 7 lead, from the Wave 6 handoff (lead-playbook section 12) and the candidates
-it lists. **Draft: waiting for Mike's answers (section 6).** No thread starts until they're in.
+it lists. Mike answered on 10 December (section 6).
 
 Engineers read section 2 of [delivery-plan.md](delivery-plan.md) (how we work), sections 3 and 4 there (deploy
 checklist and PR template), section 4 of [plan-wave-5.md](plan-wave-5.md) (phone-first rules) and section 4 of
@@ -37,10 +37,10 @@ check-in), lets members keep their own record, and sheds the loose ends Waves 5 
 
 | Step | Tasks (run together) | Release | Why this order |
 |---|---|---|---|
-| 7.0 | **T35** flaky test | (rides with 7.1) | Green CI for everything after it. One small thread, can start today. |
-| 7.1 | **T12** push reminders · **T14** offline check-in · **T36** tracker download | v0.7.1 | Separate files: a new backend job and migration; the check-in screen and service worker; a goals endpoint and button. Three threads. |
+| 7.0 | **T35** flaky test | (rides with 7.1) | Green CI for everything after it. Started 10 Dec. |
+| 7.1 | **T12** push reminders · **T14** offline check-in | v0.7.1 | Separate files: a new backend job and migration; the check-in screen and service worker. |
 | 7.2 | **T37** tidy-up · **T38** officer post removal | v0.7.2 | T37 touches shared styles; it goes after 7.1 so it doesn't collide with T14's screen work. |
-| 7.3 | **T17** Slack DMs (only if answer 7 is yes) | v0.7.3 | Needs T12 merged. |
+| later | **T36** tracker download · **T17** Slack DMs · **T16** live attendance | | T36 deferred (answer 4); T17 waits for Mike to find out about the Slack app; T16 parked. |
 
 ## 4. Shared rules for this wave
 
@@ -73,14 +73,13 @@ the file opens cleanly in Sheets/Excel (UTF-8 BOM, quoted fields).
 
 ### T37: Wave 5–6 tidy-up · `refactor/wave-7-tidy`
 
-One PR, no behavior change except the last two bullets:
+One PR, no behavior change except the last bullet:
 - Remove unused Gladiator Dash styles: `.gd-panel`, `.gd-text`, `.gd-list` in `styles.css`; `.gd-row .check-text`,
   `.gd-row-action`, `.gd-request-list`, `.gd-summary` in `screens.css` (grep first; delete only what's unused).
 - Remove LeadershipController's goal endpoints unused since V17 (prove no caller in the frontend).
 - Serve icons with a long cache instead of `no-store` (`StaticFileCaching`).
 - One canonical navy: `#070552` in the app; note in `docs/brand/` that the PNGs use `#030048`.
-- If Mike answers yes to question 6: hide the tracker's own Day | Month | Semester switch inside the teammate sheet.
-- If Mike answers yes to question 9: hide the semester recap for members with no attended events.
+- Hide the tracker's own Day | Month | Semester switch inside the teammate sheet.
 
 ### T38: Officers remove group posts · `feat/officer-post-removal`
 
@@ -89,17 +88,16 @@ One PR, no behavior change except the last two bullets:
 by an officer". Every removal is written to `AuditLog`. Soft delete if it needs a column (next free migration).
 **Tests:** a member without the permission gets 403; the audit entry is written; the post disappears from the feed.
 
-## 6. Questions for Mike (suggested answers in bold)
+## 6. Mike's answers (10 December)
 
-1. Start **T35** (the flaky test fix) today, before the rest is decided? **Yes.**
-2. **T12** push reminders: is M2 done? Check by opening Me → Settings → Notifications on your phone: do you see
-   "Phone notifications"? **(Needs your check, ~2 minutes.)**
+1. Start **T35** today? **Yes.**
+2. Is M2 (VAPID keys) working: "Phone notifications" visible under Me → Settings → Notifications? **Yes.** T12 can be
+   checked on a real phone.
 3. **T14** offline check-in in 7.1? **Yes.**
-4. **T36** "Download my tracker" (owner only, CSV) in 7.1? **Yes.**
-5. **T37** one tidy-up PR for the Wave 5–6 loose ends? **Yes.**
-6. The teammate sheet has two "Semester" controls (its tabs and the tracker's switch). Hide the tracker's switch
-   there? **Yes.**
-7. **T17** Slack DMs: can the One Army Slack install an app (you or a workspace admin)? **Park until you know.**
-8. **T16** live attendance: park until officers report the live count feels slow? **Yes, park.**
-9. Hide the semester recap for members who attended no events? **Yes.**
-10. **T38** officers can remove group posts (audited)? **Yes.**
+4. **T36** "Download my tracker"? **Later.** Not in this wave's steps.
+5. **T37** one tidy-up PR in 7.2? **Yes.**
+6. Hide the tracker's Day | Month | Semester switch inside the teammate sheet? **Yes** (in T37).
+7. Hide the semester recap for members with no attended events? **No, show it anyway.** Dropped from the follow-ups.
+8. **T38** officers with the `posts` switch remove group posts, audited? **Yes, in 7.2.**
+9. **T17** Slack DMs: can the workspace install an app? **Mike is finding out.** Parked until he does.
+10. **T16** live attendance? **Park it.**

@@ -10,6 +10,11 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+## v0.6.3 (10 December 2026)
+<!-- commit: 1005e89e27b0cbf90c0f2908d37579be073d8b1e -->
+
+Wave 6.3: Wave 6 is complete. The semester at a glance, and gold bars when every requirement is met.
+
 - Your teammates' whole semester at a glance, every goal week by week, in their sheet and on their profile, for your group only (T33, [MikeDoesDev/OAPP#52](https://github.com/MikeDoesDev/OAPP/pull/52))
 - When you've met every requirement for the semester, the bars on your points card turn gold (T34, [MikeDoesDev/OAPP#51](https://github.com/MikeDoesDev/OAPP/pull/51))
 

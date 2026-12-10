@@ -959,6 +959,8 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T30 | `design/quiet-reactions` | OAPP · T30 | **Merged** 9 Dec | #46 | reaction chips and folded comments; frontend only |
 | T31 | `feat/teammate-strip` | T31: Teammate strip | **Merged** 9 Dec | #48 | same-group week sheet; no migration |
 | T32 | `feat/goal-tracker` | T32: Goal tracker | **Merged** 9 Dec | #49 | no migration (V48 has color and emoji); replaces My month |
+| T33 | `feat/semester-glance` | T33: Semester at a glance | **Merged** 10 Dec | #52 | goals-by-weeks grid in the teammate sheet and on profiles; no migration; release v0.6.3, Wave 6 done |
+| T34 | `design/gold-complete` | T34: Gold finish | **Merged** 10 Dec | #51 | points-card bars turn gold when every requirement is met (Mike, 9 Dec); frontend only |
 
 ---
 

@@ -176,14 +176,15 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 9 December 2026: Wave 6.2 merged (v0.6.2). Wave 6.3 (T33) next. Lead: "OAPP · lead · wave-5.2–6".**
+**As of 10 December 2026: Wave 6 merged (v0.6.3). Wave 7 not planned yet. Lead: "OAPP · lead · wave-5.2–6".**
 
-- **Merged:** all of Wave 5 (T19–T27, T24a), Wave 6.1 (T28 #45, T29 #47, T30 #46), Wave 6.2 (T31 #48, T32 #49) and S1–S7a. Migrations V1–V48;
-  next free V49. Next free decision: D23. Releases v0.5.1–v0.6.2 published by the workflow.
-- **Wave 6.3 next:** T33 semester at a glance (version v0.6.3). It reuses T32's `GET /api/group/{semester}/tracker`
-  (`GoalTracker.java`, `trackerModel.ts`, `Tracker.tsx`) and T31's sheet (`TeammateStrip.tsx`, now `TeammateTracker`).
-  `GoalMonth` is gone; its rules live in `GoalTracker`. Fold in: drop the unused `goals` from the week endpoint, and move
-  `.stat-tile{display:flex}` from screens.css to the officer dashboard's styles.
+- **Merged:** all of Wave 5 (T19–T27, T24a), Wave 6.1 (T28 #45, T29 #47, T30 #46), Wave 6.2 (T31 #48, T32 #49), Wave 6.3 (T33 #52, T34 #51) and S1–S7a. Migrations V1–V48;
+  next free V49. Next free decision: D23. Releases v0.5.1–v0.6.3 published by the workflow.
+- **Next: plan Wave 7 with Mike.** Known candidates: T16 and T17 (moved from Wave 6), T12 and T14 (unblocked), a
+  "Download my tracker" CSV (plan-wave-6.md, answer 8), and the follow-ups below. Write `docs/plan-wave-7.md` first, as
+  `plan-wave-6.md` was, and get Mike's answers before queueing threads. Versions: v0.7.x, one per wave step.
+- **Open UX question (T33):** the teammate sheet has "This week | Semester" tabs and the tracker's own Day | Month |
+  Semester switch. If Mike finds two "Semester" controls confusing, hide the tracker switch inside the sheet.
 - **Do not roll back past T29:** the older version doesn't know "Only me" and would show private goals to the group.
   Fix forward.
 - **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
@@ -194,7 +195,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   navy (`#070552` in the app, `#030048` in the brand PNGs); for T26, alumni can't edit a saved payout method
   (`AlumniGate`) and Me has no preview of the Contact section as others see it. T12 and T14 are unblocked but come after Wave 5
   unless Mike says otherwise.
-- **Follow-ups found:** the reaction test in `group-feed.spec.ts` is flaky on main (2 in 8 runs); LeadershipController's old goal endpoints are unused since V17; officers removing group posts; an audit entry for the old client-side Export CSV; a
+- **Follow-ups found:** the reaction test in `group-feed.spec.ts:51` is flaky on main (about 1 in 8 runs; worth a small fix task); LeadershipController's old goal endpoints are unused since V17; officers removing group posts; an audit entry for the old client-side Export CSV; a
   `withdrawn_at` column for reimbursements; an off switch for the RECAP item (T12); icons still sent no-store; hide
   the recap for members with no attended events, if Mike finds the empty ones odd.
 - **Mike's open steps:** check M2 (VAPID keys) by seeing "Phone notifications" under Me → Settings → Notifications;

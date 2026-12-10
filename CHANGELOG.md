@@ -10,6 +10,9 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+## v0.7.3 (10 December 2026)
+<!-- commit: 74076911467828ee4f350257092344c55f0756f0 -->
+
 - Officers can have bulletin posts, polls, a weekly events digest and event reminders posted in a Slack channel (T39, [MikeDoesDev/OAPP#63](https://github.com/MikeDoesDev/OAPP/pull/63))
 - Members can report a group post; officers review only reported posts and can remove them (T38, [MikeDoesDev/OAPP#62](https://github.com/MikeDoesDev/OAPP/pull/62))
 - The teammate sheet has one Semester control instead of two (T37, [MikeDoesDev/OAPP#60](https://github.com/MikeDoesDev/OAPP/pull/60))

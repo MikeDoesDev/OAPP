@@ -41,6 +41,7 @@ check-in), lets members keep their own record, and sheds the loose ends Waves 5 
 | 7.1 | **T12** push reminders · **T14** offline check-in | v0.7.1 | Separate files: a new backend job and migration; the check-in screen and service worker. |
 | 7.2 | **T37** tidy-up · **T38** report a group post | v0.7.3 | T37 touches shared styles; it goes after 7.1 so it doesn't collide with T14's screen work. |
 | 7.3 | **T17** Slack DMs (merged before 7.2, so released first) | v0.7.2 | Reuses T12's job and delivery keys, so it starts once T12 is merged. **Tell Mike when the T17 thread starts** (he asked, 10 Dec). |
+| 7.2 | **T39** announcements in a Slack channel (Mike, 10 Dec) | v0.7.3 | Bulletin posts, polls, a Monday events digest and event reminders in #oapp. |
 | later | **T36** tracker download · **T16** live attendance | | T36 deferred (answer 4); T16 parked. |
 
 ## 4. Shared rules for this wave
@@ -115,3 +116,6 @@ the list and actions; the list shows only reported posts; removal hides the post
 9. **T17** Slack DMs: can the workspace install an app? **Yes, after Mike removed Google Meet** (unused) to get under
    the free plan's app limit. T17 is step 7.3, after T12 merges. The token goes into Render as `SLACK_BOT_TOKEN`.
 10. **T16** live attendance? **Park it.**
+11. **Slack DMs or a channel?** (10 Dec) **A channel only.** Leave T17's direct messages switched off. T39 posts
+    bulletin posts, new polls, a Monday events digest and event reminders (setting: Off / Mandatory only / All,
+    default Mandatory only) into #oapp, behind its own officer switch.

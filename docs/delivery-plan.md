@@ -933,7 +933,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T11 | `feat/csv-exports` | OAPP · T11 | **Merged** 8 Dec | #18 | |
 | T12 | `feat/push-reminders` | OAPP · T12 | **Merged** 10 Dec | #54 | migration V49; D23 (recap can be turned off); off until officers switch `push.enabled` on |
 | T13 | `feat/sheets-export` | n/a | Waiting for T5, M3 | | |
-| T14 | `feat/offline-checkin` | OAPP · T14 | **In progress** 10 Dec | | Wave 7.1; frontend only |
+| T14 | `feat/offline-checkin` | OAPP · T14 | **Merged** 10 Dec | #56 | frontend only; proposal: cache member id so a link opened with no signal can still be saved |
 | T15 | `feat/semester-recap` | OAPP · T15 | **Merged** 8 Dec | #21 | Fall recap open now (Mike: fine if thin) |
 | T16 | `feat/live-updates` | n/a | Parked (Mike, 10 Dec) | | revisit if officers report lag |
 | T17 | `feat/slack-dm` | OAPP · T17 | **In progress** 10 Dec | | Slack app "One Army Points" installed in One Army (10 Dec, after removing Google Meet); token waits for Render as `SLACK_BOT_TOKEN`; scopes `chat:write`, `users:read`, `users:read.email` (the email scope needs `users:read`) |

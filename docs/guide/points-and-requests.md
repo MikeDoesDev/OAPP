@@ -25,6 +25,9 @@ change is audited.
   Each card opens its ledger ("where these came from"): every check-in, removed credit and adjustment, adding up to
   the total (`GET /api/me/points/{category}`). Pending points from waiting requests show separately.
   Members with Gladiator Dash data get a fourth row, **Gladiator Dash** (below).
+  Bars fill green as each requirement is met; once **every** requirement is met (each category with a requirement,
+  and Gladiator Dash when the member has it), all the requirement bars turn **gold** and screen readers hear "All
+  requirements met this semester" (`allComplete.ts`). The attendance strip keeps its own colors.
 - **Your buddy**, right under the scoreboard, once a member has an accountability buddy (below).
 - **Needs your attention** at the top when something does.
 - **Requirements**: only upcoming restricted events, each with Met or Not yet, each opening its event. Hidden when
@@ -242,5 +245,5 @@ Other things on the Settings screen: what each position can do
 
 `EventRequirementsTest`, `PolicyDatabaseTest`, `PacePolicyTest`, `AttendanceStatsTest`, `GdRequestsTest`,
 `AbsenceRoutingTest`, `AttendanceDatabaseTest`, `SemesterRecapTest` and `BuddiesTest` on the server; `points-ledger`, `progress-record`,
-`requirements`, `point-requests`, `event-point-requests`, `gd-requests`, `gd-scoreboard`, `requests-by-area`, `recap` and `buddies` in the browser; `gdTracks.test.ts` for the tracks and `buddy.test.ts` for
+`requirements`, `point-requests`, `event-point-requests`, `gd-requests`, `gd-scoreboard`, `requests-by-area`, `recap`, `buddies` and `gold-complete` in the browser; `gdTracks.test.ts` for the tracks, `allComplete.test.ts` for the gold rule and `buddy.test.ts` for
 the buddy card.

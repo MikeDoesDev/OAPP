@@ -551,6 +551,12 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .gd-dot{flex:1;height:10px;border-radius:var(--radius-pill);background:rgba(255,255,255,.16)}
 .gd-dot.filled{background:#fff}
 .gd-track.complete .gd-dot.filled,.gd-track.complete .bar>span{background:var(--done-on-board)}
+/* Every requirement met (T34): the requirement bars turn gold, the one time gold means done. The board is navy in both
+   themes, so the same gold is 10:1 on it. The attendance strip keeps its own colors. Reduced motion drops the fade. */
+.scoreboard .pip.filled,.scoreboard .pace-bar .bar>span,.gd-dot.filled,.gd-track .bar>span{transition:background-color 300ms var(--ease-out)}
+.scoreboard.all-complete .pace-bar .pip.filled,.scoreboard.all-complete .pace-bar .bar>span,
+.scoreboard.all-complete .gd-dot.filled,.scoreboard.all-complete .gd-track .bar>span{background:var(--gold)}
+.scoreboard.all-complete .progress-card .status.success{background:rgba(242,193,78,.18);color:#ffe2a0}
 @media(max-width:760px){
   .progress-card.gd-score,.progress-card+.progress-card.gd-score{display:block;padding:var(--space-4) 0}
   .gd-score .card-top{margin-bottom:var(--space-3)}

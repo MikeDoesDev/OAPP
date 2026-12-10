@@ -12,7 +12,7 @@ import {Link} from '@/lib/router';
  */
 
 /** Shown at the top of the page. Change it whenever the text changes. */
-export const LAST_UPDATED = 'December 9, 2026';
+export const LAST_UPDATED = 'December 10, 2026';
 
 /**
  * Who to ask for a correction or deletion: a role address, so the page doesn't go stale when officers change.
@@ -52,7 +52,7 @@ export function PrivacyPage() {
           <p className="eyebrow">One Army · Texas Aggie Men United</p>
           <h1 id="privacy-title">Privacy notice</h1>
           <p className="muted">
-            Last updated <time dateTime="2026-12-09">{LAST_UPDATED}</time>
+            Last updated <time dateTime="2026-12-10">{LAST_UPDATED}</time>
           </p>
           <p>
             One Army Points is the app One Army uses for check-in, points, groups and the member directory. This page
@@ -168,7 +168,8 @@ export function PrivacyPage() {
                 of everything your group sees, counts included. Switching it back shows it again; nothing is deleted.
                 Officers see your goals only if they're in your group. Teammates can open your week from the top of
                 Group: your shared goals, with the days you logged them this semester, and your latest update, never
-                your Only me goals or your points.
+                your Only me goals or your points. Your profile shows your semester grid (your shared goals, week by
+                week) to your group only.
               </li>
               <li>
                 <strong>Challenge photos</strong> are seen by your group.

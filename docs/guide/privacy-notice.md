@@ -46,6 +46,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Goal tracker (T32, D22, 9 December):** the teammate sheet shows their tracker cards, so "Who can see what" now
   says teammates see your shared goals with the days you logged them this semester (still never Only me goals or
   points).
+- **Semester at a glance (T33, 10 December):** "Who can see what" adds that your profile shows your semester grid to
+  your group only (and the teammate sheet's Semester tab shows the same grid). Still never Only me goals, never to
+  alumni.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

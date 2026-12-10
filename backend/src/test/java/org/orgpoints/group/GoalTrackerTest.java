@@ -236,7 +236,7 @@ class GoalTrackerTest {
     assertEquals("GROUP_ACCESS", code(() -> tracker.tracker(ben.id(), semester, alex.id())));
   }
 
-  /** The card's week (Group home, a teammate's week) and the tracker count a log on the same day: its logged_for. */
+  /** The card's week (Group home) and the tracker count a log on the same day: its logged_for. */
   @Test
   void theCardsWeekAndTheTrackerCountALogOnTheSameDay() {
     UUID habit = create("2026-11-02", goal("Work out", "HABIT", "TIMES", 3, null));
@@ -250,8 +250,6 @@ class GoalTrackerTest {
     assertEquals(1, card.get("week_progress"), "this week only, by logged_for");
     var thisWeek = weeks(goalIn(view(ben.id(), "2026-11-10"), habit)).getLast();
     assertEquals(1, thisWeek.get("logged"), "the tracker agrees");
-    var teammate = (List<Map<String, Object>>) goals.week(ben.id(), semester, alex.id()).get("goals");
-    assertEquals(1, teammate.getFirst().get("week_progress"));
   }
 
   @SuppressWarnings("unchecked")

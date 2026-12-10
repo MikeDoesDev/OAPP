@@ -102,11 +102,6 @@ public class GoalService {
     return LocalDate.now(clock.withZone(CENTRAL)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
   }
 
-  /** Monday 00:00 Central of the current week. */
-  private Timestamp weekStart() {
-    return Timestamp.from(weekMonday().atStartOfDay(CENTRAL).toInstant());
-  }
-
   private void addUpdate(UUID goal, UUID member, String kind, Integer delta, String body) {
     db.update("INSERT INTO goal_updates (id, goal_id, member_id, body, kind, delta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         UUID.randomUUID(), goal, member, body == null || body.isBlank() ? null : body.trim(), kind, delta, Timestamp.from(clock.instant()));
@@ -173,20 +168,16 @@ public class GoalService {
   }
 
   /**
-   * A teammate's week (T31): their goals this week, as their cards show them, and their latest update with its cheers.
-   * Only for members of the same group that semester; no role unlocks it, and Only me goals never leave their owner.
-   * Goals finished before this week are left out: the sheet is about this week. No points or attendance.
+   * A teammate's week (T31): who they are and their latest update with its cheers. Their goals come from the goal
+   * tracker (T32), which the sheet shows. Only for members of the same group that semester; no role unlocks it, and
+   * Only me goals never leave their owner. No points or attendance.
    */
   public Map<String, Object> week(UUID viewer, UUID semester, UUID teammate) {
     UUID group = groupOf(viewer, semester);
     if (group == null) throw denied();
     if (!group.equals(groupOf(teammate, semester))) throw notATeammate();
-    Timestamp monday = weekStart();
     var result = new LinkedHashMap<String, Object>();
     result.put("member", db.queryForMap("SELECT id, display_name, has_photo, photo_revision FROM member_public_identity WHERE id = ?", teammate));
-    result.put("goals", db.queryForList(GOALS + """
-        AND g.member_id = ? AND (g.completed_at IS NULL OR g.completed_at >= ?)
-        ORDER BY (g.completed_at IS NOT NULL), g.created_at DESC""", viewer, weekMonday(), group, viewer, teammate, monday));
     // Their own news on a goal the viewer may see, as the feed shows it; comments are conversation, not news.
     var latest = db.queryForList("""
         SELECT u.id, u.kind, u.body, u.delta, u.created_at, u.member_id, m.display_name,

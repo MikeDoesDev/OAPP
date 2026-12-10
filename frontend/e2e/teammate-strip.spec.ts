@@ -11,18 +11,8 @@ const person = (id: string, display_name: string, last_activity: string | null =
 /** Out of order on purpose: the strip sorts them. Ben and Carlos have news this week; Dana has none. */
 const MEMBERS = [person('m', 'Alex Member', daysAgo(0.01)), person('x1', 'Carlos Reyes', daysAgo(0.05)), person('x2', 'Dana Wu'), person('x0', 'Ben Hardy', daysAgo(0.2))];
 
-const goal = (id: string, fields: Record<string, unknown>) => ({
-  id, member_id: 'x0', display_name: 'Ben Hardy', kind: 'HABIT', unit: 'TIMES', visibility: 'GROUP', color: null, emoji: null,
-  target: 3, progress: 0, week_progress: 0, has_logs: true, due_on: null, completed_at: null, mine: false, photo_count: 0, ...fields,
-});
-
 const BENS_WEEK = {
   member: person('x0', 'Ben Hardy'),
-  goals: [
-    goal('lift', {title: 'Lift', emoji: '🏋️', color: 'green', target: 3, week_progress: 2}),
-    goal('run', {title: 'Run', unit: 'MILES', target: 100, week_progress: 31}),
-    goal('half', {title: 'Run a half marathon', kind: 'DONE', target: 1, due_on: '2027-03-01', has_logs: false}),
-  ],
   latest: {id: 'u1', kind: 'PROGRESS', body: 'River trail', delta: 31, created_at: daysAgo(0.2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
     goal_id: 'run', goal_title: 'Run', goal_kind: 'HABIT', goal_unit: 'MILES', goal_target: 100, goal_progress: 31, cheers: 1, cheered: false},
 };
@@ -41,7 +31,7 @@ async function open(page: Page, members = MEMBERS) {
     '/api/leadership/s/access': {manager: false},
     '/api/group/s': home(members),
     '/api/group/s/members/x0/week': BENS_WEEK,
-    '/api/group/s/members/x1/week': {member: person('x1', 'Carlos Reyes'), goals: [], latest: null},
+    '/api/group/s/members/x1/week': {member: person('x1', 'Carlos Reyes'), latest: null},
     '/api/group/s/tracker?member=x0': BENS_TRACKER,
     '/api/group/s/tracker?member=x1': trackerFor([], {mine: false, member: 'x1'}),
   }});

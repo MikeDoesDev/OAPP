@@ -66,10 +66,9 @@ export type GroupMember = {
   last_activity?: string | null;
 };
 
-/** A teammate's week (T31): their shared goals this week and their latest update, for the same group only. */
+/** A teammate's week (T31): who they are and their latest update, for the same group only. Their goals come from the tracker (T32). */
 export type TeammateWeek = {
   member: GroupMember;
-  goals: GroupGoal[];
   /** Their newest log, new goal or finished goal (never a comment), with its cheers; null when there's none. */
   latest: FeedItem | null;
 };

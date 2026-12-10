@@ -10,7 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
-- Your teammates' whole semester at a glance, every goal week by week, in their sheet and on their profile, for your group only (T33, [MikeDoesDev/OAPP#PR](https://github.com/MikeDoesDev/OAPP/pull/PR))
+- Your teammates' whole semester at a glance, every goal week by week, in their sheet and on their profile, for your group only (T33, [MikeDoesDev/OAPP#52](https://github.com/MikeDoesDev/OAPP/pull/52))
 - Your teammates' faces sit at the top of Group, with a dot for news; tap one to see their week and cheer them on (T31)
 - Your goals are color cards that fill up over the semester, with Check-in, weekly streaks and a Day, Month or Semester view; My month moves into it (T32, [MikeDoesDev/OAPP#49](https://github.com/MikeDoesDev/OAPP/pull/49))
 

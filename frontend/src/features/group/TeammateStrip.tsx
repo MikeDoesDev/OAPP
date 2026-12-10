@@ -2,9 +2,10 @@ import {useEffect, useState} from 'react';
 import {Sheet} from '@/components/Dialog';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {useToast} from '@/components/feedback';
-import {SkeletonRows} from '@/components/kit';
+import {Segmented, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {cheerUpdate, groupPaths, type FeedItem, type GroupMember, type TeammateWeek} from '@/features/group/api';
+import {MemberGlance} from '@/features/group/SemesterGlance';
 import {TeammateTracker} from '@/features/group/Tracker';
 import {activityText} from '@/features/group/feedModel';
 import {CheerChip} from '@/features/group/Reactions';
@@ -71,9 +72,17 @@ export function TeammateStrip({semester, members, memberId, onChange}: {
   );
 }
 
+/** The sheet's two tabs: their week (tracker cards and latest update), or their semester at a glance (T33). */
+type SheetTab = 'week' | 'semester';
+const SHEET_TABS: Array<{value: SheetTab; label: string}> = [
+  {value: 'week', label: 'This week'},
+  {value: 'semester', label: 'Semester'},
+];
+
 /**
- * A teammate's week: their goals this week, with units, weekly boxes and deadlines, and their latest update to cheer.
- * No points or attendance, and never their Only me goals (the server leaves those out).
+ * A teammate's week: their goals this week, with units, weekly boxes and deadlines, and their latest update to cheer;
+ * or, on the Semester tab, all their goals by week. No points or attendance, and never their Only me goals (the
+ * server leaves those out).
  */
 function TeammateWeekSheet({semester, member, name, onSeen, onChange, onClose}: {
   semester: string;
@@ -84,8 +93,9 @@ function TeammateWeekSheet({semester, member, name, onSeen, onChange, onClose}: 
   onClose: () => void;
 }) {
   const toast = useToast();
+  const [tab, setTab] = useState<SheetTab>('week');
   const live = useLiveQuery<TeammateWeek>(groupPaths.week(semester, member.id), CALM);
-  const week = live.data && Array.isArray(live.data.goals) ? live.data : null;
+  const week = live.data && 'latest' in live.data ? live.data : null;
   const latest = week?.latest ?? null;
 
   // Newer news than the strip knew about counts as seen too, once it's on screen.
@@ -108,14 +118,26 @@ function TeammateWeekSheet({semester, member, name, onSeen, onChange, onClose}: 
         !live.error && <SkeletonRows count={2} label={`Loading ${name}'s week`} />
       ) : (
         <div className="teammate-week">
-          <section aria-labelledby="teammate-goals">
-            <h3 id="teammate-goals" className="list-heading">Goals</h3>
-            <TeammateTracker semester={semester} member={member.id} name={name} />
-          </section>
-          <section aria-labelledby="teammate-latest">
-            <h3 id="teammate-latest" className="list-heading">Latest update</h3>
-            {latest ? <LatestUpdate item={latest} name={name} onCheer={() => cheer(latest)} /> : <p className="muted">No updates yet.</p>}
-          </section>
+          <div className="teammate-tabs">
+            <Segmented label={`View ${name}'s`} value={tab} options={SHEET_TABS} onChange={setTab} />
+          </div>
+          {tab === 'week' ? (
+            <>
+              <section aria-labelledby="teammate-goals">
+                <h3 id="teammate-goals" className="list-heading">Goals</h3>
+                <TeammateTracker semester={semester} member={member.id} name={name} />
+              </section>
+              <section aria-labelledby="teammate-latest">
+                <h3 id="teammate-latest" className="list-heading">Latest update</h3>
+                {latest ? <LatestUpdate item={latest} name={name} onCheer={() => cheer(latest)} /> : <p className="muted">No updates yet.</p>}
+              </section>
+            </>
+          ) : (
+            <section aria-labelledby="teammate-semester">
+              <h3 id="teammate-semester" className="list-heading">Semester at a glance</h3>
+              <MemberGlance semester={semester} member={member.id} name={name} />
+            </section>
+          )}
           <Button variant="secondary" asChild>
             <Link to={'/members/' + member.id} onClick={onClose}>
               View profile

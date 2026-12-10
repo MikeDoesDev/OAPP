@@ -413,12 +413,9 @@ class GoalServiceTest {
     goals.cheer(ben.id(), update, true);
   }
 
-  /** T31: a teammate's week, for the same group only, without their Only me goals or anything finished before. */
+  /** T31: a teammate's week, for the same group only, without their Only me news. */
   @Test
   void teammatesOpenEachOthersWeekAndNoOneElseCan() {
-    database.clock().set("2026-11-03T18:00:00Z"); // last week
-    var finished = goals.create(ben.id(), semester, newGoal("Call home", "DONE", null, null));
-    goals.log(ben.id(), finished, new GoalService.Log(1, null));
     database.clock().set("2026-11-10T18:00:00Z");
     var run = goals.create(ben.id(), semester, new GoalService.NewGoal("Run", "HABIT", 100, null, "MILES", null, "green", "🏃"));
     var journal = goals.create(ben.id(), semester, new GoalService.NewGoal("Journal", "HABIT", 3, null, null, "ONLY_ME", null, null));
@@ -430,16 +427,12 @@ class GoalServiceTest {
     goals.comment(ben.id(), run, new GoalService.Comment("Shin splints, taking it easy")); // conversation, not news
     goals.create(alex.id(), semester, newGoal("Read", "COUNT", 3, null));
 
-    // Alex sees Ben's shared goals this week, with this week's amounts, and his latest news to cheer.
+    // Alex sees who Ben is and his latest news to cheer.
     var week = goals.week(alex.id(), semester, ben.id());
     assertEquals("Ben Hardy", ((Map<?, ?>) week.get("member")).get("display_name"));
-    var cards = list(week, "goals");
-    assertEquals(List.of(run), cards.stream().map(g -> g.get("id")).toList(), "no Only me goal, nothing finished last week, nothing of Alex's");
-    assertEquals(31, cards.getFirst().get("week_progress"));
-    assertEquals("MILES", cards.getFirst().get("unit"));
-    assertEquals(false, cards.getFirst().get("mine"));
+    assertFalse(week.containsKey("goals"), "the sheet's goals come from the tracker (T32), which has its own tests");
     var latest = (Map<?, ?>) week.get("latest");
-    assertEquals("River trail", latest.get("body"));
+    assertEquals("River trail", latest.get("body"), "not the later Only me log");
     assertEquals(run, latest.get("goal_id"));
     assertEquals(0, latest.get("cheers"));
     goals.cheer(alex.id(), (UUID) latest.get("id"), true);
@@ -464,8 +457,6 @@ class GoalServiceTest {
     // With no news yet, there's nothing to cheer and no dot.
     var quiet = database.member("Quinn Quiet", "member");
     database.db().update("INSERT INTO group_members (group_id, semester_id, member_id) VALUES (?, ?, ?)", groupA, semester, quiet.id());
-    var empty = goals.week(alex.id(), semester, quiet.id());
-    assertTrue(list(empty, "goals").isEmpty());
-    assertNull(empty.get("latest"));
+    assertNull(goals.week(alex.id(), semester, quiet.id()).get("latest"));
   }
 }

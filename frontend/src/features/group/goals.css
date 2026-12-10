@@ -98,3 +98,25 @@
 .new-goal{position:sticky;bottom:var(--space-6);z-index:20;display:flex;justify-content:flex-end;margin-top:var(--space-3);pointer-events:none}
 .new-goal-button{width:56px;height:56px;min-width:56px;padding:0;border-radius:50%;box-shadow:var(--shadow-pop);pointer-events:auto}
 @media(max-width:760px){.new-goal{bottom:calc(84px + env(safe-area-inset-bottom))}}
+
+/* ---------- Semester at a glance (T33) ----------
+   Goals as rows, the semester's weeks as columns. Each goal is its title on one line, then a square per week, so the
+   titles stay readable and 16 to 18 weeks fit a 320 px phone. Cells use the goal's preset like the tracker's dots:
+   full is the color, some is a ring in it (so it keeps the preset's contrast), nothing logged is grey, future weeks
+   are empty outlines, and weeks before the goal are blank. The current week is outlined in ink. */
+.glance{margin:0}
+.glance figcaption{margin:0 0 var(--space-2)}
+.glance-grid{display:grid;grid-template-columns:repeat(var(--weeks),minmax(0,1fr));gap:3px;max-width:calc(var(--weeks) * 18px);align-items:center}
+.glance-row{display:contents}
+.glance-label{grid-column:1/-1;display:flex;align-items:center;gap:var(--space-1);min-width:0;margin-top:var(--space-1);font-size:var(--text-caption);font-weight:650}
+.glance-emoji{flex:none;line-height:1}
+.glance-swatch{flex:none;width:10px;height:10px;border-radius:50%;background:var(--profile-accent)}
+.glance-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glance-cell{display:block;aspect-ratio:1;border-radius:var(--radius-xs);background:var(--line)}
+.glance-cell.some{background:var(--surface);box-shadow:inset 0 0 0 2px var(--profile-accent)}
+.glance-cell.full{background:var(--profile-accent)}
+.glance-cell.future{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.glance-cell.outside{background:none}
+.glance-cell.current{outline:2px solid var(--ink);outline-offset:1px}
+.teammate-tabs{margin-bottom:var(--space-3)}
+.teammate-tabs .segmented{background:var(--surface)}

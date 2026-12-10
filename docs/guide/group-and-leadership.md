@@ -15,7 +15,19 @@ dot may come back on another phone; it's a nicety, not a record. Tap a face for 
 shared goals as read-only tracker cards (T32: the same Day | Month | Semester switch, grids, streaks, units, weekly
 boxes and deadlines, no Check-in) and their latest update with the 👏 cheer chip. No points or attendance.
 `View profile` goes to their profile. The cards come from the tracker endpoint (`TeammateTracker`); the week
-endpoint's own `goals` list is no longer shown.
+endpoint (`GET /api/group/{semester}/members/{id}/week`) answers only who they are and their latest update (T33 dropped
+its unused `goals` list).
+
+**Semester at a glance (T33):** the sheet has two tabs, **This week** (the cards and latest update above) and
+**Semester**: every shared goal as a row (its emoji or color, and title) with a square per week of the semester. A
+square is filled in the goal's color when the week's target was reached (for a goal without a weekly target, when
+anything was logged), a ring when part of it was, grey when nothing was logged; weeks before the goal are blank, future
+weeks are empty outlines, and this week is outlined. A done one-time goal has one filled square, in its week. A table
+for screen readers says the same per goal ("Lift: 13 of 15 weeks", counting weeks as the tracker does: a week in
+progress or the part week a goal was set in is never a miss). The same grid is a **Semester** section on a member's
+profile (People → a member), shown only when you're in the same group for the semester you have open: alumni never ask
+for it, your own profile doesn't show it, and anyone else gets 403 or 404 from the tracker, so the section isn't there.
+It's built on the client from the tracker's `weeks` (`glanceModel.ts`, `SemesterGlance.tsx`); no new endpoint.
 
 Three views, each with its own address:
 - **Goals** (`/group`): your goals as tracker cards with a **Check-in** button, then your group's goals.

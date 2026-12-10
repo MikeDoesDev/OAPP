@@ -6,6 +6,7 @@ import {Link, navigate} from '@/lib/router';
 import {useStored} from '@/lib/stored';
 import {ccLabel, MemberSummary, roleBadges, type DirectoryEntry, type MemberProfile} from '@/features/me/Profile';
 import {ProfileView} from '@/features/me/ProfileView';
+import {ProfileGlance} from '@/features/group/SemesterGlance';
 import {accentStyle} from '@/features/me/accents';
 
 /** Loaded only when someone opens the map, so the boundary data never slows the rest of the app. */
@@ -189,7 +190,12 @@ function MemberDetail({id}: {id: string}) {
       <PageHeader title="Member profile" back={{to: '/members', label: 'All members'}}/>
       {profile.error && <p className="notice error" role="alert">{profile.error}</p>}
       {!profile.data && !profile.error && <SkeletonRows count={2} label="Loading profile"/>}
-      {profile.data && <section className="panel" aria-label={profile.data.display_name}><ProfileView profile={profile.data}/></section>}
+      {profile.data && (
+        <section className="panel" aria-label={profile.data.display_name}>
+          <ProfileView profile={profile.data}/>
+          <ProfileGlance member={id} name={profile.data.display_name} self={!!profile.data.self}/>
+        </section>
+      )}
     </>
   );
 }

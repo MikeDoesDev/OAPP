@@ -147,7 +147,9 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 - Browser caching (`StaticFileCaching`): files under `/assets/` are named after their content by the build, so
   browsers keep them for a year without asking again. The app shell (`/index.html`, which `/` and every screen address
   return), `sw.js` and `manifest.json` are `no-cache`: kept, but checked with the server on every load (a small
-  "304 Not Modified" when nothing changed). `/api` answers are never stored.
+  "304 Not Modified" when nothing changed). Icons and launch images (favicons, Home Screen and manifest icons, the
+  brand mark, `/startup/`) keep the same name when the picture changes, so they are kept for a day and then checked
+  (`max-age=86400, must-revalidate`) rather than for a year. `/api` answers are never stored.
 
 ## Environment variables (names only)
 
@@ -160,6 +162,6 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 | `PORT`, `SERVER_ADDRESS`, `FORWARD_HEADERS_STRATEGY`, `COOKIE_SECURE`, `JAVA_TOOL_OPTIONS` | Server plumbing, already set by the Dockerfile and `render.yaml` |
 | `INVITE_LINK_KEY`, `INVITE_LINK_KEY_PREVIOUS` | Optional. Sign invitation links; without them the server keeps its own key in the database |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional. Phone notifications (Web Push); without all three, push is off and hidden ([community-and-notifications.md](community-and-notifications.md#phone-notifications-web-push)) |
-| `SLACK_BOT_TOKEN` | Optional, secret. Slack direct messages: the One Army Points Slack app's bot token. Without it Slack is off and hidden ([community-and-notifications.md](community-and-notifications.md#slack-direct-messages)) |
+| `SLACK_BOT_TOKEN` | Optional, secret. Slack direct messages and channel announcements: the One Army Points Slack app's bot token. Without it Slack is off and hidden ([community-and-notifications.md](community-and-notifications.md#slack-direct-messages)) |
 
 Values are never written in the repository, the docs or chat. The repository is public.

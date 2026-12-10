@@ -44,8 +44,9 @@ decision about quorum or the constitutional process; amendments are parked for n
 Decision D17, first step. **Copy for Slack** on events and documents copies text that links to the event's own page,
 never to a check-in link. Officers set one channel link per topic (More → Documents → Slack channel links;
 `POST /api/officer/slack/links/{topic}`); then **Discuss in #channel** appears. Members never receive the officers'
-channel link. **Nothing is ever posted to a Slack channel** by the app (V35); the only thing it sends is a member's
-own direct messages, once they connect Slack ([below](#slack-direct-messages)).
+channel link. The app posts in **one** Slack channel only if officers turn on announcements
+([below](#announcements-in-a-slack-channel)); otherwise the only thing it sends is a member's own direct messages,
+once they connect Slack ([below](#slack-direct-messages)).
 
 ## In-app updates
 
@@ -129,7 +130,7 @@ Slack app in the One Army workspace.
 - **Hidden unless set up and switched on.** The server needs `SLACK_BOT_TOKEN` (the app's bot token, scopes
   `chat:write`, `users:read`, `users:read.email`); without it the block is hidden, `GET /api/me/slack` answers
   `{"available": false}` and the job does nothing. Officers then turn on **Send Slack direct messages**
-  (`slack.enabled`, Officer Portal → Settings → Slack messages, off by default). While it is off the block is hidden,
+  (`slack.enabled`, Officer Portal → Settings → Slack direct messages, off by default). While it is off the block is hidden,
   except for a member still connected, who sees "Officers have paused Slack messages for now." and can disconnect.
 - **What arrives:** exactly what the member's phone would get: request decisions, new posts and polls, the recap and
   one reminder before each mandatory event, with the same wording, plus a link to the screen it opens. Same rules:
@@ -150,6 +151,41 @@ Slack app in the One Army workspace.
   Only ever the signed-in member's own; writes need CSRF. Code: `SlackApi`, `SlackAccounts`, `SlackController`,
   `SlackNotifications`, `frontend/src/features/notifications/SlackMessages.tsx`.
 
+## Announcements in a Slack channel
+
+Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points** app in one Slack channel.
+- **What is posted:** new bulletin posts (title, the first 300 characters, a link), new polls ("New poll: <question>"
+  and when it closes, a link to vote), a **weekly events digest** on Mondays at 8 am Central (the week's events, Monday
+  to Sunday, in the current semester: name, day, time, place, "Mandatory" marked; cancelled events left out; nothing
+  if the week has none) and **event reminders** "Remind members of mandatory events (hours before)" before an event
+  starts. **Never** group posts, request decisions, points or anything about one member: alumni and people outside
+  the organization may be in the workspace (D6d, D14). Every message links to the app (`app.public-url`).
+- **Officer setup** (Officer Portal → Settings → Slack channel posts; Admins only, like every setting, and every change is
+  in the activity log):
+  1. In Slack, open the channel (for example #oapp), click its name, and copy the **Channel ID** at the bottom of
+     **About** (it looks like `C0123ABCD`; private channels start with `G` or `C`).
+  2. In that channel, type `/invite @One Army Points`. The app only posts in channels it was invited to (it has no
+     `chat:write.public` scope).
+  3. Paste the ID into **Slack channel ID** and press Save. It must look like `C0123ABCD`.
+  4. Choose **Event reminders in the channel**: None, Mandatory events (the default) or Every event.
+  5. Turn on **Post announcements in a Slack channel** (off by default). Only items from after this moment are posted.
+- **Hidden unless set up.** The three settings appear only while the server has `SLACK_BOT_TOKEN`, and nothing is
+  posted until the switch is on and a channel is set. They are independent of **Send Slack direct messages** (`slack.enabled`), which can stay off.
+- **Rules:** each item is posted once (the next run, within 2 minutes). Posts and polls wait for quiet hours (10 pm to
+  7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late; reminders go at their time
+  and never for cancelled or already started events (all-day events get none). If the server was asleep at 8 am on
+  Monday, the digest goes out later that Monday, never twice in a week and never on another day.
+- **When Slack refuses:** the item is tried again later and the error shows under **Slack channel ID** ("Last try …
+  failed: The app isn't in that channel: invite it with /invite @One Army Points" for `not_in_channel` or
+  `channel_not_found`; otherwise Slack's error code). The app waits 15 minutes before trying again, or tries at once
+  when the channel ID changes. A post that works clears the error. On 429 it waits the `Retry-After` time (at most a
+  minute), up to 3 tries.
+- **What's stored (V52):** `slack_channel_posts` (each posted key: `post:<id>`, `poll:<id>`,
+  `channel-event:<id>:<start>`, `digest:<ISO week>`, and when) and `slack_channel_errors` (the last error per channel).
+  No member data.
+- Code: `SlackChannel` (the job, and the settings' status line through `Settings.Owner`), `SlackApi`; the screen is
+  the generic Settings tab (a `TEXT` setting with a Save button).
+
 ## Private calendar link
 
 Me → Settings: a secret calendar URL for the selected semester (V16), plus **Add to Google Calendar**, which
@@ -166,7 +202,7 @@ subscribes in one tap.
 ## Tests
 
 `CommunicationTest`, `NotificationCalendarTest`, `CalendarFeedSecurityTest`, `WebPushSenderTest` (the RFC 8291
-Appendix A example), `PushSubscriptionsTest`, `PushNotificationsTest`, `PushSecurityTest`, `SlackNotificationsTest` (against a fake Slack on
-localhost) and `SlackSecurityTest` on the server; `push.test.ts` and `sw.test.ts`
+Appendix A example), `PushSubscriptionsTest`, `PushNotificationsTest`, `PushSecurityTest`, `SlackNotificationsTest` and `SlackChannelTest` (against a fake Slack on
+localhost), `SlackSecurityTest` and `SlackChannelSettingsPermissionTest` on the server; `push.test.ts` and `sw.test.ts`
 as unit tests; `community`, `amendment-tally`, `resource-hub`, `slack`, `notifications`, `phone-notifications` and
-`slack-messages` in the browser.
+`slack-messages` and `slack-channel` in the browser.

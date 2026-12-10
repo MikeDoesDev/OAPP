@@ -14,7 +14,8 @@ import org.orgpoints.platform.ApiException;
  *
  * <p>Same privacy as goals (see {@link GoalService}): a member reads and writes only the group they're in for that
  * semester. Being an officer or Leadership Officer opens nothing extra. Authors edit or delete their own posts; a
- * deleted post disappears for everyone. Never affects points.
+ * deleted post disappears for everyone. A post an officer removed after a report ({@link PostReports}) stays in place
+ * as "Removed by an officer", without its text or reactions, and can't be changed. Never affects points.
  */
 @Service
 public class GroupPosts {
@@ -34,12 +35,13 @@ public class GroupPosts {
     return rows.getFirst();
   }
 
-  /** A post the member may see: in a group they're in for the post's semester. */
-  private Map<String, Object> visible(UUID member, UUID post) {
+  /** A post the member may see and act on: in a group they're in for the post's semester, and not removed. */
+  Map<String, Object> visible(UUID member, UUID post) {
     var rows = db.queryForList("""
         SELECT p.* FROM group_posts p JOIN group_members x ON x.group_id=p.group_id AND x.semester_id=p.semester_id
         WHERE p.id=? AND x.member_id=? AND p.deleted_at IS NULL""", post, member);
     if (rows.isEmpty()) throw denied();
+    if (rows.getFirst().get("removed_at") != null) throw new ApiException(HttpStatus.CONFLICT, "POST_REMOVED", "An officer removed this post.");
     return rows.getFirst();
   }
 
@@ -50,14 +52,24 @@ public class GroupPosts {
     return b;
   }
 
-  /** The group's posts this semester, newest first, with reactions (counts, who, and whether you reacted). */
+  /**
+   * The group's posts this semester, newest first, with reactions (counts, who, and whether you reacted). A removed
+   * post keeps its place with {@code removed: true} and no text or reactions.
+   */
   public List<Map<String, Object>> list(UUID member, UUID semester) {
     UUID group = groupOf(member, semester);
     var posts = db.queryForList("""
-        SELECT p.id, p.member_id, i.display_name, i.has_photo, i.photo_revision, p.body, p.created_at, p.edited_at
+        SELECT p.id, p.member_id, i.display_name, i.has_photo, i.photo_revision, p.body, p.created_at, p.edited_at, p.removed_at
         FROM group_posts p JOIN member_public_identity i ON i.id=p.member_id
         WHERE p.group_id=? AND p.semester_id=? AND p.deleted_at IS NULL ORDER BY p.created_at DESC, p.id LIMIT ?""", group, semester, LIMIT);
     for (var p : posts) {
+      p.put("mine", member.equals(p.get("member_id")));
+      p.put("removed", p.remove("removed_at") != null);
+      if ((Boolean) p.get("removed")) {
+        p.put("body", null);
+        p.put("reactions", List.of());
+        continue;
+      }
       var reactions = new ArrayList<Map<String, Object>>();
       for (String emoji : REACTIONS) {
         var who = db.queryForList("""
@@ -68,7 +80,6 @@ public class GroupPosts {
             "names", who.stream().map(w -> w.get("display_name")).toList()));
       }
       p.put("reactions", reactions);
-      p.put("mine", member.equals(p.get("member_id")));
     }
     return posts;
   }
@@ -105,7 +116,7 @@ public class GroupPosts {
     if (groups.isEmpty()) return 0;
     Integer n = db.queryForObject("""
         SELECT count(*) FROM group_posts p
-        WHERE p.group_id=? AND p.semester_id=? AND p.deleted_at IS NULL AND p.member_id<>?
+        WHERE p.group_id=? AND p.semester_id=? AND p.deleted_at IS NULL AND p.removed_at IS NULL AND p.member_id<>?
           AND p.created_at > coalesce((SELECT seen_at FROM group_post_reads WHERE member_id=? AND semester_id=?), '-infinity'::timestamptz)""",
         Integer.class, groups.getFirst(), semester, member, member, semester);
     return n == null ? 0 : n;

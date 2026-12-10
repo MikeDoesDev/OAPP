@@ -1,10 +1,14 @@
 package org.orgpoints.officer;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -25,7 +29,7 @@ import org.orgpoints.platform.AuditLog;
 public class Settings {
 
   /** How a setting is edited and validated. */
-  public enum Kind { CHOICE, TOGGLE, NUMBER }
+  public enum Kind { CHOICE, TOGGLE, NUMBER, TEXT }
 
   /** One choice of a CHOICE setting: the stored value and what the officer reads. */
   public record Option(String value, String label) {}
@@ -39,19 +43,42 @@ public class Settings {
    * @param options the allowed values for a CHOICE setting
    * @param min smallest allowed value for a NUMBER setting
    * @param max largest allowed value for a NUMBER setting
+   * @param pattern what a TEXT setting must match; empty (not set) is always allowed and is the default
    */
   public record Definition(String key, String group, String label, String help, Kind kind, String defaultValue,
-      List<Option> options, int min, int max) {
+      List<Option> options, int min, int max, String pattern) {
     static Definition choice(String key, String group, String label, String help, String defaultValue, Option... options) {
-      return new Definition(key, group, label, help, Kind.CHOICE, defaultValue, List.of(options), 0, 0);
+      return new Definition(key, group, label, help, Kind.CHOICE, defaultValue, List.of(options), 0, 0, null);
     }
 
     static Definition toggle(String key, String group, String label, String help, boolean defaultValue) {
-      return new Definition(key, group, label, help, Kind.TOGGLE, String.valueOf(defaultValue), List.of(), 0, 0);
+      return new Definition(key, group, label, help, Kind.TOGGLE, String.valueOf(defaultValue), List.of(), 0, 0, null);
     }
 
     static Definition number(String key, String group, String label, String help, int defaultValue, int min, int max) {
-      return new Definition(key, group, label, help, Kind.NUMBER, String.valueOf(defaultValue), List.of(), min, max);
+      return new Definition(key, group, label, help, Kind.NUMBER, String.valueOf(defaultValue), List.of(), min, max, null);
+    }
+
+    static Definition text(String key, String group, String label, String help, String pattern) {
+      return new Definition(key, group, label, help, Kind.TEXT, "", List.of(), 0, 0, pattern);
+    }
+  }
+
+  /** A problem a feature reports next to one of its settings, such as the last error from an outside service. */
+  public record Status(String message, Instant at) {}
+
+  /**
+   * A feature that owns some settings. While its server configuration is missing (an environment variable), its
+   * settings are left off the Settings screen; it can also show a status line under one of them.
+   */
+  public interface Owner {
+    List<String> keys();
+
+    boolean configured();
+
+    /** Status lines by setting key; none by default. */
+    default Map<String, Status> status() {
+      return Map.of();
     }
   }
 
@@ -81,6 +108,10 @@ public class Settings {
   public static final String PUSH_REMINDER_HOURS = "push.reminder_hours";
   /** Slack direct messages (T17, SlackNotifications): the master switch. Quiet hours and reminders follow push. */
   public static final String SLACK_ENABLED = "slack.enabled";
+  /** Announcements in one Slack channel (T39, SlackChannel): the switch, the channel and which events get a reminder. */
+  public static final String SLACK_CHANNEL_ENABLED = "slack.channel_enabled";
+  public static final String SLACK_CHANNEL_ID = "slack.channel_id";
+  public static final String SLACK_CHANNEL_REMINDERS = "slack.channel_reminders";
 
   static final List<Definition> DEFINITIONS = List.of(
       Definition.number(GD_CALLS, "Points rules", "Gladiator Dash: calls required",
@@ -155,10 +186,23 @@ public class Settings {
           "Notifications wait until 7 am. A reminder for an event that starts before 7 am still goes at its time.", true),
       Definition.number(PUSH_REMINDER_HOURS, "Phone notifications", "Remind members of mandatory events (hours before)",
           "One reminder, only to active members who haven't checked in or been excused. Never for cancelled events.", 2, 1, 48),
-      Definition.toggle(SLACK_ENABLED, "Slack messages", "Send Slack direct messages",
+      Definition.toggle(SLACK_ENABLED, "Slack direct messages", "Send Slack direct messages",
           "Members who connect Slack in Me get the same notifications as phones, as direct messages from the One Army "
               + "Points Slack app, following their own preferences. Quiet hours and the reminder time above apply. "
               + "Nothing from before this is switched on is sent. Needs the server's Slack token; without it nothing is sent.", false),
+      Definition.toggle(SLACK_CHANNEL_ENABLED, "Slack channel posts", "Post announcements in a Slack channel",
+          "New bulletin posts, new polls, a weekly events digest (Mondays at 8 am) and event reminders go to the channel "
+              + "below. Never group posts, requests, points or anything personal. Nothing from before this is switched on "
+              + "is posted. Posts and polls wait for quiet hours to end. Separate from Slack direct messages.", false),
+      Definition.text(SLACK_CHANNEL_ID, "Slack channel posts", "Slack channel ID",
+          "In Slack, open the channel, click its name, and copy the Channel ID at the bottom of About (it looks like "
+              + "C0123ABCD). Then invite the app there: type /invite @One Army Points in the channel.", "^[CG][A-Z0-9]{6,}$"),
+      Definition.choice(SLACK_CHANNEL_REMINDERS, "Slack channel posts", "Event reminders in the channel",
+          "One reminder per event, at the reminder time above. Never for cancelled events or events that have started.",
+          "MANDATORY",
+          new Option("OFF", "None"),
+          new Option("MANDATORY", "Mandatory events"),
+          new Option("ALL", "Every event")),
       Definition.number(STORAGE_LIMIT_MB, "Storage", "Database size limit (MB)",
           "The size your database plan allows. The storage meter warns as the database approaches it.", 1024, 100, 1048576));
 
@@ -169,10 +213,18 @@ public class Settings {
 
   private final JdbcTemplate db;
   private final AuditLog audit;
+  private final ObjectProvider<Owner> owners;
 
   public Settings(JdbcTemplate db, AuditLog audit) {
+    this(db, audit, null);
+  }
+
+  /** {@code owners} is looked up when the screen asks, so a feature may use Settings itself without a cycle. */
+  @Autowired
+  public Settings(JdbcTemplate db, AuditLog audit, ObjectProvider<Owner> owners) {
     this.db = db;
     this.audit = audit;
+    this.owners = owners;
   }
 
   /** The current value of a setting, or its default when no officer has changed it. */
@@ -195,14 +247,21 @@ public class Settings {
     return Integer.parseInt(get(key));
   }
 
-  /** Every setting with its current value, for the officer Settings screen. */
+  /** Every setting with its current value, for the officer Settings screen, without those of unconfigured features. */
   public List<Map<String, Object>> all() {
+    var hidden = new HashSet<String>();
+    var status = new LinkedHashMap<String, Status>();
+    if (owners != null) owners.forEach(owner -> {
+      if (owner.configured()) status.putAll(owner.status());
+      else hidden.addAll(owner.keys());
+    });
     var stored = new LinkedHashMap<String, Map<String, Object>>();
     db.queryForList("""
         SELECT s.key, s.value, s.updated_at, m.display_name AS updated_by_name
         FROM settings s LEFT JOIN members m ON m.id = s.updated_by""").forEach(row -> stored.put((String) row.get("key"), row));
     var result = new ArrayList<Map<String, Object>>();
     for (Definition d : DEFINITIONS) {
+      if (hidden.contains(d.key())) continue;
       var row = stored.get(d.key());
       String value = row != null && valid(d, (String) row.get("value")) ? (String) row.get("value") : d.defaultValue();
       var item = new LinkedHashMap<String, Object>();
@@ -218,6 +277,7 @@ public class Settings {
       item.put("max", d.max());
       item.put("updatedAt", row == null ? null : row.get("updated_at"));
       item.put("updatedByName", row == null ? null : row.get("updated_by_name"));
+      item.put("status", status.get(d.key()));
       result.add(item);
     }
     return result;
@@ -255,6 +315,8 @@ public class Settings {
         return value.equals("true") || value.equals("false");
       case CHOICE:
         return d.options().stream().anyMatch(o -> o.value().equals(value));
+      case TEXT:
+        return value.isEmpty() || value.matches(d.pattern());
       default:
         try {
           int n = Integer.parseInt(value);
@@ -268,6 +330,7 @@ public class Settings {
   /** The value as an officer reads it, for audit entries. */
   private static String display(Definition d, String value) {
     if (d.kind() == Kind.TOGGLE) return value.equals("true") ? "On" : "Off";
+    if (d.kind() == Kind.TEXT && value.isEmpty()) return "Not set";
     if (d.kind() == Kind.CHOICE) {
       return d.options().stream().filter(o -> o.value().equals(value)).map(Option::label).findFirst().orElse(value);
     }

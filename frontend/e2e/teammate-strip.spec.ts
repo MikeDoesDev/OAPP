@@ -63,12 +63,25 @@ test("a tap opens their week: their tracker cards with units, boxes and deadline
   await expect(sheet.getByRole('article', {name: 'Run a half marathon'})).toContainText('Due Mar 1');
   // Read-only: nothing to log, edit or archive on someone else's goal, and no points anywhere.
   await expect(sheet.getByRole('button', {name: /^Log|More|Mark done|Check in/})).toHaveCount(0);
-  await expect(sheet.getByRole('img', {name: /^Lift: /})).toBeVisible(); // the semester grid, with its text label
-  await expect(sheet.getByRole('radio', {name: 'Month'})).toBeVisible(); // the same switch as your own goals
+  // One Semester control (T37): the sheet's This week | Semester tabs. The cards show this week, with no switch of their own.
+  await expect(sheet.getByRole('radiogroup')).toHaveCount(1);
+  await expect(sheet.getByRole('radiogroup', {name: "View Ben's"})).toBeVisible();
+  await expect(sheet.getByRole('radiogroup', {name: 'Show goals by'})).toHaveCount(0);
+  await expect(sheet.locator('.semester-grid, .month-grid')).toHaveCount(0);
   await expect(sheet).not.toContainText('points');
   await expect(sheet.locator('.teammate-latest')).toContainText('Ben logged 3.1 mi on Run');
   await expect(sheet.locator('.teammate-latest')).toContainText('River trail');
   await expect(sheet.getByRole('link', {name: 'View profile'})).toHaveAttribute('href', '/members/x0');
+});
+
+test('their cards stay on this week even when your own goals are set to Month', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('goal-tracker-view', JSON.stringify('month')));
+  const strip = await open(page);
+  await strip.getByRole('button', {name: /^Ben Hardy's week/}).click();
+  const sheet = page.getByRole('dialog', {name: "Ben's week"});
+  await expect(sheet.getByRole('article', {name: 'Lift'})).toContainText('2 of 3 this week');
+  await expect(sheet.locator('.month-grid, .month-nav')).toHaveCount(0);
+  await expect(sheet.getByRole('radiogroup', {name: 'Show goals by'})).toHaveCount(0);
 });
 
 test('opening a week clears its dot, and it stays cleared on this device', async ({page}) => {

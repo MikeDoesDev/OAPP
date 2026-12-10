@@ -30,13 +30,15 @@ import org.orgpoints.officer.Settings;
 
 /**
  * Cache headers on each kind of path (T8a), through the real SecurityConfig: hashed build files are kept for a year;
- * the app shell, service worker and manifest are always checked, so a release shows at once; /api keeps "no-store".
+ * the app shell, service worker and manifest are always checked, so a release shows at once; icons, whose names never
+ * change, are kept for a day and then checked; /api keeps "no-store".
  * The files come from src/test/resources/static, standing in for the built app.
  */
 class StaticFileCachingTest {
 
   static final String FOREVER = "max-age=31536000, public, immutable";
   static final String ALWAYS_CHECK = "no-cache";
+  static final String A_DAY = "max-age=86400, must-revalidate, public";
   static final String NEVER_STORE = "no-cache, no-store, max-age=0, must-revalidate";
 
   @Configuration
@@ -88,6 +90,16 @@ class StaticFileCachingTest {
           .andExpect(header().string("Cache-Control", ALWAYS_CHECK))
           .andExpect(header().doesNotExist("Expires"))
           .andExpect(header().exists("Last-Modified")); // so the check is a small "304 Not Modified"
+    }
+  }
+
+  @Test
+  void iconsAndLaunchImagesAreKeptForADayThenChecked() throws Exception {
+    for (String path : new String[]{"/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/startup/1170x2532.png"}) {
+      mvc.perform(get(path).servletPath(path))
+          .andExpect(status().isOk())
+          .andExpect(header().string("Cache-Control", A_DAY))
+          .andExpect(header().exists("Last-Modified")); // so the check after a day is a small "304 Not Modified"
     }
   }
 

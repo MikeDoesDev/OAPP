@@ -112,7 +112,8 @@ export function PrivacyPage() {
               <li>
                 <strong>Group activity:</strong> your goals (with what they count, their color and emoji, and whether
                 your group sees them) and updates, group posts, cheers and reactions, bulletin replies and poll votes. In
-                an anonymous poll, the app never shows anyone who chose what.
+                an anonymous poll, the app never shows anyone who chose what. When you report a group post: who
+                reported it, your reason, and what officers decided.
               </li>
               <li>
                 <strong>Accountability buddies</strong> (only once officers switch them on): who invited whom, whether
@@ -179,6 +180,12 @@ export function PrivacyPage() {
               </li>
               <li>
                 <strong>Challenge photos</strong> are seen by your group.
+              </li>
+              <li>
+                <strong>Group posts</strong> are seen by your group. If a member reports a post, officers whose position
+                reviews posts see that post, who wrote it, its group and semester, and the reports (who reported it and
+                why). Nobody in the group sees who reported a post, or that it was reported. Officers see nothing else
+                from any group, and an officer who removes a post leaves "Removed by an officer" in its place.
               </li>
               <li>
                 <strong>Reimbursements, receipts and payout handles</strong> are seen only by you and the officers who
@@ -261,6 +268,11 @@ export function PrivacyPage() {
               <li>
                 <strong>Slack</strong>, only if you connect it in Me, delivers your direct messages: each message's title,
                 its short line and a link to the app leave the app for Slack.
+              </li>
+              <li>
+                <strong>Slack</strong> also gets the organization's announcements when officers turn them on: new bulletin
+                posts, new polls and event details (name, time, place) are posted to the organization's Slack channel.
+                Never group posts, requests, points or anything about you.
               </li>
             </ul>
             <p>

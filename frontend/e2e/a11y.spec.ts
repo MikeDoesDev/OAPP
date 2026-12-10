@@ -49,8 +49,6 @@ function data(path: string): unknown {
       goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', kind: 'COUNT', target: 3, progress: 1, week_progress: 1, due_on: '2026-12-01', completed_at: null, mine: true, photo_count: 0}],
       feed: [{id: 'f1', kind: 'PROGRESS', body: 'Finished Dune', delta: 1, created_at: daysAgo(1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
         goal_id: 'g1', goal_title: 'Read 3 books', goal_kind: 'COUNT', goal_target: 3, goal_progress: 1, cheers: 1, cheered: false}]},
-    '/api/leadership/s/my-group': {assigned: true, memberId: 'm', group: {name: 'Group A'}, members: [{display_name: 'Alex Member'}],
-      goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', target: 3, progress: 1, due_on: '2026-12-01'}], updates: []},
     '/api/leadership/s/challenges': [{id: 'c1', title: 'Nickels and dimes', instructions: '10 pushups and 5 pullups each minute.', format: 'rounds', unit: 'rounds',
       target: 20, starts_on: '2026-11-09', ends_on: '2026-11-15', scoring: 'TOTAL', status: 'active', participating: true, my_progress: 12}],
     '/api/leadership/challenges/c1/standings': [{name: 'Group A', participants: 2, completed: 0, score: 30, total: 18, per_member: 9, mine: true, you: 12},

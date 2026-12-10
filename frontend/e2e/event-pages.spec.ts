@@ -142,18 +142,31 @@ test.describe('check-in page', () => {
 
   test('a dropped connection never shows success', async ({page}) => {
     await mockApi(page, {role: 'member', overrides: {'/api/check-ins/t': {...event, opens_at: daysAgo(0.01), closes_at: daysAhead(0.05)}}});
+    // A dropped connection fails every request, not just the check-in: any request that got through would count as
+    // being back online and send the saved check-in. (Routed requests ignore setOffline, so they are aborted here.)
+    let offline = false;
+    await page.route('**/api/**', route => (offline ? route.abort('internetdisconnected') : route.fallback()));
     await page.goto('/check-in/t');
-    await page.route('**/api/check-ins/t', route => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()));
+    await expect(page.getByRole('button', {name: 'Confirm my attendance'})).toBeVisible();
+    offline = true;
+    await page.context().setOffline(true);
     await page.getByRole('button', {name: 'Confirm my attendance'}).click();
     // Saved on the phone (T14), and plainly not checked in.
-    await expect(page.getByRole('status').filter({hasText: 'Saved on this phone. You are NOT checked in yet.'})).toBeVisible();
-    await expect(page.getByText('Your points have been recorded.')).toHaveCount(0);
+    const saved = page.getByRole('status').filter({hasText: 'Saved on this phone. You are NOT checked in yet.'});
+    await expect(saved).toBeVisible();
     await expect(page.getByText("You're offline.")).toBeVisible();
 
-    // Back online: the banner's Retry reaches the server, the saved check-in is sent, and the banner clears.
-    await page.unroute('**/api/check-ins/t');
+    // Retry with no signal changes nothing.
     await page.getByRole('button', {name: 'Retry'}).click();
+    await expect(page.getByRole('button', {name: 'Retry'})).toBeEnabled();
+    await expect(saved).toBeVisible();
+    await expect(page.getByText('Your points have been recorded.')).toHaveCount(0);
+
+    // Back online: the saved check-in is sent, success shows only now, and the banner clears.
+    offline = false;
+    await page.context().setOffline(false);
     await expect(page.getByText('You’re checked in. Your points have been recorded.')).toBeVisible();
+    await expect(saved).toHaveCount(0);
     await expect(page.getByText("You're offline.")).toHaveCount(0);
     await expect(page.getByRole('link', {name: 'See my progress'})).toBeVisible();
   });

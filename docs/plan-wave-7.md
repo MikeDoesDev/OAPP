@@ -23,7 +23,7 @@ check-in), lets members keep their own record, and sheds the loose ends Waves 5 
 | 5 | Loose ends from Waves 5–6 | T37 | `refactor/wave-7-tidy` | **Do.** One small clean-up PR (section 5). |
 | 6 | Slack direct messages | T17 | `feat/slack-dm` | **Only if** the One Army Slack can install an app. Must follow T12 (reuses its job). |
 | 7 | Live attendance without polling (SSE) | T16 | `feat/live-updates` | **Park.** No sign the live count feels slow since T8; measure at real events first. |
-| 8 | Officers remove group posts, with an audit entry | T38 | `feat/officer-post-removal` | **Do, small**, if Mike agrees: today a bad post stays up until its author deletes it. |
+| 8 | Officers remove group posts, with an audit entry | T38 | `feat/post-reports` | **Do, small**, if Mike agrees: today a bad post stays up until its author deletes it. |
 
 ## 2. Where the lead would do it differently
 
@@ -39,8 +39,8 @@ check-in), lets members keep their own record, and sheds the loose ends Waves 5 
 |---|---|---|---|
 | 7.0 | **T35** flaky test | (rides with 7.1) | Green CI for everything after it. Started 10 Dec. |
 | 7.1 | **T12** push reminders · **T14** offline check-in | v0.7.1 | Separate files: a new backend job and migration; the check-in screen and service worker. |
-| 7.2 | **T37** tidy-up · **T38** officer post removal | v0.7.2 | T37 touches shared styles; it goes after 7.1 so it doesn't collide with T14's screen work. |
-| 7.3 | **T17** Slack DMs | v0.7.3 | Reuses T12's job and delivery keys, so it starts once T12 is merged. **Tell Mike when the T17 thread starts** (he asked, 10 Dec). |
+| 7.2 | **T37** tidy-up · **T38** report a group post | v0.7.3 | T37 touches shared styles; it goes after 7.1 so it doesn't collide with T14's screen work. |
+| 7.3 | **T17** Slack DMs (merged before 7.2, so released first) | v0.7.2 | Reuses T12's job and delivery keys, so it starts once T12 is merged. **Tell Mike when the T17 thread starts** (he asked, 10 Dec). |
 | later | **T36** tracker download · **T16** live attendance | | T36 deferred (answer 4); T16 parked. |
 
 ## 4. Shared rules for this wave
@@ -82,12 +82,23 @@ One PR, no behavior change except the last bullet:
 - One canonical navy: `#070552` in the app; note in `docs/brand/` that the PNGs use `#030048`.
 - Hide the tracker's own Day | Month | Semester switch inside the teammate sheet.
 
-### T38: Officers remove group posts · `feat/officer-post-removal`
+### T38: Report a group post · `feat/post-reports`
 
-**Why.** A post that breaks the community rules (decision 15) can only be removed by its author today.
-**What.** Officers with the existing `posts` switch (Positions) can remove any group post; no new switch; the author sees "Removed
-by an officer". Every removal is written to `AuditLog`. Soft delete if it needs a column (next free migration).
-**Tests:** a member without the permission gets 403; the audit entry is written; the post disappears from the feed.
+**Why.** A post that breaks the community rules (decision 15) can only be removed by its author today. Group posts are
+private to the group (plan-wave-6 section 4), so officers can't see them to act on them.
+**What (Mike, 10 Dec: "members report it").**
+- Any member can **Report** a post in their own group (not their own post), with an optional short reason. One report
+  per member per post. The reporter sees "Reported. Officers will take a look."; nobody else in the group sees who
+  reported.
+- Officers with the existing `posts` switch get a **Reported posts** list in Officer Portal: **only reported posts**,
+  with the post text, its author, group and the reports. They **Remove** it (the author and group see "Removed by an
+  officer" in its place) or **Dismiss** the reports. Nothing else in any group becomes visible to officers.
+- Every report, removal and dismissal is written to `AuditLog`. Migration (next free number) for reports and the
+  removed-by marker; additive only.
+- Privacy: `/privacy` (and `LAST_UPDATED`), `docs/guide/privacy-notice.md` and a decision (D25) say that a reported
+  post is shown to officers with the `posts` switch.
+**Tests:** a member can't report outside their group (403) or their own post; an officer without `posts` gets 403 on
+the list and actions; the list shows only reported posts; removal hides the post and is audited; dismiss clears it.
 
 ## 6. Mike's answers (10 December)
 
@@ -99,7 +110,8 @@ by an officer". Every removal is written to `AuditLog`. Soft delete if it needs 
 5. **T37** one tidy-up PR in 7.2? **Yes.**
 6. Hide the tracker's Day | Month | Semester switch inside the teammate sheet? **Yes** (in T37).
 7. Hide the semester recap for members with no attended events? **No, show it anyway.** Dropped from the follow-ups.
-8. **T38** officers with the `posts` switch remove group posts, audited? **Yes, in 7.2.**
+8. **T38** officers with the `posts` switch remove group posts, audited? **Yes, in 7.2.** Then (10 Dec), since officers
+   can't see other groups' posts: **members report a post, and officers see only reported posts.**
 9. **T17** Slack DMs: can the workspace install an app? **Yes, after Mike removed Google Meet** (unused) to get under
    the free plan's app limit. T17 is step 7.3, after T12 merges. The token goes into Render as `SLACK_BOT_TOKEN`.
 10. **T16** live attendance? **Park it.**

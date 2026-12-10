@@ -81,6 +81,10 @@ public class PushSubscriptions {
     }
   }
 
+  boolean enabled() {
+    return sender != null;
+  }
+
   public Config config() {
     return sender == null ? new Config(false, null) : new Config(true, sender.publicKey());
   }
@@ -115,6 +119,15 @@ public class PushSubscriptions {
       executor.execute(() -> deliver(rows.getFirst(), message, Duration.ofMinutes(10)));
     } catch (RejectedExecutionException e) {
       throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PUSH_BUSY", "Notifications are busy. Try again in a minute.");
+    }
+  }
+
+  /** Sends on the pool; when it is full, on the caller's thread (the scheduled job, never a request thread). */
+  void sendSoon(WebPushSender.Target target, Message message, Duration ttl) {
+    try {
+      executor.execute(() -> deliver(target, message, ttl));
+    } catch (RejectedExecutionException e) {
+      deliver(target, message, ttl);
     }
   }
 

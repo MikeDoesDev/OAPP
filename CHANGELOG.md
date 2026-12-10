@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Phones get request decisions, new posts and polls, the semester recap and a reminder before mandatory events, once each, once officers switch it on; the recap can now be turned off (T12, [MikeDoesDev/OAPP#54](https://github.com/MikeDoesDev/OAPP/pull/54))
+
 ## v0.6.3 (10 December 2026)
 <!-- commit: 1005e89e27b0cbf90c0f2908d37579be073d8b1e -->
 

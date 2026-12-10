@@ -75,6 +75,8 @@ function data(path: string): unknown {
     // An event whose QR code is on a screen (T10), for the officer event page and its display screen.
     '/api/officer/events/e1/attendance': {validCount: 12, attendance: [], event: {id: 'e1', semester_id: 's', title: 'Firesides', category: 'Service', points: 2,
       opens_at: daysAgo(0.01), closes_at: daysAhead(0.1), closed: false, password_required: false, mandatory: true, location: 'MSC', attendee_count: 12, qr_mode: 'ROTATING'}},
+    '/api/check-ins/t': {id: 'p1', title: 'Chapter Meeting', category: 'Service', points: 2, opens_at: daysAgo(0.01), closes_at: daysAhead(0.05),
+      closed: false, password_required: false, mandatory: true, location: 'MSC 2400'},
     '/api/officer/events/e1/rotating': {url: 'https://example.test/check-in/t?c=ABCDEFGH', expiresAt: new Date(Date.now() + 20000).toISOString(), serverTime: new Date().toISOString()},
   };
   return map[path] ?? [];
@@ -209,6 +211,28 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/officer/events/e1/display');
     await expect(page.getByRole('img', {name: 'Check-in QR code'})).toBeVisible();
     await scan(page, 'officer: rotating QR display', findings);
+
+    // T14: a check-in saved with no signal; the line other screens show once the server turned it down; and what the
+    // check-in screen then says. Routed requests ignore setOffline, so "no signal" aborts them instead.
+    let offline = false;
+    await page.route('**/api/check-ins/t', (route) => route.request().method() === 'POST'
+      ? route.fulfill({status: 410, json: {code: 'CHECK_IN_CLOSED', message: 'The check-in window is closed.'}})
+      : route.fallback());
+    await page.route('**/api/**', (route) => (offline ? route.abort('internetdisconnected') : route.fallback()));
+    await page.goto('/check-in/t');
+    await expect(page.getByRole('button', {name: 'Confirm my attendance'})).toBeVisible();
+    offline = true;
+    await page.getByRole('button', {name: 'Confirm my attendance'}).click();
+    await expect(page.getByText('Saved on this phone. You are NOT checked in yet.')).toBeVisible();
+    await scan(page, 'check-in: saved on this phone', findings);
+    await page.getByRole('link', {name: 'Back to my progress'}).click();
+    offline = false;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect(page.getByText('Your saved check-in to Chapter Meeting wasn’t recorded.')).toBeVisible();
+    await scan(page, 'progress: saved check-in refused', findings);
+    await page.getByRole('link', {name: 'See what to do'}).click();
+    await expect(page.getByText('Your phone reconnected after check-in closed.')).toBeVisible();
+    await scan(page, 'check-in: reconnected after it closed', findings);
 
     const summary = findings.map(f => `- [${f.impact}] ${f.screen}: ${f.id} (${f.help}) -> ${f.targets.join(' | ')}`).join('\n');
     test.info().annotations.push({type: 'a11y', description: summary || 'no violations'});

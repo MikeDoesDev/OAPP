@@ -62,8 +62,37 @@ Attendance (streak, last 8 mandatory events, semester percentage) is on **Progre
 3. `POST /api/check-ins/{token}` records attendance, inside the window only. A second tap returns the existing record:
    one check-in per member per event, enforced by the database. Points and category are copied onto the attendance
    row, so editing the event later never rewrites anyone's credit.
-4. The page shows the points actually recorded, including zero. A failed or offline check-in says "You're not
-   checked in yet". Nothing is queued.
+4. The page shows the points actually recorded, including zero. A failed check-in says "You're not checked in
+   yet". With no signal, the check-in is saved on the phone and sent later (below).
+
+### No signal: the check-in is saved on the phone (T14)
+
+When **Confirm my attendance** can't reach the server, the phone saves the check-in and the page says **"Saved on
+this phone. You are NOT checked in yet."** The app never shows success before the server says so, and the server is
+unchanged: it decides the window, password and code by its own clock, and the app sends no times.
+
+- **What is saved:** `localStorage` key `oa-pending-checkins`, one entry per member and event: member id, link token,
+  the event password and rotating code if any, the event's name and id, and when it was saved. Frontend only
+  (`features/events/checkInQueue.ts`, sent by `PendingCheckIns.tsx` in the app shell).
+- **When it is sent:** at once, when the connection comes back, when the app returns to the front, and every 20
+  seconds while the app is open, each time with a fresh CSRF token. Only while **the same member** is signed in;
+  another member's saved check-in on a shared phone is never sent or shown.
+- **Expiry:** an entry is deleted 12 hours after it was saved. The password is deleted as soon as the entry is
+  sent, refused or expired.
+- **While offline,** the offline banner says "1 check-in waiting to send".
+- **What the member sees next**, on the check-in page if it's open, or anywhere in the app:
+  - **Accepted:** the usual confirmation on the check-in page, or a toast ("You're checked in to …") elsewhere.
+  - **Check-in had closed:** "Your phone reconnected after check-in closed", with **Request points for this event**.
+    That opens the event's point request (`/events/<id>?request=points`), filled in with what happened for the member
+    to check and send.
+  - **Wrong password:** "The event password was incorrect … Enter it again", with the password field.
+  - **Rotating code expired:** "Scan the code on the screen again".
+  - **Signed out:** the check-in is kept, and the page (or a line on other screens) asks them to sign in again. The
+    sign-in page says a check-in is waiting.
+  - Any other refusal shows the server's message. On other screens a line says "Your saved check-in to … wasn't
+    recorded. See what to do", which opens the check-in page; the explanation shows there once.
+- **Not covered:** opening the check-in link with no signal at all. The app can't confirm who is signed in, so it
+  shows sign-in, and nothing is saved. The member scans again when they have signal.
 
 Tokens are 256-bit random values stored hashed. **Replace link** (decision D11: any officer who runs that event's
 category, after a warning) turns off the old link and every printed QR code. A lasting QR code isn't proof of

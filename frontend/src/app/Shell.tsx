@@ -24,6 +24,7 @@ import {ThemeToggle} from '@/app/ThemeToggle';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {ScreenSkeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
+import {PendingCheckIns, usePendingCheckIns} from '@/features/events/PendingCheckIns';
 import {eventsHome} from '@/features/events/views';
 import {unreadLabel, useGroupUnread} from '@/features/group/unread';
 import {useOfficerWaiting} from '@/features/officer/waiting';
@@ -55,6 +56,7 @@ export function Shell({path, error}: {path: string; error: string}) {
   const {member, isOfficer, semesters, semester, semesterName, semesterClosed, setSemester, signOut} = useSession();
   const alumnus = !!member.alumnus;
   const account = useAccount();
+  const waitingCheckIns = usePendingCheckIns(member.id).list.filter((e) => !e.problem).length;
   // New group posts since you last opened Activity. Not shown while you're reading them.
   const unreadPosts = useGroupUnread().count;
   const groupUnread = isWithin('/group/activity', path) ? 0 : unreadPosts;
@@ -179,7 +181,8 @@ export function Shell({path, error}: {path: string; error: string}) {
           <ThemeToggle />
           {semester && <NotificationBell key={semester} semester={semester} />}
         </header>
-        <OfflineBanner />
+        <OfflineBanner waiting={waitingCheckIns} />
+        <PendingCheckIns path={path} />
         {semesterClosed && (
           <p className="notice closed-banner" role="status">
             <Lock size={16} aria-hidden="true" /> {semesterName} is closed. Its records are read-only.

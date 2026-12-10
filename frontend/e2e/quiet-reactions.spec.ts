@@ -1,15 +1,30 @@
 import {test, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {mockApi} from './support/demo';
+import {demoData, mockApi} from './support/demo';
 import {expectNoSidewaysScroll} from './support/layout';
 
 /** T30: goal updates take a quiet 👏 chip, and comments fold under the update about their goal. */
 type Write = {path: string; body: unknown};
+type Home = {feed: {id: string; cheers: number; cheered: boolean}[]};
+
+/**
+ * Records your cheer the way the server does. After every cheer the group loads again (useLiveQuery's `optimistic`),
+ * so a mock that forgot it would take the cheer away again, sometimes before the test looks.
+ */
+function recordCheer(home: Home, id: string, {on}: {on: boolean}) {
+  const item = home.feed.find((f) => f.id === id)!;
+  if (item.cheered === on) return;
+  item.cheers += on ? 1 : -1;
+  item.cheered = on;
+}
 
 async function open(page: import('@playwright/test').Page) {
   const writes: Write[] = [];
-  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s/posts': []}, onWrite: (path, body) => {
+  const home = structuredClone(demoData('/api/group/s', 'member')) as Home;
+  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s/posts': [], '/api/group/s': home}, onWrite: (path, body) => {
     writes.push({path, body});
+    const cheered = path.match(/^\/api\/group\/updates\/(\w+)\/cheer$/);
+    if (cheered) recordCheer(home, cheered[1], body as {on: boolean});
     return {status: 'SAVED', id: 'new'};
   }});
   await page.goto('/group/activity');

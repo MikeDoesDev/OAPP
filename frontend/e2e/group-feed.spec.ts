@@ -1,15 +1,35 @@
 import {test, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {mockApi} from './support/demo';
+import {demoData, mockApi} from './support/demo';
 import {expectNoSidewaysScroll} from './support/layout';
 
 type Write = {path: string; body: unknown};
+type Post = {id: string; reactions: {emoji: string; count: number; mine: boolean; names: string[]}[]};
+
+/**
+ * Records your reaction the way the server does. After every reaction the feed loads again (useLiveQuery's
+ * `optimistic`), so a mock that forgot it would take the chip away again, sometimes before the test looks.
+ */
+function recordReaction(posts: Post[], id: string, {emoji, on}: {emoji: string; on: boolean}) {
+  const reactions = posts.find((p) => p.id === id)!.reactions;
+  const was = reactions.find((r) => r.emoji === emoji);
+  if (!was) {
+    if (on) reactions.push({emoji, count: 1, mine: true, names: []});
+  } else if (was.mine !== on) {
+    was.count += on ? 1 : -1;
+    was.mine = on;
+    if (!was.count) reactions.splice(reactions.indexOf(was), 1);
+  }
+}
 
 /** docs/mobile-ux-plan.md item 4: anyone in the group can post, and others react. */
 async function open(page: import('@playwright/test').Page, overrides: Record<string, unknown> = {}) {
   const writes: Write[] = [];
-  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, ...overrides}, onWrite: (path, body) => {
+  const posts = structuredClone(overrides['/api/group/s/posts'] ?? demoData('/api/group/s/posts', 'member')) as Post[];
+  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, ...overrides, '/api/group/s/posts': posts}, onWrite: (path, body) => {
     writes.push({path, body});
+    const reacted = path.match(/^\/api\/group\/posts\/(\w+)\/react$/);
+    if (reacted) recordReaction(posts, reacted[1], body as {emoji: string; on: boolean});
     return {status: 'SAVED', id: 'new'};
   }});
   await page.goto('/group/activity');

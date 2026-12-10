@@ -1,8 +1,11 @@
-import {useEffect, useState, type FormEvent} from 'react';
-import {Check, Clock, MapPin, QrCode, ScanLine} from 'lucide-react';
+import {useCallback, useEffect, useState, type FormEvent} from 'react';
+import {Check, Clock, CloudUpload, MapPin, QrCode, ScanLine} from 'lucide-react';
+import {useSession} from '@/app/session';
 import {Skeleton} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {checkIn, loadCheckIn, type CheckInEvent, type CheckInResult} from '@/features/events/api';
+import * as queue from '@/features/events/checkInQueue';
+import {useAcceptedHere, usePendingCheckIns} from '@/features/events/PendingCheckIns';
 import {ApiError, isOffline} from '@/lib/api';
 import {formatTime, timeOnly} from '@/lib/format';
 import {Link} from '@/lib/router';
@@ -20,6 +23,8 @@ const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
  * The screen a member lands on after scanning an event's QR code.
  * The server decides everything (window, password, code, duplicates); this screen only reports what it said.
  * A failed or offline request never shows success: the member is told they are not checked in yet.
+ * With no signal, the check-in is saved on the phone and sent when signal returns (T14, checkInQueue.ts); this
+ * screen then shows what the server said, or what to do next.
  * `code` comes from a QR code shown on a screen (?c=); once it has expired the member is asked to scan again.
  */
 export function CheckIn({token, code}: {token: string; code: string | null}) {
@@ -34,6 +39,28 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
   const [expired, setExpired] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [attempt, setAttempt] = useState(0);
+  const {member} = useSession();
+  const pending = usePendingCheckIns(member.id);
+  const saved = pending.list.find((e) => e.token === token);
+  const [refused, setRefused] = useState<{problem: queue.Problem; message?: string; eventId: string} | null>(null);
+
+  const show = useCallback((response: CheckInResult) => {
+    setResult(response.status);
+    setAwarded(response.awardedPoints ?? null);
+    if (response.status !== 'ALREADY_RECORDED' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCelebrate(true);
+      window.setTimeout(() => setCelebrate(false), 2500);
+    }
+  }, []);
+  useAcceptedHere(token, show);
+
+  // A saved check-in the server turned down is explained here once, then forgotten.
+  useEffect(() => {
+    if (!saved?.problem) return;
+    setRefused({problem: saved.problem, message: saved.message, eventId: saved.eventId});
+    if (saved.problem === 'code-expired') setExpired(true);
+    queue.remove(saved);
+  }, [saved]);
 
   useEffect(() => {
     let live = true;
@@ -54,23 +81,32 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!event) return;
     setBusy(true);
     setError('');
+    setRefused(null);
     try {
-      const response = await checkIn(token, password, code);
-      setResult(response.status);
-      setAwarded(response.awardedPoints ?? null);
-      if (response.status !== 'ALREADY_RECORDED' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        setCelebrate(true);
-        window.setTimeout(() => setCelebrate(false), 2500);
-      }
+      show(await checkIn(token, password, code));
     } catch (err) {
       if (err instanceof ApiError && err.code === 'CODE_EXPIRED') setExpired(true);
-      else setError(isOffline(err) ? "You're not checked in yet. We couldn't reach the server. Check your connection and try again." : (err as Error).message);
+      else if (!isOffline(err)) setError((err as Error).message);
+      else if (!queue.save({memberId: member.id, token, password: event.password_required ? password : undefined, code, savedAt: Date.now(), title: event.title, eventId: event.id}))
+        setError("You're not checked in yet. We couldn't reach the server, and this browser can't save the check-in. Try again when you have signal.");
     } finally {
       setBusy(false);
     }
   }
+
+  if (loadError && !event && saved && !saved.problem)
+    return (
+      <section className="check-in-board" aria-labelledby="check-in-title">
+        <p className="board-eyebrow">
+          <QrCode size={16} aria-hidden="true" /> Event check-in
+        </p>
+        <h1 id="check-in-title">{saved.title}</h1>
+        <SavedNotice needsSignIn={pending.needsSignIn} />
+      </section>
+    );
 
   if (loadError && !event)
     return (
@@ -125,6 +161,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
 
   const phase = phaseOf(event, now);
   const done = result !== null;
+  const waiting = !done && !!saved && !saved.problem;
 
   return (
     <section className={'check-in-board' + (done ? ' done' : '')} aria-labelledby="check-in-title">
@@ -196,8 +233,31 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
         </p>
       )}
 
+      {waiting && <SavedNotice needsSignIn={pending.needsSignIn} />}
+
+      {!done && refused?.problem === 'closed' && (
+        <div className="board-notice" role="alert">
+          <Clock size={26} aria-hidden="true" />
+          <span>
+            <strong>Your phone reconnected after check-in closed.</strong>
+            <br />
+            You're not checked in. If you were there, ask an officer for the points.
+          </span>
+        </div>
+      )}
+      {!done && refused?.problem === 'password' && (
+        <p className="board-error" role="alert">
+          The event password was incorrect, so you're not checked in yet. Enter it again.
+        </p>
+      )}
+      {!done && refused?.problem === 'failed' && (
+        <p className="board-error" role="alert">
+          Your saved check-in wasn't recorded: {refused.message}
+        </p>
+      )}
+
       {expired && (
-        <p className="board-rescan" role="alert">
+        <p className="board-notice" role="alert">
           <ScanLine size={26} aria-hidden="true" />
           <span>
             <strong>This code has expired.</strong>
@@ -207,7 +267,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
         </p>
       )}
 
-      {!done && !expired && phase === 'OPEN' && (
+      {!done && !expired && !waiting && phase === 'OPEN' && (
         <form onSubmit={submit} className="board-form">
           {event.password_required && (
             <label className="board-field">
@@ -225,7 +285,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
           </p>
         </form>
       )}
-      {!done && phase === 'UPCOMING' && (
+      {!done && !waiting && phase === 'UPCOMING' && (
         <>
           <Button className="board-button" disabled>
             Check-in opens {timeOnly(event.opens_at)}
@@ -233,7 +293,12 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
           <p className="board-note">Keep this page open. The button unlocks when check-in opens.</p>
         </>
       )}
-      {!done && phase === 'CLOSED' && (
+      {!done && refused?.problem === 'closed' && (
+        <Link className="button board-button" to={`/events/${refused.eventId}?request=points`}>
+          Request points for this event
+        </Link>
+      )}
+      {!done && !waiting && refused?.problem !== 'closed' && phase === 'CLOSED' && (
         <>
           <Button className="board-button" disabled>
             Check-in closed
@@ -250,5 +315,25 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
         </Link>
       </div>
     </section>
+  );
+}
+
+/** "Saved on this phone": the check-in is waiting for signal (or for sign-in), and the member is NOT checked in yet. */
+function SavedNotice({needsSignIn}: {needsSignIn: boolean}) {
+  return (
+    <p className="board-notice" role="status">
+      <CloudUpload size={26} aria-hidden="true" />
+      <span>
+        <strong>Saved on this phone. You are NOT checked in yet.</strong>
+        <br />
+        {needsSignIn ? (
+          <>
+            Sign in again to send it. <a href={'/sign-in?next=' + encodeURIComponent(window.location.pathname + window.location.search)}>Sign in</a>
+          </>
+        ) : (
+          "We'll send it as soon as you have signal; keep the app open or reopen it."
+        )}
+      </span>
+    </p>
   );
 }

@@ -3,6 +3,7 @@ import {ChevronRight} from 'lucide-react';
 import {ThemeToggle} from '@/app/ThemeToggle';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {Button} from '@/components/ui/button';
+import * as checkInQueue from '@/features/events/checkInQueue';
 import {Link} from '@/lib/router';
 
 /**
@@ -11,6 +12,8 @@ import {Link} from '@/lib/router';
  */
 export function SignIn({error, next}: {error: string; next: string}) {
   const [keep, setKeep] = useState(true);
+  // A check-in saved with no signal (T14) is sent only once its member signs in again.
+  const [savedCheckIn] = useState(() => checkInQueue.read().some((e) => !e.problem));
   const query = new URLSearchParams();
   if (next && next !== '/') query.set('next', next);
   if (!keep) query.set('keep', '0');
@@ -28,6 +31,11 @@ export function SignIn({error, next}: {error: string; next: string}) {
         </h1>
         <p>One place to check in, track your points, and see what’s left this semester.</p>
         {error && <ErrorMessage message={error} />}
+        {savedCheckIn && (
+          <p className="notice" role="status">
+            A check-in is saved on this phone, and you are not checked in yet. Sign in to send it.
+          </p>
+        )}
         <Button asChild>
           <a href={href}>
             Continue with Google <ChevronRight size={18} />

@@ -1,4 +1,4 @@
-import {Suspense, useState} from 'react';
+import {Suspense, useEffect, useRef, useState} from 'react';
 import {CalendarPlus, Clock, ExternalLink, MapPin, QrCode, Star} from 'lucide-react';
 import {onDemand} from '@/app/onDemand';
 import {useSession} from '@/app/session';
@@ -14,9 +14,12 @@ import {progressPaths, type MyRequirement} from '@/features/progress/api';
 import {RequirementBox} from '@/features/progress/Requirements';
 import {EVENT_STATUS, EventBadges, eventEnd, eventStart, isCalendarOnly, pointsText, windowDiffers} from '@/features/events/status';
 import {longDay, timeOnly} from '@/lib/format';
-import {Link} from '@/lib/router';
+import {Link, navigate} from '@/lib/router';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {CopyForSlack, DiscussInSlack, useSlackLinks} from '@/lib/slack';
+
+/** Pre-filled when a check-in saved with no signal reached the server after check-in closed (T14). */
+const RECONNECTED_LATE = 'I checked in at the event, but my phone had no signal. The app sent my check-in after check-in closed.';
 
 /** One event for a member: when and where, what it's worth, their status, and what they can do about it. */
 // Officers only, so members never download the officer tools.
@@ -28,10 +31,20 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
   const slack = useSlackLinks();
   const [requesting, setRequesting] = useState(false);
   const [askingPoints, setAskingPoints] = useState(false);
+  // ?request=points (from a saved check-in that arrived too late) opens the point request, pre-filled, once.
+  const [fromCheckIn] = useState(() => new URLSearchParams(window.location.search).get('request') === 'points');
+  const openedFromCheckIn = useRef(false);
   const pointRequests = useLiveQuery<PointRequest[]>(myPointRequestsPath(semester), CALM);
   const requirements = useLiveQuery<MyRequirement[]>(progressPaths.requirements(semester), CALM);
   const event = live.data?.events.find((e) => e.id === id);
   const back = {to: '/events', label: 'Events'};
+  const requestsKnown = pointRequests.data !== null || !!pointRequests.error;
+  useEffect(() => {
+    if (!fromCheckIn || openedFromCheckIn.current || !event || !requestsKnown) return;
+    openedFromCheckIn.current = true;
+    if (canRequestPoints(event, pendingEventIds(pointRequests.data))) setAskingPoints(true);
+    void navigate('/events/' + id, {replace: true, keepScroll: true});
+  }, [fromCheckIn, event, requestsKnown, pointRequests.data, id]);
 
   if (!live.data)
     return (
@@ -179,6 +192,7 @@ export function EventDetail({semester, id}: {semester: string; id: string}) {
         <PointRequestSheet
           semester={semester}
           event={event}
+          description={fromCheckIn ? RECONNECTED_LATE : undefined}
           onClose={() => setAskingPoints(false)}
           onSent={() => {
             setAskingPoints(false);

@@ -32,9 +32,10 @@
 .board-check{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--done-on-board);color:var(--done-ink)}
 .check-in-board.done .board-award-number{color:var(--done-on-board)}
 .board-error{margin:0 0 var(--space-4);padding:var(--space-3) var(--space-3);border-radius:var(--radius);background:rgba(255,120,135,.2);color:#ffd9dd;font-size:var(--text-caption);font-weight:600}
-.board-rescan{display:flex;align-items:center;gap:var(--space-4);margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--radius);background:rgba(255,255,255,.1);color:var(--board-muted);line-height:1.4}
-.board-rescan strong{color:var(--board-text)}
-.board-rescan svg{flex:none;color:var(--gold)}
+.board-notice{display:flex;align-items:center;gap:var(--space-4);margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--radius);background:rgba(255,255,255,.1);color:var(--board-muted);line-height:1.4}
+.board-notice strong{color:var(--board-text)}
+.board-notice svg{flex:none;color:var(--gold)}
+.board-notice a{color:var(--board-text)}
 .board-actions{display:grid;justify-items:center;gap:var(--space-3);margin-top:var(--space-6)}
 .board-link{color:var(--board-muted);font-size:var(--text-caption);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .board-link:hover{color:var(--board-text)}

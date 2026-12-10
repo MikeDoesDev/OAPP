@@ -75,6 +75,10 @@ public class Settings {
   /** Accountability buddies (T27, officer decision 17): OFF, OFFICERS (officers try it with each other) or EVERYONE. */
   public static final String BUDDIES = "buddies.enabled";
   public static final String BUDDY_ALERT_PERCENT = "buddies.attendance_alert_percent";
+  /** Phone notifications (T12, PushNotifications): the master switch, quiet hours and the mandatory event reminder. */
+  public static final String PUSH_ENABLED = "push.enabled";
+  public static final String PUSH_QUIET_HOURS = "push.quiet_hours";
+  public static final String PUSH_REMINDER_HOURS = "push.reminder_hours";
 
   static final List<Definition> DEFINITIONS = List.of(
       Definition.number(GD_CALLS, "Points rules", "Gladiator Dash: calls required",
@@ -141,6 +145,14 @@ public class Settings {
           new Option("EVERYONE", "Every active member")),
       Definition.number(BUDDY_ALERT_PERCENT, "Accountability buddies", "A buddy's card turns amber below this attendance (%)",
           "The card also turns amber when the buddy is behind pace in any category. Only their buddy sees it.", 40, 0, 100),
+      Definition.toggle(PUSH_ENABLED, "Phone notifications", "Send phone notifications",
+          "Members who turned on phone notifications get request decisions, new posts and polls, the semester recap "
+              + "and mandatory event reminders, following their own notification preferences. Nothing from before this "
+              + "is switched on is sent.", false),
+      Definition.toggle(PUSH_QUIET_HOURS, "Phone notifications", "Quiet hours, 10 pm to 7 am",
+          "Notifications wait until 7 am. A reminder for an event that starts before 7 am still goes at its time.", true),
+      Definition.number(PUSH_REMINDER_HOURS, "Phone notifications", "Remind members of mandatory events (hours before)",
+          "One reminder, only to active members who haven't checked in or been excused. Never for cancelled events.", 2, 1, 48),
       Definition.number(STORAGE_LIMIT_MB, "Storage", "Database size limit (MB)",
           "The size your database plan allows. The storage meter warns as the database approaches it.", 1024, 100, 1048576));
 

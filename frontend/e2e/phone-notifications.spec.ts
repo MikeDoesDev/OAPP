@@ -20,7 +20,7 @@ async function setup(page: Page, options: {enabled?: boolean; device?: Device; t
       return route.fulfill({status: path.endsWith('/test') ? 202 : 200, json: {status: 'OK'}});
     }
     if (path === '/api/push/config') return route.fulfill({json: options.enabled === false ? {enabled: false, publicKey: null} : {enabled: true, publicKey: KEY}});
-    if (path.endsWith('/preferences')) return route.fulfill({json: {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true}});
+    if (path.endsWith('/preferences')) return route.fulfill({json: {REQUEST_DECISION: true, POST: true, POLL: true, MANDATORY_EVENT: true, RECAP: true}});
     if (path.endsWith('/calendar-feed')) return route.fulfill({json: {enabled: false, semesterId: null}});
     if (path.endsWith('/notifications')) return route.fulfill({json: {items: [], unreadCount: 0}});
     return route.fulfill({status: 404, json: {message: 'Unknown API'}});

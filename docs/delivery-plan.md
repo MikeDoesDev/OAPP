@@ -931,12 +931,12 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T9 | `feat/web-push` | OAPP · T9 | **Merged** 8 Dec | #22 | migration V43; push is on only with the VAPID keys (M2) |
 | T10 | `feat/rotating-qr` | OAPP · T10 | **Merged** 8 Dec | #16 | migration V42 |
 | T11 | `feat/csv-exports` | OAPP · T11 | **Merged** 8 Dec | #18 | |
-| T12 | `feat/push-reminders` | n/a | Ready (T9 merged) | | add an off switch for the RECAP item |
+| T12 | `feat/push-reminders` | OAPP · T12 | **In progress** 10 Dec | | Wave 7.1; migration V49; RECAP off switch; M2 confirmed |
 | T13 | `feat/sheets-export` | n/a | Waiting for T5, M3 | | |
-| T14 | `feat/offline-checkin` | n/a | Ready (T10 merged) | | |
+| T14 | `feat/offline-checkin` | OAPP · T14 | **In progress** 10 Dec | | Wave 7.1; frontend only |
 | T15 | `feat/semester-recap` | OAPP · T15 | **Merged** 8 Dec | #21 | Fall recap open now (Mike: fine if thin) |
-| T16 | `feat/live-updates` | n/a | Conditional | | |
-| T17 | `feat/slack-dm` | n/a | Conditional | | |
+| T16 | `feat/live-updates` | n/a | Parked (Mike, 10 Dec) | | revisit if officers report lag |
+| T17 | `feat/slack-dm` | n/a | Parked: Mike checking the Slack app | | |
 | T18 | `feat/receipt-cleanup` | OAPP · T18 | **Merged** 8 Dec | #20 | off by default; decision 16 sets the days |
 | T1b | `ci/browser-install-retry` | lead | **Merged** 8 Dec | #24 | no apt step in e2e; Chromium cached; install 15 min → 25 s |
 | S5 | `docs/wave-5-plan` | lead | **Merged** 8 Dec | #19 | Wave 5 plan; T8a and T18 specs |

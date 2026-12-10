@@ -12,3 +12,5 @@
 .phone-notifications :is(h3, p, ul) { margin: 0; }
 .notification-url { display: block; width: 100%; min-height: 44px; margin: var(--space-2) 0; }
 @media (max-width: 480px) { .notification-row { align-items: start; flex-direction: column; } }
+.slack-types { display: grid; border: 0; padding: 0; margin: 0; min-width: 0; }
+.slack-types legend { padding: 0; }

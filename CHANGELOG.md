@@ -9,6 +9,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 `<!-- commit: <sha> -->` line right under the heading tags that commit instead of the merge (for a late heading).
 
 ## Unreleased
+- Pulling down on Progress, Events or Group moves the screen with your finger and shows the One Army mark while it reloads (T40, #67)
 
 ## v0.7.3 (10 December 2026)
 <!-- commit: 74076911467828ee4f350257092344c55f0756f0 -->

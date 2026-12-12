@@ -218,8 +218,13 @@ when the phone already animated it). New screens get this for free through `navi
 **Tabs remember where you were** (`app/tabMemory.ts`, phone tab bar). Each tab returns to the last screen open in it,
 scrolled where you left it. Tapping the tab you are on goes to its first screen, then to the top.
 
-**Pull to refresh** (`app/PullToRefresh.tsx`). Progress, Events and Group load again when pulled down from the top
-(touch only, never from inside a sheet). Wrap a whole screen in `Screen.tsx`, not a part of one.
+**Pull to refresh** (`app/PullToRefresh.tsx`, T40). Progress, Events and Group load again when pulled down from the
+top. The screen follows the finger with rubber-band resistance and opens a space above it with the One Army mark
+(`app/OneArmyMark.tsx`, the launch screen's trace) in a ring that fills as you pull. Let go once the ring is full and
+the space stays open with the ring turning until the screen has loaded (at least 400 ms), then the screen slides back.
+With reduced motion the screen doesn't move: the mark fades in over its top and the ring pulses instead. Touch only;
+a pull from inside a sheet, a sideways swipe or a pull below the top of the page is left alone. Wrap a whole screen in
+`Screen.tsx`, not a part of one.
 
 **Quick actions show at once.** A cheer, a reaction or "mark as read" changes the screen before the server answers,
 and goes back with an error toast if the save fails: use `optimistic(update, save)` from `useLiveQuery`. Anything

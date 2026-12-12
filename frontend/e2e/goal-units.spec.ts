@@ -24,11 +24,12 @@ const HOME = {
   ],
 };
 
+// A Wednesday in Central Time, so the deadline chips are known.
+const NOW = new Date('2026-12-09T18:00:00Z');
+
 async function open(page: Page) {
   const writes: Write[] = [];
-  // A Wednesday in Central Time, so the deadline chips are known.
-  await page.clock.setFixedTime(new Date('2026-12-09T18:00:00Z'));
-  await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s': HOME}, onWrite: (path, body) => {
+  await mockApi(page, {role: 'member', now: NOW, overrides: {'/api/leadership/s/access': {manager: false}, '/api/group/s': HOME}, onWrite: (path, body) => {
     writes.push({path, body});
     return path.endsWith('/log') ? {progress: 2, completed: false} : {status: 'SAVED', id: 'new'};
   }});

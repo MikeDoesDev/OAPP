@@ -183,13 +183,13 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 10 December 2026 (night): Wave 7 merged (v0.7.1–v0.7.3). Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). No open PRs, no running threads. Migrations V1–V52; next free V53. Next free decision D27.**
+**As of 12 December 2026: Wave 7 merged (v0.7.1–v0.7.3). Wave 8 planned and answered: [plan-wave-8.md](plan-wave-8.md) (on `docs/wave-8` until its docs PR merges). New lead: "OAPP · lead · wave-8". No open PRs, no running threads. Migrations V1–V52; next free V53. Next free decision D27.**
 
 - **Merged:** Waves 5 and 6 (v0.5.1–v0.6.3). Wave 7: T12 #54, T14 #56, T35 #55 (v0.7.1); T17 #58 (v0.7.2); T37 #60,
   T14a #61, T38 #62 (post reports, V51, D25), T39 #63 (Slack channel posts, V52, D26) (v0.7.3).
-- **Next: plan Wave 8 with Mike.** Candidates: T36 (Download my tracker, deferred), T16 (parked), the T14 proposal
-  below, the follow-ups below, and a small fix for the flaky `RotatingQrTest.theQrImageCarriesTheCurrentAddress`
-  (ZXing sometimes can't decode a random code; seen once on #63, re-run passed).
+- **Next: run Wave 8** from [plan-wave-8.md](plan-wave-8.md); Mike answered all yes (12 Dec). Step 8.1: T40, T41,
+  T44 and T45 (lead writes T45), plus T46–T48 where they fit. Then T42 (weekly goals), then T43 (challenge kinds).
+  T36 (tracker download) stays deferred (Mike, 11 Dec). Alumni is Wave 9, discovery first.
 - **Slack:** the bot token is in Render. **Direct messages (`slack.enabled`) stay off: Mike wants channel posts
   only.** Channel posts (T39) go to #oapp once Mike invites the app, sets the channel ID and switches "Slack channel
   posts" on; check he did.

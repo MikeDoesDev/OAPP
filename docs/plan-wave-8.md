@@ -1,7 +1,7 @@
 # Wave 8 plan: weekly goals, group challenges and polish
 
-Written 12 December 2026 by the Wave 7 lead, from Mike's walkthrough of the app (12 Dec). **Draft: waiting for
-Mike's answers (section 6).** No thread starts until they're in.
+Written 12 December 2026 by the Wave 7 lead, from Mike's walkthrough of the app (12 Dec). Mike answered **all yes** on 12 December
+(section 6).
 
 Engineers read section 2 of [delivery-plan.md](delivery-plan.md) (how we work), sections 3 and 4 there (deploy
 checklist and PR template), section 4 of [plan-wave-5.md](plan-wave-5.md) (phone-first rules), section 4 of
@@ -140,7 +140,7 @@ Mike merges (section 6, answer 8).
 - **T48** `feat/offline-identity`: remember the signed-in member on the phone so a check-in link opened with no signal
   at all can still be saved (T14's open proposal).
 
-## 6. Questions for Mike (suggested answers in bold)
+## 6. Mike's answers (12 December: "all yes", the bold answers below)
 
 1. **T40** should the loading space show the One Army mark with a spinner? **Yes.**
 2. **T44** notifications grouped Today / Yesterday / Earlier, with swipe to mark read? **Yes.**

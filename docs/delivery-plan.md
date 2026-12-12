@@ -234,6 +234,7 @@ when the tasks it depends on are **merged** (not just finished). The lead tells 
 | 5 | T19–T27 | Feels like a real app (see [plan-wave-5.md](plan-wave-5.md)) | see that plan | cloud | Waves 3–4 | S–M each |
 | 6 | T28–T33 | Group and goals (see [plan-wave-6.md](plan-wave-6.md)) | see that plan | cloud | Wave 5 (T20, T24, T26) | S–M each |
 | 7 | T35–T38, T12, T14 | Reach and reliability (see [plan-wave-7.md](plan-wave-7.md)) | see that plan | cloud | Wave 6 | S–M each |
+| 8 | T40–T48 | Weekly goals, group challenges and polish (see [plan-wave-8.md](plan-wave-8.md)) | see that plan | cloud | Wave 7 | S–M each |
 | 7 | T16 | Live attendance without polling (SSE) | `feat/live-updates` | cloud | T8, only if needed (parked) | M |
 | 7 | T17 | Slack direct messages | `feat/slack-dm` | cloud | T12, Mike has a Slack app | M |
 

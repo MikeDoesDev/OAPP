@@ -54,7 +54,7 @@ async function mockLongApi(page: Page, who: Who) {
   });
 }
 
-const memberScreens = ['/progress', '/recap', '/events', '/events/calendar', '/events/u1', '/events/u3', '/check-in/demo', '/group',
+const memberScreens = ['/progress', '/recap', '/events', '/events/calendar', '/events/calendar?mode=week', '/events/u1', '/events/u3', '/check-in/demo', '/group',
   '/group/activity', '/group/challenges', '/group/portal', '/group/month', '/members', '/members?view=map', '/members/x0', '/me',
   '/me/responsibilities', '/more', '/more/reimbursements', '/more/bulletin', '/more/polls', '/more/docs', '/notifications', '/privacy'];
 const officerScreens = ['/officer', '/officer/events', '/officer/events/e2', '/officer/events/e3', '/officer/events/e2/display',

@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Notifications look like a phone's notification center: cards with an icon, a short time and an unread dot, grouped under Today, Yesterday and Earlier; swipe one left on a phone (or tap its check) to mark it read (T44, [MikeDoesDev/OAPP#68](https://github.com/MikeDoesDev/OAPP/pull/68))
+
 ## v0.7.3 (10 December 2026)
 <!-- commit: 74076911467828ee4f350257092344c55f0756f0 -->
 

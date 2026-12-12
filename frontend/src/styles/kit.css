@@ -183,15 +183,23 @@
 @keyframes screen-leave-right{to{opacity:0;transform:translateX(var(--space-6))}}
 @keyframes screen-enter-left{from{opacity:0;transform:translateX(calc(-1*var(--space-6)))}}
 
-/* ---------- Pull to refresh (T24a, app/PullToRefresh.tsx) ----------
-   A round marker that slides out from under the phone's top bar as you pull, turns, and spins while loading.
-   (The screen area is its own layer for transitions, so the marker sits under the bar, which is what we want.) */
-.pull-refresh{position:fixed;z-index:60;top:calc(16px + env(safe-area-inset-top));left:50%;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--radius-pill);background:var(--surface);color:var(--muted);border:var(--card-border);box-shadow:var(--shadow-pop);pointer-events:none;transition:transform var(--motion-quick) var(--ease-out),opacity var(--motion-quick)}
-.pull-refresh.held{transition:none}
-.pull-refresh.ready,.pull-refresh.refreshing{color:var(--primary)}
-.pull-refresh.refreshing svg{animation:pull-spin .8s linear infinite}
-@keyframes pull-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.pull-refresh.refreshing svg{animation:none}}
+/* ---------- Pull to refresh (T40, app/PullToRefresh.tsx) ----------
+   The screen moves down with the finger, and the space it opens (--space) shows the One Army mark in a ring that
+   fills as you pull (--progress) and turns while loading. With reduced motion (.still) the screen stays put, the
+   space (always fully open) lies over its top and the badge only fades; the ring pulses instead of turning. */
+.pull-refresh{position:relative}
+.pull-refresh-space{position:absolute;z-index:1;top:0;left:0;right:0;height:var(--space);display:grid;place-items:center;overflow:hidden;pointer-events:none}
+.pull-refresh-badge{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:var(--radius-pill);background:var(--surface);border:var(--card-border);opacity:var(--progress);transform:scale(calc(.6 + .4*var(--progress)))}
+.pull-refresh-space,.pull-refresh-page,.pull-refresh-badge{transition:height var(--motion-move) var(--ease-out),transform var(--motion-move) var(--ease-out),opacity var(--motion-move) var(--ease-out)}
+.pull-refresh.held :is(.pull-refresh-space,.pull-refresh-page,.pull-refresh-badge){transition:none}
+.pull-refresh-ring{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);transform:rotate(-90deg);fill:none;stroke:var(--line);stroke-width:3}
+.pull-refresh-arc{stroke:var(--primary);stroke-dasharray:100;stroke-linecap:round}
+.pull-refresh-mark{width:20px;height:25px;color:var(--ink)}
+.pull-refresh.refreshing .pull-refresh-ring{animation:pull-spin .8s linear infinite}
+@keyframes pull-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+.pull-refresh.still .pull-refresh-badge{transform:none;box-shadow:var(--shadow-pop)}
+@keyframes pull-pulse{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.pull-refresh.refreshing .pull-refresh-ring{animation:pull-pulse .8s ease-in-out infinite alternate}}
 
 /* ---------- Phone tap targets (mobile-ux-plan item 9) ----------
    44 px on every control people tap with a thumb. Where the visual should stay small (a name in a sentence, a phone

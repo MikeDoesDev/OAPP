@@ -49,6 +49,18 @@
 /* ---------- Events: list rows ---------- */
 .view-switch{margin:0 0 var(--space-4)}
 .view-switch .segmented{max-width:280px;background:var(--surface)}
+/* T41: on phones the Events view switch spans its own row with five equal segments, and the date row in the panel
+   puts Today on the left and the arrows on the right. Labels stay on one line: under 360 px they step down to caption
+   size and lose their side padding so all five fit at 320 px; narrower than that (large text) the switch wraps to
+   three columns. */
+@media(max-width:760px){
+  .events-switch .segmented{max-width:none}
+  .events-switch .segment{padding-inline:var(--space-1);white-space:nowrap}
+  .calendar-nav{flex-basis:100%}
+  .calendar-nav .button:first-child{margin-right:auto}
+}
+@media(max-width:359px){.events-switch .segment{padding-inline:0;font-size:var(--text-caption)}}
+@media(max-width:319px){.events-switch .segmented{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 .event-item{display:block;padding:0;overflow:hidden}
 .event-link{display:flex;gap:var(--space-4);align-items:flex-start;padding:var(--space-3);color:inherit;text-decoration:none}
 .event-link:hover{background:var(--surface-2)}
@@ -693,7 +705,6 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
   .tg{grid-template-columns:36px repeat(var(--tg-cols),minmax(0,1fr))}
   .mode-week .tg-event{padding:var(--space-1);font-size:var(--text-micro)}
   .mode-week .tg-dow{font-size:var(--text-micro)}
-  .view-switch .segmented{width:100%}
 }
 
 /* ---------- Group posts and reactions (mobile-ux-plan item 4) ---------- */
@@ -765,7 +776,6 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
   .card-rows.pairs .row-trailing{max-width:100%;justify-content:flex-start;text-align:left}
   .social-link{max-width:100%;overflow-wrap:anywhere}
   .req-link{padding-right:var(--space-8)}
-  .view-switch .segmented{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 @media(max-width:340px){
   /* Requirement bars: name and count on one line, the bar under them. */

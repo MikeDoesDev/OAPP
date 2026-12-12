@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect, type Page} from '@playwright/test';
 import {mockApi} from './support/demo';
 import {expectNoSidewaysScroll} from './support/layout';
 
@@ -62,4 +62,60 @@ test('the Events tab remembers the last view and starts on Week', async ({page, 
   await page.goto('/progress');
   await page.locator('.tabbar').getByRole('link', {name: 'Events'}).click();
   await expect(page.getByRole('radio', {name: 'Month'})).toBeChecked();
+});
+
+/** The switch's segments and the date row's buttons, measured: where each sits and whether its label fits on one line. */
+async function headerLayout(page: Page) {
+  return page.evaluate(() => {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const segments = [...document.querySelectorAll('.events-switch .segment')] as HTMLElement[];
+    const [today, previous, next] = [...document.querySelectorAll('.calendar-nav .button')].map(box);
+    return {
+      switchWidth: box(document.querySelector('.events-switch .segmented')!).width,
+      rowWidth: box(document.querySelector('.events-switch')!).width,
+      tops: segments.map((s) => Math.round(box(s).top)),
+      widths: segments.map((s) => Math.round(box(s).width)),
+      heights: segments.map((s) => box(s).height),
+      clipped: segments.filter((s) => s.scrollWidth > s.clientWidth || box(s).height > 48).map((s) => s.textContent),
+      fontSize: parseFloat(getComputedStyle(segments[0]).fontSize),
+      title: box(document.querySelector('.calendar-head h2')!),
+      today, previous, next,
+    };
+  });
+}
+
+test('on a phone the view switch spans its own row and the date buttons sit on the row below the title', async ({page}) => {
+  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events, summary: {}}}});
+  for (const width of [320, 375]) {
+    await page.setViewportSize({width, height: 740});
+    for (const path of ['/events/calendar?mode=week&day=2026-12-03', '/events/calendar?day=2026-12-03']) {
+      await page.goto(path);
+      await expect(page.locator('.calendar-head h2')).toBeVisible();
+      const at = await headerLayout(page);
+      expect(at.switchWidth, `full width at ${width}`).toBeCloseTo(at.rowWidth, 0);
+      expect(new Set(at.tops).size, `one row at ${width}`).toBe(1);
+      expect(Math.max(...at.widths) - Math.min(...at.widths), `equal segments at ${width}`).toBeLessThanOrEqual(1);
+      expect(Math.min(...at.heights)).toBeGreaterThanOrEqual(44);
+      expect(at.clipped, `labels on one line at ${width}`).toEqual([]);
+      expect(at.fontSize).toBeGreaterThanOrEqual(14);
+      // Today on the left under the title, the arrows at the right edge.
+      expect(at.today.top).toBeGreaterThanOrEqual(at.title.bottom);
+      expect(at.previous.top).toBe(at.today.top);
+      expect(at.next.right).toBeGreaterThan(at.title.right);
+      expect(Math.min(at.today.height, at.previous.width, at.next.width)).toBeGreaterThanOrEqual(44);
+      await expectNoSidewaysScroll(page, ` on ${path} at ${width}`);
+    }
+  }
+});
+
+test('on a desktop the view switch and the date buttons keep their layout', async ({page, isMobile}) => {
+  test.skip(isMobile, 'desktop layout');
+  await mockApi(page, {role: 'member', overrides: {'/api/me/events': {events, summary: {}}}});
+  await page.goto('/events/calendar?mode=week&day=2026-12-03');
+  await expect(page.locator('.calendar-head h2')).toBeVisible();
+  const at = await headerLayout(page);
+  expect(at.switchWidth).toBeLessThanOrEqual(280);
+  // Title and buttons share one row.
+  expect(at.today.top).toBeLessThan(at.title.bottom);
+  expect(at.today.left).toBeGreaterThan(at.title.right);
 });

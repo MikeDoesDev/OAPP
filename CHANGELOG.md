@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- The QR image test reads the code as a clean barcode, so it no longer fails at random (T46, [MikeDoesDev/OAPP#65](https://github.com/MikeDoesDev/OAPP/pull/65))
+
 ## v0.7.3 (10 December 2026)
 <!-- commit: 74076911467828ee4f350257092344c55f0756f0 -->
 

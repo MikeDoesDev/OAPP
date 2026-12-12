@@ -5,6 +5,8 @@ notes, hand-offs, old plans) is in [archive/](archive/README.md).
 
 ## Plan and decisions
 
+- [../CONTRIBUTING.md](../CONTRIBUTING.md): for new contributors: running the app, branches, pull requests, the
+  Definition of Done and the privacy rules.
 - [delivery-plan.md](delivery-plan.md): the December 2026 delivery plan: how we work, the deploy checklist, the
   PR template, and every task.
 - [plan-wave-5.md](plan-wave-5.md): Wave 5, "feels like a real app": Mike's list, the lead's view on each idea,

@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- The project is open to contributors: a contributing guide, issue templates and starter issues (T45)
+
 ## v0.7.3 (10 December 2026)
 <!-- commit: 74076911467828ee4f350257092344c55f0756f0 -->
 

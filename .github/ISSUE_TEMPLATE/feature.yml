@@ -1,0 +1,27 @@
+name: Feature idea
+description: Something new, or a change to how the app works.
+labels: ["what-changed: ✨ feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. Some features need One Army's officers to decide a rule first (points, who can see what), so wait for Mike's go-ahead before building.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it help with
+      description: Who it's for (members, officers, alumni) and what they can't do today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What it would look like or do. A sketch or a screenshot of a similar app helps.
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Who would see what
+      description: Does it show anyone's information to others? Members are never ranked against each other, and alumni never see points.

@@ -24,6 +24,11 @@ The repository is public. Never commit secrets, `.env`, backups or member data.
 Start at [docs/README.md](docs/README.md). Decisions are in [docs/decisions.md](docs/decisions.md); changes are in
 [CHANGELOG.md](CHANGELOG.md).
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): running the app, how branches and pull requests work, the Definition of
+Done and the privacy rules. Mike reviews and merges every pull request.
+
 ## Run it locally
 
 You need JDK 21, Maven, Node 22.12 or newer, and Docker (for PostgreSQL 17).

@@ -2,8 +2,9 @@ import type {Page} from '@playwright/test';
 import {trackerFor, weekly} from './tracker';
 
 // Demo data for browser tests. Synthetic people and events only; nothing here ships in the app.
-export const daysAgo = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
-export const daysAhead = (d: number) => new Date(Date.now() + d * 86400000).toISOString();
+const shift = (from: Date, days: number) => new Date(from.getTime() + days * 86400000).toISOString();
+export const daysAgo = (d: number) => shift(new Date(), -d);
+export const daysAhead = (d: number) => shift(new Date(), d);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 const pace = (status: string, expected = 4.2) => ({status, expectedByToday: expected, perWeekToCatchUp: 0.8, daysLeft: 30, dueOn: '2026-12-13'});
@@ -24,7 +25,10 @@ const setting = (key: string, group: string, label: string, kind: string, value:
   key, group, label, help: 'What changes for members when this setting changes.', kind, value, defaultValue: value, options: [], min: 0, max: 100,
   updatedAt: null, updatedByName: null, ...extra});
 
-export function demoData(path: string, role: 'member' | 'officer' = 'officer'): unknown {
+export function demoData(path: string, role: 'member' | 'officer' = 'officer', now = new Date()): unknown {
+  // Dates here count from `now`, so a spec that pins the page's clock gets data that agrees with it.
+  const daysAgo = (d: number) => shift(now, -d);
+  const daysAhead = (d: number) => shift(now, d);
   const map: Record<string, unknown> = {
     '/api/me': {id: 'm', displayName: 'Alex Member', role, positions: role === 'officer' ? ['admin'] : [], canAdmin: role === 'officer', adminExists: true},
     '/api/officer/positions/permissions': [
@@ -238,7 +242,7 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer'): 
     '/api/officer/join-requests': [{id: 'j1', email: 'newguy@example.com', display_name: 'Noah Newguy'}],
   };
   // Your goals' tracker (T32), filled over the semester so far.
-  const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(new Date());
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(now);
   const home = map['/api/group/s'] as {goals: Array<{mine: boolean; id: string} & Parameters<typeof trackerFor>[0][number]>};
   map['/api/group/s/tracker'] = trackerFor(home.goals.filter((g) => g.mine), {today, logs: {
     g1: weekly('2026-09-07', today, [6], 1, ['2026-10-05', '2026-10-12', '2026-11-02']),
@@ -255,11 +259,14 @@ export type MockOptions = {
   overrides?: Record<string, unknown>;
   /** Called for every non-GET request; return a JSON body, or undefined for the default {status: 'OK'}. */
   onWrite?: (path: string, body: unknown, method: string) => unknown;
+  /** Pins the page's clock to this time and dates the demo data from it. Leave out to use the real clock. */
+  now?: Date;
 };
 
 /** Mocks the whole API with realistic demo data. Shared by the visual tour and feature specs. */
 export async function mockApi(page: Page, options: MockOptions = {}) {
-  const {signedIn = true, role = 'officer', overrides = {}, onWrite} = options;
+  const {signedIn = true, role = 'officer', overrides = {}, onWrite, now} = options;
+  if (now) await page.clock.setFixedTime(now);
   await page.route('**/api/**', route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -274,6 +281,6 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
     if (path + url.search in overrides) return route.fulfill({json: overrides[path + url.search]});
     if (path in overrides) return route.fulfill({json: overrides[path]});
     if (path.includes('photo')) return route.fulfill({status: 200, contentType: 'image/png', body: PNG});
-    return route.fulfill({json: demoData(path, role)});
+    return route.fulfill({json: demoData(path, role, now)});
   });
 }

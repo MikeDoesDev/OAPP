@@ -153,9 +153,12 @@ Slack app in the One Army workspace.
 
 ## Announcements in a Slack channel
 
-Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points** app in one Slack channel.
+Wave 7 T39 and Wave 8 T47, decision D26. Organization-wide news posted by the **One Army Points** app in one Slack
+channel.
 - **What is posted:** new bulletin posts (title, the first 300 characters, a link), new polls ("New poll: <question>"
-  and when it closes, a link to vote), a **weekly events digest** on Mondays at 8 am Central (the week's events, Monday
+  and when it closes, a link to vote), **new events** ("New event: <name>" and its day and time in Central time, such
+  as "Wednesday, Nov 18 at 9:00 am" or "Saturday, Nov 21, all day", a link to the event; never calendar-only,
+  cancelled or already started events), a **weekly events digest** on Mondays at 8 am Central (the week's events, Monday
   to Sunday, in the current semester: name, day, time, place, "Mandatory" marked; cancelled events left out; nothing
   if the week has none) and **event reminders** "Remind members of mandatory events (hours before)" before an event
   starts. **Never** group posts, request decisions, points or anything about one member: alumni and people outside
@@ -171,8 +174,9 @@ Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points
   5. Turn on **Post announcements in a Slack channel** (off by default). Only items from after this moment are posted.
 - **Hidden unless set up.** The three settings appear only while the server has `SLACK_BOT_TOKEN`, and nothing is
   posted until the switch is on and a channel is set. They are independent of **Send Slack direct messages** (`slack.enabled`), which can stay off.
-- **Rules:** each item is posted once (the next run, within 2 minutes). Posts and polls wait for quiet hours (10 pm to
-  7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late; reminders go at their time
+- **Rules:** each item is posted once (the next run, within 2 minutes). Posts, polls and new events wait for quiet
+  hours (10 pm to 7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late. A new
+  event is announced once, when it is created; editing it later posts nothing new. Reminders go at their time
   and never for cancelled or already started events (all-day events get none). If the server was asleep at 8 am on
   Monday, the digest goes out later that Monday, never twice in a week and never on another day.
 - **When Slack refuses:** the item is tried again later and the error shows under **Slack channel ID** ("Last try …
@@ -180,9 +184,9 @@ Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points
   `channel_not_found`; otherwise Slack's error code). The app waits 15 minutes before trying again, or tries at once
   when the channel ID changes. A post that works clears the error. On 429 it waits the `Retry-After` time (at most a
   minute), up to 3 tries.
-- **What's stored (V52):** `slack_channel_posts` (each posted key: `post:<id>`, `poll:<id>`,
-  `channel-event:<id>:<start>`, `digest:<ISO week>`, and when) and `slack_channel_errors` (the last error per channel).
-  No member data.
+- **What's stored (V52, V53):** `events.created_at` (V53; events from before it have none and are never announced),
+  `slack_channel_posts` (each posted key: `post:<id>`, `poll:<id>`, `new-event:<id>`, `channel-event:<id>:<start>`,
+  `digest:<ISO week>`, and when) and `slack_channel_errors` (the last error per channel). No member data.
 - Code: `SlackChannel` (the job, and the settings' status line through `Settings.Owner`), `SlackApi`; the screen is
   the generic Settings tab (a `TEXT` setting with a Save button).
 

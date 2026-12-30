@@ -60,15 +60,21 @@ class SlackChannelTest {
     database.db().update("INSERT INTO communication_polls(id,author_id,question,opens_at,closes_at,created_at) VALUES (?,?,?,?::timestamptz,?::timestamptz,?::timestamptz)",
         UUID.randomUUID(), author, question, opensAt, closesAt, opensAt);
   }
-  /** A one-hour event; check-in opens 4 hours before it starts. */
+  /** A one-hour event created before the switch went on; check-in opens 4 hours before it starts. */
   UUID event(String title, String startsAt, boolean mandatory) {
     UUID id = UUID.randomUUID();
     Instant start = Instant.parse(startsAt);
     database.db().update("""
-        INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,starts_at,ends_at,token_hash,created_by,mandatory,location)
-        VALUES (?,?,?,'Service',1,?,?,?,?,?,?,?,'Rudder 601')""", id, semester, title,
+        INSERT INTO events(id,semester_id,title,category,points,opens_at,closes_at,starts_at,ends_at,token_hash,created_by,mandatory,location,created_at)
+        VALUES (?,?,?,'Service',1,?,?,?,?,?,?,?,'Rudder 601','2026-11-01T00:00:00Z')""", id, semester, title,
         Timestamp.from(start.minusSeconds(4 * 3600)), Timestamp.from(start.plusSeconds(3600)),
         Timestamp.from(start), Timestamp.from(start.plusSeconds(3600)), "token-" + id, author, mandatory);
+    return id;
+  }
+  /** An event created at the given time. */
+  UUID created(String title, String startsAt, String createdAt) {
+    UUID id = event(title, startsAt, false);
+    database.db().update("UPDATE events SET created_at=?::timestamptz WHERE id=?", createdAt, id);
     return id;
   }
   void cancel(UUID event) {
@@ -143,6 +149,64 @@ class SlackChannelTest {
     at("2026-11-14T18:00:00Z");
     post("Two days ago", "body", "2026-11-12T17:00:00Z");
     assertEquals(0, job.run(), "a server that slept doesn't post what is more than a day old");
+  }
+
+  @Test void newEventsArePostedOnceWithTheirDayAndTime() {
+    UUID foodBank = created("Food bank & <friends>", "2026-11-18T15:00:00Z", "2026-11-10T17:30:00Z"); // Wednesday 9 am
+    UUID holiday = created("Day of service", "2026-11-21T06:00:00Z", "2026-11-10T17:40:00Z");
+    database.db().update("UPDATE events SET all_day=true WHERE id=?", holiday);
+    assertEquals(2, job.run());
+    assertEquals("*New event: Food bank &amp; &lt;friends&gt;*\nWednesday, Nov 18 at 9:00 am\n<https://points.example.org/events/" + foodBank
+        + "|Open in One Army Points>", slack.calls.getFirst().message().get("text").asString());
+    assertEquals("*New event: Day of service*\nSaturday, Nov 21, all day\n<https://points.example.org/events/" + holiday
+        + "|Open in One Army Points>", last());
+
+    assertEquals(0, job.run());
+    assertEquals(0, job(slack.api()).run(), "a restarted server doesn't post it again");
+    database.db().update("UPDATE events SET title='Food bank (moved)' WHERE id=?", foodBank);
+    assertEquals(0, job.run(), "an edit is not a new event");
+    assertEquals(2, slack.messages().size());
+  }
+
+  @Test void noNewEventPostForCalendarOnlyCancelledStartedOrOlderEvents() {
+    UUID calendarOnly = created("Tailgate", "2026-11-14T18:00:00Z", "2026-11-10T17:30:00Z");
+    database.db().update("UPDATE events SET kind='CALENDAR', category=NULL, points=0 WHERE id=?", calendarOnly);
+    cancel(created("Cancelled social", "2026-11-19T01:00:00Z", "2026-11-10T17:30:00Z"));
+    created("Yesterday's cleanup", "2026-11-09T18:00:00Z", "2026-11-10T17:30:00Z");
+    created("Before the switch", "2026-11-19T01:00:00Z", "2026-11-10T16:59:00Z");
+    UUID older = event("From before V53", "2026-11-19T01:00:00Z", false);
+    database.db().update("UPDATE events SET created_at=NULL WHERE id=?", older);
+    assertEquals(0, job.run());
+    assertTrue(slack.calls.isEmpty());
+
+    at("2026-11-12T18:00:00Z");
+    created("Created two days ago", "2026-11-20T01:00:00Z", "2026-11-10T18:00:00Z");
+    assertEquals(0, job.run(), "a server that slept doesn't post what is more than a day old");
+    assertEquals(0, recorded());
+  }
+
+  @Test void newEventsFollowTheSwitchAndQuietHours() {
+    created("Chapter meeting", "2026-11-18T01:00:00Z", "2026-11-10T17:30:00Z");
+    setting(Settings.SLACK_CHANNEL_ENABLED, "false", "2026-11-10T17:00:00Z");
+    assertEquals(0, job.run(), "switch off");
+    setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-10T17:45:00Z");
+    assertEquals(0, job.run(), "created before the switch went on again");
+    created("Food bank", "2026-11-18T15:00:00Z", "2026-11-10T17:50:00Z");
+    assertEquals(1, job.run());
+    assertEquals(List.of("New event: Food bank"), titles());
+
+    at("2026-11-11T05:00:00Z"); // 11 pm Central
+    created("Late addition", "2026-11-19T01:00:00Z", "2026-11-11T04:30:00Z");
+    assertEquals(0, job.run());
+    at("2026-11-11T13:00:00Z"); // 7 am
+    assertEquals(1, job.run());
+    assertEquals("New event: Late addition", titles().getLast());
+  }
+
+  @Test void theDatabaseRecordsWhenAnEventIsCreated() {
+    UUID id = event("Chapter meeting", "2026-11-18T01:00:00Z", false);
+    database.db().update("UPDATE events SET created_at=DEFAULT WHERE id=?", id);
+    assertNotNull(database.db().queryForObject("SELECT created_at FROM events WHERE id=?", Timestamp.class, id));
   }
 
   @Test void theWeeklyDigestListsTheWeeksEventsOnceFromMonday8am() {

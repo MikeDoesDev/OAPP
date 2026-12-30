@@ -28,17 +28,18 @@ import org.orgpoints.officer.Settings;
 
 /**
  * Announcements in one Slack channel (T39, D26): every two minutes, posts organization-wide news into the channel
- * officers chose: new bulletin posts, new polls, a weekly events digest (Monday 8 am Central) and a reminder before
- * events ("slack.channel_reminders": none, mandatory or every event). Never group posts, requests, points or anything
+ * officers chose: new bulletin posts, new polls, new events (T47), a weekly events digest (Monday 8 am Central) and a
+ * reminder before events ("slack.channel_reminders": none, mandatory or every event). Never group posts, requests, points or anything
  * about one member: alumni and non-members may be in the workspace (D6d, D14).
  *
  * <ul>
  *   <li><b>Off</b> without the server's Slack token, until "slack.channel_enabled" is on, and without a channel.</li>
- *   <li><b>Only what is new</b>: items from after the switch went on, and posts and polls from the last day
+ *   <li><b>Only what is new</b>: items from after the switch went on, and posts, polls and events from the last day
  *       ({@link Deliveries#FRESH}), so a server that slept never posts a backlog.</li>
  *   <li><b>Once each</b>: an item's key goes into {@code slack_channel_posts} before it is posted. If Slack refuses,
  *       the key is removed again so it is tried later, and nothing more is posted in that run.</li>
- *   <li><b>Quiet hours</b> ("push.quiet_hours"): posts and polls wait until 7 am; reminders go at their time.</li>
+ *   <li><b>Quiet hours</b> ("push.quiet_hours"): posts, polls and new events wait until 7 am; reminders go at their
+ *       time.</li>
  *   <li><b>Errors</b>: Slack's last error for the channel is kept and shown next to the setting. After one, the next
  *       try waits {@link #BACK_OFF}, so an app that isn't in the channel isn't retried every run.</li>
  * </ul>
@@ -139,6 +140,7 @@ public class SlackChannel implements Settings.Owner {
             SlackNotifications.text(publicUrl, "New poll: " + rs.getString("question"),
                 "Closes " + closes.atZone(PushCopy.CENTRAL).format(DATE) + " at " + PushCopy.time(closes), "/more/polls")));
       }, from, to, fresh, to);
+      newEvents(from, to, fresh, posts);
     }
     var semester = db.queryForList("SELECT id FROM semesters ORDER BY starts_on DESC NULLS LAST, name DESC LIMIT 1", UUID.class);
     if (!semester.isEmpty()) {
@@ -147,6 +149,24 @@ public class SlackChannel implements Settings.Owner {
     }
     posts.sort(Comparator.comparing(Post::at));
     return posts;
+  }
+
+  /**
+   * "New event: <name>" with its day and time, for an event created in the window: never a calendar-only event, a
+   * cancelled (closed) one or one that has already started (an officer adding a past event).
+   */
+  private void newEvents(Timestamp from, Timestamp to, Timestamp fresh, List<Post> posts) {
+    db.query("""
+        SELECT id, title, all_day, created_at, COALESCE(starts_at, opens_at) AS start FROM events
+        WHERE kind='POINTS' AND NOT closed AND created_at BETWEEN ? AND ? AND created_at > ?
+          AND COALESCE(starts_at, opens_at) > ?""", rs -> {
+      UUID id = rs.getObject("id", UUID.class);
+      Instant start = rs.getTimestamp("start").toInstant();
+      String day = start.atZone(PushCopy.CENTRAL).format(DATE);
+      posts.add(new Post("new-event:" + id, rs.getTimestamp("created_at").toInstant(),
+          SlackNotifications.text(publicUrl, "New event: " + rs.getString("title"),
+              rs.getBoolean("all_day") ? day + ", all day" : day + " at " + PushCopy.time(start), "/events/" + id)));
+    }, from, to, fresh, to);
   }
 
   /** One reminder "push.reminder_hours" before an event starts, never for a cancelled (closed) or started event. */

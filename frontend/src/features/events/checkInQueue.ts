@@ -25,7 +25,7 @@ export type PendingCheckIn = {
   code?: string | null;
   /** When it was saved, by this phone's clock. Only used to forget it after 12 hours; never sent. */
   savedAt: number;
-  /** For messages while the event itself can't be loaded, and for the point request link. */
+  /** For messages while the event itself can't be loaded. Both are '' when the link was opened with no signal (T48). */
   title: string;
   eventId: string;
   problem?: Problem;

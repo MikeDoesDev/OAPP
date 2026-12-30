@@ -33,10 +33,12 @@ export function useAcceptedHere(token: string, show: (result: CheckInResult) => 
   }, [token, show]);
 }
 
+/** The toast for a saved check-in the server recorded. */
 export function acceptedText(title: string, result: CheckInResult): string {
-  if (result.status === 'ALREADY_RECORDED') return `You’re already checked in to ${title}.`;
+  const event = title && ` to ${title}`; // '' when it was saved without knowing the event (T48)
+  if (result.status === 'ALREADY_RECORDED') return `You’re already checked in${event}.`;
   const n = result.awardedPoints;
-  return `You’re checked in to ${title}.` + (n ? ` ${n} ${n === 1 ? 'point' : 'points'} recorded.` : '');
+  return `You’re checked in${event}.` + (n ? ` ${n} ${n === 1 ? 'point' : 'points'} recorded.` : '');
 }
 
 /**
@@ -95,7 +97,7 @@ export function PendingCheckIns({path}: {path: string}) {
     <p className="notice pending-check-in" role="status">
       <CircleAlert size={16} aria-hidden="true" />
       <span>
-        Your saved check-in to {refused.title} wasn’t recorded. <Link to={'/check-in/' + refused.token}>See what to do</Link>
+        Your saved check-in{refused.title && ` to ${refused.title}`} wasn’t recorded. <Link to={'/check-in/' + refused.token}>See what to do</Link>
       </span>
     </p>
   );

@@ -93,8 +93,34 @@ unchanged: it decides the window, password and code by its own clock, and the ap
     sign-in page says a check-in is waiting.
   - Any other refusal shows the server's message. On other screens a line says "Your saved check-in to … wasn't
     recorded. See what to do", which opens the check-in page; the explanation shows there once.
-- **Not covered:** opening the check-in link with no signal at all. The app can't confirm who is signed in, so it
-  shows sign-in, and nothing is saved. The member scans again when they have signal.
+
+### Opened with no signal at all (T48)
+
+When a check-in link opens and the server can't be reached to say who is signed in, the phone saves the check-in for
+the member it remembers: "You're offline", who it is for, and **Confirm my attendance**. From there everything is T14
+above: the same queue, wording, sending and expiry. The code is `app/OfflineStart.tsx`,
+`features/events/OfflineCheckIn.tsx` and `features/auth/remembered.ts`.
+
+- **What the phone remembers:** `localStorage` key `oa-remembered-member`, the member's id and name, written after each
+  successful `/api/me`. It grants nothing: it opens no other screen and shows no member data. The check-in is still sent
+  only while that same member is signed in, and the server decides.
+- **When it is forgotten:** on sign-out, on any `401`, when the membership has ended (`403` from `/api/me`), and when
+  someone else signs in. Alumni are never remembered. Nor is anyone who unticked **Keep me signed in**: the sign-in page
+  notes that choice on the phone (`oa-shared-device`) until a sign-in with it ticked. The server doesn't tell the app
+  about the choice, so a session started unticked before T48 went live is remembered until it ends.
+- **Not you?** On a shared phone this saves nothing, takes back a check-in saved a moment ago by mistake, and explains
+  what to do. A check-in the member saved earlier stays.
+- **The event isn't known offline,** so the saved entry has no event name or id (`''`), and messages leave the name out.
+  - **Password:** the page says one may be needed. The server refuses the first send, and the check-in page asks for it.
+    That uses one of the member's five tries.
+  - **Saved before check-in opened:** the server refuses it like a closed one. The page says it was too early and lets
+    the member confirm once check-in opens.
+  - **Code on a screen:** it still expires after the usual 90 seconds, so the member often has to scan again.
+- **Any other screen, or nobody remembered:** a plain "You're offline" page with **Try again**. It also opens by itself
+  when signal returns. A server that answers with an error still shows the sign-in page with that error.
+- **Not covered:** a phone (or browser) that has never opened the app. Nothing is stored there yet, so the link can't
+  open and nothing can be saved. On an iPhone the home-screen app and Safari store things separately, and a scanned code
+  opens in Safari, so the member must have signed in there.
 
 Tokens are 256-bit random values stored hashed. **Replace link** (decision D11: any officer who runs that event's
 category, after a warning) turns off the old link and every printed QR code. A lasting QR code isn't proof of

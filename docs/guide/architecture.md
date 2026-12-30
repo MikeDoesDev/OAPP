@@ -143,7 +143,8 @@ Details: [officer-portal-and-positions.md](officer-portal-and-positions.md),
 - A small service worker (`frontend/public/sw.js`) keeps the app's own files so it draws itself with no signal. It
   never stores member data or anything from `/api`. Once it has a saved page it answers with it at once and refreshes
   the copy in the background (T24), so a reopened app never waits on a sleeping server; a new release therefore
-  shows from the open after the one that downloaded it.
+  shows from the open after the one that downloaded it. A page is saved only together with the scripts and styles it
+  names (T48), so the app starts with no signal even if it was opened only once or a new release has just come out.
 - Browser caching (`StaticFileCaching`): files under `/assets/` are named after their content by the build, so
   browsers keep them for a year without asking again. The app shell (`/index.html`, which `/` and every screen address
   return), `sw.js` and `manifest.json` are `no-cache`: kept, but checked with the server on every load (a small

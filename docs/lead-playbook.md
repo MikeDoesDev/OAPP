@@ -196,7 +196,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   section. **V53 `events.created_at`** (two statements, so old events stay NULL and are never posted). It waits for
   Mike's backup and merges after the 8.1 PRs. After it merges, an officer switches channel reminders to "Every event".
 - **Launch (Mike, 30 Dec): members in about two weeks.** Written: [guide/member-guide.md](guide/member-guide.md) and
-  [launch-plan.md](launch-plan.md) (proposed date Tue 12 January, code freeze Fri 8 January; Mike confirms). Each also
+  [launch-plan.md](launch-plan.md) (launch Tue 12 January, confirmed by Mike; code freeze Fri 8 January). Each also
   has a private page of Mike's: the guide `279edc56-15c1-449c-be72-bbc59180e838` and the plan
   `ef73b173-be5e-4f18-9913-d3af32867dce`. When a file changes, change its page too (`edit_version`): drop the
   "January" marks as each PR ships, and tick plan items as they're done.

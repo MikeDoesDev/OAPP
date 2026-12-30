@@ -1,8 +1,8 @@
 # Launch plan: members on the app by mid-January 2027
 
-Written 30 December 2026 by the lead. Mike wants to launch in about two weeks. This plan aims for **Tuesday 12
-January**: general meetings are on Tuesdays, so people can sign up in the room. Mike confirms the date; if it moves,
-every date below moves with it.
+Written 30 December 2026 by the lead. The launch is **Tuesday 12
+January**: general meetings are on Tuesdays, so people can sign up in the room (Mike confirmed the
+date on 30 December). If it moves, every date below moves with it.
 
 **The short version:** the app already does what members need. What stands between today and launch is mostly setup, not
 code: publishing the Google sign-in, the semester and roster, and a few officer switches. New code stops on **Friday 8

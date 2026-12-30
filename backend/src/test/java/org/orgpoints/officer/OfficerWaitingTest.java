@@ -114,7 +114,10 @@ class OfficerWaitingTest {
 
   @Test void theGdRoleCountsGdRequestsWithoutTheSwitch() {
     var service = officerIn("Sid Service", "service");
-    database.db().update("INSERT INTO responsibilities (id, member_id, role, ends_on, granted_by) VALUES (?, ?, 'gd_marketing', DATE '2026-12-13', ?)",
+    // Ends two weeks from today in Central time (the clock Responsibilities checks), so the role is live on any run date.
+    database.db().update("""
+        INSERT INTO responsibilities (id, member_id, role, ends_on, granted_by)
+        VALUES (?, ?, 'gd_marketing', (now() AT TIME ZONE 'America/Chicago')::date + 14, ?)""",
         UUID.randomUUID(), service.id(), service.id());
     assertEquals(1L, waiting(service).get("gd"));
   }

@@ -190,9 +190,10 @@ channel.
   hours (10 pm to 7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late. A new
   event is announced once, when it is created; editing it later posts nothing new. Alerts go at their time, and never
   for calendar-only, all-day, cancelled or already started events, nor for an event created less than the reminder
-  time before it starts (its new-event post covers it). A moved event gets a fresh alert. If the server was asleep at
-  8 am, the morning update goes out later that day without the events that have already ended, never twice in a day
-  and never on another day.
+  time before it starts (its new-event post covers it). An alert posted more than 15 minutes late (after the server
+  slept or Slack's back-off) says "⏰ Starting soon" instead of the hours. A moved event gets a fresh alert. If the
+  server was asleep at 8 am, the morning update goes out later that day without the events that have already ended,
+  never twice in a day and never on another day.
 - **When Slack refuses:** the item is tried again later and the error shows under **Slack channel ID** ("Last try …
   failed: The app isn't in that channel: invite it with /invite @One Army Points" for `not_in_channel` or
   `channel_not_found`; otherwise Slack's error code). The app waits 15 minutes before trying again, or tries at once

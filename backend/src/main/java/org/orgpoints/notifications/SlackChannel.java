@@ -188,7 +188,7 @@ public class SlackChannel implements Settings.Owner {
           AND COALESCE(starts_at, opens_at) > ? AND COALESCE(starts_at, opens_at) BETWEEN ? AND ?
           AND (created_at IS NULL OR created_at <= COALESCE(starts_at, opens_at) - make_interval(hours => ?))""", rs -> {
       var event = event(rs);
-      posts.add(new Post("channel-event:" + event.id() + ":" + event.start(), event.start().minus(ahead), SlackEventMessages.alert(publicUrl, event, hours)));
+      posts.add(new Post("channel-event:" + event.id() + ":" + event.start(), event.start().minus(ahead), SlackEventMessages.alert(publicUrl, event, hours, now)));
     }, semester, which.equals("ALL"), Timestamp.from(now), alertFrom, alertTo, hours);
   }
 

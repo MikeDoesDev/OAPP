@@ -57,16 +57,29 @@ class SlackEventMessagesTest {
   }
 
   @Test void theAlertBeforeAnEvent() {
-    var message = SlackEventMessages.alert(APP, event("Chapter meeting", "2026-11-18T18:00", "2026-11-18T19:30", true, "Rudder 601"), 2);
+    var message = SlackEventMessages.alert(APP, event("Chapter meeting", "2026-11-18T18:00", "2026-11-18T19:30", true, "Rudder 601"), 2, central("2026-11-18T16:00"));
     assertEquals("Chapter meeting starts at 6:00 pm", message.text());
     assertBlocks("""
         [{"type":"header","text":{"type":"plain_text","text":"⏰ Starting in 2 hours","emoji":true}},
          {"type":"section","text":{"type":"mrkdwn","text":"*Chapter meeting* · Mandatory\\n6:00 pm · Rudder 601"}},
          {"type":"actions","elements":[{"type":"button","text":{"type":"plain_text","text":"Open event"},
            "url":"https://points.example.org/events/00000000-0000-0000-0000-000000000047"}]}]""", message);
-    var noPlace = SlackEventMessages.alert(APP, event("Social", "2026-11-18T18:00", "2026-11-18T19:30", false, null), 1);
+    var noPlace = SlackEventMessages.alert(APP, event("Social", "2026-11-18T18:00", "2026-11-18T19:30", false, null), 1, central("2026-11-18T17:00"));
     assertEquals("*Social*\n6:00 pm", section(noPlace, 1));
     assertEquals("⏰ Starting in 1 hour", section(noPlace, 0), "the reminder time officers chose, singular for one");
+  }
+
+  @Test void aLateAlertSaysStartingSoon() {
+    var meeting = event("Chapter meeting", "2026-11-18T18:00", "2026-11-18T19:30", true, "Rudder 601");
+    assertEquals("⏰ Starting in 2 hours", section(SlackEventMessages.alert(APP, meeting, 2, central("2026-11-18T16:10")), 0));
+    assertEquals("⏰ Starting in 2 hours", section(SlackEventMessages.alert(APP, meeting, 2, central("2026-11-18T16:15")), 0), "15 minutes late: still on time");
+    assertEquals("⏰ Starting soon", section(SlackEventMessages.alert(APP, meeting, 2, central("2026-11-18T16:16")), 0));
+    assertEquals("⏰ Starting soon", section(SlackEventMessages.alert(APP, meeting, 2, central("2026-11-18T17:40")), 0));
+    assertEquals("⏰ Starting in 1 hour", section(SlackEventMessages.alert(APP, meeting, 1, central("2026-11-18T17:15")), 0));
+    var late = SlackEventMessages.alert(APP, meeting, 1, central("2026-11-18T17:16"));
+    assertEquals("⏰ Starting soon", section(late, 0));
+    assertEquals("*Chapter meeting* · Mandatory\n6:00 pm · Rudder 601", section(late, 1), "the rest stays the same");
+    assertEquals("Chapter meeting starts at 6:00 pm", late.text());
   }
 
   @Test void theMorningUpdateListsTodaysEvents() {

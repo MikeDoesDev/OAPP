@@ -1,5 +1,6 @@
 package org.orgpoints.notifications;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -17,6 +18,8 @@ import java.util.UUID;
 final class SlackEventMessages {
   /** At most this many events are listed in each part of the morning update, then "…and N more". */
   static final int LISTED = 8;
+  /** An alert posted this much later than its time no longer says how long is left. */
+  static final Duration LATE = Duration.ofMinutes(15);
   private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US);
   private static final DateTimeFormatter HEADER_DATE = DateTimeFormatter.ofPattern("EEEE MMM d", Locale.US);
   private static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEEE", Locale.US);
@@ -69,10 +72,14 @@ final class SlackEventMessages {
     return new SlackApi.Message(escape(preview), blocks);
   }
 
-  /** "⏰ Starting in 2 hours" (or "1 hour"): the alert the given number of hours before an event. */
-  static SlackApi.Message alert(String publicUrl, Event event, int hours) {
+  /**
+   * "⏰ Starting in 2 hours" (or "1 hour"): the alert the given number of hours before an event. Posted more than
+   * {@link #LATE} after that (a server that slept, or Slack's back-off), it says "⏰ Starting soon" instead.
+   */
+  static SlackApi.Message alert(String publicUrl, Event event, int hours, Instant now) {
+    boolean late = Duration.between(now, event.start()).compareTo(Duration.ofHours(hours).minus(LATE)) < 0;
     return message(event.title() + " starts at " + PushCopy.time(event.start()),
-        header("⏰ Starting in " + hours + (hours == 1 ? " hour" : " hours")),
+        header(late ? "⏰ Starting soon" : "⏰ Starting in " + hours + (hours == 1 ? " hour" : " hours")),
         section(name(event) + "\n" + PushCopy.time(event.start()) + place(event)),
         button("Open event", link(publicUrl, "/events/" + event.id())));
   }

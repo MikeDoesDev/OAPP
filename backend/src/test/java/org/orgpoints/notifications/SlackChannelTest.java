@@ -342,6 +342,15 @@ class SlackChannelTest {
     assertEquals("⏰ Starting in 1 hour", block(0), "officers' reminder time, singular for one");
   }
 
+  @Test void anAlertPostedLateSaysStartingSoon() {
+    setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-10T14:30:00Z");
+    event("Chapter meeting", "2026-11-10T20:00:00Z", true); // 2 pm: alert due at noon
+    at("2026-11-10T19:00:00Z"); // the server slept until 1 pm
+    assertEquals(1, job.run());
+    assertEquals("⏰ Starting soon", block(0));
+    assertEquals("Chapter meeting starts at 2:00 pm", titles().getLast());
+  }
+
   @Test void theNewDefaultIsEveryEventButASavedChoiceStays() {
     setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-10T14:30:00Z");
     event("Social", "2026-11-10T20:00:00Z", false);

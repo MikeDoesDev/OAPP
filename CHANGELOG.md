@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Officers see each new event in the #oapp Slack channel, with its day and time, as soon as it is created (not calendar-only or cancelled events) (T47, [MikeDoesDev/OAPP#69](https://github.com/MikeDoesDev/OAPP/pull/69))
 - The QR image, goal-deadline and invitation tests give the same result on any run and any date: the QR code is read as a clean barcode, and the browser tests date their demo data from a pinned clock (T46, [MikeDoesDev/OAPP#65](https://github.com/MikeDoesDev/OAPP/pull/65))
 
 ## v0.7.3 (10 December 2026)

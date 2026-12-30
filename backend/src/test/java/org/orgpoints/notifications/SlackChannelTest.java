@@ -14,9 +14,10 @@ import org.orgpoints.TestDatabase;
 import org.orgpoints.notifications.FakeSlack.Answer;
 import org.orgpoints.officer.Settings;
 import org.orgpoints.platform.AuditLog;
+import tools.jackson.databind.JsonNode;
 
 /**
- * T39: organization-wide news in one Slack channel, once each, nothing personal. The clock starts at noon Central on
+ * T39 and T47: organization-wide news in one Slack channel, once each, nothing personal. The clock starts at noon Central on
  * Tuesday 10 November 2026; the switch went on at 11 am. Slack is a fake server on localhost.
  */
 class SlackChannelTest {
@@ -80,9 +81,22 @@ class SlackChannelTest {
   void cancel(UUID event) {
     database.db().update("UPDATE events SET closed=true, closed_at=? WHERE id=?", Timestamp.from(database.clock().instant()), event);
   }
-  /** The bold first line of each message posted, in order. */
+  /** Each message posted, in order: the preview of a message in blocks, otherwise its bold first line. */
   List<String> titles() {
-    return slack.messages().stream().map(m -> m.substring(m.indexOf(':') + 1, m.indexOf('\n')).replace("*", "")).toList();
+    return posted().stream().map(m -> {
+      String text = m.get("text").asString();
+      return m.has("blocks") ? text : text.substring(0, text.indexOf('\n')).replace("*", "");
+    }).toList();
+  }
+  List<JsonNode> posted() {
+    return slack.calls.stream().filter(c -> c.method().equals("chat.postMessage")).map(FakeSlack.Call::message).toList();
+  }
+  /** The text of one block of the last message. */
+  String block(int index) {
+    return posted().getLast().get("blocks").get(index).get("text").get("text").asString();
+  }
+  int recordedKey(String key) {
+    return database.db().queryForObject("SELECT count(*) FROM slack_channel_posts WHERE source_key=?", Integer.class, key);
   }
   String last() {
     var messages = slack.messages();
@@ -151,21 +165,22 @@ class SlackChannelTest {
     assertEquals(0, job.run(), "a server that slept doesn't post what is more than a day old");
   }
 
-  @Test void newEventsArePostedOnceWithTheirDayAndTime() {
+  @Test void newEventsArePostedOnceInBlocks() {
     UUID foodBank = created("Food bank & <friends>", "2026-11-18T15:00:00Z", "2026-11-10T17:30:00Z"); // Wednesday 9 am
     UUID holiday = created("Day of service", "2026-11-21T06:00:00Z", "2026-11-10T17:40:00Z");
     database.db().update("UPDATE events SET all_day=true WHERE id=?", holiday);
     assertEquals(2, job.run());
-    assertEquals("*New event: Food bank &amp; &lt;friends&gt;*\nWednesday, Nov 18 at 9:00 am\n<https://points.example.org/events/" + foodBank
-        + "|Open in One Army Points>", slack.calls.getFirst().message().get("text").asString());
-    assertEquals("*New event: Day of service*\nSaturday, Nov 21, all day\n<https://points.example.org/events/" + holiday
-        + "|Open in One Army Points>", last());
+    assertEquals(List.of("New event: Food bank &amp; &lt;friends&gt;, Wednesday at 9:00 am", "New event: Day of service, Saturday, all day"), titles());
+    var first = posted().getFirst();
+    assertEquals("📅 New event added", first.get("blocks").get(0).get("text").get("text").asString());
+    assertEquals("*Food bank &amp; &lt;friends&gt;*\nWednesday, Nov 18 · 9:00–10:00 am\nRudder 601", first.get("blocks").get(1).get("text").get("text").asString());
+    assertEquals("https://points.example.org/events/" + foodBank, first.get("blocks").get(2).get("elements").get(0).get("url").asString());
 
     assertEquals(0, job.run());
     assertEquals(0, job(slack.api()).run(), "a restarted server doesn't post it again");
     database.db().update("UPDATE events SET title='Food bank (moved)' WHERE id=?", foodBank);
     assertEquals(0, job.run(), "an edit is not a new event");
-    assertEquals(2, slack.messages().size());
+    assertEquals(2, posted().size());
   }
 
   @Test void noNewEventPostForCalendarOnlyCancelledStartedOrOlderEvents() {
@@ -177,12 +192,12 @@ class SlackChannelTest {
     UUID older = event("From before V53", "2026-11-19T01:00:00Z", false);
     database.db().update("UPDATE events SET created_at=NULL WHERE id=?", older);
     assertEquals(0, job.run());
-    assertTrue(slack.calls.isEmpty());
+    assertTrue(slack.calls.isEmpty(), "events from before the migration (no created_at) are never announced");
 
     at("2026-11-12T18:00:00Z");
     created("Created two days ago", "2026-11-20T01:00:00Z", "2026-11-10T18:00:00Z");
     assertEquals(0, job.run(), "a server that slept doesn't post what is more than a day old");
-    assertEquals(0, recorded());
+    assertTrue(slack.calls.isEmpty());
   }
 
   @Test void newEventsFollowTheSwitchAndQuietHours() {
@@ -193,14 +208,14 @@ class SlackChannelTest {
     assertEquals(0, job.run(), "created before the switch went on again");
     created("Food bank", "2026-11-18T15:00:00Z", "2026-11-10T17:50:00Z");
     assertEquals(1, job.run());
-    assertEquals(List.of("New event: Food bank"), titles());
+    assertEquals(List.of("New event: Food bank, Wednesday at 9:00 am"), titles());
 
     at("2026-11-11T05:00:00Z"); // 11 pm Central
     created("Late addition", "2026-11-19T01:00:00Z", "2026-11-11T04:30:00Z");
     assertEquals(0, job.run());
     at("2026-11-11T13:00:00Z"); // 7 am
     assertEquals(1, job.run());
-    assertEquals("New event: Late addition", titles().getLast());
+    assertEquals("New event: Late addition, Wednesday at 7:00 pm", titles().getLast());
   }
 
   @Test void theDatabaseRecordsWhenAnEventIsCreated() {
@@ -209,81 +224,114 @@ class SlackChannelTest {
     assertNotNull(database.db().queryForObject("SELECT created_at FROM events WHERE id=?", Timestamp.class, id));
   }
 
-  @Test void theWeeklyDigestListsTheWeeksEventsOnceFromMonday8am() {
+  @Test void theMorningUpdateListsTodaysEventsOnceFrom8am() {
     setting(Settings.SLACK_CHANNEL_REMINDERS, "OFF", "2026-11-01T00:00:00Z");
-    event("Chapter meeting", "2026-11-17T01:00:00Z", true); // Monday 16th, 7 pm
+    event("Chapter meeting", "2026-11-12T01:00:00Z", true); // Wednesday 11th, 7 pm
+    UUID tailgate = event("Tailgate", "2026-11-11T18:00:00Z", false); // noon, calendar-only
+    database.db().update("UPDATE events SET kind='CALENDAR', category=NULL, points=0 WHERE id=?", tailgate);
+    cancel(event("Cancelled social", "2026-11-11T23:00:00Z", false));
+    event("Thursday", "2026-11-12T15:00:00Z", false);
+
+    at("2026-11-11T13:59:00Z"); // Wednesday 7:59 am
+    assertEquals(0, job.run());
+    at("2026-11-11T14:00:00Z");
+    assertEquals(1, job.run());
+    assertEquals(List.of("Today: 2 events"), titles());
+    assertEquals("☀️ Today, Wednesday, Nov 11", block(0));
+    assertEquals("*Tailgate*\n12:00–1:00 pm · Rudder 601", block(1), "calendar-only events are listed");
+    assertEquals("*Chapter meeting* · Mandatory\n7:00–8:00 pm · Rudder 601", block(2));
+    assertEquals(4, posted().getLast().get("blocks").size(), "no week on a Wednesday");
+    at("2026-11-11T20:00:00Z");
+    assertEquals(0, job.run(), "once a day");
+
+    at("2026-11-13T14:00:00Z"); // Friday: nothing today
+    assertEquals(0, job.run());
+    assertEquals(1, recordedKey("morning:2026-11-13"), "an empty day uses up its key, so an event added later that day doesn't start one");
+    created("Late addition", "2026-11-13T23:00:00Z", "2026-11-13T14:01:00Z");
+    at("2026-11-13T14:02:00Z");
+    assertEquals(1, job.run());
+    assertEquals("New event: Late addition, Friday at 5:00 pm", titles().getLast());
+  }
+
+  @Test void onMondaysTheMorningUpdateAddsTheRestOfTheWeek() {
+    setting(Settings.SLACK_CHANNEL_REMINDERS, "OFF", "2026-11-01T00:00:00Z");
     event("Food bank", "2026-11-18T15:00:00Z", false); // Wednesday 9 am
-    UUID cancelled = event("Cancelled social", "2026-11-19T01:00:00Z", false);
-    cancel(cancelled);
-    event("Last Sunday", "2026-11-16T05:00:00Z", false); // Sunday 15th, 11 pm: last week
-    event("Next Monday", "2026-11-23T07:00:00Z", false); // Monday 23rd, 1 am: next week
-    database.db().update("UPDATE events SET location=NULL WHERE title='Food bank'");
-
-    at("2026-11-16T13:59:00Z"); // Monday 7:59 am
-    assertEquals(0, job.run());
-    at("2026-11-16T14:00:00Z");
+    event("Next Monday", "2026-11-23T15:00:00Z", false);
+    at("2026-11-16T14:00:00Z"); // Monday 8 am, nothing today
     assertEquals(1, job.run());
-    assertEquals("""
-        *This week's events*
-        • *Chapter meeting*: Monday 7:00 pm, Rudder 601 · Mandatory
-        • *Food bank*: Wednesday 9:00 am
-        <https://points.example.org/events|Open in One Army Points>""", last());
-    at("2026-11-16T20:00:00Z");
-    assertEquals(0, job.run(), "once a week");
-    assertEquals(1, database.db().queryForObject("SELECT count(*) FROM slack_channel_posts WHERE source_key='digest:2026-W47'", Integer.class));
+    assertEquals(List.of("This week: 1 event"), titles());
+    assertEquals("📆 Rest of the week", block(0));
+    assertEquals("• *Food bank* · Wed 9:00 am", block(1));
 
-    at("2026-11-23T14:00:00Z"); // a week with only "Next Monday"
+    event("Chapter meeting", "2026-11-24T01:00:00Z", true); // Monday 23rd, 7 pm
+    at("2026-11-23T14:00:00Z");
     assertEquals(1, job.run());
-    assertTrue(last().contains("Next Monday"));
-    at("2026-11-30T14:00:00Z"); // an empty week
-    assertEquals(0, job.run());
-    assertEquals(1, database.db().queryForObject("SELECT count(*) FROM slack_channel_posts WHERE source_key='digest:2026-W49'", Integer.class),
-        "an empty week uses up its digest, so an event added later that day doesn't start one");
-    event("Late addition", "2026-12-02T00:00:00Z", false);
-    assertEquals(0, job.run());
-    assertEquals(2, slack.messages().size());
+    assertEquals("Today: 2 events", titles().getLast());
+    assertEquals("☀️ Today, Monday, Nov 23", block(0));
+    assertEquals(List.of("header", "section", "section", "actions"),
+        posted().getLast().get("blocks").valueStream().map(b -> b.get("type").asString()).toList(), "no events later that week: no week part");
   }
 
-  @Test void aSleepingServerCatchesUpOnTheDigestThatDayButNotLater() {
+  @Test void aSleepingServerCatchesUpOnTheMorningUpdateThatDayButNotLater() {
     setting(Settings.SLACK_CHANNEL_REMINDERS, "OFF", "2026-11-01T00:00:00Z");
-    event("Chapter meeting", "2026-11-18T01:00:00Z", true);
-    at("2026-11-16T22:00:00Z"); // Monday 4 pm
+    event("Chapter meeting", "2026-11-12T01:00:00Z", true);
+    event("Chapter meeting 2", "2026-11-13T01:00:00Z", true);
+    at("2026-11-11T22:00:00Z"); // Wednesday 4 pm
     assertEquals(1, job.run());
-    event("Chapter meeting 2", "2026-11-25T01:00:00Z", true);
-    at("2026-11-24T14:00:00Z"); // asleep all of Monday 23rd: no digest on Tuesday
+    at("2026-11-13T14:00:00Z"); // asleep all of Thursday: nothing about Thursday on Friday
     assertEquals(0, job.run());
-    assertEquals(0, database.db().queryForObject("SELECT count(*) FROM slack_channel_posts WHERE source_key='digest:2026-W48'", Integer.class));
+    assertEquals(0, recordedKey("morning:2026-11-12"));
 
-    setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-30T15:00:00Z"); // switched on Monday 9 am
-    event("Chapter meeting 3", "2026-12-02T01:00:00Z", true);
-    at("2026-11-30T16:00:00Z");
-    assertEquals(0, job.run(), "this week's digest was due before the switch went on");
+    setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-16T15:00:00Z"); // switched on Monday 9 am
+    event("Chapter meeting 3", "2026-11-17T01:00:00Z", true);
+    at("2026-11-16T16:00:00Z");
+    assertEquals(0, job.run(), "today's update was due before the switch went on");
   }
 
-  @Test void remindersFollowTheSettingAndNeverCancelledOrStartedEvents() {
-    setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-10T12:00:00Z");
-    event("Chapter meeting", "2026-11-10T20:00:00Z", true); // 2 pm: reminder at noon
+  @Test void alertsGoTwoHoursBeforeEveryEventByDefault() {
+    setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-10T14:30:00Z"); // 8:30 am, after the morning update
+    UUID meeting = event("Chapter meeting", "2026-11-10T20:00:00Z", true); // 2 pm: alert at noon
     event("Social", "2026-11-10T20:00:00Z", false);
     cancel(event("Cancelled meeting", "2026-11-10T20:00:00Z", true));
     event("Started meeting", "2026-11-10T17:59:00Z", true);
+    UUID tailgate = event("Tailgate", "2026-11-10T20:00:00Z", false);
+    database.db().update("UPDATE events SET kind='CALENDAR', category=NULL, points=0 WHERE id=?", tailgate);
+    UUID allDay = event("Day of service", "2026-11-10T20:00:00Z", false);
+    database.db().update("UPDATE events SET all_day=true WHERE id=?", allDay);
 
-    assertEquals(1, job.run(), "mandatory only, by default");
-    UUID meeting = database.db().queryForObject("SELECT id FROM events WHERE title='Chapter meeting'", UUID.class);
-    assertEquals("*Reminder: Chapter meeting*\nToday at 2:00 pm in Rudder 601 · Mandatory\n<https://points.example.org/events/" + meeting
-        + "|Open in One Army Points>", last());
-    setting(Settings.SLACK_CHANNEL_REMINDERS, "ALL", "2026-11-10T18:00:00Z");
+    assertEquals(2, job.run(), "every event by default");
+    assertEquals(List.of("Chapter meeting starts at 2:00 pm", "Social starts at 2:00 pm"), titles().stream().sorted().toList());
+    var alert = posted().stream().filter(m -> m.get("text").asString().startsWith("Chapter")).findFirst().orElseThrow();
+    assertEquals("⏰ Starting in 2 hours", alert.get("blocks").get(0).get("text").get("text").asString());
+    assertEquals("*Chapter meeting* · Mandatory\n2:00 pm · Rudder 601", alert.get("blocks").get(1).get("text").get("text").asString());
+    assertEquals("https://points.example.org/events/" + meeting, alert.get("blocks").get(2).get("elements").get(0).get("url").asString());
+
+    at("2026-11-10T18:10:00Z");
+    created("Late addition", "2026-11-10T20:05:00Z", "2026-11-10T18:06:00Z");
     assertEquals(1, job.run());
-    assertEquals("Reminder: Social", titles().getLast());
-    setting(Settings.SLACK_CHANNEL_REMINDERS, "OFF", "2026-11-10T18:00:00Z");
-    event("Another meeting", "2026-11-10T19:00:00Z", true);
-    assertEquals(0, job.run());
-    assertEquals(2, slack.messages().size());
+    assertEquals("New event: Late addition, Tuesday at 2:05 pm", titles().getLast(), "created less than 2 hours ahead: no alert");
 
-    setting(Settings.SLACK_CHANNEL_REMINDERS, "MANDATORY", "2026-11-10T18:00:00Z");
-    at("2026-11-11T10:30:00Z"); // 4:30 am Central: reminders don't wait for quiet hours
+    database.db().update("UPDATE events SET starts_at='2026-11-10T20:30:00Z' WHERE id=?", meeting);
+    at("2026-11-10T18:30:00Z");
+    assertEquals(1, job.run());
+    assertEquals("Chapter meeting starts at 2:30 pm", titles().getLast(), "a moved event gets a fresh alert");
+
+    setting(Settings.SLACK_CHANNEL_REMINDERS, "MANDATORY", "2026-11-10T18:30:00Z");
+    event("Another social", "2026-11-10T20:40:00Z", false);
+    event("Another meeting", "2026-11-10T20:40:00Z", true);
+    at("2026-11-10T18:40:00Z");
+    assertEquals(1, job.run());
+    assertEquals("Another meeting starts at 2:40 pm", titles().getLast());
+    setting(Settings.SLACK_CHANNEL_REMINDERS, "OFF", "2026-11-10T18:40:00Z");
+    event("Third meeting", "2026-11-10T20:50:00Z", true);
+    at("2026-11-10T18:50:00Z");
+    assertEquals(0, job.run());
+
+    setting(Settings.SLACK_CHANNEL_REMINDERS, "ALL", "2026-11-10T18:50:00Z");
+    at("2026-11-11T10:30:00Z"); // 4:30 am Central: alerts don't wait for quiet hours
     event("Sunrise run", "2026-11-11T12:30:00Z", true);
     assertEquals(1, job.run());
-    assertTrue(last().contains("Today at 6:30 am in Rudder 601"));
+    assertEquals("*Sunrise run* · Mandatory\n6:30 am · Rudder 601", block(1));
   }
 
   @Test void nothingFromGroupsRequestsOrPointsIsEverPosted() {
@@ -350,7 +398,7 @@ class SlackChannelTest {
     database.db().update("DELETE FROM settings");
     assertFalse(settings.flag(Settings.SLACK_CHANNEL_ENABLED));
     assertEquals("", settings.get(Settings.SLACK_CHANNEL_ID));
-    assertEquals("MANDATORY", settings.get(Settings.SLACK_CHANNEL_REMINDERS));
+    assertEquals("ALL", settings.get(Settings.SLACK_CHANNEL_REMINDERS), "every event, for new installs");
 
     for (String bad : List.of("c0123abcd", "U0123ABCD", "C01", "C0123 ABCD", "#oapp")) {
       var refused = assertThrows(org.orgpoints.platform.ApiException.class, () -> settings.set(officer, Settings.SLACK_CHANNEL_ID, bad));

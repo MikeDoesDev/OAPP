@@ -50,16 +50,16 @@ class SlackChannelSettingsPermissionTest {
 
     assertEquals(HttpStatus.FORBIDDEN, refused("alex.member@example.com", Settings.SLACK_CHANNEL_ENABLED, "true"));
     assertEquals(HttpStatus.FORBIDDEN, refused("olivia.officer@example.com", Settings.SLACK_CHANNEL_ID, "C0123ABCD"));
-    assertEquals(HttpStatus.FORBIDDEN, refused("olivia.officer@example.com", Settings.SLACK_CHANNEL_REMINDERS, "ALL"));
+    assertEquals(HttpStatus.FORBIDDEN, refused("olivia.officer@example.com", Settings.SLACK_CHANNEL_REMINDERS, "MANDATORY"));
     assertFalse(settings.flag(Settings.SLACK_CHANNEL_ENABLED));
     assertEquals("", settings.get(Settings.SLACK_CHANNEL_ID));
 
     controller.setSetting(user("andrew.admin@example.com"), Settings.SLACK_CHANNEL_ENABLED, new PolicyController.SettingValue("true"));
     controller.setSetting(user("andrew.admin@example.com"), Settings.SLACK_CHANNEL_ID, new PolicyController.SettingValue("C0123ABCD"));
-    controller.setSetting(user("andrew.admin@example.com"), Settings.SLACK_CHANNEL_REMINDERS, new PolicyController.SettingValue("ALL"));
+    controller.setSetting(user("andrew.admin@example.com"), Settings.SLACK_CHANNEL_REMINDERS, new PolicyController.SettingValue("MANDATORY"));
     assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, refused("andrew.admin@example.com", Settings.SLACK_CHANNEL_ID, "#oapp"));
     assertEquals(List.of("Post announcements in a Slack channel: Off → On", "Slack channel ID: Not set → C0123ABCD",
-        "Event reminders in the channel: Mandatory events → Every event"),
+        "Event reminders in the channel: Every event → Mandatory events"),
         database.db().queryForList("SELECT detail FROM audit_log WHERE action='SETTING_CHANGED' ORDER BY created_at", String.class));
   }
 }

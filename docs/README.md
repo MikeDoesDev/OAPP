@@ -3,8 +3,14 @@
 How the app works **today**. If a page here disagrees with the code, the code wins: fix the page. History (release
 notes, hand-offs, old plans) is in [archive/](archive/README.md).
 
+## For everyone who uses the app
+
+- [guide/member-guide.md](guide/member-guide.md): **the member guide**: every feature, what it does and how to use it,
+  for members, officers and alumni, and what the app posts in Slack.
+
 ## Plan and decisions
 
+- [launch-plan.md](launch-plan.md): the dated checklist to launch to members in January 2027.
 - [../CONTRIBUTING.md](../CONTRIBUTING.md): for new contributors: running the app, branches, pull requests, the
   Definition of Done and the privacy rules.
 - [delivery-plan.md](delivery-plan.md): the December 2026 delivery plan: how we work, the deploy checklist, the

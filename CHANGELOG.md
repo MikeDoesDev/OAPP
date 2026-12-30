@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- A member guide covers every feature, for members, officers and alumni, and what the app posts in Slack
 - The project is open to contributors: a contributing guide, issue templates and starter issues (T45)
 
 ## v0.7.3 (10 December 2026)

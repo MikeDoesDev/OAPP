@@ -11,6 +11,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 ## Unreleased
 
 - On phones, the Events view switch spans the whole row with five equal segments, and Today and the date arrows sit on the row below the date (T41, [MikeDoesDev/OAPP#66](https://github.com/MikeDoesDev/OAPP/pull/66))
+- The QR image, goal-deadline and invitation tests give the same result on any run and any date: the QR code is read as a clean barcode, and the browser tests date their demo data from a pinned clock (T46, [MikeDoesDev/OAPP#65](https://github.com/MikeDoesDev/OAPP/pull/65))
 
 ## v0.7.3 (10 December 2026)
 <!-- commit: 74076911467828ee4f350257092344c55f0756f0 -->

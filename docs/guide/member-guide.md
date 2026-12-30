@@ -52,7 +52,7 @@ No rankings: nobody sees a list of who has the most points.
 
 | Feature | What it does and how to use it |
 |---|---|
-| **Events tab** | A **List** and **Day / 3 days / Week / Month** calendar views. On phones the switch spans the whole row, with **Today** and the arrows below (January). Swipe to move through the calendar. Search by name, category or place. |
+| **Events tab** | A **List** and **Day / 3 days / Week / Month** calendar views. On phones the switch spans the whole row, with **Today** and the arrows below. Swipe to move through the calendar. Search by name, category or place. |
 | **Event page** | Time, place, type, points, any requirement, **Add to calendar**, **Copy for Slack**, and **Discuss in Slack** when officers have linked a channel. Times are Central. |
 | **QR check-in** | Scan the QR code at the event, sign in if asked, and tap **Confirm my attendance**. The page shows the points recorded. Some events also ask for a password or use a code on a screen that changes every 30 seconds: scan the screen, not a photo of it. |
 | **No signal** | If your phone can't reach the server, the check-in is **saved on your phone** and sent when signal returns. You are **not** checked in until the app says so. |

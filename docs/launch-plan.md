@@ -86,7 +86,7 @@ If any of these isn't done, move the launch.
 |---|---|---|
 | **8.1** (#66, #67, #68) | **Yes** | Approved; only waiting for tests and Mike's merges |
 | **T47** Slack event messages | **Yes** | Being built now; one small migration |
-| **T48** check-in link with no signal | **Probably** | Small, but not started. A check-in that loses signal on the page is already saved today |
+| **T48** check-in link with no signal | **Probably** | Small, and started 30 December. A check-in that loses signal on the page is already saved today |
 | **T42** weekly goals | **Only if merged by Fri 8 Jan** | The largest piece left: it replaces the goal screens and adds a migration. It's worth trying because launching with it means members learn one way of setting goals. If it isn't ready, it ships about a week after launch; today's goals work |
 | **T43** challenges of any kind | **After** (week of 18 Jan) | Needs T42 first. Today's challenges already cover totals, daily habits, counts, distance and "everyone finishes it" |
 | **Alumni** | **After** | Nobody has decided what alumni should get, so there's nothing to build yet. Today alumni have People, the map and their profile |

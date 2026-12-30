@@ -67,7 +67,7 @@ export function EventsPage({semester, view: route}: {semester: string; view: 'li
         title="Events"
         description="What's coming up, and how you did at past events."
       />
-      <div className="view-switch">
+      <div className="view-switch events-switch">
         <Segmented
           label="Show events as"
           value={view}

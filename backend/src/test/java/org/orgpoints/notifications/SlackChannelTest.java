@@ -237,7 +237,7 @@ class SlackChannelTest {
     at("2026-11-11T14:00:00Z");
     assertEquals(1, job.run());
     assertEquals(List.of("Today: 2 events"), titles());
-    assertEquals("☀️ Today, Wednesday, Nov 11", block(0));
+    assertEquals("☀️ Today, Wednesday Nov 11", block(0));
     assertEquals("*Tailgate*\n12:00–1:00 pm · Rudder 601", block(1), "calendar-only events are listed");
     assertEquals("*Chapter meeting* · Mandatory\n7:00–8:00 pm · Rudder 601", block(2));
     assertEquals(4, posted().getLast().get("blocks").size(), "no week on a Wednesday");
@@ -267,17 +267,19 @@ class SlackChannelTest {
     at("2026-11-23T14:00:00Z");
     assertEquals(1, job.run());
     assertEquals("Today: 2 events", titles().getLast());
-    assertEquals("☀️ Today, Monday, Nov 23", block(0));
-    assertEquals(List.of("header", "section", "section", "actions"),
+    assertEquals("☀️ Today, Monday Nov 23", block(0));
+    assertEquals(List.of("header", "section", "section", "section"),
         posted().getLast().get("blocks").valueStream().map(b -> b.get("type").asString()).toList(), "no events later that week: no week part");
   }
 
   @Test void aSleepingServerCatchesUpOnTheMorningUpdateThatDayButNotLater() {
     setting(Settings.SLACK_CHANNEL_REMINDERS, "OFF", "2026-11-01T00:00:00Z");
+    event("Breakfast", "2026-11-11T15:00:00Z", false); // Wednesday 9–10 am
     event("Chapter meeting", "2026-11-12T01:00:00Z", true);
     event("Chapter meeting 2", "2026-11-13T01:00:00Z", true);
     at("2026-11-11T22:00:00Z"); // Wednesday 4 pm
     assertEquals(1, job.run());
+    assertEquals("Today: 1 event", titles().getLast(), "an event that already ended is left out");
     at("2026-11-13T14:00:00Z"); // asleep all of Thursday: nothing about Thursday on Friday
     assertEquals(0, job.run());
     assertEquals(0, recordedKey("morning:2026-11-12"));
@@ -288,7 +290,7 @@ class SlackChannelTest {
     assertEquals(0, job.run(), "today's update was due before the switch went on");
   }
 
-  @Test void alertsGoTwoHoursBeforeEveryEventByDefault() {
+  @Test void alertsGoAtTheReminderTimeBeforeEveryEventByDefault() {
     setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-10T14:30:00Z"); // 8:30 am, after the morning update
     UUID meeting = event("Chapter meeting", "2026-11-10T20:00:00Z", true); // 2 pm: alert at noon
     event("Social", "2026-11-10T20:00:00Z", false);
@@ -332,6 +334,30 @@ class SlackChannelTest {
     event("Sunrise run", "2026-11-11T12:30:00Z", true);
     assertEquals(1, job.run());
     assertEquals("*Sunrise run* · Mandatory\n6:30 am · Rudder 601", block(1));
+
+    setting(Settings.PUSH_REMINDER_HOURS, "1", "2026-11-11T10:30:00Z");
+    event("Early shift", "2026-11-11T13:30:00Z", false); // 7:30 am
+    at("2026-11-11T12:30:00Z");
+    assertEquals(1, job.run());
+    assertEquals("⏰ Starting in 1 hour", block(0), "officers' reminder time, singular for one");
+  }
+
+  @Test void theNewDefaultIsEveryEventButASavedChoiceStays() {
+    setting(Settings.SLACK_CHANNEL_ENABLED, "true", "2026-11-10T14:30:00Z");
+    event("Social", "2026-11-10T20:00:00Z", false);
+    event("Chapter meeting", "2026-11-10T20:00:00Z", true);
+    setting(Settings.SLACK_CHANNEL_REMINDERS, "MANDATORY", "2026-11-01T00:00:00Z");
+    assertEquals(1, job.run(), "a saved Mandatory events stays");
+    assertEquals(List.of("Chapter meeting starts at 2:00 pm"), titles());
+    setting(Settings.SLACK_CHANNEL_REMINDERS, "OFF", "2026-11-01T00:00:00Z");
+    event("Later meeting", "2026-11-10T20:10:00Z", true);
+    at("2026-11-10T18:10:00Z");
+    assertEquals(0, job.run(), "a saved None stays");
+    database.db().update("DELETE FROM settings WHERE key=?", Settings.SLACK_CHANNEL_REMINDERS);
+    event("Evening social", "2026-11-11T00:30:00Z", false); // 6:30 pm
+    at("2026-11-10T22:30:00Z");
+    assertEquals(1, job.run(), "never saved: every event");
+    assertEquals("Evening social starts at 6:30 pm", titles().getLast());
   }
 
   @Test void nothingFromGroupsRequestsOrPointsIsEverPosted() {

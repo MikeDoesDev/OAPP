@@ -11,13 +11,14 @@ import java.util.UUID;
 
 /**
  * What the channel's event messages say (T47, D26), as Slack blocks plus the fallback text a notification preview
- * shows: a new event, the 8 am update and the alert before an event. Times are Central ("6:00–7:30 pm"). Only what
+ * shows: a new event, the 8 am update and the alert before an event ("push.reminder_hours" ahead). Times are Central ("6:00–7:30 pm"). Only what
  * members already see on the event's page; never member names, points or anything group-only (D6d, D14).
  */
 final class SlackEventMessages {
   /** At most this many events are listed in each part of the morning update, then "…and N more". */
   static final int LISTED = 8;
   private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US);
+  private static final DateTimeFormatter HEADER_DATE = DateTimeFormatter.ofPattern("EEEE MMM d", Locale.US);
   private static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEEE", Locale.US);
   private static final DateTimeFormatter SHORT_WEEKDAY = DateTimeFormatter.ofPattern("EEE", Locale.US);
   private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("h:mm", Locale.US);
@@ -40,14 +41,14 @@ final class SlackEventMessages {
   }
 
   /**
-   * "☀️ Today, <date>": today's events and, on Mondays, the rest of the week. Null when there is nothing to list, so
-   * an empty day posts nothing.
+   * "☀️ Today, <date>": today's events and, on Mondays, the rest of the week, then a link to Events. Null when there
+   * is nothing to list, so an empty day posts nothing.
    */
   static SlackApi.Message morning(String publicUrl, LocalDate today, List<Event> todays, List<Event> restOfWeek) {
     if (todays.isEmpty() && restOfWeek.isEmpty()) return null;
     var blocks = new ArrayList<Map<String, Object>>();
     if (!todays.isEmpty()) {
-      blocks.add(header("☀️ Today, " + today.format(DATE)));
+      blocks.add(header("☀️ Today, " + today.format(HEADER_DATE)));
       for (Event event : todays.subList(0, Math.min(LISTED, todays.size()))) {
         blocks.add(section(name(event) + "\n" + (event.allDay() ? "All day" : range(event)) + place(event)));
       }
@@ -63,14 +64,15 @@ final class SlackEventMessages {
       blocks.add(section(String.join("\n", lines)));
       more(restOfWeek, blocks);
     }
-    blocks.add(button("Open events", link(publicUrl, "/events")));
+    blocks.add(section("<" + link(publicUrl, "/events") + "|Open in One Army Points>"));
     String preview = todays.isEmpty() ? "This week: " + count(restOfWeek.size()) : "Today: " + count(todays.size());
     return new SlackApi.Message(escape(preview), blocks);
   }
 
-  /** "⏰ Starting in 2 hours": the alert before an event. */
-  static SlackApi.Message alert(String publicUrl, Event event) {
-    return message(event.title() + " starts at " + PushCopy.time(event.start()), header("⏰ Starting in 2 hours"),
+  /** "⏰ Starting in 2 hours" (or "1 hour"): the alert the given number of hours before an event. */
+  static SlackApi.Message alert(String publicUrl, Event event, int hours) {
+    return message(event.title() + " starts at " + PushCopy.time(event.start()),
+        header("⏰ Starting in " + hours + (hours == 1 ? " hour" : " hours")),
         section(name(event) + "\n" + PushCopy.time(event.start()) + place(event)),
         button("Open event", link(publicUrl, "/events/" + event.id())));
   }

@@ -161,14 +161,16 @@ channel.
   - **New event** (once, when an event is created; never calendar-only, cancelled or already started events): header
     "📅 New event added", the name ("· Mandatory" if mandatory), "Wednesday, Nov 18 · 6:00–7:30 pm" (or "· All
     day"), the place if set, and an **Open in app** button. Preview: "New event: Chapter meeting, Wednesday at 6:00 pm".
-  - **Morning update** (every day at 8 am): header "☀️ Today, Wednesday, Nov 18", then each of today's events (name,
-    "· Mandatory", time or "All day", place), calendar-only events included and cancelled ones left out, at most 8 and
-    then "…and N more". On Mondays a "📆 Rest of the week" part follows ("• *Food bank* · Wed 9:00 am", also at most
-    8). An **Open events** button. Preview: "Today: 3 events", or "This week: 4 events" on a Monday with nothing today.
-    A day with nothing to list posts nothing.
-  - **2-hour alert** (2 hours before an event starts): header "⏰ Starting in 2 hours", the name, "6:00 pm · Rudder
-    601" and an **Open event** button. Preview: "Chapter meeting starts at 6:00 pm". For every event by default, or
-    only mandatory events, or none (**Event reminders in the channel**).
+  - **Morning update** (every day at 8 am, in place of Wave 7's Monday digest): header "☀️ Today, Wednesday Nov 18",
+    then each of today's events by start time (name, "· Mandatory", time or "All day", place), calendar-only events
+    included as in the digest and cancelled ones left out, at most 8 and then "…and N more". On Mondays a "📆 Rest of
+    the week" part follows with Tuesday to Sunday ("• *Food bank* · Wed 9:00 am", also at most 8). A plain link to
+    Events ends it. Preview: "Today: 3 events", or "This week: 4 events" on a Monday with nothing today. A day with
+    nothing to list posts nothing.
+  - **Alert before an event** ("Remind members of mandatory events (hours before)", 2 hours by default): header
+    "⏰ Starting in 2 hours" ("1 hour" when set to one), the name, "6:00 pm · Rudder 601" and an **Open event**
+    button. Preview: "Chapter meeting starts at 6:00 pm". For every event by default, or only mandatory events, or
+    none (**Event reminders in the channel**).
 
   **Never** group posts, request decisions, points or anything about one member: alumni and people outside the
   organization may be in the workspace (D6d, D14). Every message links to the app (`app.public-url`).
@@ -186,11 +188,11 @@ channel.
   posted until the switch is on and a channel is set. They are independent of **Send Slack direct messages** (`slack.enabled`), which can stay off.
 - **Rules:** each item is posted once (the next run, within 2 minutes). Posts, polls and new events wait for quiet
   hours (10 pm to 7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late. A new
-  event is announced once, when it is created; editing it later posts nothing new. Alerts go at their time, 2 hours
-  before the start whatever the phone reminder time is, and never for calendar-only, all-day, cancelled or already
-  started events, nor for an event created less than 2 hours before it starts (its new-event post covers it). A moved
-  event gets a fresh alert. If the server was asleep at 8 am, the morning update goes out later that day, never twice
-  in a day and never on another day.
+  event is announced once, when it is created; editing it later posts nothing new. Alerts go at their time, and never
+  for calendar-only, all-day, cancelled or already started events, nor for an event created less than the reminder
+  time before it starts (its new-event post covers it). A moved event gets a fresh alert. If the server was asleep at
+  8 am, the morning update goes out later that day without the events that have already ended, never twice in a day
+  and never on another day.
 - **When Slack refuses:** the item is tried again later and the error shows under **Slack channel ID** ("Last try …
   failed: The app isn't in that channel: invite it with /invite @One Army Points" for `not_in_channel` or
   `channel_not_found`; otherwise Slack's error code). The app waits 15 minutes before trying again, or tries at once

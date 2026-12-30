@@ -57,15 +57,16 @@ class SlackEventMessagesTest {
   }
 
   @Test void theAlertBeforeAnEvent() {
-    var message = SlackEventMessages.alert(APP, event("Chapter meeting", "2026-11-18T18:00", "2026-11-18T19:30", true, "Rudder 601"));
+    var message = SlackEventMessages.alert(APP, event("Chapter meeting", "2026-11-18T18:00", "2026-11-18T19:30", true, "Rudder 601"), 2);
     assertEquals("Chapter meeting starts at 6:00 pm", message.text());
     assertBlocks("""
         [{"type":"header","text":{"type":"plain_text","text":"⏰ Starting in 2 hours","emoji":true}},
          {"type":"section","text":{"type":"mrkdwn","text":"*Chapter meeting* · Mandatory\\n6:00 pm · Rudder 601"}},
          {"type":"actions","elements":[{"type":"button","text":{"type":"plain_text","text":"Open event"},
            "url":"https://points.example.org/events/00000000-0000-0000-0000-000000000047"}]}]""", message);
-    var noPlace = SlackEventMessages.alert(APP, event("Social", "2026-11-18T18:00", "2026-11-18T19:30", false, null));
+    var noPlace = SlackEventMessages.alert(APP, event("Social", "2026-11-18T18:00", "2026-11-18T19:30", false, null), 1);
     assertEquals("*Social*\n6:00 pm", section(noPlace, 1));
+    assertEquals("⏰ Starting in 1 hour", section(noPlace, 0), "the reminder time officers chose, singular for one");
   }
 
   @Test void theMorningUpdateListsTodaysEvents() {
@@ -74,11 +75,10 @@ class SlackEventMessagesTest {
         event("Chapter meeting", "2026-11-18T18:00", "2026-11-18T19:30", true, "Rudder 601")), List.of());
     assertEquals("Today: 2 events", message.text());
     assertBlocks("""
-        [{"type":"header","text":{"type":"plain_text","text":"☀️ Today, Wednesday, Nov 18","emoji":true}},
+        [{"type":"header","text":{"type":"plain_text","text":"☀️ Today, Wednesday Nov 18","emoji":true}},
          {"type":"section","text":{"type":"mrkdwn","text":"*Thanksgiving food drive*\\nAll day"}},
          {"type":"section","text":{"type":"mrkdwn","text":"*Chapter meeting* · Mandatory\\n6:00–7:30 pm · Rudder 601"}},
-         {"type":"actions","elements":[{"type":"button","text":{"type":"plain_text","text":"Open events"},
-           "url":"https://points.example.org/events"}]}]""", message);
+         {"type":"section","text":{"type":"mrkdwn","text":"<https://points.example.org/events|Open in One Army Points>"}}]""", message);
     assertEquals("Today: 1 event", SlackEventMessages.morning(APP, LocalDate.parse("2026-11-18"),
         List.of(allDay("Food drive", "2026-11-18")), List.of()).text());
   }
@@ -87,7 +87,7 @@ class SlackEventMessagesTest {
     var todays = IntStream.rangeClosed(1, 10)
         .mapToObj(i -> event("Shift " + i, "2026-11-18T08:00", "2026-11-18T09:00", false, null)).toList();
     var blocks = JSON.valueToTree(SlackEventMessages.morning(APP, LocalDate.parse("2026-11-18"), todays, List.of()).blocks());
-    assertEquals(1 + SlackEventMessages.LISTED + 1 + 1, blocks.size(), "header, 8 events, the rest, the button");
+    assertEquals(1 + SlackEventMessages.LISTED + 1 + 1, blocks.size(), "header, 8 events, the rest, the link");
     assertEquals("*Shift 8*\n8:00–9:00 am", blocks.get(8).get("text").get("text").asString());
     assertEquals("…and 2 more", blocks.get(9).get("text").get("text").asString());
   }
@@ -98,12 +98,11 @@ class SlackEventMessagesTest {
         List.of(event("Food bank", "2026-11-18T09:00", "2026-11-18T11:00", false, "Brazos Food Bank"), allDay("Day of service", "2026-11-21")));
     assertEquals("Today: 1 event", message.text());
     assertBlocks("""
-        [{"type":"header","text":{"type":"plain_text","text":"☀️ Today, Monday, Nov 16","emoji":true}},
+        [{"type":"header","text":{"type":"plain_text","text":"☀️ Today, Monday Nov 16","emoji":true}},
          {"type":"section","text":{"type":"mrkdwn","text":"*Chapter meeting* · Mandatory\\n7:00–8:00 pm · Rudder 601"}},
          {"type":"header","text":{"type":"plain_text","text":"📆 Rest of the week","emoji":true}},
          {"type":"section","text":{"type":"mrkdwn","text":"• *Food bank* · Wed 9:00 am\\n• *Day of service* · Sat · All day"}},
-         {"type":"actions","elements":[{"type":"button","text":{"type":"plain_text","text":"Open events"},
-           "url":"https://points.example.org/events"}]}]""", message);
+         {"type":"section","text":{"type":"mrkdwn","text":"<https://points.example.org/events|Open in One Army Points>"}}]""", message);
   }
 
   @Test void aMondayWithNothingTodayPostsOnlyTheWeek() {

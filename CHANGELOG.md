@@ -10,7 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
-- The #oapp Slack channel shows each new event as it is created, a morning update at 8 am with the day's events (and the rest of the week on Mondays) in place of the Monday digest, and an alert 2 hours before every event (T47, [MikeDoesDev/OAPP#69](https://github.com/MikeDoesDev/OAPP/pull/69))
+- The #oapp Slack channel shows each new event as it is created, a morning update at 8 am with the day's events (and the rest of the week on Mondays) in place of the Monday digest, and an alert before every event, 2 hours ahead by default (T47, [MikeDoesDev/OAPP#69](https://github.com/MikeDoesDev/OAPP/pull/69))
 - The QR image, goal-deadline and invitation tests give the same result on any run and any date: the QR code is read as a clean barcode, and the browser tests date their demo data from a pinned clock (T46, [MikeDoesDev/OAPP#65](https://github.com/MikeDoesDev/OAPP/pull/65))
 
 ## v0.7.3 (10 December 2026)

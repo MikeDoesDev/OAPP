@@ -31,8 +31,8 @@ import org.orgpoints.officer.Settings;
 /**
  * Announcements in one Slack channel (T39, D26): every two minutes, posts organization-wide news into the channel
  * officers chose: new bulletin posts, new polls and, in Slack blocks ({@link SlackEventMessages}, T47), new events, an
- * update at 8 am Central (today's events; on Mondays the rest of the week too) and an alert {@link #ALERT} before
- * events ("slack.channel_reminders": none, mandatory or every event). Never group posts, requests, points or anything
+ * update at 8 am Central (today's events; on Mondays the rest of the week too) and an alert "push.reminder_hours"
+ * before events ("slack.channel_reminders": none, mandatory or every event). Never group posts, requests, points or anything
  * about one member: alumni and non-members may be in the workspace (D6d, D14).
  *
  * <ul>
@@ -54,8 +54,6 @@ public class SlackChannel implements Settings.Owner {
   private static final Logger log = LoggerFactory.getLogger(SlackChannel.class);
   static final Duration BACK_OFF = Duration.ofMinutes(15);
   static final LocalTime MORNING_AT = LocalTime.of(8, 0);
-  /** How long before an event starts its alert goes out (D26 amendment, T47); separate from the phone reminder. */
-  static final Duration ALERT = Duration.ofHours(2);
   /** The columns {@link #event} reads. */
   private static final String EVENT = """
       id, title, all_day, mandatory, location, COALESCE(starts_at, opens_at) AS start, COALESCE(ends_at, closes_at) AS finish
@@ -174,28 +172,30 @@ public class SlackChannel implements Settings.Owner {
   }
 
   /**
-   * The alert {@link #ALERT} before an event starts, for the events "slack.channel_reminders" names. Never for a
-   * calendar-only, all-day, cancelled (closed) or started event, nor for one created less than {@link #ALERT} before
-   * it starts: its new-event post said it all. The key holds the start, so a moved event gets a fresh alert.
+   * The alert "push.reminder_hours" before an event starts, for the events "slack.channel_reminders" names. Never for
+   * a calendar-only, all-day, cancelled (closed) or started event, nor for one created less than that before it
+   * starts: its new-event post said it all. The key holds the start, so a moved event gets a fresh alert.
    */
   private void alerts(UUID semester, Instant since, Instant now, List<Post> posts) {
     String which = Settings.read(db, Settings.SLACK_CHANNEL_REMINDERS);
     if (which.equals("OFF")) return;
-    Timestamp alertFrom = Timestamp.from(since.plus(ALERT)), alertTo = Timestamp.from(now.plus(ALERT));
+    int hours = Integer.parseInt(Settings.read(db, Settings.PUSH_REMINDER_HOURS));
+    Duration ahead = Duration.ofHours(hours);
+    Timestamp alertFrom = Timestamp.from(since.plus(ahead)), alertTo = Timestamp.from(now.plus(ahead));
     db.query("SELECT " + EVENT + """
         FROM events
         WHERE semester_id=? AND kind='POINTS' AND NOT closed AND NOT all_day AND (mandatory OR ?)
           AND COALESCE(starts_at, opens_at) > ? AND COALESCE(starts_at, opens_at) BETWEEN ? AND ?
           AND (created_at IS NULL OR created_at <= COALESCE(starts_at, opens_at) - make_interval(hours => ?))""", rs -> {
       var event = event(rs);
-      posts.add(new Post("channel-event:" + event.id() + ":" + event.start(), event.start().minus(ALERT), SlackEventMessages.alert(publicUrl, event)));
-    }, semester, which.equals("ALL"), Timestamp.from(now), alertFrom, alertTo, (int) ALERT.toHours());
+      posts.add(new Post("channel-event:" + event.id() + ":" + event.start(), event.start().minus(ahead), SlackEventMessages.alert(publicUrl, event, hours)));
+    }, semester, which.equals("ALL"), Timestamp.from(now), alertFrom, alertTo, hours);
   }
 
   /**
-   * The update at 8 am Central, or later that day if the server was asleep; once per day. Today's events, calendar-only
-   * ones included, and on Mondays the rest of the week. Cancelled events (closed before check-in opened) are left out;
-   * a day with nothing to list uses up its key and posts nothing.
+   * The update at 8 am Central, or later that day if the server was asleep; once per day. Today's events that haven't
+   * ended, calendar-only ones included as in Wave 7's digest, and on Mondays the rest of the week. Cancelled events
+   * (closed before check-in opened) are left out; a day with nothing to list uses up its key and posts nothing.
    */
   private void morning(UUID semester, Instant since, Instant now, List<Post> posts) {
     ZonedDateTime local = now.atZone(PushCopy.CENTRAL);
@@ -203,7 +203,7 @@ public class SlackChannel implements Settings.Owner {
     LocalDate today = local.toLocalDate();
     Instant at = today.atTime(MORNING_AT).atZone(PushCopy.CENTRAL).toInstant();
     if (at.isBefore(since)) return;
-    var todays = events(semester, today, today.plusDays(1), now);
+    var todays = events(semester, today, today.plusDays(1), now).stream().filter(event -> event.end().isAfter(now)).toList();
     var restOfWeek = today.getDayOfWeek() == DayOfWeek.MONDAY ? events(semester, today.plusDays(1), today.plusWeeks(1), now) : List.<SlackEventMessages.Event>of();
     posts.add(new Post("morning:" + today, at, SlackEventMessages.morning(publicUrl, today, todays, restOfWeek)));
   }

@@ -192,15 +192,15 @@ public class Settings {
               + "Nothing from before this is switched on is sent. Needs the server's Slack token; without it nothing is sent.", false),
       Definition.toggle(SLACK_CHANNEL_ENABLED, "Slack channel posts", "Post announcements in a Slack channel",
           "New bulletin posts, new polls, new events, a morning update at 8 am (today's events, and the rest of the week "
-              + "on Mondays) and alerts 2 hours before events go to the channel below. Never group posts, requests, points "
+              + "on Mondays) and alerts before events go to the channel below. Never group posts, requests, points "
               + "or anything personal. Nothing from before this is switched on is posted. Posts, polls and new events wait "
               + "for quiet hours to end. Separate from Slack direct messages.", false),
       Definition.text(SLACK_CHANNEL_ID, "Slack channel posts", "Slack channel ID",
           "In Slack, open the channel, click its name, and copy the Channel ID at the bottom of About (it looks like "
               + "C0123ABCD). Then invite the app there: type /invite @One Army Points in the channel.", "^[CG][A-Z0-9]{6,}$"),
       Definition.choice(SLACK_CHANNEL_REMINDERS, "Slack channel posts", "Event reminders in the channel",
-          "One alert per event, 2 hours before it starts. Never for calendar-only, all-day or cancelled events, events "
-              + "that have started, or events created less than 2 hours before they start.",
+          "One alert per event, at the reminder time above. Never for calendar-only, all-day or cancelled events, events "
+              + "that have started, or events created less than that before they start.",
           "ALL",
           new Option("OFF", "None"),
           new Option("MANDATORY", "Mandatory events"),

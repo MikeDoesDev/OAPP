@@ -186,10 +186,10 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 **As of 30 December 2026: Wave 8 step 8.1 in review. #65 (T46) merged 30 Dec. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V52 on main; V53 reserved for T47. Next free decision D27. Next task ID T49.**
 
 - **#66 (T41) merged 30 Dec.** Open PRs, merge in this order: #67 T40 pull to refresh, #68 T44 notification cards,
-  #69 T47 Slack messages (V53: Mike's backup first), then T48. Each one merges origin/main after the one before it
+  #70 T48 offline check-in (approved, no migration), #69 T47 Slack messages (V53: Mike's backup first). Each one merges origin/main after the one before it
   lands, then needs green CI; then label it `who-needed: Mike  -_-` and push-notify Mike.
 - **Running threads:** T40 `session_01EHrDdCmFKEB77mJQLnKmzB`, T44 `session_01EHrDdBfAAd5ecME15mk1jo`, T47
-  `session_01EHrDdCdMJfmLBt5ZswDisw`, T48 `session_01EHrDdAEmCtRQwSY4CPDH5K` (started 30 Dec, frontend only).
+  `session_01EHrDdCdMJfmLBt5ZswDisw`, T48 `session_01EHrDdAEmCtRQwSY4CPDH5K` (done, holding).
 - **T47 grew (Mike, 30 Dec):** `feat/slack-new-event` now builds all three channel event messages in Slack blocks:
   new-event post, a daily 8 am morning update (Mondays add the rest of the week), and a 2-hour alert for every
   event by default. The exact wording is in the lead's message to the thread; copy it into the member guide's Slack

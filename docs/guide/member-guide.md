@@ -55,7 +55,7 @@ No rankings: nobody sees a list of who has the most points.
 | **Events tab** | A **List** and **Day / 3 days / Week / Month** calendar views. On phones the switch spans the whole row, with **Today** and the arrows below. Swipe to move through the calendar. Search by name, category or place. |
 | **Event page** | Time, place, type, points, any requirement, **Add to calendar**, **Copy for Slack**, and **Discuss in Slack** when officers have linked a channel. Times are Central. |
 | **QR check-in** | Scan the QR code at the event, sign in if asked, and tap **Confirm my attendance**. The page shows the points recorded. Some events also ask for a password or use a code on a screen that changes every 30 seconds: scan the screen, not a photo of it. |
-| **No signal** | If your phone can't reach the server, the check-in is **saved on your phone** and sent when signal returns. You are **not** checked in until the app says so. |
+| **No signal** | If your phone can't reach the server, the check-in is **saved on your phone** and sent when signal returns. You are **not** checked in until the app says so. This also works when you scan with no signal at all, if you've opened the app on that phone before (January). |
 | **Late** | After an event's "late after" time, your check-in is labeled Late. It still counts as attending, and earns full points unless officers change that. |
 | **I was there: request points** | On a past event (last 14 days) you didn't check in to. Name an officer who can confirm, and add a photo if you have one. An officer decides. |
 | **Request points for other activity** | Progress → My record → Request points → **Other activity**: category, 1–10 points, date and what you did. An officer approves or denies with a reason. |

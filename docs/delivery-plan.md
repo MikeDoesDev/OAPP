@@ -969,12 +969,12 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T14a | `test/dropped-connection` | OAPP · T14 | **Merged** 10 Dec | #61 | event-pages dropped-connection test flaked 3 in 10 after T14; now aborts every /api request while offline |
 | T38 | `feat/post-reports` | OAPP · T38 | **Merged** 10 Dec | #62 | members report; officers with `posts` see only reported posts (Mike, 10 Dec) |
 | T39 | `feat/slack-channel` | OAPP · T39 | **Merged** 10 Dec | #63 | Mike, 10 Dec: bulletin posts, polls, Monday events digest and event reminders (Off/Mandatory/All, default Mandatory) in #oapp; own switch; V52, D26; release v0.7.3, Wave 7 done |
-| T40 | `design/pull-to-refresh-v2` | OAPP · T40 | Running 12 Dec | | Wave 8.1 ([plan-wave-8.md](plan-wave-8.md)); page moves with the finger, One Army mark and spinner |
-| T41 | `design/events-view-switch` | OAPP · T41 | Running 12 Dec | | Wave 8.1; full-width view switch on phones |
-| T44 | `design/notification-cards` | OAPP · T44 | Running 12 Dec | | Wave 8.1; cards grouped Today / Yesterday / Earlier, swipe to mark read |
+| T40 | `design/pull-to-refresh-v2` | OAPP · T40 | Approved; waits for #66 | #67 | Wave 8.1 ([plan-wave-8.md](plan-wave-8.md)); page moves with the finger, One Army mark and spinner |
+| T41 | `design/events-view-switch` | OAPP · T41 | Approved; updating from main 30 Dec | #66 | Wave 8.1; full-width view switch on phones; next to merge |
+| T44 | `design/notification-cards` | OAPP · T44 | Approved; waits for #67 | #68 | Wave 8.1; cards grouped Today / Yesterday / Earlier, swipe to mark read |
 | T45 | `docs/wave-8` | lead | **Written** 12 Dec | | CONTRIBUTING.md, issue templates, CODEOWNERS; reaches main in the v0.8.1 docs PR; `good first issue` label and starter issues once it merges |
-| T46 | `test/qr-decode` | OAPP · T46 | Running 12 Dec | | deterministic `RotatingQrTest` |
-| T47 | `feat/slack-new-event` | n/a | Next (when a thread frees up) | | "New event" post in #oapp |
+| T46 | `test/qr-decode` | OAPP · T46 | **Merged** 30 Dec | #65 | deterministic `RotatingQrTest` (PURE_BARCODE decode); also fixed two date time-bombs in the browser tests (goal-units, invitations); test-only |
+| T47 | `feat/slack-new-event` | OAPP · T47 | Running 30 Dec | | "New event" post in #oapp, on T39's channel path; backend only |
 | T48 | `feat/offline-identity` | n/a | After T47 | | check-in link saved with no signal at all |
 | T42 | `feat/weekly-goals` | n/a | Wave 8.2 | | |
 | T43 | `feat/challenge-kinds` | n/a | Wave 8.3, after T42 | | |

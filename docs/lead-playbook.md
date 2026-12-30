@@ -183,7 +183,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 30 December 2026: Wave 8 step 8.1 in review. #65 (T46) merged 30 Dec. Lead: "OAPP · lead · wave-8" (third of the wave). Migrations V1–V52 on main; V53 reserved for T47. Next free decision D27. Next task ID T49.**
+**As of 30 December 2026: Wave 8 step 8.1 in review. #65 (T46) merged 30 Dec. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V52 on main; V53 reserved for T47. Next free decision D27. Next task ID T49.**
 
 - **Open PRs, merge in this order:** #66 T41 events switch (thread updating it from main 30 Dec), then #67 T40 pull
   to refresh, then #68 T44 notification cards. All three are approved. Each one merges origin/main after the one
@@ -195,10 +195,13 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   event by default. The exact wording is in the lead's message to the thread; copy it into the member guide's Slack
   section. **V53 `events.created_at`** (two statements, so old events stay NULL and are never posted). It waits for
   Mike's backup and merges after the 8.1 PRs. After it merges, an officer switches channel reminders to "Every event".
-- **Mike's new request (30 Dec): launch to members in about two weeks.** Mike answered: guide as a shareable page plus
-  `docs/guide/member-guide.md` in the repo; every feature, grouped Members / Officers / Alumni (alumni marked "coming
-  soon"); a launch plan for finishing each part. Write both as lead work on `docs/wave-8`, publish the guide as an
-  artifact, and give Mike the link. Source: the `docs/guide/*.md` pages, CHANGELOG.md and the app.
+- **Launch (Mike, 30 Dec): members in about two weeks.** Written: [guide/member-guide.md](guide/member-guide.md) and
+  [launch-plan.md](launch-plan.md) (proposed date Tue 12 January, code freeze Fri 8 January; Mike confirms). Each also
+  has a private page of Mike's: the guide `279edc56-15c1-449c-be72-bbc59180e838` and the plan
+  `ef73b173-be5e-4f18-9913-d3af32867dce`. When a file changes, change its page too (`edit_version`): drop the
+  "January" marks as each PR ships, and tick plan items as they're done.
+- **Mike wants a phone notification only when he must do something** (30 Dec): a merge, a backup, a decision.
+- **CI queue (30 Dec, 22:07 UTC on):** GitHub left every run queued, `main` included; not a fault in any PR.
 - **Release v0.8.1** when #68 merges: move the CHANGELOG lines under `## v0.8.1 (date)` with the commit sha, open the
   `docs/wave-8` PR (it carries T45 CONTRIBUTING, this handoff and the guide), then create the `good first issue`
   label and starter issues.

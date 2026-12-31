@@ -103,8 +103,8 @@ UNASSIGNED, PENDING, ASSIGNED and DECLINED (V26).
   query filters them in SQL (the goal list, Activity and photos), so
   they appear in no teammate's list or count, and not in the owner's Activity either (it's a group view). A teammate
   who asks for one directly (comment, cheer, photos) gets **404**, the same as a goal that doesn't exist. Switching
-  back to the group shows everything again; nothing is deleted. Later views of goals (teammate sheet,
-  semester glance) must filter them the same way.
+  back to the group shows everything again; nothing is deleted. Later views of goals (the teammate sheet, for one)
+  must filter them the same way.
 - **A teammate's week** (T31, `GET /api/group/{semester}/members/{memberId}/week`): the viewer must be in a group that
   semester (403 otherwise) and the member in the same one (**404** for anyone else, as if they didn't exist). It
   filters Only me goals like the goal list, and returns no points or attendance. The strip's dot uses `last_activity`

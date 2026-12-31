@@ -206,6 +206,8 @@ button and "open in new tab" work. When a screen is added, add its first path se
 
 **Offline.** The banner appears by itself when a request can't reach the server. Only check-ins are saved and
 sent later (the banner counts them; see [events-and-check-in.md](events-and-check-in.md)); nothing else is queued.
+When the app is opened with no network at all, `OfflineStart` shows instead of the shell: a check-in to save, or a plain
+"You're offline" with Try again.
 
 **Motion.** Sheets slide up, dialogs and toasts fade in, the confetti falls once. Motion is 150–250 ms, ease-out,
 and never blocks a tap. All of it is off under "reduce motion" (instant, or a fade at most).

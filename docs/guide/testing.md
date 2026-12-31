@@ -89,7 +89,7 @@ here (delivery plan task T7).
   zero violations. `tap-targets.spec.ts` checks 44 px targets; `text-200.spec.ts` checks 200% text.
 - On 7 December 2026: 465 passed, 21 skipped by design.
 - Two checks have their own config: `npx playwright test -c e2e/offline-shell.config.ts` builds the app and checks
-  the service worker keeps it drawing offline; `e2e/notifications.config.ts` runs the notifications spec alone.
+  the service worker keeps it drawing offline, and that a check-in link opens with no network; `e2e/notifications.config.ts` runs the notifications spec alone.
 - **Screenshot tour**: `TOUR=1 TOUR_OUT=<folder> [TOUR_THEME=dark] npx playwright test e2e/tour.spec.ts` saves a
   picture of every main screen. Skipped in normal runs.
 

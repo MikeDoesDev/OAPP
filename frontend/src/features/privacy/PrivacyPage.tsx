@@ -135,6 +135,12 @@ export function PrivacyPage() {
               site. Cookies are used only to keep you signed in and to protect forms. A few display choices, such as
               light or dark mode, are saved in your own browser and never sent anywhere.
             </p>
+            <p>
+              Your name and member ID are also kept in your own browser, so a check-in can be saved when you have no
+              signal. They are deleted when you sign out, and never kept if you unticked “Keep me signed in”. A check-in
+              saved this way, with the event password if you typed one, stays in your browser until it is sent, for 12
+              hours at most.
+            </p>
           </section>
 
           <section aria-labelledby="who-sees-what">

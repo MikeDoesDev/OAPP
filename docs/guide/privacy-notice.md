@@ -64,6 +64,10 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Slack channel announcements (T39, D26, 10 December):** "Where it is hosted" adds that, when officers turn it on,
   bulletin posts, polls and event details (name, time, place) are posted to the organization's Slack channel, and
   never group posts, requests, points or anything about one member. Nothing new is stored about members.
+- **Name kept on the phone (T48, 30 December):** "What the app stores" adds that the member's name and ID are kept in
+  their own browser so a check-in can be saved with no signal, not when "Keep me signed in" is unticked, and deleted on
+  sign-out; and that a check-in saved with no signal (T14) stays there until it is sent, for 12 hours at most, with the
+  event password if one was typed. The T14 part was missing until now.
 - **Backups:** kept privately, off GitHub, for 90 days. Delete backup files older than 90 days from the backups folder.
 - **Hosting:** Render and Supabase are both in East US (Ohio).
 

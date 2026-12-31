@@ -39,6 +39,11 @@
 .board-actions{display:grid;justify-items:center;gap:var(--space-3);margin-top:var(--space-6)}
 .board-link{color:var(--board-muted);font-size:var(--text-caption);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .board-link:hover{color:var(--board-text)}
+button.board-link{padding:0;border:0;background:none;font-family:inherit;text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
+.board-who{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--space-3);margin-bottom:var(--space-3);color:var(--board-muted)}
+.board-who span{min-width:0;overflow-wrap:anywhere}
+.board-who strong{color:var(--board-text)}
+.entry>.check-in-board{width:100%}
 .check-in-board :focus-visible{outline-color:#fff}
 @media(max-width:760px){
   .check-in-board{margin:0 0 var(--space-4);padding:var(--space-6) var(--space-4) var(--space-6);border-radius:var(--radius-xl)}

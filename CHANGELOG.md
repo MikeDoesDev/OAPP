@@ -9,6 +9,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 `<!-- commit: <sha> -->` line right under the heading tags that commit instead of the merge (for a late heading).
 
 ## Unreleased
+
+- A check-in link opened with no signal at all can be saved on your phone too, and is sent when signal returns; any other screen says plainly that you're offline instead of asking you to sign in (T48, [MikeDoesDev/OAPP#70](https://github.com/MikeDoesDev/OAPP/pull/70))
 - Notifications look like a phone's notification center: cards with an icon, a short time and an unread dot, grouped under Today, Yesterday and Earlier; swipe one left on a phone (or tap its check) to mark it read (T44, [MikeDoesDev/OAPP#68](https://github.com/MikeDoesDev/OAPP/pull/68))
 - Pulling down on Progress, Events or Group moves the screen with your finger and shows the One Army mark while it reloads (T40, [MikeDoesDev/OAPP#67](https://github.com/MikeDoesDev/OAPP/pull/67))
 - On phones, the Events view switch spans the whole row with five equal segments, and Today and the date arrows sit on the row below the date (T41, [MikeDoesDev/OAPP#66](https://github.com/MikeDoesDev/OAPP/pull/66))

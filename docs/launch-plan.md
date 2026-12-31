@@ -32,15 +32,15 @@ If any of these isn't done, move the launch.
 - [x] **Mike**: merge **#66** (Events switch), **#67** (pull to refresh) and **#68** (notification cards). Done 30 December.
 - [x] **Mike**: merge **#70** (offline check-in). Done 30 December.
 - [x] **Lead**: between merges, have the next thread update its branch; check the live site after each.
-- [ ] **Lead**: release **v0.8.1**: the changelog heading and one docs pull request (it carries this plan, the member
+- [x] **Lead**: release **v0.8.1**: the changelog heading and one docs pull request (it carries this plan, the member
   guide and the contributing guide). **Mike** merges it.
 
 ### Sun 3 – Tue 5 Jan: Slack messages and sign-in
 
-- [ ] **Lead**: T47 ready for review: new-event post, 8 am morning update, 2-hour alert (migration **V53**).
-- [ ] **Mike**: `oabackup`, then merge T47. In that order.
+- [x] **Lead**: T47 ready for review: new-event post, 8 am morning update, 2-hour alert (migration **V53**).
+- [x] **Mike**: `oabackup`, then merge T47. Done 30 December.
 - [ ] **Mike**: M4 above (sign-in open to everyone).
-- [ ] **Officers** (an Admin), once T47 is live: Admin → Settings → Slack channel posts:
+- [x] **Officers** (an Admin), once T47 is live, done 30 December: Admin → Settings → Slack channel posts:
   1. In Slack, open #oapp, click its name, copy the **Channel ID** at the bottom of About.
   2. In #oapp, type `/invite @One Army Points`.
   3. Paste the ID into **Slack channel ID** and press Save.
@@ -58,7 +58,7 @@ If any of these isn't done, move the launch.
   (Admin → Settings), then Me → Settings → Phone notifications → **Turn on** → **Send a test**. On iPhone, from the
   Home Screen app. If the test doesn't arrive, turn the switch back off and tell the lead; launch doesn't depend on it.
 - [x] **Lead**: T48 (a check-in link opened with no signal), merged on 30 December. Now that it's live, everyone opens the app once with signal, so their phone is ready.
-- [ ] **Lead**: T42 weekly goals, only if it makes the cut-off (below).
+- [x] **Lead**: T42 weekly goals, merged on 30 December.
 - [ ] **Fri 8 Jan: code freeze.** Only fixes for something broken after this.
 
 ### Sat 9 – Mon 11 Jan: rehearsal
@@ -84,17 +84,17 @@ If any of these isn't done, move the launch.
 
 | Work | Before launch? | Why |
 |---|---|---|
-| **8.1** (#66, #67, #68) | **Yes** | Approved; only waiting for tests and Mike's merges |
-| **T47** Slack event messages | **Yes** | Being built now; one small migration |
+| **8.1** (#66, #67, #68) | **Yes** | Merged on 30 December, released as v0.8.1 |
+| **T47** Slack event messages | **Yes** | Merged on 30 December |
 | **T48** check-in link with no signal | **Yes** | Merged on 30 December. A check-in that loses signal on the page is already saved today |
-| **T42** weekly goals | **Only if merged by Fri 8 Jan** | The largest piece left: it replaces the goal screens and adds a migration. It's worth trying because launching with it means members learn one way of setting goals. If it isn't ready, it ships about a week after launch; today's goals work |
+| **T42** weekly goals | **Yes** | Merged on 30 December, so members learn one way of setting goals |
 | **T43** challenges of any kind | **After** (week of 18 Jan) | Needs T42 first. Today's challenges already cover totals, daily habits, counts, distance and "everyone finishes it" |
 | **Alumni** | **After** | Nobody has decided what alumni should get, so there's nothing to build yet. Today alumni have People, the map and their profile |
 | **T13** nightly Google Sheet | **After** | Waits for **M3**. Officers can download CSV files today |
 
 ## After launch
 
-- [ ] **Lead**: T42 if it missed the cut, then **T43**.
+- [ ] **Lead**: **T43**, challenges of any kind.
 - [ ] **Mike + lead, 30 minutes, week of 18 January: alumni discovery.** What alumni should get, what they must never
   see, how members become alumni, and whether they can come back. The answers become `plan-wave-9.md`.
 - [ ] **Mike (M3)**: the Google service account and the export spreadsheet, when officers want T13.

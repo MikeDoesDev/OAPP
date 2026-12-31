@@ -12,8 +12,7 @@ Every feature of the app: what it does and how to use it. Short on purpose; skim
 
 The app lives at **one-army-points.onrender.com**. Sign in with the Google account an officer added to the roster.
 
-This describes the app as it will be at the January 2027 launch. Slack event messages arrive in
-the first days of January.
+This describes the app as it is for the January 2027 launch.
 
 ---
 
@@ -68,8 +67,10 @@ No rankings: nobody sees a list of who has the most points.
 | Feature | What it does and how to use it |
 |---|---|
 | **Join a group** | If you're not in one, the Group tab has **Request a group**. A Leadership Officer places you. |
-| **Teammates** | Your teammates' faces along the top. A gold dot means news. Tap a face for **their week** (their shared goals) and **Semester** (every week at a glance). Never their attendance. |
-| **Goals** | Group → Goals → **+**: a title, and a kind: **Do it once**, **Reach a number** or **Weekly habit**, in times, minutes, miles or pages. Add an emoji and a color. Tap **Check-in** to log; hold it for **Log more**. Tap a card for its weeks, photos, edit, complete or archive. *Simpler weekly goals ("4 times this week", "Done by Tuesday") are coming soon.* |
+| **Teammates** | Your teammates' faces along the top. A gold dot means news. Tap a face for **their week**: the goals they share, and what they've ticked. Never their attendance. |
+| **Weekly goals** | Group → Goals → **+**: pick **A number of times** ("Work out 4 times") or **Done by a day** ("Finish studying by Tuesday"). Tap a box each time you do it; tap it again to undo. The top shows your week, like "7 of 12 done". The pencil changes a goal, its emoji, color and photos, or removes it. Goals never affect your points. |
+| **Copy last week** | Every Monday starts empty. **Copy last week's goals** brings them back with nothing ticked. |
+| **Past weeks** | You can tick and change a week until Sunday at midnight, Central. Then it moves to **Past weeks** ("Week of Jan 11: 8 of 10 done"), which only you see. Goals from before goals were weekly are there too, under **Earlier goals**. |
 | **Only me** | Turn off **Show to my group** and a goal is yours alone. |
 | **Activity** | **Say something to your group**, react (👍 ❤️ 🔥 💪 😂), cheer goal updates 👏, and comment. Edit or delete your own posts. |
 | **Report a post** | The **…** under someone's post: **Report this post**. Nobody in the group sees who reported. |
@@ -156,8 +157,7 @@ anyone else.
 
 ## Slack (#oapp)
 
-The **One Army Points** app posts in **#oapp** once officers switch it on. The three event messages below arrive in
-January. It never posts group posts, request
+The **One Army Points** app posts in **#oapp** once officers switch it on. It never posts group posts, request
 decisions, points or anything about one member. Every message has a link back to the app.
 
 **New event**: when an officer adds an event (not for calendar-only or cancelled events).

@@ -156,6 +156,13 @@ class AttendanceDatabaseTest {
   var full=assertThrows(ApiException.class,()->r.join(token,identity("c@example.com","sub-c",true)));
   assertTrue(full.getMessage().contains("waiting"),full.getMessage());
  }
+ /** Launch night: everyone joins from one link before an officer has approved anybody. */
+ @Test void aGroupLinkLetsAsManyWaitAsItsMemberLimit(){
+  var r=context.getBean(RosterService.class);
+  String token=(String)((Map<?,?>)r.invite(officer.id(),null,java.time.LocalDate.parse("2026-12-15"),null,80)).get("token");
+  for(int n=0;n<80;n++)assertEquals("pending",((Map<?,?>)r.join(token,identity("w"+n+"@example.com","sub-w"+n,true))).get("status"));
+  assertThrows(ApiException.class,()->r.join(token,identity("w80@example.com","sub-w80",true)));
+ }
  @Test void personalInvitationRejectsWrongEmailAndRevocation(){var r=context.getBean(RosterService.class);var invite=(Map<?,?>)r.invite(officer.id(),"new@example.com",7,1);String token=(String)invite.get("token");assertThrows(ApiException.class,()->r.join(token,applicant("wrong@example.com")));r.revoke(officer.id(),db.queryForObject("SELECT id FROM invitations",UUID.class));assertThrows(ApiException.class,()->r.join(token,applicant("new@example.com")));}
  @Test void inactiveMemberCannotRejoinAndOfficersCannotBeDeactivated(){var r=context.getBean(RosterService.class);r.deactivate(officer.id(),member);String token=(String)((Map<?,?>)r.invite(officer.id(),"member@example.com",7,1)).get("token");assertThrows(ApiException.class,()->r.join(token,applicant("member@example.com")));assertThrows(ApiException.class,()->r.deactivate(officer.id(),officer.id()));}
  @Test void personalInvitationApprovesVerifiedAccount(){var r=context.getBean(RosterService.class);String token=(String)((Map<?,?>)r.invite(officer.id(),"new@example.com",7,1)).get("token");assertEquals("approved",((Map<?,?>)r.join(token,applicant("new@example.com"))).get("status"));assertEquals("member",db.queryForObject("SELECT role FROM members WHERE email='new@example.com'",String.class));}

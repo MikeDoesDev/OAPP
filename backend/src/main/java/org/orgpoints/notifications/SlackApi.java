@@ -7,6 +7,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -44,6 +46,13 @@ public class SlackApi {
     }
   }
 
+  /** A message: its text, which is also the notification preview when it has blocks, and its Block Kit blocks or null. */
+  record Message(String text, List<Map<String, Object>> blocks) {
+    static Message text(String text) {
+      return new Message(text, null);
+    }
+  }
+
   private final String baseUrl;
   private final String token;
   private final HttpClient http;
@@ -78,7 +87,14 @@ public class SlackApi {
    * user when the channel is their user ID.
    */
   Reply postMessage(String channel, String text) {
-    String body = json.writeValueAsString(Map.of("channel", channel, "text", text, "unfurl_links", false, "unfurl_media", false));
+    return postMessage(channel, Message.text(text));
+  }
+
+  /** The same, with blocks when the message has them. */
+  Reply postMessage(String channel, Message message) {
+    var fields = new LinkedHashMap<String, Object>(Map.of("channel", channel, "text", message.text(), "unfurl_links", false, "unfurl_media", false));
+    if (message.blocks() != null) fields.put("blocks", message.blocks());
+    String body = json.writeValueAsString(fields);
     var request = request("chat.postMessage").header("Content-Type", "application/json; charset=utf-8")
         .POST(HttpRequest.BodyPublishers.ofString(body)).build();
     return call("chat.postMessage", request, ok -> Reply.of(Outcome.OK));

@@ -23,6 +23,9 @@ If any of these isn't done, move the launch.
   right positions, at least two Admins (Admin → Roles).
 - [ ] **Officers: points on the spring events** (Events → Edit events). Events from Google Calendar start with none.
 - [ ] **Mike: a fresh backup** the day before launch.
+- [ ] **Mike: move Render to the Starter plan** before the rehearsal, then tell the lead, who updates `render.yaml`. In
+  a load test of 80 first-time members, the free plan left people waiting about 47 seconds after signing in; Starter
+  took under 1 second.
 - [ ] **Everyone in the rehearsal: one full check-in on real phones** (9–10 January, below).
 
 ## Day by day
@@ -68,7 +71,8 @@ If any of these isn't done, move the launch.
   test event will post in #oapp, so name it "App rehearsal"; an officer removes its credit afterwards.
 - [ ] **Officers**: check that #oapp got the new-event post, the morning update and the 2-hour alert.
 - [ ] **Lead**: fix what the rehearsal finds; update the guide for anything that changed.
-- [ ] **Officers**: make the group invitation link for launch day (end date and member limit), and place members in
+- [ ] **Officers**: make a **new** group invitation link for launch day (end date, and a member limit above 80; links made
+  before 31 December stop at 50 waiting people). Ask members to sign in before Tuesday if they can. Place members in
   groups (My Group → Leadership Portal).
 - [ ] **Mike**: `oabackup` on Monday evening.
 

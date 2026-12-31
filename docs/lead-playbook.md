@@ -192,6 +192,10 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   by the freeze on Fri 8 January, after an `oabackup` if it has a migration. Then release v0.8.3.
 - **Slack channel posts are on** in #oapp, with reminders for every event (Mike, 30 Dec). T47's wording is in the member
   guide.
+- **Load test (30 Dec, 80 people, local copy limited to Render's plan sizes):** #77 raised the sign-in limit (20 to 300 a
+  minute per address; one Wi-Fi can share an address) and the waiting limit on new group links (50 to the member limit).
+  Free plan (0.1 CPU), first sign-in: median 47 s to the check-in button; Starter (0.5 CPU): 0.7 s; already signed in on
+  the free plan: 0.4 s. When Mike has moved to Starter, set `plan: starter` in `render.yaml`, or a sync can undo it.
 - **One release after v0.8.2:** remove `RetiredGoals` and what `GoalService` keeps for the previous frontend.
 - **Launch (Mike, 30 Dec): members in about two weeks.** Written: [guide/member-guide.md](guide/member-guide.md) and
   [launch-plan.md](launch-plan.md) (launch Tue 12 January, confirmed by Mike; code freeze Fri 8 January). Each also

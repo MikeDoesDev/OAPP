@@ -183,12 +183,13 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 30 December 2026: Wave 8 step 8.1 in review. #65 (T46) merged 30 Dec. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V52 on main; V53 reserved for T47, V54 and D27 onward for T42. Next task ID T49.**
+**As of 30 December 2026: Wave 8 step 8.1 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V52 on main; V53 reserved for T47, V54 and D27 onward for T42. Next task ID T49.**
 
-- **#66 (T41), #67 (T40) and #68 (T44) merged 30 Dec.** Open PRs, merge in this order: #70 T48 offline check-in (approved, no migration), #69 T47 Slack messages (approved; V53: Mike's backup first). Each one merges origin/main after the one before it
-  lands, then needs green CI; then label it `who-needed: Mike  -_-` and push-notify Mike.
-- **Running threads:** T42 `session_01EHrDdD83ThR8MWmfm38wUj` (started 30 Dec, owes the lead a plan first), T47
-  `session_01EHrDdCdMJfmLBt5ZswDisw`, T48 `session_01EHrDdAEmCtRQwSY4CPDH5K` (done, holding).
+- **Wave 8.1 is merged (30 Dec):** #66 T41, #67 T40, #68 T44, #70 T48. Next: the v0.8.1 docs PR (`docs/wave-8`), then
+  #69 T47 Slack messages (approved; V53: Mike's backup first). When a PR is up to date and green, label it
+  `who-needed: Mike  -_-` and push-notify Mike.
+- **Running threads:** T47 `session_01EHrDdCdMJfmLBt5ZswDisw` (done, holding), T42
+  `session_01EHrDdD83ThR8MWmfm38wUj` (plan approved 30 Dec; PR due for review by Tue 5 January; V54).
 - **T47 grew (Mike, 30 Dec):** `feat/slack-new-event` now builds all three channel event messages in Slack blocks:
   new-event post, a daily 8 am morning update (Mondays add the rest of the week), and a 2-hour alert for every
   event by default. The exact wording is in the lead's message to the thread; copy it into the member guide's Slack
@@ -200,9 +201,8 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   `ef73b173-be5e-4f18-9913-d3af32867dce`. When a file changes, change its page too (`edit_version`): drop the
   "January" marks as each PR ships, and tick plan items as they're done.
 - **Mike wants a phone notification only when he must do something** (30 Dec): a merge, a backup, a decision.
-- **Release v0.8.1** when #70 merges (T48 ships with 8.1): move the CHANGELOG lines under `## v0.8.1 (date)` with the commit sha, open the
-  `docs/wave-8` PR (it carries T45 CONTRIBUTING, this handoff and the guide), then create the `good first issue`
-  label and starter issues.
+- **After the v0.8.1 docs PR merges:** check the release was tagged, then create the `good first issue` label and starter
+  issues.
 - **Then:** T43 challenge kinds (8.3). T36 stays deferred.
 - **Found, not fixed (8.1):** desktop events switch capped at 280 px; week-grid titles break letter by letter at 320 px;
   the Alumni map switch at 200 % text is unchecked; challenges.spec.ts:181 flakes (checks the request too early);

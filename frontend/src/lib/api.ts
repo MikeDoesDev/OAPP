@@ -34,6 +34,16 @@ function report(reachable: boolean) {
   connectivityListeners.forEach((listener) => listener(reachable));
 }
 
+// Told whenever the server answers 401: nobody is signed in here any more.
+const signedOutListeners = new Set<() => void>();
+
+export function onSignedOut(listener: () => void): () => void {
+  signedOutListeners.add(listener);
+  return () => {
+    signedOutListeners.delete(listener);
+  };
+}
+
 export function createApi(transport: Transport) {
   async function request<T>(url: string, init?: RequestInit): Promise<T> {
     let response: Response;
@@ -50,6 +60,7 @@ export function createApi(transport: Transport) {
     } catch {
       data = undefined;
     }
+    if (response.status === 401) signedOutListeners.forEach((listener) => listener());
     if (!response.ok) {
       const body = typeof data === 'object' && data !== null ? (data as {message?: unknown; code?: unknown}) : {};
       const message = typeof body.message === 'string' ? body.message : 'The server could not complete the request. Try again.';

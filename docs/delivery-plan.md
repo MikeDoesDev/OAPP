@@ -974,9 +974,9 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T44 | `design/notification-cards` | OAPP · T44 | **Merged** 30 Dec | #68 | Wave 8.1; cards grouped Today / Yesterday / Earlier, swipe to mark read |
 | T45 | `docs/wave-8` | lead | **Written** 12 Dec | | CONTRIBUTING.md, issue templates, CODEOWNERS; reaches main in the v0.8.1 docs PR; `good first issue` label and starter issues once it merges |
 | T46 | `test/qr-decode` | OAPP · T46 | **Merged** 30 Dec | #65 | deterministic `RotatingQrTest` (PURE_BARCODE decode); also fixed two date time-bombs in the browser tests (goal-units, invitations); test-only |
-| T47 | `feat/slack-new-event` | OAPP · T47 | Approved, green 30 Dec; merges last, after Mike's backup | #69 | new-event post, 8 am morning update and 2-hour alert in #oapp, as Slack blocks; migration V53, so Mike's backup first; after the 8.1 PRs |
+| T47 | `feat/slack-new-event` | OAPP · T47 | Approved, green 30 Dec; waits for Mike's backup | #69 | new-event post, 8 am morning update and 2-hour alert in #oapp, as Slack blocks; migration V53, so Mike's backup first; after the 8.1 PRs |
 | S8 | `docs/wave-8` | lead | **Written** 30 Dec | | [member guide](guide/member-guide.md) and [launch plan](launch-plan.md) (Mike, 30 Dec); reach main in the v0.8.1 docs PR |
-| T48 | `feat/offline-identity` | OAPP · T48 | Approved; updating from main 30 Dec | #70 | check-in link saved with no signal at all |
+| T48 | `feat/offline-identity` | OAPP · T48 | **Merged** 30 Dec | #70 | check-in link saved with no signal at all |
 | T42 | `feat/weekly-goals` | OAPP · T42 | Running 30 Dec; V54 | | |
 | T43 | `feat/challenge-kinds` | n/a | Wave 8.3, after T42 | | |
 

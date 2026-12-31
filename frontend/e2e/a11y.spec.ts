@@ -232,6 +232,22 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByText('Your phone reconnected after check-in closed.')).toBeVisible();
     await scan(page, 'check-in: reconnected after it closed', findings);
 
+    // T48: the app opened with no network at all, on a check-in link (saving for the member this phone remembers) and
+    // on any other screen.
+    offline = true;
+    await page.goto('/check-in/t');
+    await expect(page.getByText('Saving for Alex Member')).toBeVisible();
+    await scan(page, 'check-in: opened offline', findings);
+    await page.getByRole('button', {name: 'Confirm my attendance'}).click();
+    await expect(page.getByText('Saved for Alex Member')).toBeVisible();
+    await scan(page, 'check-in: opened offline, saved', findings);
+    await page.getByRole('button', {name: 'Not you?'}).click();
+    await expect(page.getByRole('button', {name: "I'm Alex Member"})).toBeVisible();
+    await scan(page, 'check-in: opened offline, not you', findings);
+    await page.goto('/progress');
+    await expect(page.getByRole('heading', {name: "You're offline"})).toBeVisible();
+    await scan(page, 'opened offline', findings);
+
     const summary = findings.map(f => `- [${f.impact}] ${f.screen}: ${f.id} (${f.help}) -> ${f.targets.join(' | ')}`).join('\n');
     test.info().annotations.push({type: 'a11y', description: summary || 'no violations'});
     expect(findings, `Accessibility violations:\n${summary}`).toEqual([]);

@@ -1,13 +1,15 @@
-import {Suspense, useCallback, useEffect, useMemo, useState} from 'react';
+import {Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {launchReady} from '@/app/launch';
+import {OfflineStart} from '@/app/OfflineStart';
 import {onDemand} from '@/app/onDemand';
 import {SessionContext, type Member, type Semester, type Session, permissionChecks} from '@/app/session';
 import {Shell} from '@/app/Shell';
 import {ScreenSkeleton} from '@/components/kit';
 import {Join} from '@/features/auth/Join';
+import {forget, remember} from '@/features/auth/remembered';
 import {SignIn} from '@/features/auth/SignIn';
 import {GroupUnreadProvider} from '@/features/group/unread';
-import {api, ApiError} from '@/lib/api';
+import {api, ApiError, isOffline, onSignedOut} from '@/lib/api';
 import {matchPath, usePath} from '@/lib/router';
 import {liveQueriesSettled} from '@/lib/useLiveQuery';
 
@@ -52,36 +54,44 @@ export function App() {
   return join ? <Join token={join.token} /> : <MemberApp path={path} />;
 }
 
-/** Loads who is signed in, then shows either the sign-in page or the app shell. */
+/** Loads who is signed in, then shows the app shell, the sign-in page or, with no network, the offline screen. */
 function MemberApp({path}: {path: string}) {
   const [member, setMember] = useState<Member | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [offline, setOffline] = useState(false);
   const [semesters, setSemesters] = useState<Semester[]>([]);
   const [semester, setSemesterState] = useState('');
 
-  useEffect(() => {
-    let live = true;
-    api
-      .get<Member>('/api/me')
-      .then(async (m) => [m, m.alumnus ? [] : await api.get<Semester[]>('/api/semesters')] as const)
-      .then(([m, list]) => {
-        if (!live) return;
+  // One question at a time: a retry joins the one already on its way, which can take a minute on a waking server.
+  const asking = useRef<Promise<void> | null>(null);
+  const load = useCallback(() => {
+    const ask = async () => {
+      try {
+        const m = await api.get<Member>('/api/me');
+        remember(m);
+        const list = m.alumnus ? [] : await api.get<Semester[]>('/api/semesters');
         const remembered = rememberedSemester();
         setMember(m);
         setSemesters(list);
         setSemesterState(list.some((s) => s.id === remembered) ? remembered : (list[0]?.id ?? ''));
-      })
-      .catch((e) => {
-        if (live && !(e instanceof ApiError && e.status === 401)) setError(e.message);
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
+        setOffline(false);
+        setError('');
+      } catch (e) {
+        const status = e instanceof ApiError ? e.status : null;
+        if (status === 403) forget(); // no longer an active member
+        setOffline(isOffline(e));
+        setError(status === 401 || isOffline(e) ? '' : (e as Error).message);
+      } finally {
+        setLoading(false);
+        asking.current = null;
+      }
     };
+    return (asking.current ??= ask());
   }, []);
+
+  useEffect(() => onSignedOut(forget), []);
+  useEffect(() => void load(), [load]);
 
   // The launch screen (index.html) stays until the session check has answered and the first screen's data has loaded
   // or failed. This effect runs after the first screen's own, so its queries are on their way by now.
@@ -107,6 +117,7 @@ function MemberApp({path}: {path: string}) {
   const signOut = useCallback(async () => {
     try {
       await api.post('/logout', {});
+      forget();
       window.location.assign('/');
     } catch (e) {
       setError((e as Error).message);
@@ -132,6 +143,7 @@ function MemberApp({path}: {path: string}) {
   );
 
   if (loading) return null;
+  if (!session && offline) return <OfflineStart path={path} retry={load} />;
   // A check-in keeps its rotating QR code (?c=) through sign-in; other screens come back without their query.
   if (!session) return <SignIn error={error} next={matchPath('/check-in/:token', path) ? path + window.location.search : path} />;
   // The rotating QR display fills the whole screen, without the app's navigation.

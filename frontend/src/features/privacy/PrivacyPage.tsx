@@ -12,7 +12,7 @@ import {Link} from '@/lib/router';
  */
 
 /** Shown at the top of the page. Change it whenever the text changes. */
-export const LAST_UPDATED = 'December 10, 2026';
+export const LAST_UPDATED = 'December 30, 2026';
 
 /**
  * Who to ask for a correction or deletion: a role address, so the page doesn't go stale when officers change.
@@ -52,7 +52,7 @@ export function PrivacyPage() {
           <p className="eyebrow">One Army · Texas Aggie Men United</p>
           <h1 id="privacy-title">Privacy notice</h1>
           <p className="muted">
-            Last updated <time dateTime="2026-12-10">{LAST_UPDATED}</time>
+            Last updated <time dateTime="2026-12-30">{LAST_UPDATED}</time>
           </p>
           <p>
             One Army Points is the app One Army uses for check-in, points, groups and the member directory. This page
@@ -134,6 +134,12 @@ export function PrivacyPage() {
               The app never asks for your location: the browser's location permission is switched off for the whole
               site. Cookies are used only to keep you signed in and to protect forms. A few display choices, such as
               light or dark mode, are saved in your own browser and never sent anywhere.
+            </p>
+            <p>
+              Your name and member ID are also kept in your own browser, so a check-in can be saved when you have no
+              signal. They are deleted when you sign out, and never kept if you unticked “Keep me signed in”. A check-in
+              saved this way, with the event password if you typed one, stays in your browser until it is sent, for 12
+              hours at most.
             </p>
           </section>
 

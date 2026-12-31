@@ -21,16 +21,42 @@ const countTransitions = (page: Page) =>
   });
 const transitions = (page: Page) => page.evaluate(() => (window as unknown as {transitions: number}).transitions);
 
-/** Drags one finger down from `y` by `distance` px, as real touch events. */
-async function pullDown(page: Page, y: number, distance: number) {
+/** One finger on the screen, as real touch events: put it down, drag it, lift it. */
+async function finger(page: Page, x: number, y: number) {
   const cdp = await page.context().newCDPSession(page);
-  const steps = 10;
-  await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 190, y}]});
-  for (let i = 1; i <= steps; i++) {
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: 190, y: y + (distance * i) / steps}]});
-  }
-  await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+  await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
+  return {
+    async drag(right: number, down: number) {
+      const steps = 10;
+      for (let i = 1; i <= steps; i++) {
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x + (right * i) / steps, y: y + (down * i) / steps}]});
+      }
+    },
+    lift: () => cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}),
+  };
 }
+
+/** Drags one finger down from `y` by `distance` px and lets go. */
+async function pullDown(page: Page, y: number, distance: number) {
+  const touch = await finger(page, 190, y);
+  await touch.drag(0, distance);
+  await touch.lift();
+}
+
+/** Holds back the server's answer for `path` until `answer()` is called (the rest of the mock answers as usual). */
+async function holdAnswer(page: Page, path: string) {
+  let answer = () => {};
+  const answered = new Promise<void>((done) => (answer = done));
+  await page.route((url) => url.pathname === path, async (route) => {
+    await answered;
+    await route.fallback();
+  });
+  return answer;
+}
+
+/** How far the screen has moved down from where it sits at rest. */
+const moved = async (page: Page, rest: number) => Math.round((await page.locator('.pull-refresh-page').boundingBox())!.y - rest);
+const restingTop = async (page: Page) => (await page.locator('.pull-refresh-page').boundingBox())!.y;
 
 test.describe('on a phone', () => {
   test.skip(({isMobile}) => !isMobile, 'the tab bar and pull to refresh are phone-only');
@@ -63,35 +89,113 @@ test.describe('on a phone', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test('pulling down from the top loads the screen again', async ({page}) => {
-    await mockApi(page, {role: 'member'});
-    await page.goto('/progress');
-    await expect(page.getByRole('heading', {level: 1})).toBeVisible();
-    await page.waitForLoadState('networkidle');
+  for (const phone of [{name: 'iPhone', width: 390, height: 844}, {name: 'Android', width: 412, height: 915}]) {
+    test(`on ${phone.name} width, pulling moves the screen down, letting go holds the space open while it loads, then it slides back`, async ({page}) => {
+      await page.setViewportSize(phone);
+      await mockApi(page, {role: 'member'});
+      await page.goto('/progress');
+      await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      const rest = await restingTop(page);
+      const answer = await holdAnswer(page, '/api/me/progress');
+      const refresh = page.locator('.pull-refresh');
 
-    const again = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/me/progress');
-    await pullDown(page, 200, 220);
-    await again;
-    await expect(page.locator('.pull-refresh')).toHaveClass(/refreshing/);
-    await expect(page.locator('.pull-refresh')).not.toHaveClass(/refreshing/);
+      // The screen follows the finger, resisting: 220 px of finger moves it about 84 px, and the mark shows above it.
+      const touch = await finger(page, phone.width / 2, 200);
+      await touch.drag(0, 220);
+      expect(await moved(page, rest)).toBeGreaterThan(72);
+      expect(await moved(page, rest)).toBeLessThan(110);
+      await expect(refresh).toHaveClass(/ready/);
+      await expect(page.locator('.pull-refresh-badge')).toBeInViewport();
+
+      // Let go: the space stays open (72 px) with the spinner for as long as the screen is loading.
+      const asked = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/me/progress');
+      await touch.lift();
+      await asked;
+      await expect(refresh).toHaveClass(/refreshing/);
+      await expect.poll(() => moved(page, rest)).toBe(72);
+      await page.waitForTimeout(600);
+      await expect(refresh).toHaveClass(/refreshing/);
+      expect(await moved(page, rest)).toBe(72);
+
+      // The answer arrives: the screen slides back and nothing stays moved.
+      answer();
+      await expect(refresh).not.toHaveClass(/refreshing/);
+      await expect.poll(() => moved(page, rest)).toBe(0);
+      await expect(page.locator('.pull-refresh-page')).toHaveCSS('transform', 'none');
+    });
+  }
+
+  test('Events and Group load again with a pull too', async ({page}) => {
+    await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}}});
+    for (const path of ['/events', '/group']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await pullDown(page, 200, 220);
+      await expect(page.locator('.pull-refresh')).toHaveClass(/refreshing/);
+      await expect(page.locator('.pull-refresh')).not.toHaveClass(/refreshing/);
+    }
   });
 
-  test('a short pull, or one in a sheet, does nothing', async ({page}) => {
+  test('a short pull, a sideways swipe, a pull below the top, or one in a sheet, does nothing', async ({page}) => {
     await mockApi(page, {role: 'member'});
     await page.goto('/progress');
     await expect(page.getByRole('heading', {level: 1})).toBeVisible();
     await page.waitForLoadState('networkidle');
+    const rest = await restingTop(page);
     let asked = 0;
     page.on('request', (request) => {
       if (new URL(request.url()).pathname === '/api/me/progress') asked++;
     });
-    await pullDown(page, 200, 60);
+
+    // Short: the screen gives a little, then goes back.
+    const touch = await finger(page, 190, 200);
+    await touch.drag(0, 60);
+    expect(await moved(page, rest)).toBeGreaterThan(0);
+    await touch.lift();
+    await expect.poll(() => moved(page, rest)).toBe(0);
+
+    // Sideways, mostly: not a pull.
+    const swipe = await finger(page, 300, 200);
+    await swipe.drag(-200, 60);
+    expect(await moved(page, rest)).toBe(0);
+    await swipe.lift();
+
+    // Below the top of the page: the page scrolls, it isn't pulled.
+    await tall(page);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
+    await pullDown(page, 200, 220);
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    // In a sheet.
     await page.getByRole('button', {name: /^Gladiator Dash: /}).click();
     const sheet = page.getByRole('dialog', {name: 'Gladiator Dash'});
     await expect(sheet).toBeVisible();
     await pullDown(page, 600, 220);
     await page.waitForTimeout(500);
     expect(asked).toBe(0);
+    await expect(page.locator('.pull-refresh')).not.toHaveClass(/refreshing/);
+  });
+
+  test('with reduced motion the screen stays still and the mark and spinner show over it', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await mockApi(page, {role: 'member'});
+    await page.goto('/progress');
+    await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const rest = await restingTop(page);
+    const answer = await holdAnswer(page, '/api/me/progress');
+
+    const touch = await finger(page, 190, 200);
+    await touch.drag(0, 220);
+    expect(await moved(page, rest)).toBe(0);
+    await touch.lift();
+    await expect(page.locator('.pull-refresh')).toHaveClass(/refreshing/);
+    await expect(page.locator('.pull-refresh-badge')).toBeInViewport();
+    expect(await moved(page, rest)).toBe(0);
+    answer();
     await expect(page.locator('.pull-refresh')).not.toHaveClass(/refreshing/);
   });
 });

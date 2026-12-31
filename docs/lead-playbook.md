@@ -183,28 +183,38 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 10 December 2026 (night): Wave 7 merged (v0.7.1–v0.7.3). Lead: "OAPP · lead · wave-7" (session_01EHrDdCtyf5DkxPb3wHeJMz). Plan: [plan-wave-7.md](plan-wave-7.md). No open PRs, no running threads. Migrations V1–V52; next free V53. Next free decision D27.**
+**As of 30 December 2026: Wave 8 step 8.1 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V52 on main; V53 reserved for T47, V54 and D27 onward for T42. Next task ID T49.**
 
-- **Merged:** Waves 5 and 6 (v0.5.1–v0.6.3). Wave 7: T12 #54, T14 #56, T35 #55 (v0.7.1); T17 #58 (v0.7.2); T37 #60,
-  T14a #61, T38 #62 (post reports, V51, D25), T39 #63 (Slack channel posts, V52, D26) (v0.7.3).
-- **Next: plan Wave 8 with Mike.** Candidates: T36 (Download my tracker, deferred), T16 (parked), the T14 proposal
-  below, the follow-ups below, and a small fix for the flaky `RotatingQrTest.theQrImageCarriesTheCurrentAddress`
-  (ZXing sometimes can't decode a random code; seen once on #63, re-run passed).
-- **Slack:** the bot token is in Render. **Direct messages (`slack.enabled`) stay off: Mike wants channel posts
-  only.** Channel posts (T39) go to #oapp once Mike invites the app, sets the channel ID and switches "Slack channel
-  posts" on; check he did.
-- **Push is off until officers switch it on** (Officer Portal → Settings → Phone notifications). Mike hasn't tested
-  it on a real phone yet.
-- **T14 proposal (not decided):** cache the member id on the device so a check-in link opened with no signal at all
-  can still be saved (today `/api/me` fails and the app shows sign-in).
-- **Do not roll back past T38** (removed group posts would show again) **or T29** (the older version doesn't know "Only me"
-  and would show private goals to the group).
-  Fix forward.
-- **T8b dropped:** production already compresses (Render's edge serves gzip and brotli). Measure with
-  `curl -H 'Accept-Encoding: gzip'` before planning speed work.
-- **Follow-ups left (outside T37/T38):** iPad startup images; alumni can't edit a saved payout method (`AlumniGate`);
-  Me has no preview of the Contact section as others see it; an audit entry for the old client-side Export CSV; a
-  `withdrawn_at` column for reimbursements; a double tap on a reaction could leave it on if two writes arrive out of
-  order (T35 note). The GD styles, old goal endpoints, icon caching and navy are T37; officer post removal is T38.
-- **Mike's open steps:** M2 done (10 Dec); M3 (Google service account, before T13); M4 (privacy link in Google Branding); M5 (officers' meeting with
-  `docs/officer-decisions.md`, decisions 1–17); weekly backups; deleting backups older than 90 days.
+- **Wave 8.1 is merged (30 Dec):** #66 T41, #67 T40, #68 T44, #70 T48. Next: the v0.8.1 docs PR (`docs/wave-8`), then
+  #69 T47 Slack messages (approved; V53: Mike's backup first). When a PR is up to date and green, label it
+  `who-needed: Mike  -_-` and push-notify Mike.
+- **Running threads:** T47 `session_01EHrDdCdMJfmLBt5ZswDisw` (done, holding), T42
+  `session_01EHrDdD83ThR8MWmfm38wUj` (plan approved 30 Dec; PR due for review by Tue 5 January; V54).
+- **T47 grew (Mike, 30 Dec):** `feat/slack-new-event` now builds all three channel event messages in Slack blocks:
+  new-event post, a daily 8 am morning update (Mondays add the rest of the week), and a 2-hour alert for every
+  event by default. The exact wording is in the lead's message to the thread; copy it into the member guide's Slack
+  section. **V53 `events.created_at`** (two statements, so old events stay NULL and are never posted). It waits for
+  Mike's backup and merges after the 8.1 PRs. After it merges, an officer switches channel reminders to "Every event".
+- **Launch (Mike, 30 Dec): members in about two weeks.** Written: [guide/member-guide.md](guide/member-guide.md) and
+  [launch-plan.md](launch-plan.md) (launch Tue 12 January, confirmed by Mike; code freeze Fri 8 January). Each also
+  has a private page of Mike's: the guide `279edc56-15c1-449c-be72-bbc59180e838` and the plan
+  `ef73b173-be5e-4f18-9913-d3af32867dce`. When a file changes, change its page too (`edit_version`): drop the
+  "January" marks as each PR ships, and tick plan items as they're done.
+- **Mike wants a phone notification only when he must do something** (30 Dec): a merge, a backup, a decision.
+- **After the v0.8.1 docs PR merges:** check the release was tagged, then create the `good first issue` label and starter
+  issues.
+- **Then:** T43 challenge kinds (8.3). T36 stays deferred.
+- **Found, not fixed (8.1):** desktop events switch capped at 280 px; week-grid titles break letter by letter at 320 px;
+  the Alumni map switch at 200 % text is unchecked; challenges.spec.ts:181 flakes (checks the request too early);
+  T44a: add the push `detail` field to the feed; the notifications test harness doesn't load kit.css/cards.css.
+- **Slack:** the bot token is in Render. Direct messages (`slack.enabled`) stay off; Mike confirmed #oapp channel
+  posts work.
+- **Push is off until officers switch it on.** Mike hasn't tested it on a real phone yet.
+- **Contributors** use forks, with no repo role (Mike, 12 Dec). The ruleset needs 0 approvals, so Write access could
+  merge; don't give it.
+- **Do not roll back past T38 or T29.** Fix forward.
+- **Older follow-ups:** iPad startup images; alumni can't edit a saved payout method (`AlumniGate`); Me has no preview
+  of the Contact section as others see it; an audit entry for the old client-side Export CSV; a `withdrawn_at` column
+  for reimbursements; the reaction double-tap race (T35 note).
+- **Mike's open steps:** M3 (Google service account, before T13); M4 (privacy link in Google Branding); M5 (officers'
+  meeting with `docs/officer-decisions.md`); weekly backups and deleting backups older than 90 days.

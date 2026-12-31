@@ -59,8 +59,8 @@ public class RosterService {
   if(expires.isAfter(now.plus(GROUP_MAX_LIFETIME).plus(Duration.ofDays(1))))throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_END","A group link can run for at most 180 days.");
   if(asAlumnus&&target==null)throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_INVITE","Alumni are invited one at a time, by email.");
   UUID id=UUID.randomUUID();
-  db.update("INSERT INTO invitations(id,token_hash,email,expires_at,max_uses,created_by,link_kind,version,as_alumnus) VALUES (?,?,?,?,?,?,'signed',1,?)",
-    id,unusableHash(),target,Timestamp.from(expires),target==null?limit:1,actor,asAlumnus);
+  db.update("INSERT INTO invitations(id,token_hash,email,expires_at,max_uses,pending_cap,created_by,link_kind,version,as_alumnus) VALUES (?,?,?,?,?,?,?,'signed',1,?)",
+    id,unusableHash(),target,Timestamp.from(expires),target==null?limit:1,Math.max(50,limit),actor,asAlumnus); // as many can wait as the link lets in, so a full meeting can use it at once
   audit(actor,"INVITE",target==null?"group":target);
   String token=links.token(id,1);
   return Map.of("id",id,"token",token,"path","/join/"+token);

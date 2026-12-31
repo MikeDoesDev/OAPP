@@ -10,6 +10,8 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- A whole meeting can join and sign in at once: many people on one Wi-Fi network no longer hit the sign-in limit, and a new group invitation link lets as many people wait for approval as its member limit.
+
 ## v0.8.2 (30 December 2026)
 <!-- commit: a793be76a7dc6a0119b716afd81c2c6e106551b2 -->
 

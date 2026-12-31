@@ -1,89 +1,71 @@
 import {useState, type FormEvent} from 'react';
-import {api} from '@/lib/api';
 import {Megaphone} from 'lucide-react';
 import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
-import {Segmented} from '@/components/kit';
+import {Field, Segmented} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {centralToday, FORMAT_LABELS, type ChallengeFormat, type Scoring} from '@/features/group/challengeModel';
+import {challengeWeeks, FORMAT_LABELS, type Scoring} from '@/features/group/challengeModel';
+import {api} from '@/lib/api';
+import {todayCentral} from '@/lib/format';
+import {refreshLiveQueries} from '@/lib/useLiveQuery';
 
+type Kind = 'completion' | 'count';
+type Draft = {format: Kind; title: string; instructions: string; unit: string; scoring: Scoring};
+
+const KINDS: Array<{value: Kind; label: string; hint: string}> = [
+  {value: 'completion', label: FORMAT_LABELS.completion, hint: 'Each member marks it done with one tap. Groups are ranked by the share of their members who did it.'},
+  {value: 'count', label: FORMAT_LABELS.count, hint: "Members log amounts, and each group's are added up."},
+];
 const RANKINGS: Array<{value: Scoring; label: string}> = [
   {value: 'TOTAL', label: 'Total'},
   {value: 'PER_MEMBER', label: 'Per member'},
 ];
-
-type Preset = {label: string; title: string; format: ChallengeFormat; unit: string; target: number; instructions: string};
-
-const PRESETS: Preset[] = [
-  {
-    label: 'Nickels and dimes', title: 'Nickels and dimes', format: 'rounds', unit: 'rounds', target: 20,
-    instructions: 'Every minute, on the minute: 10 pushups and 5 pullups. Log each set of rounds you complete. ' +
-      'Permitted modifications: knee pushups, band-assisted or inverted-row pullups.',
-  },
-  {
-    label: 'No phone first 30 minutes', title: 'No phone for the first 30 minutes', format: 'daily', unit: 'days', target: 5,
-    instructions: 'No phone for the first 30 minutes after you wake up. Log each day you do it.',
-  },
-  {
-    label: 'Kind acts', title: 'Five kind acts', format: 'count', unit: 'kind acts', target: 5,
-    instructions: 'Do something kind for someone else. Log each act.',
-  },
+const EMPTY: Draft = {format: 'completion', title: '', instructions: '', unit: '', scoring: 'TOTAL'};
+const TEMPLATES: Array<{label: string} & Omit<Draft, 'scoring'>> = [
+  {label: 'Murph', format: 'completion', title: 'Murph', unit: '',
+    instructions: '1 mile run, 100 pull-ups, 200 push-ups, 300 squats, 1 mile run. Split the reps however you like and scale what you need to.'},
+  {label: 'Home-cooked meal', format: 'completion', title: 'Cook a meal at home', unit: '',
+    instructions: 'Cook a real meal at home this week. Sharing it with a brother is even better.'},
+  {label: 'Pounds lifted', format: 'count', title: 'Pounds lifted', unit: 'lb',
+    instructions: 'After each session, log the total you lifted: weight × reps, added up.'},
+  {label: 'Miles run', format: 'count', title: 'Miles run', unit: 'miles', instructions: 'Log every run or walk this week, in miles.'},
 ];
 
-const WEEKS: Array<[string, number]> = [['This week', 0], ['Next week', 1], ['Two weeks', 2]];
+const people = (n: number) => (n === 1 ? '1 active member' : `${n} active members`);
 
-/**
- * A challenge week, Monday to Sunday, as ["YYYY-MM-DD", "YYYY-MM-DD"]. offset 0 is the current week starting today (a
- * challenge can't start in the past), 1 is next Monday to Sunday, 2 is today through the Sunday after next.
- */
-export function weekRange(today: string, offset: number): [string, string] {
-  const d = new Date(today + 'T12:00:00Z');
-  const toSunday = (7 - d.getUTCDay()) % 7;
-  const day = (n: number) => new Date(d.getTime() + n * 86400000).toISOString().slice(0, 10);
-  if (offset === 1) return [day(toSunday + 1), day(toSunday + 7)];
-  return [today, day(toSunday + (offset === 2 ? 7 : 0))];
-}
-
-/** Leadership Officer form for publishing a challenge, with reusable formats and presets. */
-export function PublishChallenge({semester, disabled}: {semester: string; disabled: boolean}) {
-  const [format, setFormat] = useState<ChallengeFormat>('rounds');
-  const [scoring, setScoring] = useState<Scoring>('TOTAL');
-  const [values, setValues] = useState({title: '', instructions: '', unit: 'rounds', target: '20'});
-  const [error, setError] = useState('');
+/** Leadership Officer form for the weekly challenge: one of two kinds, from Tuesday to Monday night unless changed. */
+export function PublishChallenge({semester, disabled, turnout}: {
+  semester: string; disabled: boolean; turnout: {included: number; waiting: number} | null;
+}) {
+  const [draft, setDraft] = useState(EMPTY);
+  const [week, setWeek] = useState(() => challengeWeeks(todayCentral()).suggested);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const toast = useToast();
-  const today = centralToday();
-  const [dates, setDates] = useState(() => {
-    const [start, end] = weekRange(today, 0);
-    return {start, end};
-  });
+  const today = todayCentral();
+  const weeks = challengeWeeks(today);
+  const change = (update: Partial<Draft>) => setDraft((d) => ({...d, ...update}));
+  const total = draft.format === 'count';
 
-  function applyPreset(p: Preset) {
-    setFormat(p.format);
-    setValues({title: p.title, instructions: p.instructions, unit: p.unit, target: String(p.target)});
-  }
-
-  async function publish(e: FormEvent<HTMLFormElement>) {
+  async function publish(e: FormEvent) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
     setBusy(true);
     setError('');
     try {
       await api.post('/api/leadership/' + semester + '/challenges', {
-        title: values.title,
-        instructions: values.instructions,
-        format,
-        // Completion challenges are scored by how many finish; the server keeps them on the capped average.
-        scoring: format === 'completion' ? null : scoring,
-        unit: format === 'completion' || format === 'daily' ? null : values.unit.trim() || null,
-        target: format === 'completion' ? 1 : Number(values.target),
-        startsOn: f.get('start'),
-        endsOn: f.get('end'),
+        title: draft.title,
+        instructions: draft.instructions,
+        format: draft.format,
+        unit: total ? draft.unit.trim() || null : null,
+        scoring: total ? draft.scoring : null,
+        startsOn: week.start,
+        endsOn: week.end,
       });
       toast.success('Challenge published to every group.');
-      setValues({title: '', instructions: '', unit: format === 'rounds' ? 'rounds' : '', target: ''});
+      setDraft(EMPTY);
       setOpen(false);
+      void refreshLiveQueries(); // the challenge shows below at once
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -91,79 +73,82 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
     }
   }
 
-  const set = (key: keyof typeof values) => (e: {target: {value: string}}) => setValues(v => ({...v, [key]: e.target.value}));
-
   return (
     <section className="panel" aria-labelledby="publish-heading">
       <div className="section-heading">
         <h2 id="publish-heading">Publish a challenge</h2>
-        <Button disabled={disabled} onClick={() => { setError(''); setOpen(true); }}>
-          <Megaphone size={17} aria-hidden="true"/>
+        <Button disabled={disabled} onClick={() => { setError(''); setWeek(weeks.suggested); setOpen(true); }}>
+          <Megaphone size={17} aria-hidden="true" />
           Publish a challenge
         </Button>
       </div>
       <p className="muted small">
-        {disabled ? 'Create a group and assign members before publishing.' : "Every group gets the challenge. Each member's current group is saved when you publish."}
+        {disabled
+          ? 'Create a group and assign members before publishing.'
+          : 'Whoever is in a group when you publish takes part. Anyone placed later joins the next one.'}
       </p>
       {open && (
-      <Sheet open onClose={() => setOpen(false)} title="Publish a challenge" description="Start from a template or write your own.">
-      <div className="chip-row preset-row" role="group" aria-label="Start from a template">
-        {PRESETS.map(p => <button key={p.label} type="button" className="chip" onClick={() => applyPreset(p)}>{p.label}</button>)}
-      </div>
-      <form className="event-form" onSubmit={publish}>
-        <label className="wide">Title<input value={values.title} onChange={set('title')} required maxLength={160}/></label>
-        <label>Format
-          <select value={format} onChange={e => setFormat(e.target.value as ChallengeFormat)}>
-            {(Object.keys(FORMAT_LABELS) as ChallengeFormat[]).map(k => <option key={k} value={k}>{FORMAT_LABELS[k]}</option>)}
-          </select>
-        </label>
-        {(format === 'count' || format === 'rounds' || format === 'distance') && (
-          <label>Unit (optional)
-            <input value={values.unit} onChange={set('unit')} maxLength={12} aria-describedby="publish-unit-hint"
-              placeholder={format === 'distance' ? 'miles' : 'lb'}/>
-            <span id="publish-unit-hint" className="small muted">Short, like lb, push-ups or miles. 12 characters at most.</span>
-          </label>
-        )}
-        {format !== 'completion' && (
-          <label>{format === 'daily' ? 'Days required' : 'Target per member'}
-            <input type="number" value={values.target} onChange={set('target')} required
-              min={format === 'distance' ? 0.01 : 1} step={format === 'distance' ? 0.01 : 1} max={100000}/>
-          </label>
-        )}
-        {format !== 'completion' && (
-          <div className="wide publish-ranking">
-            <span className="publish-ranking-label" aria-hidden="true">Rank groups by</span>
-            <Segmented label="Rank groups by" value={scoring} options={RANKINGS} onChange={setScoring}/>
-            <span className="small muted">
-              {scoring === 'TOTAL'
-                ? 'Everything each group logs, added up. Both numbers always show.'
-                : "Each group's total divided by its members when you publish, so groups of different sizes compete fairly."}
-            </span>
-          </div>
-        )}
-        <label className="wide">Rules and permitted modifications
-          <textarea value={values.instructions} onChange={set('instructions')} required maxLength={2000}/>
-        </label>
-        <div className="wide chip-row" role="group" aria-label="Quick dates">
-          {WEEKS.map(([label, offset]) => {
-            const [s, e] = weekRange(today, offset);
-            return (
-              <button key={label} type="button" className={'chip' + (dates.start === s && dates.end === e ? ' active' : '')}
-                aria-pressed={dates.start === s && dates.end === e} onClick={() => setDates({start: s, end: e})}>
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <label>Starts<input name="start" type="date" required value={dates.start} onChange={e => setDates(d => ({...d, start: e.target.value}))}/></label>
-        <label>Ends<input name="end" type="date" required min={dates.start || today} value={dates.end} onChange={e => setDates(d => ({...d, end: e.target.value}))}/></label>
-        {error && <p className="notice error wide" role="alert">{error}</p>}
-        <footer className="modal-foot wide">
-          <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button disabled={busy || disabled}>{busy ? 'Publishing…' : 'Publish challenge'}</Button>
-        </footer>
-      </form>
-      </Sheet>
+        <Sheet open onClose={() => setOpen(false)} title="Publish a challenge" description="It goes to every group.">
+          <form className="event-form" onSubmit={publish}>
+            <div className="wide publish-choice">
+              <Segmented label="Kind of challenge" value={draft.format} options={KINDS} onChange={(format) => change({format})} />
+              <span className="small muted">{KINDS.find((k) => k.value === draft.format)!.hint}</span>
+            </div>
+            <div className="wide chip-row" role="group" aria-label="Start from an example">
+              {TEMPLATES.filter((t) => t.format === draft.format).map(({label, ...template}) => (
+                <button key={label} type="button" className="chip" onClick={() => change(template)}>{label}</button>
+              ))}
+            </div>
+            <Field className="wide" label="Title">
+              <input value={draft.title} onChange={(e) => change({title: e.target.value})} required maxLength={160} />
+            </Field>
+            <Field className="wide" label="What to do">
+              <textarea value={draft.instructions} onChange={(e) => change({instructions: e.target.value})} required maxLength={2000} rows={3} />
+            </Field>
+            {total && (
+              <>
+                <Field label="Unit" optional hint="Short, like lb or miles. 12 characters at most.">
+                  <input value={draft.unit} onChange={(e) => change({unit: e.target.value})} maxLength={12} />
+                </Field>
+                <div className="publish-choice">
+                  <span className="publish-choice-label" aria-hidden="true">Rank groups by</span>
+                  <Segmented label="Rank groups by" value={draft.scoring} options={RANKINGS} onChange={(scoring) => change({scoring})} />
+                  <span className="small muted">
+                    {draft.scoring === 'TOTAL'
+                      ? 'Everything each group logs, added up.'
+                      : "Each group's total divided by its members, so groups of different sizes compete fairly."}
+                  </span>
+                </div>
+              </>
+            )}
+            <div className="wide chip-row" role="group" aria-label="Quick dates">
+              {([['This week', weeks.current], ['Next week', weeks.next]] as const).map(([label, w]) => {
+                const chosen = week.start === w.start && week.end === w.end;
+                return (
+                  <button key={label} type="button" className={'chip' + (chosen ? ' active' : '')} aria-pressed={chosen} onClick={() => setWeek(w)}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <Field label="Starts">
+              <input type="date" required value={week.start} onChange={(e) => setWeek({...week, start: e.target.value})} />
+            </Field>
+            <Field label="Ends" hint="Open until midnight Central that night.">
+              <input type="date" required min={week.start > today ? week.start : today} value={week.end} onChange={(e) => setWeek({...week, end: e.target.value})} />
+            </Field>
+            <p className="notice wide">
+              Place members in groups first, then publish.
+              {turnout && ` ${people(turnout.included)} will take part.`}
+              {turnout && turnout.waiting > 0 && ` ${people(turnout.waiting)} not in a group yet will wait for the next challenge.`}
+            </p>
+            {error && <p className="notice error wide" role="alert">{error}</p>}
+            <footer className="modal-foot wide">
+              <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button disabled={busy || disabled}>{busy ? 'Publishing…' : 'Publish challenge'}</Button>
+            </footer>
+          </form>
+        </Sheet>
       )}
     </section>
   );

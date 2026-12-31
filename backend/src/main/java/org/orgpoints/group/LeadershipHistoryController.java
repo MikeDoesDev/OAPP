@@ -18,9 +18,6 @@ public class LeadershipHistoryController {
       @RequestParam(defaultValue="0") int offset) {
     return history.audit(access.require(user).id(), semester, offset);
   }
-  @GetMapping("/results") Object results(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
-    return history.results(access.require(user).id(), semester);
-  }
   @GetMapping("/group-progress") Object progress(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
     return history.progress(access.require(user).id(), semester);
   }

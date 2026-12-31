@@ -71,6 +71,14 @@ public class ChallengeController {
     return challenges.standings(member(user), id);
   }
 
+  public record Done(@NotNull Boolean on) {}
+
+  @PostMapping("/challenges/{id}/done")
+  Object done(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody Done r) {
+    challenges.done(member(user), id, r.on());
+    return Map.of("done", r.on());
+  }
+
   @PostMapping("/challenges/{id}/logs")
   Object log(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody ChallengeService.NewLog r) {
     return Map.of("id", challenges.log(member(user), id, r));

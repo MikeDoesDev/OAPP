@@ -5,7 +5,6 @@ import {groupPaths, type GroupHome} from '@/features/group/api';
 import {ActivityFeed} from '@/features/group/ActivityFeed';
 import {ChallengeBoard} from '@/features/group/Challenges';
 import {Goals} from '@/features/group/Goals';
-import {ChallengeHistory} from '@/features/group/History';
 import {JoinGroup} from '@/features/group/JoinGroup';
 import {TeammateStrip} from '@/features/group/TeammateStrip';
 import {mondayOf, todayCentral} from '@/lib/format';
@@ -59,10 +58,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
       {live.error && <ErrorMessage message={live.error} />}
 
       {view === 'challenges' ? (
-        <>
-          <ChallengeBoard semester={semester} memberId={data?.memberId} manager={manager} />
-          <ChallengeHistory semester={semester} />
-        </>
+        <ChallengeBoard semester={semester} memberId={data?.memberId} manager={manager} />
       ) : !data ? (
         !live.error && <SkeletonRows count={3} label="Loading your group" />
       ) : !data.assigned ? (

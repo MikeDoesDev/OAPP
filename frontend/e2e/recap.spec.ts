@@ -36,7 +36,7 @@ test('My progress offers the recap in the last two weeks, and it opens as a sequ
   await page.keyboard.press('ArrowRight');
   await expect(card(4)).toContainText('Gladiator DashComplete');
   await expect(card(4)).toContainText('Goals completed3');
-  await expect(card(4)).toContainText('Challenge rounds logged12');
+  await expect(card(4)).toContainText('Challenge entries logged12');
   await page.keyboard.press('ArrowLeft');
   await expectCardShown(page, 3);
 

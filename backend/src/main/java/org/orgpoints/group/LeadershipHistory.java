@@ -12,11 +12,9 @@ import org.orgpoints.platform.ApiException;
 @Service
 public class LeadershipHistory {
   private final JdbcTemplate db;
-  private final ChallengeService challenges;
 
-  public LeadershipHistory(JdbcTemplate db, ChallengeService challenges) {
+  public LeadershipHistory(JdbcTemplate db) {
     this.db = db;
-    this.challenges = challenges;
   }
 
   public List<Map<String,Object>> audit(UUID member, UUID semester, int offset) {
@@ -32,19 +30,6 @@ public class LeadershipHistory {
         LEFT JOIN leadership_challenges lc ON lc.id=l.challenge_id
         WHERE a.semester_id=? ORDER BY a.created_at DESC, a.id DESC LIMIT 50 OFFSET ?
         """, semester, Math.max(0, Math.min(offset, 100000)));
-  }
-
-  public List<Map<String,Object>> results(UUID member, UUID semester) {
-    return challenges.list(member, semester).stream().filter(c -> "past".equals(c.get("status")))
-        .map(c -> {
-          Map<String,Object> result = new LinkedHashMap<>();
-          result.put("id", c.get("id")); result.put("title", c.get("title"));
-          result.put("ends_on", c.get("ends_on"));
-          result.put("format", c.get("format")); result.put("unit", c.get("unit"));
-          result.put("scoring", c.get("scoring"));
-          result.put("standings", challenges.standings(member, (UUID)c.get("id")));
-          return result;
-        }).toList();
   }
 
   public Map<String,Object> progress(UUID member, UUID semester) {

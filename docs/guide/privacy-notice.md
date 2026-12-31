@@ -53,6 +53,9 @@ same pull request and change `LAST_UPDATED` at the top of the file.
   days, and profiles no longer show a semester grid, so "Who can see what" says so. It adds that your past weeks, and
   your goals from before goals were weekly, are listed for you only (what was logged on them stays in the group's
   Activity unless the goal is Only me).
+- **Challenges (T43, D28, 31 December):** who sees what doesn't change, but "Who can see what" only named challenge
+  photos. It now says that your group sees your entries (or that you're done), that Leadership Officers see entries when
+  reviewing them, and that other groups see only your group's numbers.
 - **Slack direct messages (T17, D24, 10 December):** "What the app stores" adds a Notifications item (preferences,
   what was already delivered, phone push addresses, and the Slack user ID and connection time for members who
   connect Slack, deleted when they disconnect). "Where it is hosted" adds Slack: only for members who connect it,

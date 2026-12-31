@@ -29,7 +29,7 @@ test("a teammate's goal can be encouraged but not changed", async ({page}) => {
 test('each group view has its own address and challenges stay one tap away', async ({page}) => {
   await open(page);
   await page.goto('/group/challenges');
-  await expect(page.getByRole('heading', {name: 'Weekly challenges'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Weekly challenge'})).toBeVisible();
   await expect(page.getByRole('link', {name: 'Challenges', exact: true})).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', {name: 'Goals', exact: true}).click();
   await expect(page).toHaveURL(/\/group$/);

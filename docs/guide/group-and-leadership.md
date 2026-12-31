@@ -19,8 +19,8 @@ chip. No points or attendance. `View profile` goes to their profile. One request
 Three views, each with its own address:
 - **Goals** (`/group`): this week's goals as cards with boxes to tick, then your group's goals and your past weeks.
 - **Activity** (`/group/activity`): posts and goal activity, newest first.
-- **Challenges** (`/group/challenges`): the current group challenges with their leaderboard, upcoming ones, and past
-  results.
+- **Challenges** (`/group/challenges`): the weekly challenge with your group's progress and the group standings,
+  upcoming ones, and past challenges. The last results stay on top until the next challenge starts.
 
 ### Weekly goals (T42, D27)
 
@@ -131,18 +131,27 @@ Admin always), and anyone given a per-semester Leadership Officer appointment (O
 What they can do:
 - **Groups**: create groups and assign members. Each group opens a sheet with its members' profiles and **Move to…**.
   Moving a member doesn't rewrite challenges already published, and existing goals stay with their original group.
-- **Challenges**: publish dated challenges in five formats: completion, daily habit (one entry per day), count,
-  rounds, and distance (two decimals). Dates offer This week (today to Sunday), Next week (Monday to Sunday) and Two
-  weeks; a challenge runs at most 120 days. Participant groups are frozen at publication.
-  - **Unit** (optional): a short label of at most 12 characters ("lb", "push-ups", "miles"). Daily challenges show
-    "days". Without a label the number stands alone. It's separate from goal units on purpose (Wave 6, Q3).
-  - **Rank groups by** (every format except completion): **Total** (the default) or **Per member**, see Scoring.
-- Members log dated entries (between the start and today, Central Time, while the challenge is open) with an
-  optional note and one optional photo (at most 20 per member per challenge). Entries add up; daily habits count
-  distinct days. One entry is at most 100,000 (1,000 for distance).
-- **Log in one tap:** the **Log** button on a challenge opens a sheet with the amount (and unit), today's date, a
-  note and a photo. Your group's bar moves as soon as you tap Log; if the server says no, it goes back and the card
-  says why.
+- **Challenges** (T43, D28): publish the weekly challenge to every group, in one of two kinds:
+  - **Everyone does it** (format `completion`): each member marks it done with one tap, and can undo it until the
+    deadline (`POST /api/leadership/challenges/{id}/done` with `{"on": true}` or `false`; twice is harmless). A group's
+    score is members done ÷ group size. No amounts, notes or photos.
+  - **Group total** (format `count`): members log amounts, with up to two decimals, and the group's add up. No target.
+    **Unit** (optional) is a short label of at most 12 characters ("lb", "miles"); without one the number stands
+    alone. **Rank groups by** Total (the default) or Per member, see Scoring.
+- **The week**: Tuesday to the next Monday night. The form offers This week (today to Monday) and Next week (Tuesday to
+  Monday), opens on Next week from Saturday to Monday, and lets the officer change either date. A challenge runs at most
+  120 days and closes at midnight Central after its last day.
+- **Who takes part** is frozen at publication: every active member who is in a group then. Place members before
+  publishing; anyone placed later joins the next challenge. The form says how many active members will take part and
+  how many aren't in a group yet. Group sizes don't change if someone leaves or moves.
+- **Older formats** (daily habit, rounds, distance, and any with a target) can't be published any more. Challenges that
+  have them still take entries and keep their results. Daily habits count distinct days.
+- **Logging an amount:** the **Log** button opens a sheet with the amount (and unit), today's date, a note and a photo
+  (one per entry, at most 20 per member per challenge). Dates run from the start to today, Central Time. One entry is at
+  most 100,000 (1,000 for the older distance format).
+- Marking done and logging both show at once; if the server says no, the card goes back and says why.
+- **What your group sees**: every entry, with its name, date, amount, note and photo, or for Everyone does it who's
+  done, by name. Never a list of who isn't. Other groups see only your group's numbers.
 - **Review**: a per-challenge table of entries. Members may remove their own entries while the challenge is open;
   the Leadership Officer may remove any entry, with a required reason. Removed entries are kept with who removed them
   and why.
@@ -152,16 +161,17 @@ What they can do:
   - **Per member**: the total divided by the group's participants **frozen at publication**, not by who logged, so a
     group can't improve its average by its quiet members staying quiet. Fair for groups of different sizes.
   - **Capped average**: each participant's progress toward the target, capped at 100%, averaged per group.
-    Completion challenges always use it (a total of "done" is a head count that favors big groups), and so does
-    every challenge published before V47.
+    Everyone does it always uses it (it's the share of the group that's done; a total of "done" is a head count that
+    favors big groups), and so does every challenge published before V47.
+  - Tied groups share a rank (1, 1, 3), listed by name. A group with nothing yet has no rank.
 - **Leaderboard** (`GET /api/leadership/challenges/{id}/standings`): one bar per group, ranked by the challenge's
   scoring and scaled to the leader (the capped average to 100%), with the total and the per-member number. Only your
   own group is marked, and only its bar shows **your own** contribution ("You: 12,000 lb"). There is never a list of
   members inside a group: groups are ranked, members are not (D14). The Leadership Officer's review table (who logged
   what) stays officer-only. The card refreshes every 2 minutes while open, when you come back to the app, and right
   after you log.
-- Ended challenges show the same leaderboard in the results history, including later audited corrections (they are
-  not frozen snapshots). No goal text, photos or attendance are included.
+- Past challenges open to the same card and leaderboard, including later audited corrections (they are not frozen
+  snapshots).
 - **Activity history**: appointments, revocations, challenge publications and entry removals, 50 rows per page
   (`GET /api/leadership/{semester}/audit`), visible to Leadership Officers only.
 
@@ -195,9 +205,10 @@ who may see them. Uploaders can delete their own photos.
 ## Tests
 
 Amounts and units are written by one helper, `frontend/src/lib/units.ts` (`challengeAmount`); components never build
-unit text. Leaderboard ranking and bar scaling are `rankGroups` in `challengeModel.ts`.
+unit text. Leaderboard ranking and bar scaling are `rankGroups` in `challengeModel.ts`, with
+the challenge week (`challengeWeeks`) and the deadline text (`deadline`).
 
-`GoalServiceTest`, `GroupPostsTest`, `PostReportsTest`, `PlacementTest`, `LeadershipChallengeTest`,
-`ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `weekly-goals`, `group-feed`,
-`post-reports`, `placement`, `challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser; `lib/units.test.ts`
+`GoalServiceTest`, `GroupPostsTest`, `PostReportsTest`, `PlacementTest`, `ChallengeKindsTest`, `LeadershipChallengeTest`
+(older formats), `ResponsibilitiesTest` and `PhotoProcessorTest` on the server; `group`, `weekly-goals`, `group-feed`,
+`post-reports`, `placement`, `challenge-kinds`, `challenges`, `leadership`, `leadership-history` and `responsibilities` in the browser; `lib/units.test.ts`
 for units, and `features/group/goalModel.test.ts` for the week's progress, ticking, due days and earlier goals.

@@ -95,7 +95,7 @@ point totals only if officers turn that setting on (off today).
 | **Polls** | Vote once in an open poll. Results show when the officers chose. |
 | **Documents** | Links to One Army documents (constitution and bylaws first). **Report a problem** on a broken one. |
 | **Reimbursements** | **Request a reimbursement**: what it was for, the total, the date, your Venmo or Zelle, and a receipt photo if you want. You'll see Approved, then Paid. |
-| **Notifications** | Tap the OA logo (phone) or the bell (desktop): request decisions, new posts and polls, upcoming mandatory events and your recap. In January they become cards grouped **Today / Yesterday / Earlier**: tap one to open it, swipe it left (or tap its check) to mark it read, or use **Mark all as read**. |
+| **Notifications** | Tap the OA logo (phone) or the bell (desktop): request decisions, new posts and polls, upcoming mandatory events and your recap. They are cards grouped **Today / Yesterday / Earlier**: tap one to open it, swipe it left (or tap its check) to mark it read, or use **Mark all as read**. |
 | **Choose your notifications** | Me → Settings: turn each kind on or off. It applies to the app, your phone and Slack messages. |
 | **Phone notifications** | Me → Settings → Phone notifications → **Turn on**, then **Send a test**. You get your request decisions, new posts and polls, your recap, and a reminder 2 hours before mandatory events. On iPhone, add the app to your Home Screen first. *Works once officers switch phone notifications on.* |
 | **Slack direct messages** | Me → Settings → **Connect Slack** to get the same updates as Slack DMs. *Off for now: One Army uses the #oapp channel instead (below).* |

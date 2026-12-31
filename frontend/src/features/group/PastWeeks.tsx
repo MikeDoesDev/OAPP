@@ -41,7 +41,7 @@ export function PastWeeks({history, onHide}: {history: GoalHistory; onHide: (id:
                   ) : g.visibility === 'ONLY_ME' ? (
                     <Badge>Only me</Badge>
                   ) : (
-                    <Button variant="secondary" aria-label={`Hide ${g.title} from my group`} onClick={() => onHide(g.id)}>
+                    <Button variant="secondary" aria-label={`Hide from group: ${g.title}`} onClick={() => onHide(g.id)}>
                       <EyeOff size={16} aria-hidden="true" />
                       Hide from group
                     </Button>

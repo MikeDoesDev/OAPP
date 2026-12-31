@@ -211,7 +211,7 @@ test('past weeks are a plain list, and earlier goals can still be hidden from th
   const earlier = page.getByRole('list', {name: 'Earlier goals'});
   await expect(earlier).toContainText('1 of 3');
   await expect(earlier).toContainText('340 min logged, 60 min a week');
-  await earlier.getByRole('button', {name: 'Hide Read 3 books from my group'}).click();
+  await earlier.getByRole('button', {name: 'Hide from group: Read 3 books'}).click();
   await expect(earlier.getByRole('button', {name: /^Hide/})).toHaveCount(0);
   expect(writes[0].path).toBe('/api/group/goals/old1/hide');
 });
@@ -248,7 +248,7 @@ test('the week, the sheet and past weeks pass an accessibility scan in light and
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page.locator('html')).not.toHaveAttribute('data-topbar', 'faded');
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-    const {violations} = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    const {violations} = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(violations.map((v) => `${where}: ${v.id} ${v.nodes[0].target}`)).toEqual([]);
   };
   for (const theme of ['light', 'dark'] as const) {

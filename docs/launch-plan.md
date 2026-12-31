@@ -29,8 +29,8 @@ If any of these isn't done, move the launch.
 
 ### Wed 30 Dec – Sat 2 Jan: finish 8.1
 
-- [ ] **Mike**: merge **#66** (Events switch), then **#67** (pull to refresh), then **#68** (notification cards), one
-  at a time, when the lead says each is ready. No migrations, no backup needed.
+- [x] **Mike**: merge **#66** (Events switch), **#67** (pull to refresh) and **#68** (notification cards). Done 30 December.
+- [ ] **Mike**: merge **#70** (offline check-in) when the lead says it's ready. No backup needed.
 - [ ] **Lead**: between merges, have the next thread update its branch; check the live site after each.
 - [ ] **Lead**: release **v0.8.1**: the changelog heading and one docs pull request (it carries this plan, the member
   guide and the contributing guide). **Mike** merges it.

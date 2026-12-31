@@ -12,6 +12,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 - A member guide covers every feature, for members, officers and alumni, and what the app posts in Slack
 - The project is open to contributors: a contributing guide, issue templates and starter issues (T45)
+- Notifications look like a phone's notification center: cards with an icon, a short time and an unread dot, grouped under Today, Yesterday and Earlier; swipe one left on a phone (or tap its check) to mark it read (T44, [MikeDoesDev/OAPP#68](https://github.com/MikeDoesDev/OAPP/pull/68))
 - Pulling down on Progress, Events or Group moves the screen with your finger and shows the One Army mark while it reloads (T40, [MikeDoesDev/OAPP#67](https://github.com/MikeDoesDev/OAPP/pull/67))
 - On phones, the Events view switch spans the whole row with five equal segments, and Today and the date arrows sit on the row below the date (T41, [MikeDoesDev/OAPP#66](https://github.com/MikeDoesDev/OAPP/pull/66))
 - The QR image, goal-deadline and invitation tests give the same result on any run and any date: the QR code is read as a clean barcode, and the browser tests date their demo data from a pinned clock (T46, [MikeDoesDev/OAPP#65](https://github.com/MikeDoesDev/OAPP/pull/65))

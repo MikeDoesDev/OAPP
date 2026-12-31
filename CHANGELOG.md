@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Goals are for one week now: set them on Monday (or copy last week's), tick a box each time, and see the whole week on one screen; past weeks are a simple list, and goals from before are kept there for you to read (T42, [MikeDoesDev/OAPP#72](https://github.com/MikeDoesDev/OAPP/pull/72))
 - A check-in link opened with no signal at all can be saved on your phone too, and is sent when signal returns; any other screen says plainly that you're offline instead of asking you to sign in (T48, [MikeDoesDev/OAPP#70](https://github.com/MikeDoesDev/OAPP/pull/70))
 - Notifications look like a phone's notification center: cards with an icon, a short time and an unread dot, grouped under Today, Yesterday and Earlier; swipe one left on a phone (or tap its check) to mark it read (T44, [MikeDoesDev/OAPP#68](https://github.com/MikeDoesDev/OAPP/pull/68))
 - Pulling down on Progress, Events or Group moves the screen with your finger and shows the One Army mark while it reloads (T40, [MikeDoesDev/OAPP#67](https://github.com/MikeDoesDev/OAPP/pull/67))

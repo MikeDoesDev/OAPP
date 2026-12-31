@@ -1,13 +1,13 @@
-import {useState} from 'react';
-import {Bell} from 'lucide-react';
+import {useId, useState} from 'react';
+import {Bell, BellRing} from 'lucide-react';
 import {Dialog} from '@/components/Dialog';
 import {EmptyState, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
 import {useToast} from '@/components/feedback';
-import {Link} from '@/lib/router';
-import {formatTime} from '@/lib/format';
 import {ACTIVE, useLiveQuery} from '@/lib/useLiveQuery';
-import {markNotificationsRead, notificationLabels, notificationPaths, type NotificationFeed} from './api';
+import {markNotificationsRead, notificationPaths, type NotificationFeed} from './api';
+import {NotificationCard} from './NotificationCard';
+import {dayGroupLabels, groupByDay} from './when';
 import './notifications.css';
 
 /** Mount once in the shell. The bell and open center share one polling query. */
@@ -32,19 +32,18 @@ export function NotificationBell({semester}: {semester: string}) {
         )}
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Notifications" variant="sheet">
-        <NotificationList semester={semester} live={live} onNavigate={() => setOpen(false)} />
+        <NotificationList semester={semester} live={live} groupHeading="h3" onNavigate={() => setOpen(false)} />
       </Dialog>
     </>
   );
 }
 
-/** Standalone route content; alternatively use NotificationBell for a sheet. */
+/** "Your updates" (/notifications): the same list under the page's own heading; the sheet comes from NotificationBell. */
 export function NotificationCenter({semester}: {semester: string}) {
   const live = useLiveQuery<NotificationFeed>(notificationPaths.feed(semester), ACTIVE);
   return (
     <section aria-label="Notifications">
-      <h2>Notifications</h2>
-      <NotificationList semester={semester} live={live} />
+      <NotificationList semester={semester} live={live} groupHeading="h2" />
     </section>
   );
 }
@@ -52,9 +51,12 @@ export function NotificationCenter({semester}: {semester: string}) {
 function NotificationList({
   semester,
   live,
+  groupHeading: Heading,
   onNavigate,
 }: {
   semester: string;
+  /** The Today / Yesterday / Earlier headings sit one level under the screen's or sheet's title. */
+  groupHeading: 'h2' | 'h3';
   live: {
     data: NotificationFeed | null;
     error: string;
@@ -65,7 +67,9 @@ function NotificationList({
 }) {
   const [error, setError] = useState('');
   const toast = useToast();
+  const headingId = useId();
   const items = Array.isArray(live.data?.items) ? live.data.items : [];
+  const unread = items.filter((n) => !n.read);
   // Shown as read at once (with the bell's count); a refusal puts them back and says why.
   async function mark(keys: string[]) {
     setError('');
@@ -93,41 +97,31 @@ function NotificationList({
       {!live.data && !live.error && <SkeletonRows label="Loading notifications" />}
       {live.data && (
         <>
-          <p className="muted small">Recent updates and mandatory events in the next 7 days. Preferences are in Me.</p>
-          {items.length === 0 ? (
-            <EmptyState title="You're all caught up">No notifications match your preferences.</EmptyState>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                disabled={!items.some((n) => !n.read)}
-                onClick={() => void mark(items.filter((n) => !n.read).map((n) => n.key))}
-              >
+          <div className="notification-toolbar">
+            <p className="muted small">Recent updates and mandatory events in the next 7 days. Preferences are in Me.</p>
+            {items.length > 0 && (
+              <Button variant="quiet" disabled={!unread.length} onClick={() => void mark(unread.map((n) => n.key))}>
                 Mark all as read
               </Button>
-              <ul className="notification-list">
-                {items.map((item) => (
-                  <li key={item.key} className="notification-row">
-                    <div>
-                      <span className="muted small">
-                        {notificationLabels[item.type]} · {item.read ? 'Read' : 'Unread'}
-                      </span>
-                      <Link to={item.href} onClick={onNavigate}>
-                        {item.title}
-                      </Link>
-                      <time className="muted small" dateTime={item.occurredAt}>
-                        {formatTime(item.occurredAt)}
-                      </time>
-                    </div>
-                    {!item.read && (
-                      <Button variant="quiet" aria-label={`Mark ${item.title} as read`} onClick={() => void mark([item.key])}>
-                        Mark as read
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </>
+            )}
+          </div>
+          {items.length === 0 ? (
+            <EmptyState icon={BellRing} title="You're all caught up">
+              Request decisions, posts, polls and upcoming events will show up here.
+            </EmptyState>
+          ) : (
+            groupByDay(items).map(({group, items}) => (
+              <section key={group} className="notification-group" aria-labelledby={headingId + group}>
+                <Heading id={headingId + group} className="notification-group-title">
+                  {dayGroupLabels[group]}
+                </Heading>
+                <ul className="notification-list">
+                  {items.map((item) => (
+                    <NotificationCard key={item.key} item={item} onRead={() => void mark([item.key])} onNavigate={onNavigate} />
+                  ))}
+                </ul>
+              </section>
+            ))
           )}
         </>
       )}

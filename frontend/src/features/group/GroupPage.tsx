@@ -8,6 +8,7 @@ import {Goals} from '@/features/group/Goals';
 import {ChallengeHistory} from '@/features/group/History';
 import {JoinGroup} from '@/features/group/JoinGroup';
 import {TeammateStrip} from '@/features/group/TeammateStrip';
+import {mondayOf, todayCentral} from '@/lib/format';
 import {Link} from '@/lib/router';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 import {useGroupUnread} from '@/features/group/unread';
@@ -16,7 +17,7 @@ export type GroupView = 'goals' | 'activity' | 'challenges';
 
 /**
  * The Group tab. Three views, each with its own address:
- * Goals (set a goal, log progress in one tap), Activity (what the group has been doing, with cheers),
+ * Goals (this week's goals, with boxes to tick), Activity (what the group has been doing, with cheers),
  * and Challenges (the weekly group challenge). Goals are private to the group and never affect points.
  */
 export function GroupPage({semester, view, manager}: {semester: string; view: GroupView; manager: boolean}) {
@@ -29,7 +30,7 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
     <>
       <PageHeader
         title="My Group"
-        description="Set goals, log progress and cheer each other on. Only your group sees this, and it never changes your points."
+        description="Set goals for the week, tick them off and cheer each other on. Only your group sees this, and it never changes your points."
         actions={
           manager && (
             <Button variant="secondary" asChild>
@@ -69,7 +70,11 @@ export function GroupPage({semester, view, manager}: {semester: string; view: Gr
       ) : view === 'activity' ? (
         <ActivityFeed semester={semester} feed={feed} memberId={data.memberId} optimistic={live.optimistic} refresh={live.refresh} />
       ) : (
-        <Goals semester={semester} goals={Array.isArray(data.goals) ? data.goals : []} refresh={live.refresh} />
+        <Goals
+          semester={semester}
+          home={{goals: Array.isArray(data.goals) ? data.goals : [], weekOf: data.weekOf ?? mondayOf(todayCentral()), today: data.today ?? todayCentral(), copyable: data.copyable ?? 0}}
+          refresh={live.refresh}
+        />
       )}
     </>
   );

@@ -41,7 +41,7 @@ test('posts and goal activity share one feed, newest first, and anyone can post'
   const feed = page.locator('ol.activity > li');
   await expect(feed.first()).toContainText('Lift at 6 tomorrow?');
   await expect(feed.first().getByRole('link', {name: 'Ben Hardy'})).toHaveAttribute('href', '/members/x0');
-  await expect(page.getByText('Finished Dune')).toBeVisible();
+  await expect(page.getByText('checked off Work out')).toBeVisible();
   await expect(page.getByText('· edited')).toBeVisible();
 
   const post = page.getByRole('button', {name: 'Post', exact: true});

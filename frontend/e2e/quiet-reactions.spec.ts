@@ -35,9 +35,8 @@ async function open(page: import('@playwright/test').Page) {
 test('goal updates show what happened, newest first, each with a cheer chip', async ({page}) => {
   const {writes, feed, items} = await open(page);
   await expect(items).toHaveCount(2); // the two comments fold under Ben's goal
-  await expect(items.first()).toContainText('You logged 1 on Read 3 books');
-  await expect(items.first()).toContainText('Finished Dune');
-  await expect(items.first()).toContainText('now 1 of 3');
+  await expect(items.first()).toContainText('You checked off Work out');
+  await expect(items.first()).toContainText('2 of 4 done');
   await expect(items.nth(1)).toContainText('Ben Hardy set a new goal: Run a half marathon');
 
   const cheer = feed.getByRole('button', {name: /^Cheer for Alex Member, 2 so far/});

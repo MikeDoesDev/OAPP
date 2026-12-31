@@ -1,65 +1,57 @@
-import type {GroupGoal} from '@/features/group/api';
-import {calendarDay} from '@/lib/format';
-import {formatProgress, formatSoFar, goalAmount, unitOf} from '@/lib/units';
+import type {EarlierGoal, GroupGoal} from '@/features/group/api';
+import {addDays, calendarDay} from '@/lib/format';
+import {formatProgress, formatSoFar, formatTally} from '@/lib/units';
 
-/* What a goal card shows, as plain functions (T29). The teammate sheet (T31) and the tracker (T32) reuse them. */
+/* What the weekly goals show, as plain functions (T42): boxes, the week's progress, the due chip and past goals. */
 
-type Progress = Pick<GroupGoal, 'kind' | 'unit' | 'target' | 'progress' | 'week_progress' | 'completed_at'>;
+/** The most boxes a goal can have; the server has the same limit (GoalService.MAX_BOXES). */
+export const MAX_BOXES = 14;
 
-/** How far along a goal is, in the words a member would use: "90 of 150 min this week", "1 of 3", "Done". */
-export function goalProgressText(g: Progress): string {
-  if (g.kind === 'DONE') return g.completed_at ? 'Done' : 'Not done yet';
-  if (g.kind === 'HABIT') return `${formatProgress(g.week_progress, g.target ?? 0, g.unit)} this week`;
-  return g.target === null ? formatSoFar(g.progress, g.unit) : formatProgress(g.progress, g.target, g.unit);
+/** A week's progress, counting boxes, not goals: "7 of 10 done". */
+export function weekProgress(goals: Array<Pick<GroupGoal, 'target' | 'boxes'>>): {done: number; total: number} {
+  return goals.reduce((sum, g) => ({done: sum.done + g.boxes.length, total: sum.total + g.target}), {done: 0, total: 0});
 }
 
-/** 0 to 1 for a progress bar, or null when the goal has no finish line. */
-export function goalFraction(g: Progress): number | null {
-  if (g.kind === 'DONE') return g.completed_at ? 1 : 0;
-  if (g.target === null || g.target === 0) return null;
-  return Math.min(1, Math.max(0, (g.kind === 'HABIT' ? g.week_progress : g.progress) / g.target));
-}
-
-/** A Times habit up to this many a week is drawn as one box per time. */
-export const MAX_BOXES = 7;
-
-export type WeekBreakdown = {kind: 'boxes'; filled: number; total: number} | {kind: 'bar'; fraction: number};
-
-/**
- * One week of a habit, from the target in force that week (never stored, so a changed target just works): a Times
- * habit of 7 or less is one box per time (☑☐☐); anything larger, or in another unit, is a bar.
- */
-export function weekBreakdown(logged: number, target: number, unit: string | null | undefined): WeekBreakdown {
-  if (unitOf(unit).unit === 'TIMES' && target >= 1 && target <= MAX_BOXES) {
-    return {kind: 'boxes', filled: Math.min(Math.max(logged, 0), target), total: target};
-  }
-  return {kind: 'bar', fraction: target > 0 ? Math.min(1, Math.max(0, logged / target)) : 0};
-}
-
-/** The one-tap log: what it adds (stored amount) and its button text ("+1 time", "+15 min", "+1 mi", "+10 pages"). */
-export function quickLog(unit: string | null | undefined): {amount: number; label: string} {
-  const info = unitOf(unit);
-  const amount = info.quick * info.scale;
-  return {amount, label: '+' + goalAmount(amount, info.unit)};
+/** A goal with one box ticked or unticked. Doing it twice changes nothing. */
+export function withBox<G extends Pick<GroupGoal, 'boxes'>>(goal: G, box: number, on: boolean): G {
+  const others = goal.boxes.filter((b) => b !== box);
+  return {...goal, boxes: on ? [...others, box].sort((a, b) => a - b) : others};
 }
 
 export type DueChip = {label: string; tone: 'neutral' | 'warning' | 'quiet'};
 
-const DAY = 86_400_000;
-const dayNumber = (day: string) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))) / DAY;
-
 /**
- * The deadline chip: "Due Wed" within the coming week, "Due Dec 14" further out, amber "Due today" on the last day,
- * and a quiet "Past due" after. None for a goal without a deadline, or one that's finished.
+ * The due day of a "Done by" goal: "Due Thu", amber "Due today", and a quiet "Was due Tue" after it (it can still be
+ * ticked until Sunday). None once it's done, or for a goal without a day.
  */
-export function dueChip(dueOn: string | null, today: string, done = false): DueChip | null {
-  const due = (dueOn ?? '').slice(0, 10);
-  if (!due || done) return null;
-  const days = dayNumber(due) - dayNumber(today);
-  if (days < 0) return {label: 'Past due', tone: 'quiet'};
-  if (days === 0) return {label: 'Due today', tone: 'warning'};
-  if (days < 7) return {label: 'Due ' + calendarDay(due, {weekday: 'short'}), tone: 'neutral'};
-  return {label: 'Due ' + calendarDay(due), tone: 'neutral'};
+export function dueChip(dueOn: string | null, today: string, done: boolean): DueChip | null {
+  if (!dueOn || done) return null;
+  if (dueOn === today) return {label: 'Due today', tone: 'warning'};
+  const day = calendarDay(dueOn, {weekday: 'short'});
+  return dueOn < today ? {label: 'Was due ' + day, tone: 'quiet'} : {label: 'Due ' + day, tone: 'neutral'};
+}
+
+export type DayOption = {value: number; label: string; past: boolean};
+
+/** The days a goal can be due, Monday (1) to Sunday (7) of the week; today is marked. */
+export function dueDays(weekOf: string, today: string): DayOption[] {
+  return Array.from({length: 7}, (_, i) => {
+    const day = addDays(weekOf, i);
+    const name = calendarDay(day, {weekday: 'long'});
+    return {value: i + 1, label: day === today ? `${name} (today)` : name, past: day < today};
+  });
+}
+
+/** The weekday of a due date in its week, 1 (Monday) to 7 (Sunday). */
+export function dueDayOf(weekOf: string, dueOn: string): number {
+  return Array.from({length: 7}, (_, i) => addDays(weekOf, i)).indexOf(dueOn) + 1;
+}
+
+/** How a goal from before weekly goals ended up, in the words it used then: "9 logged, 4 a week", "90 of 300 pages", "Done". */
+export function earlierResult(g: Pick<EarlierGoal, 'kind' | 'unit' | 'target' | 'progress' | 'completed_at'>): string {
+  if (g.kind === 'DONE') return g.completed_at ? 'Done' : 'Not done';
+  if (g.kind === 'HABIT') return `${formatTally(g.progress, g.unit)} logged` + (g.target === null ? '' : `, ${formatTally(g.target, g.unit)} a week`);
+  return g.target === null ? formatSoFar(g.progress, g.unit) : formatProgress(g.progress, g.target, g.unit);
 }
 
 /** A goal's optional icon: emoji only (joined, toned and flag emoji included), no words. Same rule as the server. */

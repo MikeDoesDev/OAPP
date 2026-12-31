@@ -10,6 +10,9 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- Goals are for one week now: set them on Monday (or copy last week's), tick a box each time, and see the whole week on one screen; past weeks are a simple list, and goals from before are kept there for you to read (T42, [MikeDoesDev/OAPP#72](https://github.com/MikeDoesDev/OAPP/pull/72))
+- The #oapp Slack channel shows each new event as it is created, a morning update at 8 am with the day's events (and the rest of the week on Mondays) in place of the Monday digest, and an alert before every event, 2 hours ahead by default (T47, [MikeDoesDev/OAPP#69](https://github.com/MikeDoesDev/OAPP/pull/69))
+
 ## v0.8.1 (30 December 2026)
 <!-- commit: 9b4afde4c33895ae33538c011c96e14f563ea43d -->
 

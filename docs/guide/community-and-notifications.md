@@ -158,13 +158,27 @@ Slack app in the One Army workspace.
 
 ## Announcements in a Slack channel
 
-Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points** app in one Slack channel.
-- **What is posted:** new bulletin posts (title, the first 300 characters, a link), new polls ("New poll: <question>"
-  and when it closes, a link to vote), a **weekly events digest** on Mondays at 8 am Central (the week's events, Monday
-  to Sunday, in the current semester: name, day, time, place, "Mandatory" marked; cancelled events left out; nothing
-  if the week has none) and **event reminders** "Remind members of mandatory events (hours before)" before an event
-  starts. **Never** group posts, request decisions, points or anything about one member: alumni and people outside
-  the organization may be in the workspace (D6d, D14). Every message links to the app (`app.public-url`).
+Wave 7 T39 and Wave 8 T47, decision D26. Organization-wide news posted by the **One Army Points** app in one Slack
+channel.
+- **What is posted:** new bulletin posts (title, the first 300 characters, a link) and new polls ("New poll:
+  <question>" and when it closes, a link to vote), as text. The three event messages are Slack blocks, with a short
+  preview for notifications. Times are Central, as "6:00–7:30 pm":
+  - **New event** (once, when an event is created; never calendar-only, cancelled or already started events): header
+    "📅 New event added", the name ("· Mandatory" if mandatory), "Wednesday, Nov 18 · 6:00–7:30 pm" (or "· All
+    day"), the place if set, and an **Open in app** button. Preview: "New event: Chapter meeting, Wednesday at 6:00 pm".
+  - **Morning update** (every day at 8 am, in place of Wave 7's Monday digest): header "☀️ Today, Wednesday Nov 18",
+    then each of today's events by start time (name, "· Mandatory", time or "All day", place), calendar-only events
+    included as in the digest and cancelled ones left out, at most 8 and then "…and N more". On Mondays a "📆 Rest of
+    the week" part follows with Tuesday to Sunday ("• *Food bank* · Wed 9:00 am", also at most 8). A plain link to
+    Events ends it. Preview: "Today: 3 events", or "This week: 4 events" on a Monday with nothing today. A day with
+    nothing to list posts nothing.
+  - **Alert before an event** ("Remind members of mandatory events (hours before)", 2 hours by default): header
+    "⏰ Starting in 2 hours" ("1 hour" when set to one), the name, "6:00 pm · Rudder 601" and an **Open event**
+    button. Preview: "Chapter meeting starts at 6:00 pm". For every event by default, or only mandatory events, or
+    none (**Event reminders in the channel**).
+
+  **Never** group posts, request decisions, points or anything about one member: alumni and people outside the
+  organization may be in the workspace (D6d, D14). Every message links to the app (`app.public-url`).
 - **Officer setup** (Officer Portal → Settings → Slack channel posts; Admins only, like every setting, and every change is
   in the activity log):
   1. In Slack, open the channel (for example #oapp), click its name, and copy the **Channel ID** at the bottom of
@@ -172,23 +186,30 @@ Wave 7 T39, decision D26. Organization-wide news posted by the **One Army Points
   2. In that channel, type `/invite @One Army Points`. The app only posts in channels it was invited to (it has no
      `chat:write.public` scope).
   3. Paste the ID into **Slack channel ID** and press Save. It must look like `C0123ABCD`.
-  4. Choose **Event reminders in the channel**: None, Mandatory events (the default) or Every event.
+  4. Choose **Event reminders in the channel**: None, Mandatory events or Every event (the default since T47; a server
+     that saved "Mandatory events" before keeps it until an officer changes it).
   5. Turn on **Post announcements in a Slack channel** (off by default). Only items from after this moment are posted.
 - **Hidden unless set up.** The three settings appear only while the server has `SLACK_BOT_TOKEN`, and nothing is
   posted until the switch is on and a channel is set. They are independent of **Send Slack direct messages** (`slack.enabled`), which can stay off.
-- **Rules:** each item is posted once (the next run, within 2 minutes). Posts and polls wait for quiet hours (10 pm to
-  7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late; reminders go at their time
-  and never for cancelled or already started events (all-day events get none). If the server was asleep at 8 am on
-  Monday, the digest goes out later that Monday, never twice in a week and never on another day.
+- **Rules:** each item is posted once (the next run, within 2 minutes). Posts, polls and new events wait for quiet
+  hours (10 pm to 7 am, "Quiet hours" under Phone notifications) and are never posted more than a day late. A new
+  event is announced once, when it is created; editing it later posts nothing new. Alerts go at their time, and never
+  for calendar-only, all-day, cancelled or already started events, nor for an event created less than the reminder
+  time before it starts (its new-event post covers it). An alert posted more than 15 minutes late (after the server
+  slept or Slack's back-off) says "⏰ Starting soon" instead of the hours. A moved event gets a fresh alert. If the
+  server was asleep at 8 am, the morning update goes out later that day without the events that have already ended,
+  never twice in a day and never on another day.
 - **When Slack refuses:** the item is tried again later and the error shows under **Slack channel ID** ("Last try …
   failed: The app isn't in that channel: invite it with /invite @One Army Points" for `not_in_channel` or
   `channel_not_found`; otherwise Slack's error code). The app waits 15 minutes before trying again, or tries at once
   when the channel ID changes. A post that works clears the error. On 429 it waits the `Retry-After` time (at most a
   minute), up to 3 tries.
-- **What's stored (V52):** `slack_channel_posts` (each posted key: `post:<id>`, `poll:<id>`,
-  `channel-event:<id>:<start>`, `digest:<ISO week>`, and when) and `slack_channel_errors` (the last error per channel).
-  No member data.
-- Code: `SlackChannel` (the job, and the settings' status line through `Settings.Owner`), `SlackApi`; the screen is
+- **What's stored (V52, V53):** `events.created_at` (V53; events from before it have none and are never announced),
+  `slack_channel_posts` (each posted key: `post:<id>`, `poll:<id>`, `new-event:<id>`, `channel-event:<id>:<start>`,
+  `morning:<date>`, and when; Wave 7's weekly `digest:<ISO week>` keys stay) and `slack_channel_errors` (the last
+  error per channel). No member data.
+- Code: `SlackChannel` (the job, and the settings' status line through `Settings.Owner`), `SlackEventMessages` (the
+  three event messages' blocks and previews), `SlackApi`; the screen is
   the generic Settings tab (a `TEXT` setting with a Save button).
 
 ## Private calendar link
@@ -207,7 +228,7 @@ subscribes in one tap.
 ## Tests
 
 `CommunicationTest`, `NotificationCalendarTest`, `CalendarFeedSecurityTest`, `WebPushSenderTest` (the RFC 8291
-Appendix A example), `PushSubscriptionsTest`, `PushNotificationsTest`, `PushSecurityTest`, `SlackNotificationsTest` and `SlackChannelTest` (against a fake Slack on
-localhost), `SlackSecurityTest` and `SlackChannelSettingsPermissionTest` on the server; `push.test.ts` and `sw.test.ts`
+Appendix A example), `PushSubscriptionsTest`, `PushNotificationsTest`, `PushSecurityTest`, `SlackNotificationsTest`, `SlackChannelTest` (against a fake Slack on
+localhost) and `SlackEventMessagesTest`, `SlackSecurityTest` and `SlackChannelSettingsPermissionTest` on the server; `push.test.ts` and `sw.test.ts`
 as unit tests; `community`, `amendment-tally`, `resource-hub`, `slack`, `notifications`, `phone-notifications` and
 `slack-messages` and `slack-channel` in the browser.

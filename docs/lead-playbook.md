@@ -183,13 +183,20 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 30 December 2026: Wave 8 steps 8.1 and 8.2 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V54 on main; next free V55. Next free decision D28. Next task ID T49.**
+**As of 30 December 2026: Wave 8 (8.1, 8.2 and 8.3) merged; everything planned for launch is in. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V54 on main; next free V55. Next free decision D29. Next task ID T49.**
 
 - **Released:** v0.8.1 (#66 T41, #67 T40, #68 T44, #70 T48, #71 docs) and v0.8.2 (#69 T47 Slack messages, V53; #72 T42
-  weekly goals, V54), once this page's docs PR merges. No thread is running.
+  weekly goals, V54).
+- **v0.8.3** (#76 T43 challenges, #77 launch-night limits), once this page's docs PR merges. No thread is running.
+- **Found in T43, not fixed:** publishing and logging don't check that the semester is open; the teammate strip's buttons
+  have an axe label mismatch, which a11y.spec.ts misses because its demo group has no teammates.
 - **Slack channel posts are on** in #oapp, with reminders for every event (Mike, 30 Dec). T47's wording is in the member
   guide.
-- **One release after v0.8.2:** remove `RetiredGoals` and what `GoalService` keeps for the previous frontend.
+- **Load test (30 Dec, 80 people, local copy limited to Render's plan sizes):** #77 raised the sign-in limit (20 to 300 a
+  minute per address; one Wi-Fi can share an address) and the waiting limit on new group links (50 to the member limit).
+  Free plan (0.1 CPU), first sign-in: median 47 s to the check-in button; Starter (0.5 CPU): 0.7 s; already signed in on
+  the free plan: 0.4 s. When Mike has moved to Starter, set `plan: starter` in `render.yaml`, or a sync can undo it.
+- **After launch:** remove `RetiredChallenges` (its comment lists what else goes), `RetiredGoals` and what `GoalService` keeps for the previous frontend.
 - **Launch (Mike, 30 Dec): members in about two weeks.** Written: [guide/member-guide.md](guide/member-guide.md) and
   [launch-plan.md](launch-plan.md) (launch Tue 12 January, confirmed by Mike; code freeze Fri 8 January). Each also
   has a private page of Mike's: the guide `279edc56-15c1-449c-be72-bbc59180e838` and the plan
@@ -197,7 +204,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   items as they're done.
 - **Mike wants a phone notification only when he must do something** (30 Dec): a merge, a backup, a decision.
 - **Starter issues** are open with the `good first issue` label (Events switch on desktop, iPad launch images).
-- **Then:** T43 challenge kinds (8.3). T36 stays deferred.
+- **Then:** alumni discovery (week of 18 January). T36 stays deferred.
 - **Found, not fixed (8.1):** desktop events switch capped at 280 px; week-grid titles break letter by letter at 320 px;
   the Alumni map switch at 200 % text is unchecked; challenges.spec.ts:181 used to flake (it now waits for the request);
   T44a: add the push `detail` field to the feed; the notifications test harness doesn't load kit.css/cards.css.

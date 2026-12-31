@@ -23,6 +23,9 @@ If any of these isn't done, move the launch.
   right positions, at least two Admins (Admin → Roles).
 - [ ] **Officers: points on the spring events** (Events → Edit events). Events from Google Calendar start with none.
 - [ ] **Mike: a fresh backup** the day before launch.
+- [ ] **Mike: move Render to the Starter plan** before the rehearsal, then tell the lead, who updates `render.yaml`. In
+  a load test of 80 first-time members, the free plan left people waiting about 47 seconds after signing in; Starter
+  took under 1 second.
 - [ ] **Everyone in the rehearsal: one full check-in on real phones** (9–10 January, below).
 
 ## Day by day
@@ -68,8 +71,9 @@ If any of these isn't done, move the launch.
   test event will post in #oapp, so name it "App rehearsal"; an officer removes its credit afterwards.
 - [ ] **Officers**: check that #oapp got the new-event post, the morning update and the 2-hour alert.
 - [ ] **Lead**: fix what the rehearsal finds; update the guide for anything that changed.
-- [ ] **Officers**: make the group invitation link for launch day (end date and member limit), and place members in
-  groups (My Group → Leadership Portal).
+- [ ] **Officers**: make a **new** group invitation link for launch day (end date, and a member limit above 80; links made
+  before 31 December stop at 50 waiting people). Ask members to sign in before Tuesday if they can. Place members in
+  groups before publishing the first challenge (My Group → Leadership Portal).
 - [ ] **Mike**: `oabackup` on Monday evening.
 
 ### Tue 12 Jan: launch
@@ -88,13 +92,13 @@ If any of these isn't done, move the launch.
 | **T47** Slack event messages | **Yes** | Merged on 30 December |
 | **T48** check-in link with no signal | **Yes** | Merged on 30 December. A check-in that loses signal on the page is already saved today |
 | **T42** weekly goals | **Yes** | Merged on 30 December, so members learn one way of setting goals |
-| **T43** challenges of any kind | **After** (week of 18 Jan) | Needs T42 first. Today's challenges already cover totals, daily habits, counts, distance and "everyone finishes it" |
+| **T43** challenges of any kind | **Yes** | Merged on 30 December |
 | **Alumni** | **After** | Nobody has decided what alumni should get, so there's nothing to build yet. Today alumni have People, the map and their profile |
 | **T13** nightly Google Sheet | **After** | Waits for **M3**. Officers can download CSV files today |
 
 ## After launch
 
-- [ ] **Lead**: **T43**, challenges of any kind.
+- [ ] **Lead**: cleanup: remove `RetiredGoals` and `RetiredChallenges` (they only help phones still on an older version).
 - [ ] **Mike + lead, 30 minutes, week of 18 January: alumni discovery.** What alumni should get, what they must never
   see, how members become alumni, and whether they can come back. The answers become `plan-wave-9.md`.
 - [ ] **Mike (M3)**: the Google service account and the export spreadsheet, when officers want T13.

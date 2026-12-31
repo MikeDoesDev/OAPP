@@ -972,12 +972,12 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T40 | `design/pull-to-refresh-v2` | OAPP · T40 | **Merged** 30 Dec | #67 | Wave 8.1 ([plan-wave-8.md](plan-wave-8.md)); page moves with the finger, One Army mark and spinner |
 | T41 | `design/events-view-switch` | OAPP · T41 | **Merged** 30 Dec | #66 | Wave 8.1; full-width view switch on phones; also fixed an expired date in `OfficerWaitingTest` that had `main` red |
 | T44 | `design/notification-cards` | OAPP · T44 | **Merged** 30 Dec | #68 | Wave 8.1; cards grouped Today / Yesterday / Earlier, swipe to mark read |
-| T45 | `docs/wave-8` | lead | **Written** 12 Dec | | CONTRIBUTING.md, issue templates, CODEOWNERS; reaches main in the v0.8.1 docs PR; `good first issue` label and starter issues once it merges |
+| T45 | `docs/wave-8` | lead | **Merged** 30 Dec | #71 | CONTRIBUTING.md, issue templates, CODEOWNERS; reaches main in the v0.8.1 docs PR; `good first issue` label and starter issues once it merges |
 | T46 | `test/qr-decode` | OAPP · T46 | **Merged** 30 Dec | #65 | deterministic `RotatingQrTest` (PURE_BARCODE decode); also fixed two date time-bombs in the browser tests (goal-units, invitations); test-only |
-| T47 | `feat/slack-new-event` | OAPP · T47 | Approved, green 30 Dec; waits for Mike's backup | #69 | new-event post, 8 am morning update and 2-hour alert in #oapp, as Slack blocks; migration V53, so Mike's backup first; after the 8.1 PRs |
-| S8 | `docs/wave-8` | lead | **Written** 30 Dec | | [member guide](guide/member-guide.md) and [launch plan](launch-plan.md) (Mike, 30 Dec); reach main in the v0.8.1 docs PR |
+| T47 | `feat/slack-new-event` | OAPP · T47 | **Merged** 30 Dec | #69 | new-event post, 8 am morning update and 2-hour alert in #oapp, as Slack blocks; migration V53, so Mike's backup first; after the 8.1 PRs |
+| S8 | `docs/wave-8` | lead | **Merged** 30 Dec | #71 | [member guide](guide/member-guide.md) and [launch plan](launch-plan.md) (Mike, 30 Dec); reach main in the v0.8.1 docs PR |
 | T48 | `feat/offline-identity` | OAPP · T48 | **Merged** 30 Dec | #70 | check-in link saved with no signal at all |
-| T42 | `feat/weekly-goals` | OAPP · T42 | Running 30 Dec; V54 | | |
+| T42 | `feat/weekly-goals` | OAPP · T42 | **Merged** 30 Dec | #72 | Wave 8.2; V54; one release later, remove `RetiredGoals` |
 | T43 | `feat/challenge-kinds` | n/a | Wave 8.3, after T42 | | |
 
 ---

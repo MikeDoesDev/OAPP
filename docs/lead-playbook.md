@@ -183,29 +183,23 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 30 December 2026: Wave 8 step 8.1 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V52 on main; V53 reserved for T47, V54 and D27 onward for T42. Next task ID T49.**
+**As of 30 December 2026: Wave 8 steps 8.1 and 8.2 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V54 on main; next free V55. Next free decision D28. Next task ID T49.**
 
-- **Wave 8.1 is merged (30 Dec):** #66 T41, #67 T40, #68 T44, #70 T48. Next: the v0.8.1 docs PR (`docs/wave-8`), then
-  #69 T47 Slack messages (approved; V53: Mike's backup first). When a PR is up to date and green, label it
-  `who-needed: Mike  -_-` and push-notify Mike.
-- **Running threads:** T47 `session_01EHrDdCdMJfmLBt5ZswDisw` (done, holding), T42
-  `session_01EHrDdD83ThR8MWmfm38wUj` (plan approved 30 Dec; PR due for review by Tue 5 January; V54).
-- **T47 grew (Mike, 30 Dec):** `feat/slack-new-event` now builds all three channel event messages in Slack blocks:
-  new-event post, a daily 8 am morning update (Mondays add the rest of the week), and a 2-hour alert for every
-  event by default. The exact wording is in the lead's message to the thread; copy it into the member guide's Slack
-  section. **V53 `events.created_at`** (two statements, so old events stay NULL and are never posted). It waits for
-  Mike's backup and merges after the 8.1 PRs. After it merges, an officer switches channel reminders to "Every event".
+- **Released:** v0.8.1 (#66 T41, #67 T40, #68 T44, #70 T48, #71 docs) and v0.8.2 (#69 T47 Slack messages, V53; #72 T42
+  weekly goals, V54), once this page's docs PR merges. No thread is running.
+- **Slack channel posts are on** in #oapp, with reminders for every event (Mike, 30 Dec). T47's wording is in the member
+  guide.
+- **One release after v0.8.2:** remove `RetiredGoals` and what `GoalService` keeps for the previous frontend.
 - **Launch (Mike, 30 Dec): members in about two weeks.** Written: [guide/member-guide.md](guide/member-guide.md) and
   [launch-plan.md](launch-plan.md) (launch Tue 12 January, confirmed by Mike; code freeze Fri 8 January). Each also
   has a private page of Mike's: the guide `279edc56-15c1-449c-be72-bbc59180e838` and the plan
-  `ef73b173-be5e-4f18-9913-d3af32867dce`. When a file changes, change its page too (`edit_version`): drop the
-  "January" marks as each PR ships, and tick plan items as they're done.
+  `ef73b173-be5e-4f18-9913-d3af32867dce`. When a file changes, change its page too (`edit_version`): tick plan
+  items as they're done.
 - **Mike wants a phone notification only when he must do something** (30 Dec): a merge, a backup, a decision.
-- **After the v0.8.1 docs PR merges:** check the release was tagged, then create the `good first issue` label and starter
-  issues.
+- **Starter issues** are open with the `good first issue` label (Events switch on desktop, iPad launch images).
 - **Then:** T43 challenge kinds (8.3). T36 stays deferred.
 - **Found, not fixed (8.1):** desktop events switch capped at 280 px; week-grid titles break letter by letter at 320 px;
-  the Alumni map switch at 200 % text is unchecked; challenges.spec.ts:181 flakes (checks the request too early);
+  the Alumni map switch at 200 % text is unchecked; challenges.spec.ts:181 used to flake (it now waits for the request);
   T44a: add the push `detail` field to the feed; the notifications test harness doesn't load kit.css/cards.css.
 - **Slack:** the bot token is in Render. Direct messages (`slack.enabled`) stay off; Mike confirmed #oapp channel
   posts work.

@@ -350,7 +350,12 @@ class ChallengeKindsTest {
       log(casey, c, "4");
     }
     assertEquals(400, code(() -> log(alex, byTotal, "1.234")), "two decimals at most");
-    assertEquals(400, code(() -> log(alex, byTotal, "100001")));
+    for (String wrong : List.of("100000.01", "0.001")) assertEquals(400, code(() -> log(alex, byTotal, wrong)), wrong);
+    UUID limits = total(null);
+    log(casey, limits, "0.01");
+    assertNumber("0.01", standing(limits, "Group B").get("total"));
+    log(casey, limits, "100000");
+    assertNumber("100000.01", standing(limits, "Group B").get("total"));
     assertNumber("5.35", standing(byTotal, "Group A").get("total"));
     assertNumber("2.68", standing(byTotal, "Group A").get("per_member"));
     assertEquals("Group A", challenges.standings(alex.id(), byTotal).getFirst().get("name"));
@@ -373,6 +378,17 @@ class ChallengeKindsTest {
     database.bean(Alumni.class).graduate(lead, List.of(blake.id()));
     assertEquals("1 of 2", done(murph, "Group A"), "moving or leaving doesn't change this challenge");
     assertEquals("0 of 1", done(murph, "Group B"));
+  }
+
+  @Test
+  void aGroupWithOnlyGraduatesAndInactiveMembersIsLeftOut() {
+    var gone = database.member("Ian Inactive", "member");
+    join(groupA, gone);
+    database.db().update("UPDATE members SET active = false WHERE id = ?", gone.id());
+    database.db().update("UPDATE members SET active = false, alumni_since = '2026-12-20' WHERE id = ?", casey.id());
+    UUID murph = everyone();
+    assertEquals(List.of("Group A"), challenges.standings(alex.id(), murph).stream().map(r -> r.get("name")).toList());
+    assertEquals("0 of 2", done(murph, "Group A"));
   }
 
   // ---------------------------------------------------------------- who sees what

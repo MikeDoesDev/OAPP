@@ -166,6 +166,17 @@ test('publishing Everyone does it takes an example and one more tap', async ({pa
     unit: null, scoring: null, startsOn: '2027-01-13', endsOn: '2027-01-18'}}]);
 });
 
+test('the form says who a challenge published now would leave out', async ({page}) => {
+  await open(page, [], {manager: true});
+  await page.route('**/api/leadership/s/roster', (r) => r.fulfill({json: ['m', 'x0', 'x1', 'x2'].map((id) => ({id, display_name: id}))}));
+  // A graduate can still have a group row; only active members count.
+  await page.route('**/api/leadership/s/groups', (r) => r.fulfill({json: ['m', 'x1', 'graduate'].map((id) => ({id: 'g', name: 'Alpha', member_id: id, display_name: id}))}));
+  await page.goto('/group/portal');
+  await page.getByRole('button', {name: 'Publish a challenge'}).click();
+  await expect(page.getByRole('dialog').getByText('Place members in groups first, then publish.'))
+    .toHaveText('Place members in groups first, then publish. 2 active members will take part. 2 active members not in a group yet will wait for the next challenge.');
+});
+
 test('publishing a Group total per member for next week, Tuesday to Monday', async ({page}) => {
   const {writes} = await open(page, [], {path: '/group/portal', manager: true});
   await page.getByRole('button', {name: 'Publish a challenge'}).click();

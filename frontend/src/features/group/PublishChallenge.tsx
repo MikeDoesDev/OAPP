@@ -31,8 +31,12 @@ const TEMPLATES: Array<{label: string} & Omit<Draft, 'scoring'>> = [
   {label: 'Miles run', format: 'count', title: 'Miles run', unit: 'miles', instructions: 'Log every run or walk this week, in miles.'},
 ];
 
+const people = (n: number) => (n === 1 ? '1 active member' : `${n} active members`);
+
 /** Leadership Officer form for the weekly challenge: one of two kinds, from Tuesday to Monday night unless changed. */
-export function PublishChallenge({semester, disabled}: {semester: string; disabled: boolean}) {
+export function PublishChallenge({semester, disabled, turnout}: {
+  semester: string; disabled: boolean; turnout: {included: number; waiting: number} | null;
+}) {
   const [draft, setDraft] = useState(EMPTY);
   const [week, setWeek] = useState(() => challengeWeeks(todayCentral()).suggested);
   const [open, setOpen] = useState(false);
@@ -81,7 +85,7 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
       <p className="muted small">
         {disabled
           ? 'Create a group and assign members before publishing.'
-          : 'Place members in groups first: whoever is in a group when you publish takes part, and anyone placed later joins the next one.'}
+          : 'Whoever is in a group when you publish takes part. Anyone placed later joins the next one.'}
       </p>
       {open && (
         <Sheet open onClose={() => setOpen(false)} title="Publish a challenge" description="It goes to every group.">
@@ -133,6 +137,11 @@ export function PublishChallenge({semester, disabled}: {semester: string; disabl
             <Field label="Ends" hint="Open until midnight Central that night.">
               <input type="date" required min={week.start > today ? week.start : today} value={week.end} onChange={(e) => setWeek({...week, end: e.target.value})} />
             </Field>
+            <p className="notice wide">
+              Place members in groups first, then publish.
+              {turnout && ` ${people(turnout.included)} will take part.`}
+              {turnout && turnout.waiting > 0 && ` ${people(turnout.waiting)} not in a group yet will wait for the next challenge.`}
+            </p>
             {error && <p className="notice error wide" role="alert">{error}</p>}
             <footer className="modal-foot wide">
               <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>

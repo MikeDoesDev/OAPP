@@ -142,7 +142,8 @@ What they can do:
   Monday), opens on Next week from Saturday to Monday, and lets the officer change either date. A challenge runs at most
   120 days and closes at midnight Central after its last day.
 - **Who takes part** is frozen at publication: every active member who is in a group then. Place members before
-  publishing; anyone placed later joins the next challenge. Group sizes don't change if someone leaves or moves.
+  publishing; anyone placed later joins the next challenge. The form says how many active members will take part and
+  how many aren't in a group yet. Group sizes don't change if someone leaves or moves.
 - **Older formats** (daily habit, rounds, distance, and any with a target) can't be published any more. Challenges that
   have them still take entries and keep their results. Daily habits count distinct days.
 - **Logging an amount:** the **Log** button opens a sheet with the amount (and unit), today's date, a note and a photo

@@ -160,6 +160,11 @@ function Management({semester}: {semester: string}) {
   const [panel, setPanel] = useState<'group' | 'assign' | null>(null);
   const [error, setError] = useState('');
   const rows = Array.isArray(groups.data) ? groups.data : [];
+  // Who a challenge published now would count: the active members in a group, and those still waiting for one.
+  const placed = new Set(rows.map((g) => g.member_id));
+  const active = Array.isArray(roster.data) ? roster.data : null;
+  const included = active?.filter((m) => placed.has(m.id)).length ?? 0;
+  const turnout = groups.data && active ? {included, waiting: active.length - included} : null;
   const unique = Array.from(new Map(rows.map((g) => [g.id, g])).values());
   const [viewing, setViewing] = useState<string | null>(null);
   const membersOf = (id: string) => rows.filter((x) => x.id === id).map((x) => x.display_name).filter(Boolean) as string[];
@@ -259,7 +264,7 @@ function Management({semester}: {semester: string}) {
         )}
       </section>
 
-      <PublishChallenge semester={semester} disabled={!rows.some((g) => g.display_name)} />
+      <PublishChallenge semester={semester} disabled={!rows.some((g) => g.display_name)} turnout={turnout} />
 
       {panel === 'group' && (
         <Sheet open onClose={() => setPanel(null)} title="Create group">

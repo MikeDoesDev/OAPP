@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.MultiFormatReader;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
@@ -170,7 +171,10 @@ class RotatingQrTest {
     byte[] png = mvc.perform(get("/api/officer/events/" + event + "/qr?rotating=1")).andExpect(status().isOk())
         .andExpect(header().string("Cache-Control", "no-store")).andReturn().getResponse().getContentAsByteArray();
     var image = ImageIO.read(new ByteArrayInputStream(png));
-    String scanned = new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)))).getText();
+    // The server draws a clean, upright code, so read it as one. Without PURE_BARCODE, ZXing hunts for the corner squares
+    // as if in a camera photo, and about 1 address in 160 (the token and code are random) hides them from it: NotFoundException.
+    var bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
+    String scanned = new MultiFormatReader().decode(bitmap, Map.of(DecodeHintType.PURE_BARCODE, true)).getText();
     assertEquals(rotating().get("url").asString(), scanned);
   }
 

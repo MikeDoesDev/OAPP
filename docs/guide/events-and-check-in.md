@@ -22,7 +22,9 @@ aren't mandatory.
 ## What members see
 
 - **Events tab** (`/events`): a list plus **Day, 3 Days, Week and Month** views. Week is the first view; the app
-  remembers the last one chosen on that device. Hours run down the side, the current time is a red line, all-day
+  remembers the last one chosen on that device. On a phone the view switch spans its own row with five equal
+  segments (labels step down to caption size under 360 px so all five fit at 320 px), and **Today** and the arrows sit
+  on the row below the date title. Hours run down the side, the current time is a red line, all-day
   events sit at the top, and you can swipe or use the arrows. The chosen view and day are in the address, so Back and
   refresh return to them.
 - **List**: Happening now, Upcoming (the next 12 with **Show more**) and Past (the last 15 with **Show earlier

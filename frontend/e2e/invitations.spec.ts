@@ -40,6 +40,7 @@ test('creating a group link asks for an end date and a member limit', async ({pa
   let body: unknown = null;
   await mockApi(page, {
     role: 'officer',
+    now: new Date('2026-12-09T18:00:00Z'), // the end date picked below must stay in the future
     onWrite: (path, b) => {
       if (path === '/api/officer/invitations') {
         body = b;

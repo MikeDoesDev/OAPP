@@ -183,20 +183,20 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 ## 12. Handoff (kept current by the outgoing lead)
 
-**As of 30 December 2026: Wave 8 steps 8.1 and 8.2 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V54 on main; next free V55. Next free decision D28. Next task ID T49.**
+**As of 30 December 2026: Wave 8 (8.1, 8.2 and 8.3) merged; everything planned for launch is in. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V54 on main; next free V55. Next free decision D29. Next task ID T49.**
 
 - **Released:** v0.8.1 (#66 T41, #67 T40, #68 T44, #70 T48, #71 docs) and v0.8.2 (#69 T47 Slack messages, V53; #72 T42
   weekly goals, V54).
-- **Running:** T43 challenge kinds, `session_01EHrDdBLF8aLokVc29SUsbp` (started 30 Dec; owes the lead a plan, then a PR
-  by Mon 4 January; V55 and D28 onward are its). Mike asked for it before launch; it merges only if it's fully tested
-  by the freeze on Fri 8 January, after an `oabackup` if it has a migration. Then release v0.8.3.
+- **v0.8.3** (#76 T43 challenges, #77 launch-night limits), once this page's docs PR merges. No thread is running.
+- **Found in T43, not fixed:** publishing and logging don't check that the semester is open; the teammate strip's buttons
+  have an axe label mismatch, which a11y.spec.ts misses because its demo group has no teammates.
 - **Slack channel posts are on** in #oapp, with reminders for every event (Mike, 30 Dec). T47's wording is in the member
   guide.
 - **Load test (30 Dec, 80 people, local copy limited to Render's plan sizes):** #77 raised the sign-in limit (20 to 300 a
   minute per address; one Wi-Fi can share an address) and the waiting limit on new group links (50 to the member limit).
   Free plan (0.1 CPU), first sign-in: median 47 s to the check-in button; Starter (0.5 CPU): 0.7 s; already signed in on
   the free plan: 0.4 s. When Mike has moved to Starter, set `plan: starter` in `render.yaml`, or a sync can undo it.
-- **One release after v0.8.2:** remove `RetiredGoals` and what `GoalService` keeps for the previous frontend.
+- **After launch:** remove `RetiredChallenges` (its comment lists what else goes), `RetiredGoals` and what `GoalService` keeps for the previous frontend.
 - **Launch (Mike, 30 Dec): members in about two weeks.** Written: [guide/member-guide.md](guide/member-guide.md) and
   [launch-plan.md](launch-plan.md) (launch Tue 12 January, confirmed by Mike; code freeze Fri 8 January). Each also
   has a private page of Mike's: the guide `279edc56-15c1-449c-be72-bbc59180e838` and the plan

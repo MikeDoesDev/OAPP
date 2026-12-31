@@ -74,7 +74,7 @@ No rankings: nobody sees a list of who has the most points.
 | **Only me** | Turn off **Show to my group** and a goal is yours alone. |
 | **Activity** | **Say something to your group**, react (👍 ❤️ 🔥 💪 😂), cheer goal updates 👏, and comment. Edit or delete your own posts. |
 | **Report a post** | The **…** under someone's post: **Report this post**. Nobody in the group sees who reported. |
-| **Challenges** | Group → Challenges: the current challenge, your group's progress and the group standings. Tap **Log** to add your amount (and a photo). Groups are ranked; members never are. |
+| **Challenges** | Group → Challenges: this week's challenge, when it ends, how your group is doing and the group standings. If it's **Everyone does it**, tap **Mark done** (you can undo it until the deadline). If it's a **Group total**, tap **Log** to add your amount, with a note or photo if you like. Your group sees who's done and what's logged; other groups see only your group's numbers. Groups are ranked; members never are. You take part if you were in a group when it was published. |
 
 Only your group sees your goals, posts and photos. Being an officer doesn't let anyone in; the one exception is a post someone reports. Teammates see each other's
 point totals only if officers turn that setting on (off today).
@@ -122,7 +122,7 @@ officer can change depends on their position's switches.
 | **Reimbursements** | `finance` (Treasurer, President) | Requests → Reimbursements: Approve or Deny, then **Mark paid**. Shows where to send the money. **Download CSV**. |
 | **Reported posts** | `posts` (President, VP, Social) | Requests → Reported posts: **Remove** or **Dismiss**. You see only reported posts, nothing else from groups. |
 | **Bulletin, polls, documents** | `posts` | Post and pin announcements, publish polls (anonymous or named, amendment votes), manage document links and Slack channel links. |
-| **Leadership Portal** | `challenges` (Leadership, President, VP) or a Leadership Officer appointment | My Group → **Leadership Portal**: create groups, place members, answer join requests, publish challenges (completion, daily, count, rounds, distance; ranked by total or per member), review entries. General members don't see this button. |
+| **Leadership Portal** | `challenges` (Leadership, President, VP) or a Leadership Officer appointment | My Group → **Leadership Portal**: create groups, place members, answer join requests, publish the weekly challenge, review entries. Place members in groups first: anyone placed later waits for the next challenge. **Publish a challenge** → **Everyone does it** or **Group total** → start from an example or write your own → check the dates (Tuesday to Monday night). For a Group total, add a unit such as lb and rank by total, or per member when groups differ in size. General members don't see this button. |
 | **Roster and invitations** | `roster` (President, VP) | Admin → Roster: add or import members, deactivate, personal invitations (14 days) and group invitation links, approve join requests, confirm **Graduates** as alumni. |
 | **Positions and roles** | Admin; President for positions other than Admin (`positions`) | Admin → Roles: give positions (this makes officers), and responsibilities: Class Candidate Advisor, Head CCA, GD Marketing / Logistics. |
 | **Semester** | `semesters` (President, VP); closing is Admin only | Admin → Semester: dates (pace needs them), **Start a semester**, close or reopen, Leadership Officer appointments. |

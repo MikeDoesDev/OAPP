@@ -18,6 +18,8 @@ const challenges = [
     unit: 'rounds', target: 20, starts_on: day(-2), ends_on: day(4), scoring: 'TOTAL', status: 'active', participating: true, my_progress: 12},
   {id: 'c-daily', title: 'No phone mornings', instructions: 'No phone for 30 minutes.', format: 'daily',
     unit: 'days', target: 5, starts_on: day(-14), ends_on: day(-8), status: 'past', participating: true, my_progress: 4},
+  {id: 'c-old', title: 'October miles', instructions: 'Run.', format: 'distance', unit: 'miles', target: 20, scoring: 'PER_MEMBER',
+    starts_on: day(-27), ends_on: day(-20), status: 'past', participating: true, my_progress: 25.2},
 ];
 
 // 1x1 PNG.
@@ -66,9 +68,9 @@ async function mockApi(page: Page, opts: {manager?: boolean; role?: string; post
       path.endsWith('/my-group') ? {assigned: true, memberId: 'm', group: {name: 'Group A'}, members: [{display_name: 'Alex'}], goals: [], updates: []} :
       path.endsWith('/s/challenges') ? challenges :
       path.endsWith('/c-rounds/standings') ? standings(logged) :
+      path.endsWith('/c-old/standings') ? [{name: 'Group B', participants: 1, completed: 1, score: 100, total: 31.5, per_member: 31.5},
+        {name: 'Group A', participants: 2, completed: 1, score: 80, total: 40.2, per_member: 20.1, mine: true, you: 25.2}] :
       path.endsWith('/standings') ? [{name: 'Group A', participants: 2, completed: 0, score: 30, mine: true, you: 4}, {name: 'Group B', participants: 1, completed: 0, score: 10}] :
-      path.endsWith('/results') ? [{id: 'c-old', title: 'October miles', ends_on: day(-20), format: 'distance', unit: 'miles', scoring: 'PER_MEMBER',
-        standings: [{name: 'Group B', participants: 1, completed: 1, score: 100, total: 31.5, per_member: 31.5}, {name: 'Group A', participants: 2, completed: 1, score: 80, total: 40.2, per_member: 20.1, mine: true, you: 25.2}]}] :
       path.endsWith('/c-rounds/logs') ? [
         {id: 'l1', member_id: 'm', display_name: 'Alex', entry_date: day(0), amount: 12, note: 'Felt good', created_at: new Date().toISOString(), voided_at: null, void_reason: null, voided_by_name: null, photo_id: 'p1'},
         {id: 'l2', member_id: 'b', display_name: 'Blake', entry_date: day(-1), amount: 30, note: null, created_at: new Date().toISOString(), voided_at: new Date().toISOString(), void_reason: 'Duplicate entry', voided_by_name: 'Leader'},
@@ -106,7 +108,8 @@ test('member logs rounds and sees group history with removals', async ({page}) =
   await expect(card.getByRole('button', {name: 'Remove', exact: true})).toHaveCount(1);
 
   // Past challenges are collapsed and do not offer logging.
-  await page.getByText('Past challenges (1)').click();
+  await page.getByRole('heading', {name: 'Past challenges'}).click();
+  await page.getByRole('heading', {name: 'No phone mornings'}).click();
   const past = page.getByRole('article', {name: 'No phone mornings'});
   await expect(past.getByText('4 / 5 days')).toBeVisible();
   await expect(past.getByRole('button', {name: /^Log/})).toHaveCount(0);
@@ -117,65 +120,6 @@ test('member logs rounds and sees group history with removals', async ({page}) =
   await card.screenshot({path: `test-results/challenge-card-${test.info().project.name}.png`});
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
-});
-
-test('leadership officer publishes from the nickels and dimes preset', async ({page}) => {
-  const posts: Request[] = [];
-  await mockApi(page, {manager: true, posts});
-  await page.goto('/');
-  await page.getByRole('link',{name:'My Group', exact: true}).click();
-  await page.getByRole('link',{name:'Leadership Portal', exact: true}).click();
-
-  await page.getByRole('button', {name: 'Publish a challenge'}).click();
-  await page.getByRole('button', {name: 'Nickels and dimes', exact: true}).click();
-  await expect(page.getByLabel('Format')).toHaveValue('rounds');
-  await expect(page.getByLabel('Target per member')).toHaveValue('20');
-  await page.getByLabel('Ends').fill(day(6));
-  await page.getByRole('button', {name: 'Publish challenge'}).click();
-  await expect(page.getByText('Challenge published to every group.')).toBeVisible();
-  const body = posts.find(p => p.url().endsWith('/s/challenges'))?.postDataJSON();
-  expect(body).toMatchObject({format: 'rounds', unit: 'rounds', target: 20, title: 'Nickels and dimes', scoring: 'TOTAL'});
-
-  await page.screenshot({path: `test-results/publish-challenge-${test.info().project.name}.png`, fullPage: true});
-  await page.getByRole('button', {name: 'Publish a challenge'}).click();
-  await page.getByLabel('Format').selectOption('daily');
-  await expect(page.getByLabel('Days required')).toBeVisible();
-  await expect(page.getByLabel('Unit (optional)')).toHaveCount(0);
-});
-
-test('leadership officer publishes a per-member challenge with a short unit, and completion has no ranking choice', async ({page}) => {
-  const posts: Request[] = [];
-  await mockApi(page, {manager: true, posts});
-  await page.goto('/group/portal');
-  await page.getByRole('button', {name: 'Publish a challenge'}).click();
-  const sheet = page.getByRole('dialog', {name: 'Publish a challenge'});
-  await sheet.getByLabel('Title').fill('Lift together');
-  await sheet.getByLabel('Format').selectOption('count');
-  const unit = sheet.getByLabel('Unit (optional)');
-  await unit.fill('pounds lifted today');
-  await expect(unit).toHaveValue('pounds lifte', {timeout: 1000}); // 12 characters at most
-  await unit.fill('lb');
-  await sheet.getByLabel('Target per member').fill('40000');
-  const ranking = sheet.getByRole('radiogroup', {name: 'Rank groups by'});
-  await expect(ranking.getByRole('radio', {name: 'Total'})).toBeChecked();
-  await ranking.getByRole('radio', {name: 'Per member'}).click();
-  await expect(sheet.getByText(/groups of different sizes compete fairly/)).toBeVisible();
-  await sheet.getByLabel('Rules and permitted modifications').fill('Log the pounds you lift each session.');
-  await sheet.screenshot({path: `test-results/publish-per-member-${test.info().project.name}.png`});
-  await sheet.getByRole('button', {name: 'Publish challenge'}).click();
-  await expect(page.getByText('Challenge published to every group.')).toBeVisible();
-  expect(posts.find(p => p.url().endsWith('/s/challenges'))?.postDataJSON())
-    .toMatchObject({format: 'count', unit: 'lb', target: 40000, scoring: 'PER_MEMBER'});
-
-  await page.getByRole('button', {name: 'Publish a challenge'}).click();
-  await sheet.getByLabel('Title').fill('Read the chapter');
-  await sheet.getByLabel('Format').selectOption('completion');
-  await expect(sheet.getByRole('radiogroup', {name: 'Rank groups by'})).toHaveCount(0);
-  await sheet.getByLabel('Rules and permitted modifications').fill('Read chapter 3.');
-  // The first toast may still be showing, so wait for the request itself.
-  const published = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/s/challenges'));
-  await sheet.getByRole('button', {name: 'Publish challenge'}).click();
-  expect((await published).postDataJSON()).toMatchObject({format: 'completion', scoring: null, unit: null});
 });
 
 test('logging moves your group\'s bar at once and shows only your own contribution', async ({page}) => {
@@ -218,36 +162,15 @@ test('a log the server refuses puts the bar back and says why', async ({page}) =
   await expect(board.getByRole('listitem')).toHaveText([/Group B.*20 rounds/, /Group A.*18 rounds.*You: 12 rounds/]);
 });
 
-test('results history shows ended challenges on the same leaderboard', async ({page}) => {
+test('a past challenge opens to the same leaderboard', async ({page}) => {
   await mockApi(page);
   await page.goto('/group/challenges');
-  await page.getByRole('button', {name: 'Show results history'}).click();
-  const history = page.getByRole('region', {name: 'Challenge history'});
-  const board = history.getByRole('list', {name: 'Group standings for October miles'});
-  await expect(history.getByText('Ranked per member')).toBeVisible();
-  await expect(board.getByRole('listitem')).toHaveText([/Group B.*31.5 miles per member.*31.5 miles in total/, /Group A.*Your group.*20.1 miles per member.*40.2 miles in total.*You: 25.2 miles/]);
-});
-
-test('weekly challenges: one tap sets this week or next Monday to Sunday', async ({page}) => {
-  const posts: Request[] = [];
-  await mockApi(page, {manager: true, posts});
-  await page.goto('/group/portal');
-  await page.getByRole('button', {name: 'Publish a challenge'}).click();
-  const sheet = page.getByRole('dialog', {name: 'Publish a challenge'});
-  const today = day(0);
-  const weekday = new Date(today + 'T12:00:00Z').getUTCDay();
-  const toSunday = (7 - weekday) % 7;
-  // Opens on this week: today through Sunday.
-  await expect(sheet.getByLabel('Starts')).toHaveValue(today);
-  await expect(sheet.getByLabel('Ends')).toHaveValue(day(toSunday));
-  await expect(sheet.getByRole('button', {name: 'This week'})).toHaveAttribute('aria-pressed', 'true');
-  await sheet.getByRole('button', {name: 'Next week'}).click();
-  await expect(sheet.getByLabel('Starts')).toHaveValue(day(toSunday + 1));
-  await expect(sheet.getByLabel('Ends')).toHaveValue(day(toSunday + 7));
-  await sheet.getByRole('button', {name: 'Kind acts', exact: true}).click();
-  await sheet.getByRole('button', {name: 'Publish challenge'}).click();
-  await expect(page.getByText('Challenge published to every group.')).toBeVisible();
-  expect(posts.find(p => p.url().endsWith('/s/challenges'))?.postDataJSON()).toMatchObject({startsOn: day(toSunday + 1), endsOn: day(toSunday + 7)});
+  await page.getByRole('heading', {name: 'Past challenges'}).click();
+  await page.getByRole('heading', {name: 'October miles'}).click();
+  const past = page.getByRole('article', {name: 'October miles'});
+  await expect(past.getByText('Ranked per member')).toBeVisible();
+  await expect(past.getByRole('list', {name: 'Group standings for October miles'}).getByRole('listitem'))
+    .toHaveText([/Group B.*31.5 miles per member.*31.5 miles in total/, /Group A.*Your group.*20.1 miles per member.*40.2 miles in total.*You: 25.2 miles/]);
 });
 
 test('officer lists and revokes Leadership Officers', async ({page}) => {

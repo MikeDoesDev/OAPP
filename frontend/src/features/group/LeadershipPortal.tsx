@@ -7,7 +7,7 @@ import {Badge, EmptyState, Field, PageHeader, SkeletonRows} from '@/components/k
 import {Button} from '@/components/ui/button';
 import {ChallengeBoard} from '@/features/group/Challenges';
 import {PublishChallenge} from '@/features/group/PublishChallenge';
-import {ChallengeHistory, LeadershipAudit} from '@/features/group/History';
+import {LeadershipAudit} from '@/features/group/History';
 import {approvePlacement, declinePlacement, groupPaths, type PendingPlacement} from '@/features/group/api';
 import {ccLabel} from '@/features/me/Profile';
 import {ApiError, api} from '@/lib/api';
@@ -29,7 +29,6 @@ export function LeadershipPortal({semester}: {semester: string}) {
       />
       <Management semester={semester} />
       <ChallengeBoard semester={semester} manager />
-      <ChallengeHistory semester={semester} />
       <LeadershipAudit semester={semester} />
     </>
   );

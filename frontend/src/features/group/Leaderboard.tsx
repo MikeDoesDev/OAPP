@@ -14,19 +14,20 @@ type Props = {
 export function Leaderboard({challenge: c, standings}: Props) {
   const scoring = scoringOf(c);
   const amount = (n: number | undefined | null) => challengeAmount(Number(n ?? 0), c);
-  // Per member is a share of whole numbers: "25,333 lb", not "25,333.33 lb". Distance keeps its decimals.
-  const perMember = (n: number | undefined) => amount(c.format === 'distance' ? n : Math.round(Number(n ?? 0)));
+  const everyone = c.format === 'completion';
+  // A share of large numbers reads best whole ("25,333 lb"); of small ones it needs its decimals ("3.1 miles").
+  const perMember = (n: number | undefined) => amount(Number(n ?? 0) >= 100 ? Math.round(Number(n)) : n);
   const groups = rankGroups(standings, scoring);
 
   return (
     <div className="leaderboard">
       <h4>
-        Leaderboard <span className="leaderboard-rule">{SCORING_LABELS[scoring]}</span>
+        Leaderboard <span className="leaderboard-rule">{everyone ? 'Ranked by share done' : SCORING_LABELS[scoring]}</span>
       </h4>
       {groups.length === 0 && <p className="muted small">No groups were in this challenge.</p>}
       <ol aria-label={'Group standings for ' + c.title}>
         {groups.map((g) => (
-          <li key={g.name} className={g.mine ? 'mine' : undefined}>
+          <li key={g.name} data-rank={g.rank ? g.rank + '.' : '–'} className={g.mine ? 'mine' : undefined}>
             <span className="leaderboard-name">
               {g.name}
               {g.mine && <Badge tone="brand">Your group</Badge>}
@@ -42,7 +43,7 @@ export function Leaderboard({challenge: c, standings}: Props) {
                 ? `${perMember(g.per_member)} per member`
                 : scoring === 'PER_MEMBER'
                   ? `${amount(g.total)} in total`
-                  : `${g.completed} of ${g.participants} reached the target`}
+                  : `${g.completed} of ${g.participants} ${everyone ? 'done' : 'reached the target'}`}
               {g.mine && g.you != null && scoring !== 'CAPPED_AVERAGE' && (
                 <>
                   {' · '}

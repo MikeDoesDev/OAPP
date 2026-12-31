@@ -2,13 +2,10 @@ import {useState} from 'react';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {EmptyState, Row, SkeletonRows} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {calendarDay, relativeTime} from '@/lib/format';
+import {relativeTime} from '@/lib/format';
 import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
-import {Leaderboard} from '@/features/group/Leaderboard';
-import type {Challenge, Standing} from '@/features/group/challengeModel';
 
 type Audit = {id: string; action: string; actor_name: string; subject_name: string | null; detail: string | null; created_at: string};
-type Result = Pick<Challenge, 'id' | 'title' | 'ends_on' | 'format' | 'unit' | 'scoring'> & {standings: Standing[]};
 type Progress = {visible: boolean; members: {id: string; display_name: string; service: number; brotherhood: number; leadership: number}[]};
 const ACTIONS: Record<string, string> = {
   appoint: 'Appointed a Leadership Officer',
@@ -51,35 +48,6 @@ export function LeadershipAudit({semester}: {semester: string}) {
           Older activity
         </Button>
       </div>
-    </section>
-  );
-}
-
-export function ChallengeHistory({semester}: {semester: string}) {
-  const [open, setOpen] = useState(false);
-  const query = useLiveQuery<Result[]>(open ? `/api/leadership/${semester}/results` : null, CALM);
-  const rows = Array.isArray(query.data) ? query.data : [];
-  return (
-    <section className="panel" aria-label="Challenge history">
-      <h2>Challenge history</h2>
-      <p className="muted small">Ended challenges for the selected semester. Scores include any audited corrections.</p>
-      <Button variant="secondary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        {open ? 'Hide results history' : 'Show results history'}
-      </Button>
-      {open && (
-        <>
-          {query.error && <ErrorMessage message={query.error} />}
-          {!query.data && !query.error && <SkeletonRows count={2} />}
-          {query.data && !rows.length && <EmptyState title="No ended challenges yet" />}
-          {rows.map((r) => (
-            <article key={r.id}>
-              <h3>{r.title}</h3>
-              <p className="muted small">Ended {calendarDay(r.ends_on)}</p>
-              <Leaderboard challenge={r} standings={Array.isArray(r.standings) ? r.standings : []} />
-            </article>
-          ))}
-        </>
-      )}
     </section>
   );
 }

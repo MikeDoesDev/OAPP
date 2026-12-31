@@ -232,10 +232,9 @@ button.board-link{padding:0;border:0;background:none;font-family:inherit;text-de
 .group-roster li .muted{flex:1 1 200px}
 .challenge h4{margin:var(--space-4) 0 var(--space-2);font-size:var(--text-body);color:var(--muted)}
 .challenge>.button-row{margin:var(--space-1) 0 var(--space-2)}
-.modal .preset-row{margin:0 0 var(--space-1)}
 @media(max-width:760px){
   .comment-form{flex-direction:column;align-items:stretch}
-  .group-card .section-heading .button,.challenge>.button-row .button{width:100%}
+  .group-card .section-heading .button,.challenge>.button-row .button,.challenge-done .button-primary{width:100%}
 }
 
 /* ---------- Group tab: members, goals, activity ---------- */
@@ -639,13 +638,29 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .group-member-row{display:flex;align-items:center;gap:var(--space-2)}
 .group-member-row .member-row{flex:1}
 .move-to select{min-width:120px}
+/* The weekly challenge (T43): how your group is doing, then one tap to mark it done, then the standings. */
+.challenge-deadline{color:var(--ink)}
+.challenge-mine{margin:0 0 var(--space-3)}
+.challenge-mine p{margin:0 0 var(--space-1);font-variant-numeric:tabular-nums}
+.challenge-mine strong{font-size:var(--text-title)}
+.challenge-mine progress{margin:0;height:10px}
+.challenge-done{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);margin-bottom:var(--space-3)}
+.challenge-done p{display:flex;align-items:center;gap:var(--space-1);margin:0;color:var(--success);font-weight:700}
+.challenge-done p:empty{display:none}
+.past-challenge{border-top:1px solid var(--line)}
+.past-challenge:first-child{border-top:0}
+.past-challenge>summary>span{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.past-challenge>summary h3{margin:0;font-size:var(--text-body)}
+.past-challenge>summary>svg{flex:none;color:var(--muted);transition:transform .15s}
+.past-challenge[open]>summary>svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.past-challenge>summary>svg{transition:none}}
 /* Challenge leaderboard (T28): one bar per group, scaled to the leader; your group's bar in the brand color. */
 .leaderboard{margin:0 0 var(--space-4)}
 .leaderboard h4{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 var(--space-2)}
 .leaderboard-rule{font-size:var(--text-caption);font-weight:400}
-.leaderboard ol{list-style:none;counter-reset:rank;margin:0;padding:0;display:grid;gap:var(--space-3)}
-.leaderboard li{counter-increment:rank;display:grid;grid-template-columns:2ch minmax(0,1fr) auto;grid-template-areas:"rank name value" ". bar bar" ". detail detail";gap:var(--space-1) var(--space-2);align-items:baseline}
-.leaderboard li::before{content:counter(rank) ".";grid-area:rank;color:var(--muted);font-weight:700}
+.leaderboard ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3)}
+.leaderboard li{display:grid;grid-template-columns:2ch minmax(0,1fr) auto;grid-template-areas:"rank name value" ". bar bar" ". detail detail";gap:var(--space-1) var(--space-2);align-items:baseline}
+.leaderboard li::before{content:attr(data-rank);grid-area:rank;color:var(--muted);font-weight:700}
 .leaderboard-name{grid-area:name;font-weight:700;min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
 .leaderboard-value{grid-area:value;font-weight:800;font-stretch:85%;font-variant-numeric:tabular-nums;text-align:end}
 .leaderboard-bar{grid-area:bar;display:block;height:8px;border-radius:var(--radius-xs);background:var(--line);overflow:hidden}
@@ -655,8 +670,8 @@ ol.steps{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1)}
 .leaderboard-you{color:var(--ink);font-weight:700}
 @media(max-width:420px){.leaderboard li{grid-template-areas:"rank name name" ". value value" ". bar bar" ". detail detail"}.leaderboard-value{text-align:start}}
 @media(prefers-reduced-motion:reduce){.leaderboard-bar>span{transition:none}}
-.publish-ranking{display:grid;gap:var(--space-2)}
-.publish-ranking-label{font-weight:700}
+.publish-choice{align-content:start;display:grid;gap:var(--space-2)}
+.publish-choice-label{font-weight:700}
 /* Phase 3: each GD row carries its request button and the member's requests. */
 .gd-row{flex-wrap:wrap}
 .activity-name{color:inherit;text-decoration:none}

@@ -23,29 +23,35 @@ import org.orgpoints.platform.ApiException;
 import org.orgpoints.platform.PhotoProcessor;
 
 /**
- * Weekly leadership challenges: publishing, dated entry logs, removal history and group standings.
+ * Weekly leadership challenges: publishing, marking done, dated entry logs, removal history and group standings.
  *
- * Formats:
- *  - completion: one "done" entry; target is always 1.
+ * Two kinds can be published (T43, decision D28), each on the format it always had:
+ *  - completion, "Everyone does it": each member marks it done once; the group's score is members done / group size.
+ *  - count, "Group total":           amounts add up, with up to two decimals (pounds lifted, miles run). No target.
+ *
+ * Three older formats are no longer published. Challenges that have them still take entries and keep their results:
  *  - daily:      one entry per calendar day; progress = distinct days logged.
- *  - count:      entries add up (e.g. kind acts).
- *  - rounds:     entries add up (e.g. nickels and dimes rounds).
- *  - distance:   entries add up with up to two decimals (e.g. miles).
+ *  - rounds:     entries add up, whole numbers only.
+ *  - distance:   entries add up, with up to two decimals.
  *
  * Scoring (how groups are ranked):
- *  - CAPPED_AVERAGE: each participant's progress toward the target, capped at 100%, averaged per group. Completion
- *                    challenges, and every challenge published before totals existed.
- *  - TOTAL:          everything the group logged, added up (distinct days for daily). The default for new challenges.
+ *  - CAPPED_AVERAGE: each participant's progress toward the target, capped at 100%, averaged per group. "Everyone does it",
+ *                    and every challenge published before totals existed.
+ *  - TOTAL:          everything the group logged, added up (distinct days for daily). The default for a group total.
  *  - PER_MEMBER:     the total divided by the group's participants frozen at publication, so a quiet member counts.
  * Standings always carry the total and per-member numbers; the scoring only decides the order.
  *
- * Challenge scores never touch attendance points. Participants are frozen at publication.
+ * Challenge scores never touch attendance points. Participants, and so each group's size, are frozen at publication.
  */
 @Service
 public class ChallengeService {
   static final ZoneId CENTRAL = ZoneId.of("America/Chicago");
-  static final Set<String> FORMATS = Set.of("completion", "daily", "count", "rounds", "distance");
   static final Set<String> SCORINGS = Set.of("CAPPED_AVERAGE", "TOTAL", "PER_MEMBER");
+  /**
+   * What the target column (NOT NULL, above zero) holds for a group total, which has none. No earlier count challenge
+   * can have it, since their targets were whole numbers. The API answers it as null.
+   */
+  static final BigDecimal NO_TARGET = new BigDecimal("0.01");
   static final int MAX_UNIT_LABEL = 12;
   static final BigDecimal MAX_ENTRY = new BigDecimal("100000"); // a lifting session can be tens of thousands of lb
   static final BigDecimal MAX_DISTANCE_ENTRY = new BigDecimal("1000");
@@ -75,7 +81,8 @@ public class ChallengeService {
       @NotBlank @Size(max = 2000) String instructions,
       @NotBlank String format,
       @Size(max = MAX_UNIT_LABEL) String unit,
-      @NotNull @DecimalMin("0.01") @DecimalMax("100000") BigDecimal target,
+      /** Only the form from before T43 sends one, so it marks a phone that needs the new version. See RetiredChallenges. */
+      BigDecimal target,
       @NotNull LocalDate startsOn,
       @NotNull LocalDate endsOn,
       String scoring) {}
@@ -117,39 +124,19 @@ public class ChallengeService {
   @Transactional
   public UUID publish(UUID actor, UUID semester, NewChallenge r) {
     requireManager(actor, semester);
-    String format = r.format().trim().toLowerCase();
-    if (!FORMATS.contains(format)) throw bad("Choose a supported challenge format.");
+    if (r.target() != null) throw RetiredGoals.updated();
+    String format = r.format().trim();
+    if (!format.equals("completion") && !format.equals("count")) throw bad("Choose Everyone does it or Group total.");
     if (r.endsOn().isBefore(r.startsOn())) throw bad("End date must be on or after the start date.");
+    if (r.endsOn().isBefore(today())) throw bad("Choose an end date that hasn't passed.");
     long days = ChronoUnit.DAYS.between(r.startsOn(), r.endsOn()) + 1;
     if (days > 120) throw bad("Challenges can run for at most 120 days.");
 
-    BigDecimal target = r.target();
-    String unit = r.unit() == null ? "" : r.unit().trim();
+    boolean everyone = format.equals("completion");
+    String unit = everyone ? "completion" : r.unit() == null ? "" : r.unit().trim();
     if (unit.length() > MAX_UNIT_LABEL) throw bad("Keep the unit to " + MAX_UNIT_LABEL + " characters, for example \"lb\".");
+    BigDecimal target = everyone ? BigDecimal.ONE : NO_TARGET;
     String scoring = scoring(format, r.scoring());
-    switch (format) {
-      case "completion" -> { target = BigDecimal.ONE; unit = "completion"; }
-      case "daily" -> {
-        if (!isWhole(target)) throw bad("A daily habit target is a whole number of days.");
-        if (target.compareTo(BigDecimal.valueOf(days)) > 0) {
-          throw bad("The daily target cannot exceed the " + days + " days in the challenge.");
-        }
-        unit = "days";
-      }
-      case "rounds", "count" -> {
-        if (!isWhole(target)) throw bad("A " + format + " target is a whole number.");
-      }
-      case "distance" -> {
-        if (target.stripTrailingZeros().scale() > 2) throw bad("Use at most two decimal places.");
-      }
-      default -> throw bad("Choose a supported challenge format.");
-    }
-
-    Integer assigned = db.queryForObject(
-        "SELECT count(*) FROM group_members WHERE semester_id = ?", Integer.class, semester);
-    if (assigned == null || assigned == 0) {
-      throw conflict("Assign members to groups before publishing a challenge.");
-    }
 
     UUID id = UUID.randomUUID();
     db.update("""
@@ -158,24 +145,27 @@ public class ChallengeService {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         id, semester, r.title().trim(), r.instructions().trim(), unit, target,
         r.startsOn(), r.endsOn(), format, scoring, actor);
-    db.update("""
+    // Group sizes are frozen here. Graduated and deactivated members keep their group row, but can't take part.
+    int participants = db.update("""
         INSERT INTO challenge_participants (challenge_id, group_id, member_id)
-        SELECT ?, group_id, member_id FROM group_members WHERE semester_id = ?""", id, semester);
+        SELECT ?, g.group_id, g.member_id FROM group_members g JOIN members m ON m.id = g.member_id AND m.active
+        WHERE g.semester_id = ?""", id, semester);
+    if (participants == 0) throw conflict("Assign members to groups before publishing a challenge.");
     db.update("INSERT INTO leadership_audit(id,actor_id,semester_id,action,subject_id,detail) VALUES (?,?,?,'publish',?,?)",
         UUID.randomUUID(), actor, semester, id, "Published challenge: " + r.title().trim());
     return id;
   }
 
   /**
-   * How a new challenge ranks groups. A completion challenge keeps the capped average: a total of "done" is a head
-   * count that favors big groups. Every other format adds up, by total (the default) or per member.
+   * How a new challenge ranks groups. "Everyone does it" is always the share of the group that's done: a total of
+   * "done" is a head count that favors big groups. A group total ranks by total (the default) or per member.
    */
   static String scoring(String format, String requested) {
     String scoring = requested == null || requested.isBlank() ? null : requested.trim().toUpperCase();
     if (scoring != null && !SCORINGS.contains(scoring)) throw bad("Choose Total or Per member.");
     if (format.equals("completion")) {
       if (scoring != null && !scoring.equals("CAPPED_AVERAGE")) {
-        throw bad("A completion challenge is scored by how many finish, not by a total.");
+        throw bad("Everyone does it is scored by how many finish, not by a total.");
       }
       return "CAPPED_AVERAGE";
     }
@@ -188,7 +178,7 @@ public class ChallengeService {
   public List<Map<String, Object>> list(UUID member, UUID semester) {
     LocalDate today = today();
     var rows = db.queryForList("""
-        SELECT c.id, c.title, c.instructions, c.format, c.unit, c.target, c.starts_on, c.ends_on, c.scoring,
+        SELECT c.id, c.title, c.instructions, c.format, c.unit, NULLIF(c.target, ?) AS target, c.starts_on, c.ends_on, c.scoring,
                (p.member_id IS NOT NULL) AS participating, x.progress AS my_progress
         FROM leadership_challenges c
         LEFT JOIN challenge_participants p ON p.challenge_id = c.id AND p.member_id = ?
@@ -198,7 +188,7 @@ public class ChallengeService {
         ) x
         WHERE c.semester_id = ?
         ORDER BY c.starts_on DESC, c.created_at DESC""".formatted(PROGRESS),
-        member, member, semester);
+        NO_TARGET, member, member, semester);
     for (var row : rows) {
       LocalDate start = ((java.sql.Date) row.get("starts_on")).toLocalDate();
       LocalDate end = ((java.sql.Date) row.get("ends_on")).toLocalDate();
@@ -238,9 +228,11 @@ public class ChallengeService {
         .formatted(PROGRESS), viewer, viewer, challenge);
   }
 
-  @Transactional
-  public UUID log(UUID member, UUID challenge, NewLog r) {
-    // Lock the participant row so concurrent submissions cannot both pass the duplicate checks.
+  /** The format and dates of a challenge this member can log in now, or why they can't. */
+  private record Open(String format, LocalDate startsOn, LocalDate today) {}
+
+  /** Locks the participant's row, so two taps at the same moment can't both pass the duplicate checks. */
+  private Open open(UUID member, UUID challenge) {
     var rows = db.queryForList("""
         SELECT c.format, c.starts_on, c.ends_on
         FROM challenge_participants p JOIN leadership_challenges c ON c.id = p.challenge_id
@@ -251,19 +243,53 @@ public class ChallengeService {
           "You were not in a group when this challenge was published.");
     }
     var c = rows.getFirst();
-    String format = (String) c.get("format");
     LocalDate start = ((java.sql.Date) c.get("starts_on")).toLocalDate();
     LocalDate end = ((java.sql.Date) c.get("ends_on")).toLocalDate();
     LocalDate today = today();
     if (today.isBefore(start)) throw conflict("This challenge has not started yet.");
     if (today.isAfter(end)) throw conflict("This challenge has ended. Ask your Leadership Officer about corrections.");
-    if (r.entryDate().isBefore(start) || r.entryDate().isAfter(today)) {
+    return new Open((String) c.get("format"), start, today);
+  }
+
+  /**
+   * "Everyone does it": marks the member done, or takes it back, until midnight Central on the last day. Doing either
+   * twice is harmless. Taking back your own mark leaves no trace; a Leadership Officer's removal does (see remove).
+   */
+  @Transactional
+  public void done(UUID member, UUID challenge, boolean on) {
+    Open c = open(member, challenge);
+    if (!c.format().equals("completion")) throw conflict("This challenge adds up amounts. Log yours instead.");
+    if (on) {
+      if (activeLogs(challenge, member, null) == 0) insertLog(challenge, member, c.today(), BigDecimal.ONE, null);
+      return;
+    }
+    var mine = db.queryForList("""
+        SELECT id FROM challenge_logs WHERE challenge_id = ? AND member_id = ? AND voided_at IS NULL
+        FOR UPDATE""", UUID.class, challenge, member);
+    for (UUID id : mine) {
+      db.update("DELETE FROM challenge_log_photos WHERE log_id = ?", id); // from before T43, when an entry could have one
+      db.update("DELETE FROM challenge_logs WHERE id = ?", id);
+    }
+  }
+
+  private UUID insertLog(UUID challenge, UUID member, LocalDate on, BigDecimal amount, String note) {
+    UUID id = UUID.randomUUID();
+    db.update("""
+        INSERT INTO challenge_logs (id, challenge_id, member_id, entry_date, amount, note)
+        VALUES (?, ?, ?, ?, ?, ?)""", id, challenge, member, on, amount, note);
+    return id;
+  }
+
+  @Transactional
+  public UUID log(UUID member, UUID challenge, NewLog r) {
+    Open c = open(member, challenge);
+    if (r.entryDate().isBefore(c.startsOn()) || r.entryDate().isAfter(c.today())) {
       throw bad("Choose a date between the challenge start and today.");
     }
 
     BigDecimal amount;
-    switch (format) {
-      case "completion" -> {
+    switch (c.format()) {
+      case "completion" -> { // only the previous frontend logs one; the app marks it done
         amount = BigDecimal.ONE;
         if (activeLogs(challenge, member, null) > 0) throw conflict("You already marked this challenge complete.");
       }
@@ -271,26 +297,26 @@ public class ChallengeService {
         amount = BigDecimal.ONE;
         if (activeLogs(challenge, member, r.entryDate()) > 0) throw conflict("That day is already logged.");
       }
-      case "count", "rounds" -> {
+      case "rounds" -> {
         amount = r.amount();
         if (amount == null || !isWhole(amount)) throw bad("Enter a whole number.");
-        if (amount.compareTo(MAX_ENTRY) > 0) throw bad("That entry is too large. Split it or check the number.");
+        requireAtMost(MAX_ENTRY, amount);
       }
-      case "distance" -> {
+      case "count", "distance" -> {
         amount = r.amount();
-        if (amount == null) throw bad("Enter a distance.");
+        if (amount == null) throw bad("Enter an amount.");
         if (amount.stripTrailingZeros().scale() > 2) throw bad("Use at most two decimal places.");
-        if (amount.compareTo(MAX_DISTANCE_ENTRY) > 0) throw bad("That distance is too large for one entry.");
+        requireAtMost(c.format().equals("count") ? MAX_ENTRY : MAX_DISTANCE_ENTRY, amount);
       }
       default -> throw conflict("This challenge has an unknown format.");
     }
 
     String note = r.note() == null || r.note().isBlank() ? null : r.note().trim();
-    UUID id = UUID.randomUUID();
-    db.update("""
-        INSERT INTO challenge_logs (id, challenge_id, member_id, entry_date, amount, note)
-        VALUES (?, ?, ?, ?, ?, ?)""", id, challenge, member, r.entryDate(), amount, note);
-    return id;
+    return insertLog(challenge, member, r.entryDate(), amount, note);
+  }
+
+  private static void requireAtMost(BigDecimal max, BigDecimal amount) {
+    if (amount.compareTo(max) > 0) throw bad("That entry is too large. Split it or check the number.");
   }
 
   private int activeLogs(UUID challenge, UUID member, LocalDate onDate) {
@@ -382,11 +408,11 @@ public class ChallengeService {
 
   // --- Photos on challenge entries ---
 
-  /** Attach one photo to the caller's own active entry while the challenge is open. */
+  /** Attach one photo to the caller's own active entry while the challenge is open. "Everyone does it" takes none (D28). */
   @Transactional
   public UUID attachPhoto(UUID member, UUID logId, byte[] upload) {
     var rows = db.queryForList("""
-        SELECT l.member_id, l.voided_at, l.challenge_id, c.ends_on
+        SELECT l.member_id, l.voided_at, l.challenge_id, c.ends_on, c.format
         FROM challenge_logs l JOIN leadership_challenges c ON c.id = l.challenge_id
         WHERE l.id = ?
         FOR UPDATE OF l""", logId);
@@ -396,6 +422,7 @@ public class ChallengeService {
       throw new ApiException(HttpStatus.FORBIDDEN, "GROUP_ACCESS", "You can only add photos to your own entries.");
     }
     if (row.get("voided_at") != null) throw conflict("That entry was removed.");
+    if ("completion".equals(row.get("format"))) throw conflict("This challenge doesn't take photos.");
     if (today().isAfter(((java.sql.Date) row.get("ends_on")).toLocalDate())) throw conflict("This challenge has ended.");
     Integer existing = db.queryForObject("SELECT count(*) FROM challenge_log_photos WHERE log_id = ?", Integer.class, logId);
     if (existing != null && existing > 0) throw conflict("This entry already has a photo. Delete it first to replace it.");

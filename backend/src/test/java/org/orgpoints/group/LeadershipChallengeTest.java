@@ -17,7 +17,10 @@ import org.orgpoints.officer.Settings;
 import org.orgpoints.platform.ApiException;
 import org.orgpoints.platform.PhotoProcessor;
 
-/** Challenge formats, entry logs, removal history, standings and Leadership Officer appointments. */
+/**
+ * Challenges as published before T43, in all five formats with a target: entry logs, removal history, standings, photos
+ * and Leadership Officer appointments still work. What can be published now is in ChallengeKindsTest.
+ */
 class LeadershipChallengeTest {
   static EmbeddedPostgres postgres;
   static AnnotationConfigApplicationContext context;
@@ -96,9 +99,15 @@ class LeadershipChallengeTest {
     return publish(format, unit, target, start, end, null);
   }
 
+  /** A row as the release before T43 wrote it, with everyone in a group taking part. */
   UUID publish(String format, String unit, String target, LocalDate start, LocalDate end, String scoring) {
-    return challenges.publish(leader, semester,
-        new ChallengeService.NewChallenge("Test " + format, "Rules", format, unit, new BigDecimal(target), start, end, scoring));
+    UUID id = UUID.randomUUID();
+    db.update("""
+        INSERT INTO leadership_challenges(id, semester_id, title, instructions, unit, target, starts_on, ends_on, format, scoring, created_by)
+        VALUES (?, ?, ?, 'Rules', ?, ?, ?, ?, ?, ?, ?)""", id, semester, "Test " + format, unit == null ? "" : unit, new BigDecimal(target),
+        start, end, format, scoring != null ? scoring : format.equals("completion") ? "CAPPED_AVERAGE" : "TOTAL", leader);
+    db.update("INSERT INTO challenge_participants SELECT ?, group_id, member_id FROM group_members WHERE semester_id = ?", id, semester);
+    return id;
   }
 
   UUID publishScored(String format, String unit, String scoring) {
@@ -127,8 +136,9 @@ class LeadershipChallengeTest {
   }
 
   @Test void leadershipHistoryIncludesPublishRemovalAndRestrictsAudit() {
-    var history = new LeadershipHistory(db, challenges);
-    UUID challenge = publishThisWeek("count", "reps", "10");
+    var history = new LeadershipHistory(db);
+    UUID challenge = challenges.publish(leader, semester,
+        new ChallengeService.NewChallenge("Lift", "Rules", "count", "reps", null, TODAY, TODAY, null));
     UUID log = challenges.log(alex, challenge, entry(TODAY, "2"));
     challenges.remove(leader, log, "Duplicate entry");
     var actions = history.audit(leader, semester, 0).stream().map(r -> r.get("action")).toList();
@@ -140,7 +150,7 @@ class LeadershipChallengeTest {
   }
 
   @Test void groupTotalsAreOptInAndNeverIncludeAnotherGroup() {
-    var history = new LeadershipHistory(db, challenges);
+    var history = new LeadershipHistory(db);
     assertEquals(false, history.progress(alex, semester).get("visible"));
     db.update("INSERT INTO settings(key,value) VALUES (?, 'true') ON CONFLICT(key) DO UPDATE SET value='true'", Settings.GROUP_SEES_ATTENDANCE);
     try {
@@ -156,64 +166,10 @@ class LeadershipChallengeTest {
     } finally { db.update("DELETE FROM settings WHERE key=?", Settings.GROUP_SEES_ATTENDANCE); }
   }
 
-  @Test void challengeHistoryShowsOnlyEndedChallengesWithStandings() {
-    var history = new LeadershipHistory(db, challenges);
-    UUID old = publish("count", "reps", "10", TODAY.minusDays(10), TODAY.minusDays(2));
-    publishThisWeek("count", "reps", "10");
-    var results = history.results(alex, semester);
-    assertEquals(1, results.size());
-    assertEquals(old, results.getFirst().get("id"));
-    assertEquals(2, ((List<?>)results.getFirst().get("standings")).size());
-  }
-
-  @Test
-  void onlyLeadershipOfficerPublishesAndGroupsMustExist() {
-    assertEquals(403, status(() -> challenges.publish(alex, semester,
-        new ChallengeService.NewChallenge("x", "y", "count", "acts", BigDecimal.TEN, TODAY, TODAY, null))));
-    assertEquals(400, status(() -> publish("juggling", "balls", "5", TODAY, TODAY)));
-    assertEquals(400, status(() -> publish("daily", null, "8", TODAY, TODAY.plusDays(6))), "8 days in a 7-day window");
-    assertEquals(400, status(() -> publish("rounds", null, "2.5", TODAY, TODAY)), "rounds are whole");
-
-    db.update("DELETE FROM group_members");
-    assertEquals(409, status(() -> publishThisWeek("rounds", null, "20")));
-  }
-
   // --- Totals and per member (T28) ---
 
   static BigDecimal number(Map<String, Object> row, String key) {
     return new BigDecimal(row.get(key).toString());
-  }
-
-  @Test
-  void newChallengesRankByTotalByDefaultAndCompletionKeepsTheCappedAverage() {
-    UUID count = publishScored("count", "lb", null);
-    UUID completion = publishScored("completion", null, null);
-    assertEquals("TOTAL", db.queryForObject("SELECT scoring FROM leadership_challenges WHERE id = ?", String.class, count));
-    assertEquals("CAPPED_AVERAGE", db.queryForObject("SELECT scoring FROM leadership_challenges WHERE id = ?", String.class, completion));
-    assertEquals("PER_MEMBER", db.queryForObject("SELECT scoring FROM leadership_challenges WHERE id = ?", String.class,
-        publishScored("distance", "miles", "per_member")));
-  }
-
-  @Test
-  void invalidScoringAndFormatPairsAreRejected() {
-    assertEquals(400, status(() -> publishScored("completion", null, "TOTAL")), "a total of done is a head count");
-    assertEquals(400, status(() -> publishScored("completion", null, "PER_MEMBER")));
-    assertEquals(400, status(() -> publishScored("count", "lb", "CAPPED_AVERAGE")), "new adding-up challenges use totals");
-    assertEquals(400, status(() -> publishScored("rounds", null, "FASTEST")));
-    publishScored("completion", null, "CAPPED_AVERAGE");
-  }
-
-  @Test
-  void unitLabelIsOptionalAndShort() {
-    UUID bare = publishScored("count", null, null);
-    assertEquals("", db.queryForObject("SELECT unit FROM leadership_challenges WHERE id = ?", String.class, bare),
-        "without a label the number stands alone");
-    UUID pushups = publishScored("count", "  push-ups  ", null);
-    assertEquals("push-ups", db.queryForObject("SELECT unit FROM leadership_challenges WHERE id = ?", String.class, pushups));
-    assertEquals(400, status(() -> publishScored("count", "pounds lifted", null)), "13 characters");
-    publishScored("count", "123456789012", null);
-    UUID daily = publishScored("daily", "lb", null);
-    assertEquals("days", db.queryForObject("SELECT unit FROM leadership_challenges WHERE id = ?", String.class, daily));
   }
 
   @Test
@@ -315,25 +271,8 @@ class LeadershipChallengeTest {
   }
 
   @Test
-  void resultsHistoryCarriesTheScoringAndUnit() {
-    var history = new LeadershipHistory(db, challenges);
-    UUID old = publish("count", "lb", "10", TODAY.minusDays(10), TODAY.minusDays(2), "PER_MEMBER");
-    var result = history.results(alex, semester).getFirst();
-    assertEquals(old, result.get("id"));
-    assertEquals("PER_MEMBER", result.get("scoring"));
-    assertEquals("lb", result.get("unit"));
-    assertEquals("count", result.get("format"));
-  }
-
-  @Test
-  void completionForcesTargetOneAndParticipantsAreFrozen() {
-    UUID c = publishThisWeek("completion", "ignored", "99");
-    assertEquals(0, new BigDecimal("1").compareTo(
-        db.queryForObject("SELECT target FROM leadership_challenges WHERE id = ?", BigDecimal.class, c)));
-    UUID late = member("late@example.com", "Late", "member");
-    assign(groupB, late);
-    assertEquals(403, status(() -> challenges.log(late, c, entry(TODAY, null))), "joined after publication");
-
+  void aCompletionLoggedThePreviousWayCountsOnce() {
+    UUID c = publishThisWeek("completion", "completion", "1");
     challenges.log(alex, c, entry(TODAY, null));
     assertEquals(409, status(() -> challenges.log(alex, c, entry(TODAY, null))), "only one completion");
     assertEquals(0, new BigDecimal("50.0").compareTo((BigDecimal) standing(c, "Group A").get("score")));
@@ -437,7 +376,8 @@ class LeadershipChallengeTest {
     assertEquals("Officer", list.getFirst().get("appointed_by_name"));
 
     officers.revoke(officer, semester, leader);
-    assertEquals(403, status(() -> publishThisWeek("rounds", null, "20")));
+    assertEquals(403, status(() -> challenges.publish(leader, semester,
+        new ChallengeService.NewChallenge("Lift", "Rules", "count", "lb", null, TODAY, TODAY, null))));
     assertEquals(404, status(() -> officers.revoke(officer, semester, leader)));
     assertEquals(List.of("appoint", "revoke"), db.queryForList(
         "SELECT action FROM leadership_audit ORDER BY created_at, action", String.class));

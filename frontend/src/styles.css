@@ -425,7 +425,6 @@ tbody tr:hover td{background:var(--surface-2)}
 .request-photo img{width:min(100%,280px);aspect-ratio:4/3;background:var(--surface-2);border-radius:var(--radius);border:1px solid var(--line);object-fit:contain}
 
 /* Leadership challenges */
-.challenge{margin-top:var(--space-4);padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)}
 .challenge h3{font-size:var(--text-title);font-stretch:85%;font-weight:700;margin-bottom:var(--space-1)}
 .challenge-rules{white-space:pre-line}
 
@@ -508,7 +507,6 @@ tbody tr:hover td{background:var(--surface-2)}
   .portal-tab{padding:var(--space-2) var(--space-1);font-size:var(--text-caption);white-space:normal;text-align:center;line-height:1.15}
   .stat-number{font-size:var(--text-number)}
   .member-list{grid-template-columns:minmax(0,1fr)}
-  .challenge{padding:var(--space-3)}
 
   .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:50;background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom))}
   .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1);min-height:52px;border:0;background:none;color:var(--muted);font-size:var(--text-micro);font-weight:650;padding:var(--space-1);border-radius:var(--radius)}
@@ -536,10 +534,8 @@ tbody tr:hover td{background:var(--surface-2)}
 .group-forms .event-form:last-child .button{grid-column:1/-1}
 .group-roster{list-style:none;padding:0;margin:var(--space-4) 0 0;display:grid;gap:var(--space-2)}
 .group-roster li{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
-.preset-row{align-items:center;margin-top:var(--space-3)}
 @media(max-width:760px){
   .subsection{padding:var(--space-4) var(--space-3);margin-left:calc(-1*var(--space-1));margin-right:calc(-1*var(--space-1))}
   .group-forms,.group-forms .event-form:last-child{grid-template-columns:1fr}
   .page-heading>.button{align-self:stretch}
 }
-.challenge .event-form{margin-bottom:var(--space-6)}

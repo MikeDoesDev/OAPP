@@ -186,7 +186,10 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 **As of 30 December 2026: Wave 8 steps 8.1 and 8.2 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V54 on main; next free V55. Next free decision D28. Next task ID T49.**
 
 - **Released:** v0.8.1 (#66 T41, #67 T40, #68 T44, #70 T48, #71 docs) and v0.8.2 (#69 T47 Slack messages, V53; #72 T42
-  weekly goals, V54), once this page's docs PR merges. No thread is running.
+  weekly goals, V54).
+- **Running:** T43 challenge kinds, `session_01EHrDdBLF8aLokVc29SUsbp` (started 30 Dec; owes the lead a plan, then a PR
+  by Mon 4 January; V55 and D28 onward are its). Mike asked for it before launch; it merges only if it's fully tested
+  by the freeze on Fri 8 January, after an `oabackup` if it has a migration. Then release v0.8.3.
 - **Slack channel posts are on** in #oapp, with reminders for every event (Mike, 30 Dec). T47's wording is in the member
   guide.
 - **One release after v0.8.2:** remove `RetiredGoals` and what `GoalService` keeps for the previous frontend.
@@ -197,7 +200,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   items as they're done.
 - **Mike wants a phone notification only when he must do something** (30 Dec): a merge, a backup, a decision.
 - **Starter issues** are open with the `good first issue` label (Events switch on desktop, iPad launch images).
-- **Then:** T43 challenge kinds (8.3). T36 stays deferred.
+- **Then:** alumni discovery (week of 18 January). T36 stays deferred.
 - **Found, not fixed (8.1):** desktop events switch capped at 280 px; week-grid titles break letter by letter at 320 px;
   the Alumni map switch at 200 % text is unchecked; challenges.spec.ts:181 used to flake (it now waits for the request);
   T44a: add the push `detail` field to the feed; the notifications test harness doesn't load kit.css/cards.css.

@@ -978,7 +978,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | S8 | `docs/wave-8` | lead | **Merged** 30 Dec | #71 | [member guide](guide/member-guide.md) and [launch plan](launch-plan.md) (Mike, 30 Dec); reach main in the v0.8.1 docs PR |
 | T48 | `feat/offline-identity` | OAPP · T48 | **Merged** 30 Dec | #70 | check-in link saved with no signal at all |
 | T42 | `feat/weekly-goals` | OAPP · T42 | **Merged** 30 Dec | #72 | Wave 8.2; V54; one release later, remove `RetiredGoals` |
-| T43 | `feat/challenge-kinds` | n/a | Wave 8.3, after T42 | | |
+| T43 | `feat/challenge-kinds` | OAPP · T43 | Running 30 Dec; V55 if needed | | Wave 8.3; before launch only if merged by Fri 8 January (Mike, 30 Dec) |
 
 ---
 

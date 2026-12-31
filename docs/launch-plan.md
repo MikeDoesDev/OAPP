@@ -88,13 +88,13 @@ If any of these isn't done, move the launch.
 | **T47** Slack event messages | **Yes** | Merged on 30 December |
 | **T48** check-in link with no signal | **Yes** | Merged on 30 December. A check-in that loses signal on the page is already saved today |
 | **T42** weekly goals | **Yes** | Merged on 30 December, so members learn one way of setting goals |
-| **T43** challenges of any kind | **After** (week of 18 Jan) | Needs T42 first. Today's challenges already cover totals, daily habits, counts, distance and "everyone finishes it" |
+| **T43** challenges of any kind | **Only if merged by Fri 8 Jan** | Started 30 December, now that T42 is in. If it isn't ready, it ships after launch. Today's challenges already cover totals, daily habits, counts, distance and "everyone finishes it" |
 | **Alumni** | **After** | Nobody has decided what alumni should get, so there's nothing to build yet. Today alumni have People, the map and their profile |
 | **T13** nightly Google Sheet | **After** | Waits for **M3**. Officers can download CSV files today |
 
 ## After launch
 
-- [ ] **Lead**: **T43**, challenges of any kind.
+- [ ] **Lead**: **T43**, challenges of any kind, if it missed the cut.
 - [ ] **Mike + lead, 30 minutes, week of 18 January: alumni discovery.** What alumni should get, what they must never
   see, how members become alumni, and whether they can come back. The answers become `plan-wave-9.md`.
 - [ ] **Mike (M3)**: the Google service account and the export spreadsheet, when officers want T13.

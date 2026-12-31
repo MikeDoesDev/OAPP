@@ -5,7 +5,8 @@ import {Sheet} from '@/components/Dialog';
 import {useToast} from '@/components/feedback';
 import {Badge, DataTable} from '@/components/kit';
 import {Button} from '@/components/ui/button';
-import {amountText, shortDate, type Challenge, type LogEntry} from '@/features/group/challengeModel';
+import {calendarDay} from '@/lib/format';
+import {amountText, type Challenge, type LogEntry} from '@/features/group/challengeModel';
 
 /** Leadership Officer review of every entry in a challenge. Shows challenge entries only, never personal goals. */
 export function ChallengeReview({challenge: c, onChange}: {challenge: Challenge; onChange: () => void}) {
@@ -49,7 +50,7 @@ export function ChallengeReview({challenge: c, onChange}: {challenge: Challenge;
           columns={[
             {header: 'Member', primary: true, cell: l => <>{l.display_name}{l.note && <div className="small muted">{l.note}</div>}</>},
             {header: 'Group', cell: l => l.group_name},
-            {header: 'Date', cell: l => shortDate(l.entry_date)},
+            {header: 'Date', cell: l => calendarDay(l.entry_date)},
             {header: 'Entry', cell: l => amountText(c, l.amount)},
             {header: 'Status', cell: l => l.voided_at ? <span><Badge tone="warning">Removed</Badge> <span className="small muted">{l.void_reason}</span></span> : <Badge tone="success">Counted</Badge>},
             {header: 'Actions', actions: true, cell: l => !l.voided_at ? (
@@ -59,7 +60,7 @@ export function ChallengeReview({challenge: c, onChange}: {challenge: Challenge;
         />
       )}
       {removing && (
-        <Sheet open onClose={() => setRemoving(null)} title={`Remove ${removing.display_name}'s entry from ${shortDate(removing.entry_date)}`}
+        <Sheet open onClose={() => setRemoving(null)} title={`Remove ${removing.display_name}'s entry from ${calendarDay(removing.entry_date)}`}
           description="The entry stops counting but stays visible to their group with your reason.">
           <form className="form-stack" onSubmit={confirmRemoval}>
             <div className="field">

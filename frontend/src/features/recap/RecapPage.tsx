@@ -156,7 +156,7 @@ function cards(r: Recap): Card[] {
               <dd>{r.goalsCompleted}</dd>
             </div>
             <div>
-              <dt>Challenge rounds logged</dt>
+              <dt>Challenge entries logged</dt>
               <dd>{r.challengeRounds}</dd>
             </div>
           </dl>

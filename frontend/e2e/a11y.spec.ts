@@ -50,8 +50,14 @@ function data(path: string): unknown {
       goals: [weeklyGoal('g1', 'Work out', {boxes: [1, 2]}), weeklyGoal('g2', 'Finish studying', {kind: 'DONE', target: 1, due_on: addDays(mondayOf(centralDay(new Date())), 6)})],
       feed: [{id: 'f1', kind: 'PROGRESS', body: null, delta: 1, ticked: true, created_at: daysAgo(1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
         goal_id: 'g1', goal_title: 'Work out', goal_kind: 'HABIT', goal_target: 4, goal_progress: 2, cheers: 1, cheered: false}]},
-    '/api/leadership/s/challenges': [{id: 'c1', title: 'Nickels and dimes', instructions: '10 pushups and 5 pullups each minute.', format: 'rounds', unit: 'rounds',
-      target: 20, starts_on: '2026-11-09', ends_on: '2026-11-15', scoring: 'TOTAL', status: 'active', participating: true, my_progress: 12}],
+    '/api/leadership/s/challenges': [
+      {id: 'c1', title: 'Nickels and dimes', instructions: '10 pushups and 5 pullups each minute.', format: 'rounds', unit: 'rounds',
+        target: 20, starts_on: '2026-11-09', ends_on: '2026-11-15', scoring: 'TOTAL', status: 'active', participating: true, my_progress: 12},
+      {id: 'c2', title: 'Murph', instructions: 'Run, pull, push, squat, run.', format: 'completion', unit: 'completion',
+        target: 1, starts_on: '2026-11-10', ends_on: '2026-11-16', scoring: 'CAPPED_AVERAGE', status: 'active', participating: true, my_progress: 1}],
+    '/api/leadership/challenges/c2/standings': [{name: 'Group A', participants: 2, completed: 1, score: 50, mine: true, you: 1},
+      {name: 'Group B', participants: 2, completed: 0, score: 0, mine: false, you: null}],
+    '/api/leadership/challenges/c2/logs': [],
     '/api/leadership/challenges/c1/standings': [{name: 'Group A', participants: 2, completed: 0, score: 30, total: 18, per_member: 9, mine: true, you: 12},
       {name: 'Group B', participants: 2, completed: 0, score: 10, total: 6, per_member: 3, mine: false, you: null}],
     '/api/leadership/challenges/c1/logs': [],
@@ -183,6 +189,11 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('link', {name: 'Goals', exact: true}).click();
     await page.getByRole('link',{name:'Leadership Portal'}).click();
     await scan(page, 'leadership portal', findings);
+    await page.getByRole('button', {name: 'Publish a challenge'}).click();
+    await page.getByRole('radio', {name: 'Group total'}).click();
+    await page.getByRole('dialog').evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
+    await scan(page, 'leadership portal: publish a challenge', findings);
+    await page.keyboard.press('Escape');
 
     await nav(page, 'Me');
     await expect(page.getByRole('heading', {name: 'Me', level: 1})).toBeVisible();

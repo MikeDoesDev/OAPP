@@ -185,7 +185,9 @@ export function PrivacyPage() {
                 you logged on a shared goal stays in your group's Activity.
               </li>
               <li>
-                <strong>Challenge photos</strong> are seen by your group.
+                <strong>Your challenge entries</strong>, with their notes and photos, and whether you've marked a
+                challenge done, are seen by your group. Leadership Officers see entries when they review them, but not
+                the photos. Other groups see only your group's numbers, never your name.
               </li>
               <li>
                 <strong>Group posts</strong> are seen by your group. If a member reports a post, officers whose position

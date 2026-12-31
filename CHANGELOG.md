@@ -10,6 +10,7 @@ reaches `main`, a workflow tags that version and publishes a GitHub release with
 
 ## Unreleased
 
+- The weekly challenge can be anything, in two kinds: Everyone does it (one tap to mark it done, undo until the deadline) or Group total (log amounts that add up). One card shows what to do, when it ends, your group's progress and the group standings, and the last results stay up until the next challenge starts (T43, [MikeDoesDev/OAPP#76](https://github.com/MikeDoesDev/OAPP/pull/76))
 - A whole meeting can join and sign in at once: many people on one Wi-Fi network no longer hit the sign-in limit, and a new group invitation link lets as many people wait for approval as its member limit.
 
 ## v0.8.2 (30 December 2026)

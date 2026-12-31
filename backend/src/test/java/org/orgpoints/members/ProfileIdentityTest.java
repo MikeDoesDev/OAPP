@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -275,7 +274,7 @@ class ProfileIdentityTest {
     var challenges = database.bean(ChallengeService.class);
     var date = LocalDate.of(2026, 11, 10);
     UUID challenge = challenges.publish(peer, semester,
-        new ChallengeService.NewChallenge("Practice", "Log it", "completion", null, BigDecimal.ONE, date, date, null));
+        new ChallengeService.NewChallenge("Practice", "Log it", "completion", null, null, date, date, null));
     UUID log = challenges.log(owner, challenge, new ChallengeService.NewLog(date, null, null));
     challenges.remove(owner, log, null);
 

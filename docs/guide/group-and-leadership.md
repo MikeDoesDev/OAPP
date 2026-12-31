@@ -36,10 +36,11 @@ tracker (T32), the semester grid (T33) and units for new goals (T29), which are 
   after its day, until the week ends. No reminders.
 - **Copy last week's goals** brings back titles, kinds, times, emoji, color, privacy and due weekdays with nothing ticked.
   It copies from the week just before, in the same group, and never adds a goal twice: not one already copied (also if
-  the copy was renamed or removed since), nor one this week already has by title and kind. The button shows only when
-  there is something to copy. Copies aren't announced in Activity, so a Monday doesn't push everything else out of it.
+  the copy was renamed since; a copy that was removed can be copied again), nor one this week already has by title and
+  kind. The button shows only when there is something to copy. Copies aren't announced in Activity, so a Monday doesn't push everything else out of it.
 - **The pencil** opens a goal: title, times or day, privacy, looks, photos, and **Remove from this week** (hidden from
-  everyone, kept in the database). A goal can't have fewer boxes than are ticked.
+  everyone, kept in the database). Fewer times than are ticked is refused with a
+  message that says so; ticks on boxes that go move to empty ones.
 - **When Sunday ends** (midnight Central, by the server's clock) the week is history: it can't be ticked, edited or
   removed. **Past weeks**, at the bottom, lists yours: "Week of Nov 30: 8 of 10 done". Only you see it.
 - **Goals from before T42** are untouched in the database (`week_of` is null) and leave the week's screen. Their owner
@@ -54,6 +55,9 @@ tracker (T32), the semester grid (T33) and units for new goals (T29), which are 
   tap changes nothing.
 - **Server:** `GET /api/group/{semester}` (the week, `copyable`, the feed), `GET …/weeks` (your history),
   `POST …/goals`, `POST …/goals/copy`, `POST /api/group/goals/{id}`, `…/boxes/{box}` with `{on}`, `…/remove`, `…/hide`.
+- **Right after the T42 deploy** a phone can open the previous frontend from its saved copy. `GET /api/group/{semester}`
+  still has every field it reads, and the endpoints it lost, and its old goal forms, answer 410 "One Army Points was
+  updated. Close the app and open it again." (`RetiredGoals`). Remove both one release later.
 
 ### Activity and posts
 

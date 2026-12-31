@@ -133,10 +133,12 @@ public class GoalService {
   /**
    * One week's goals in a group, as a card shows them to a viewer: parameters are the viewer, the group, the week's
    * Monday and the viewer again. Removed goals are hidden from everyone, and Only me goals from everyone but their owner.
+   * The line from g.unit to g.created_at is only for the previous frontend; it goes when RetiredGoals does.
    */
   private static final String GOALS = """
       SELECT g.id, g.member_id, m.display_name, g.title, g.kind, g.visibility, g.color, g.emoji, g.target,
              g.due_on::text AS due_on, g.completed_at, (g.member_id = ?) AS mine,
+             g.unit, g.progress, g.progress AS week_progress, (g.progress > 0) AS has_logs, g.created_at,
              (SELECT string_agg(u.box::text, ',' ORDER BY u.box) FROM goal_updates u WHERE u.goal_id = g.id AND u.box IS NOT NULL) AS boxes,
              (SELECT count(*) FROM goal_photos p WHERE p.goal_id = g.id)::integer AS photo_count
       FROM personal_goals g JOIN member_public_identity m ON m.id = g.member_id
@@ -174,13 +176,13 @@ public class GoalService {
 
   /**
    * Last week's goals that "Copy last week's goals" would add: parameters are the member, the group and last week's
-   * Monday. Leaves out goals already copied (also when the copy was edited or removed since) and goals this week
-   * already has by title and kind.
+   * Monday. Leaves out goals already copied (also when the copy was renamed since, but not when it was removed) and
+   * goals this week already has by title and kind.
    */
   private static final String TO_COPY = """
       FROM personal_goals g
       WHERE g.member_id = ? AND g.group_id = ? AND g.week_of = ? AND g.archived_at IS NULL
-        AND NOT EXISTS (SELECT 1 FROM personal_goals c WHERE c.copied_from = g.id)
+        AND NOT EXISTS (SELECT 1 FROM personal_goals c WHERE c.copied_from = g.id AND c.archived_at IS NULL)
         AND NOT EXISTS (SELECT 1 FROM personal_goals c WHERE c.member_id = g.member_id AND c.group_id = g.group_id
                           AND c.week_of = g.week_of + 7 AND c.archived_at IS NULL AND c.kind = g.kind AND lower(c.title) = lower(g.title))
       """;
@@ -277,10 +279,15 @@ public class GoalService {
    * @param visibility GROUP (the default) or ONLY_ME
    * @param color optional: a profile color preset's key (ProfileAccents)
    * @param emoji optional: one emoji shown as the goal's icon
+   * @param unit sent only by the previous frontend, whose goals aren't weekly: refused (RetiredGoals)
    */
-  public record NewGoal(@NotBlank @Size(max = 160) String title, @NotNull @Pattern(regexp = "HABIT|DONE") String kind,
+  public record NewGoal(@NotBlank @Size(max = 160) String title, @NotNull @Pattern(regexp = "HABIT|DONE|COUNT") String kind,
       Integer target, Integer dueDay, @Pattern(regexp = VISIBILITIES) String visibility,
-      @Size(max = 20) String color, @Size(max = 16) String emoji) {}
+      @Size(max = 20) String color, @Size(max = 16) String emoji, String unit) {
+    public NewGoal(String title, String kind, Integer target, Integer dueDay, String visibility, String color, String emoji) {
+      this(title, kind, target, dueDay, visibility, color, emoji, null);
+    }
+  }
 
   private static int targetFor(String kind, Integer target) {
     if (kind.equals("DONE")) return 1;
@@ -328,6 +335,7 @@ public class GoalService {
 
   @Transactional
   public UUID create(UUID member, UUID semester, NewGoal input) {
+    if (input.unit() != null || input.kind().equals("COUNT")) throw RetiredGoals.updated();
     UUID group = groupToAddTo(member, semester);
     LocalDate monday = thisMonday();
     roomIn(monday, member, group);
@@ -413,10 +421,15 @@ public class GoalService {
 
   /** Everything about a goal but its kind. {@code visibility} keeps its value when left out; an empty color or emoji removes it. */
   public record Edit(@NotBlank @Size(max = 160) String title, Integer target, Integer dueDay,
-      @Pattern(regexp = VISIBILITIES) String visibility, @Size(max = 20) String color, @Size(max = 16) String emoji) {}
+      @Pattern(regexp = VISIBILITIES) String visibility, @Size(max = 20) String color, @Size(max = 16) String emoji, String unit) {
+    public Edit(String title, Integer target, Integer dueDay, String visibility, String color, String emoji) {
+      this(title, target, dueDay, visibility, color, emoji, null);
+    }
+  }
 
   @Transactional
   public void edit(UUID member, UUID goal, Edit input) {
+    if (input.unit() != null) throw RetiredGoals.updated();
     var row = ownGoalThisWeek(member, goal);
     String kind = (String) row.get("kind");
     int target = targetFor(kind, input.target());

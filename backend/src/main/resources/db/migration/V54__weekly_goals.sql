@@ -9,9 +9,10 @@
 ALTER TABLE personal_goals
   -- The Monday of the goal's week.
   ADD COLUMN week_of     DATE CHECK (week_of IS NULL OR extract(isodow FROM week_of) = 1),
-  -- Last week's goal this one was copied from. A goal is copied at most once, however often the button is pressed.
-  ADD COLUMN copied_from UUID REFERENCES personal_goals(id);
-CREATE UNIQUE INDEX personal_goals_copied_from_idx ON personal_goals(copied_from) WHERE copied_from IS NOT NULL;
+  -- Last week's goal this one was copied from. A goal has at most one copy, however often the button is pressed; a copy
+  -- that was removed (archived) doesn't count, so it can be copied again.
+  ADD COLUMN copied_from UUID REFERENCES personal_goals(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX personal_goals_copied_from_idx ON personal_goals(copied_from) WHERE copied_from IS NOT NULL AND archived_at IS NULL;
 CREATE INDEX personal_goals_member_week_idx ON personal_goals(member_id, week_of);
 
 -- Which box a tick fills, from 1. A box is ticked at most once, so a repeated or late tap changes nothing.

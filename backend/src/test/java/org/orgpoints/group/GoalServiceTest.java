@@ -1,11 +1,18 @@
 package org.orgpoints.group;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
@@ -16,11 +23,18 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.orgpoints.TestDatabase;
 import org.orgpoints.members.MemberAccess;
+import org.orgpoints.platform.ApiErrors;
 import org.orgpoints.platform.ApiException;
 import org.orgpoints.platform.PhotoProcessor;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -367,13 +381,16 @@ class GoalServiceTest {
     assertEquals(0, goals.copyLastWeek(alex.id(), semester));
     assertEquals(List.of("read", "Work out", "Pray"), titles(alex));
 
-    // Renamed or removed since: that was the member's choice, so it doesn't come back.
+    // Renamed since: still the same copy. Removed, maybe by mistake: it can be copied again.
     var copies = mine(alex);
     goals.edit(alex.id(), (UUID) copies.get(1).get("id"), new GoalService.Edit("Lift", 3, null, null, null, null));
-    goals.remove(alex.id(), (UUID) copies.get(2).get("id"));
     assertEquals(0, goals.home(alex.id(), semester).get("copyable"));
+    goals.remove(alex.id(), (UUID) copies.get(2).get("id"));
+    assertEquals(1, goals.home(alex.id(), semester).get("copyable"));
+    database.clock().set("2026-11-16T14:02:00Z");
+    assertEquals(1, goals.copyLastWeek(alex.id(), semester));
     assertEquals(0, goals.copyLastWeek(alex.id(), semester));
-    assertEquals(List.of("read", "Lift"), titles(alex));
+    assertEquals(List.of("read", "Lift", "Pray"), titles(alex));
     assertEquals(1, database.db().queryForObject("SELECT count(*) FROM personal_goals WHERE copied_from = ?", Integer.class, work));
   }
 
@@ -396,6 +413,89 @@ class GoalServiceTest {
     assertEquals(2, goals.copyLastWeek(alex.id(), semester));
     assertEquals("INVALID_GOAL", code(() -> goals.copyLastWeek(alex.id(), semester)), "says why the other three stay behind");
     assertEquals(20, mine(alex).size());
+  }
+
+  // ---------------------------------------------------------------- at the same moment
+
+  /** Runs an action from several phones at once; an exception in any of them fails the test. */
+  private static <T> List<T> atOnce(int times, java.util.concurrent.Callable<T> action) throws Exception {
+    var start = new CountDownLatch(1);
+    try (var phones = Executors.newFixedThreadPool(times)) {
+      var taps = IntStream.range(0, times).mapToObj(i -> phones.submit(() -> {
+        start.await();
+        return action.call();
+      })).toList();
+      start.countDown();
+      var results = new ArrayList<T>();
+      for (var tap : taps) results.add(tap.get(20, TimeUnit.SECONDS));
+      return results;
+    }
+  }
+
+  @Test
+  void twoCopiesAtOnceCopyOnce() throws Exception {
+    for (int i = 1; i <= 3; i++) goals.create(alex.id(), semester, times("Goal " + i, i));
+    database.clock().set("2026-11-16T14:00:00Z");
+    var copied = atOnce(6, () -> goals.copyLastWeek(alex.id(), semester));
+    assertEquals(List.of(0, 0, 0, 0, 0, 3), copied.stream().sorted().toList());
+    assertEquals(3, mine(alex).size());
+  }
+
+  @Test
+  void tapsOnTheSameBoxAtOnceTickItOnce() throws Exception {
+    UUID work = goals.create(alex.id(), semester, times("Work out", 2));
+    goals.tick(alex.id(), work, 1, true);
+    for (var answer : atOnce(6, () -> goals.tick(alex.id(), work, 2, true))) assertEquals(Map.of("done", 2, "completed", true), answer);
+    assertEquals(List.of(1, 2), goalRow(alex.id(), work).get("boxes"));
+    assertEquals(1, feedKinds(ben).stream().filter("COMPLETED"::equals).count());
+    for (var answer : atOnce(6, () -> goals.tick(alex.id(), work, 2, false))) assertEquals(Map.of("done", 1, "completed", false), answer);
+    assertEquals(List.of(1), goalRow(alex.id(), work).get("boxes"));
+    assertFalse(feedKinds(ben).contains("COMPLETED"));
+  }
+
+  @Test
+  void goalsAddedAtOnceStopAtTwenty() throws Exception {
+    for (int i = 1; i <= 18; i++) goals.create(alex.id(), semester, times("Goal " + i, 1));
+    var answers = atOnce(6, () -> status(() -> goals.create(alex.id(), semester, times("Rush", 1))));
+    assertEquals(List.of(200, 200, 422, 422, 422, 422), answers.stream().sorted().toList());
+    assertEquals(20, mine(alex).size());
+  }
+
+  // ---------------------------------------------------------------- the previous frontend, right after a deploy
+
+  @Test
+  void thePreviousFrontendIsToldToReopenAndItsGroupScreenStillLoads() throws Exception {
+    var access = database.bean(MemberAccess.class);
+    var mvc = MockMvcBuilders.standaloneSetup(new RetiredGoals(),
+            new GoalController(access, goals, database.bean(PlacementService.class), database.bean(PlatformTransactionManager.class)))
+        .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).setControllerAdvice(new ApiErrors()).build();
+    var signedIn = user(alex);
+    SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(signedIn, null, signedIn.getAuthorities()));
+    try {
+      UUID work = goals.create(alex.id(), semester, times("Work out", 4));
+      goals.tick(alex.id(), work, 1, true);
+      // Everything its cards read.
+      var row = goalRow(alex.id(), work);
+      assertEquals(List.of("TIMES", 1, 1, true), Stream.of("unit", "progress", "week_progress", "has_logs").map(row::get).toList());
+
+      String oldGoal = "{\"title\":\"Pray\",\"kind\":\"%s\",\"target\":5,\"dueOn\":null,\"unit\":\"MINUTES\",\"visibility\":\"GROUP\",\"color\":null,\"emoji\":null}";
+      var calls = List.of(get("/api/group/" + semester + "/tracker"), get("/api/group/" + semester + "/tracker?member=" + ben.id()),
+          get("/api/group/" + semester + "/archived"),
+          post("/api/group/goals/" + work + "/log").content("{\"amount\":1,\"note\":null}"),
+          post("/api/group/goals/" + work + "/complete").content("{\"on\":true}"),
+          post("/api/group/goals/" + work + "/archive").content("{\"on\":true}"),
+          post("/api/group/" + semester + "/goals").content(oldGoal.formatted("HABIT")), // not "5 times"
+          post("/api/group/" + semester + "/goals").content(oldGoal.formatted("COUNT")),
+          post("/api/group/goals/" + work).content(oldGoal.formatted("HABIT")));
+      for (var call : calls) {
+        mvc.perform(call.contentType(MediaType.APPLICATION_JSON)).andExpect(MockMvcResultMatchers.status().isGone())
+            .andExpect(jsonPath("$.message").value("One Army Points was updated. Close the app and open it again."));
+      }
+      assertEquals(List.of("Work out"), titles(alex));
+      assertEquals(List.of(1), goalRow(alex.id(), work).get("boxes"));
+    } finally {
+      SecurityContextHolder.clearContext();
+    }
   }
 
   // ---------------------------------------------------------------- changing and removing
@@ -512,6 +612,10 @@ class GoalServiceTest {
     assertEquals(List.of(shared), list(goals.week(ben.id(), semester, alex.id()), "goals").stream().map(g -> g.get("id")).toList());
     var leadership = new LeadershipController(database.db(), database.bean(MemberAccess.class), database.bean(PhotoProcessor.class),
         database.bean(PlacementService.class));
+
+    var alexInBensStrip = list(bens, "members").stream().filter(m -> m.get("id").equals(alex.id())).findFirst().orElseThrow();
+    assertNotNull(alexInBensStrip.get("last_activity"), "from the shared goal");
+    assertEquals(shared, ((Map<?, ?>) goals.week(ben.id(), semester, alex.id()).get("latest")).get("goal_id"));
 
     // Asking for it directly is the same as asking for a goal that doesn't exist.
     assertEquals(404, status(() -> goals.comment(ben.id(), personal, new GoalService.Comment("hi"))));

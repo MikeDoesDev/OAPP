@@ -178,9 +178,8 @@ export function useLiveQuery<T>(path: string | null, tier: Tier | ((data: T | nu
   const every = typeof tier === 'function' ? tier(read().data) : tier;
   const subscribe = useCallback((notify: () => void) => (path ? store.subscribe(path, every, notify) : () => {}), [path, every]);
   const result = useSyncExternalStore(subscribe, read);
-  const refresh = useCallback(() => {
-    if (path) void store.load(path, true);
-  }, [path]);
+  /** Loads it again; resolves once it has answered or failed. */
+  const refresh = useCallback(() => (path ? store.load(path, true) : Promise.resolve()), [path]);
   /**
    * A small action shown at once (cheers, reactions, marking read): `update` changes the data on screen, `save` tells
    * the server. Success loads the server's answer; failure puts back what was there and passes the error on.

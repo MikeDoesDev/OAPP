@@ -1,5 +1,4 @@
 import type {Page} from '@playwright/test';
-import {trackerFor, weekly} from './tracker';
 
 // Demo data for browser tests. Synthetic people and events only; nothing here ships in the app.
 const shift = (from: Date, days: number) => new Date(from.getTime() + days * 86400000).toISOString();
@@ -25,10 +24,23 @@ const setting = (key: string, group: string, label: string, kind: string, value:
   key, group, label, help: 'What changes for members when this setting changes.', kind, value, defaultValue: value, options: [], min: 0, max: 100,
   updatedAt: null, updatedByName: null, ...extra});
 
+/** A calendar day in Central Time, and the days around it, as the server counts weeks (T42). */
+export const centralDay = (at: Date) => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(at);
+export const addDays = (day: string, n: number) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+export const mondayOf = (day: string) => addDays(day, -((new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7));
+
+/** One weekly goal (T42) as GET /api/group/{semester} answers it: yours, shared, "4 times this week" unless told otherwise. */
+export const weeklyGoal = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
+  id, member_id: 'm', display_name: 'Alex Member', title, kind: 'HABIT', visibility: 'GROUP', color: null as string | null, emoji: null as string | null,
+  target: 4, boxes: [] as number[], due_on: null as string | null, completed_at: null as string | null, mine: true, photo_count: 0, ...extra,
+});
+
 export function demoData(path: string, role: 'member' | 'officer' = 'officer', now = new Date()): unknown {
   // Dates here count from `now`, so a spec that pins the page's clock gets data that agrees with it.
   const daysAgo = (d: number) => shift(now, -d);
   const daysAhead = (d: number) => shift(now, d);
+  const today = centralDay(now);
+  const weekOf = mondayOf(today);
   const map: Record<string, unknown> = {
     '/api/me': {id: 'm', displayName: 'Alex Member', role, positions: role === 'officer' ? ['admin'] : [], canAdmin: role === 'officer', adminExists: true},
     '/api/officer/positions/permissions': [
@@ -108,21 +120,25 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer', n
     '/api/leadership/s/access': {manager: true},
     '/api/group/s': {assigned: true, memberId: 'm', group: {id: 'g', name: 'Group A'},
       members: [{id: 'm', display_name: 'Alex Member', has_photo: false}, {id: 'x0', display_name: 'Ben Hardy', has_photo: false}, {id: 'x1', display_name: 'Carlos Reyes', has_photo: false}],
+      weekOf, today, copyable: 0,
       goals: [
-      {id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', kind: 'COUNT', unit: 'TIMES', visibility: 'GROUP', color: null, emoji: '📚', target: 3, progress: 1, week_progress: 1, has_logs: true, due_on: '2026-12-01', completed_at: null, mine: true, photo_count: 0},
-      {id: 'g3', member_id: 'm', display_name: 'Alex Member', title: 'Work out', kind: 'HABIT', unit: 'TIMES', visibility: 'GROUP', color: 'green', emoji: '💪', target: 4, progress: 9, week_progress: 2, has_logs: true, due_on: null, completed_at: null, mine: true, photo_count: 0},
-      {id: 'g4', member_id: 'm', display_name: 'Alex Member', title: 'Pray', kind: 'HABIT', unit: 'MINUTES', visibility: 'ONLY_ME', color: 'royal', emoji: '🙏', target: 150, progress: 400, week_progress: 90, has_logs: true, due_on: null, completed_at: null, mine: true, photo_count: 0},
-      {id: 'g2', member_id: 'x0', display_name: 'Ben Hardy', title: 'Run a half marathon', kind: 'DONE', unit: 'TIMES', visibility: 'GROUP', color: 'crimson', emoji: null, target: 1, progress: 0, week_progress: 0, has_logs: false, due_on: '2026-12-10', completed_at: null, mine: false, photo_count: 0}],
+        weeklyGoal('g3', 'Work out', {color: 'green', emoji: '💪', target: 4, boxes: [1, 2]}),
+        weeklyGoal('g4', 'Pray', {color: 'royal', emoji: '🙏', target: 5, boxes: [1, 2, 3], visibility: 'ONLY_ME'}),
+        weeklyGoal('g1', 'Finish studying', {kind: 'DONE', emoji: '📚', target: 1, due_on: addDays(weekOf, 6)}),
+        weeklyGoal('g2', 'Run a half marathon', {member_id: 'x0', display_name: 'Ben Hardy', mine: false, kind: 'DONE', color: 'crimson', target: 1, due_on: addDays(weekOf, 6)})],
       feed: [
-      {id: 'f1', kind: 'PROGRESS', body: 'Finished Dune', delta: 1, created_at: daysAgo(0.1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
-        goal_id: 'g1', goal_title: 'Read 3 books', goal_kind: 'COUNT', goal_target: 3, goal_progress: 1, cheers: 2, cheered: false},
+      {id: 'f1', kind: 'PROGRESS', body: null, delta: 1, ticked: true, created_at: daysAgo(0.1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
+        goal_id: 'g3', goal_title: 'Work out', goal_kind: 'HABIT', goal_target: 4, goal_progress: 2, cheers: 2, cheered: false},
       {id: 'f4', kind: 'COMMENT', body: 'Saturday at 7, river trail. Come along!', delta: null, created_at: daysAgo(0.2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
         goal_id: 'g2', goal_title: 'Run a half marathon', goal_kind: 'DONE', goal_target: 1, goal_progress: 0, cheers: 0, cheered: false},
       {id: 'f2', kind: 'COMMENT', body: 'You have got this. Long run Saturday?', delta: null, created_at: daysAgo(0.4), member_id: 'x1', display_name: 'Carlos Reyes', has_photo: false,
         goal_id: 'g2', goal_title: 'Run a half marathon', goal_kind: 'DONE', goal_target: 1, goal_progress: 0, cheers: 1, cheered: true},
       {id: 'f3', kind: 'CREATED', body: null, delta: null, created_at: daysAgo(2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
         goal_id: 'g2', goal_title: 'Run a half marathon', goal_kind: 'DONE', goal_target: 1, goal_progress: 0, cheers: 0, cheered: false}]},
-    '/api/group/s/archived': [],
+    '/api/group/s/weeks': {weeks: [
+      {week_of: addDays(weekOf, -7), done: 8, total: 10}, {week_of: addDays(weekOf, -14), done: 6, total: 9}],
+      earlier: [{id: 'old1', title: 'Read 3 books', kind: 'COUNT', unit: 'TIMES', visibility: 'GROUP', emoji: null, target: 3, progress: 1,
+        completed_at: null, archived: false, photo_count: 0}]},
     '/api/group/s/posts': [
       {id: 'p1', member_id: 'x0', display_name: 'Ben Hardy', has_photo: false, body: 'Lift at 6 tomorrow? Rec center, back side.', created_at: daysAgo(0.05), edited_at: null, mine: false,
         reactions: [{emoji: '💪', count: 2, mine: false, names: ['Carlos Reyes', 'Ben Hardy']}]},
@@ -241,14 +257,6 @@ export function demoData(path: string, role: 'member' | 'officer' = 'officer', n
       {id: 'i3', email: 'new.member@tamu.edu', kind: 'personal', expires_at: daysAgo(1), uses: 0, max_uses: 1, pending: 0, revoked: false, state: 'expired', link_kind: 'signed', created_at: daysAgo(15), created_by_name: 'Sam Officer'}],
     '/api/officer/join-requests': [{id: 'j1', email: 'newguy@example.com', display_name: 'Noah Newguy'}],
   };
-  // Your goals' tracker (T32), filled over the semester so far.
-  const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Chicago'}).format(now);
-  const home = map['/api/group/s'] as {goals: Array<{mine: boolean; id: string} & Parameters<typeof trackerFor>[0][number]>};
-  map['/api/group/s/tracker'] = trackerFor(home.goals.filter((g) => g.mine), {today, logs: {
-    g1: weekly('2026-09-07', today, [6], 1, ['2026-10-05', '2026-10-12', '2026-11-02']),
-    g3: weekly('2026-08-24', today, [0, 2, 4, 5], 1, ['2026-09-28']),
-    g4: weekly('2026-08-24', today, [0, 1, 2, 3, 4], 30, ['2026-10-19']),
-  }});
   return map[path] ?? [];
 }
 
@@ -277,7 +285,7 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
       try { body = request.postDataJSON(); } catch { /* multipart */ }
       return route.fulfill({json: onWrite?.(path, body, request.method()) ?? (path.startsWith('/api/check-ins/') ? {status: 'ACCEPTED'} : {status: 'OK'})});
     }
-    // An override can name a query too ('/api/group/s/tracker?member=x0'); it wins over the bare path.
+    // An override can name a query too ('/api/members?semester=s'); it wins over the bare path.
     if (path + url.search in overrides) return route.fulfill({json: overrides[path + url.search]});
     if (path in overrides) return route.fulfill({json: overrides[path]});
     if (path.includes('photo')) return route.fulfill({status: 200, contentType: 'image/png', body: PNG});

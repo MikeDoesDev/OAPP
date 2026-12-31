@@ -12,7 +12,7 @@ import {Link} from '@/lib/router';
  */
 
 /** Shown at the top of the page. Change it whenever the text changes. */
-export const LAST_UPDATED = 'December 30, 2026';
+export const LAST_UPDATED = 'December 31, 2026';
 
 /**
  * Who to ask for a correction or deletion: a role address, so the page doesn't go stale when officers change.
@@ -52,7 +52,7 @@ export function PrivacyPage() {
           <p className="eyebrow">One Army · Texas Aggie Men United</p>
           <h1 id="privacy-title">Privacy notice</h1>
           <p className="muted">
-            Last updated <time dateTime="2026-12-30">{LAST_UPDATED}</time>
+            Last updated <time dateTime="2026-12-31">{LAST_UPDATED}</time>
           </p>
           <p>
             One Army Points is the app One Army uses for check-in, points, groups and the member directory. This page
@@ -110,8 +110,8 @@ export function PrivacyPage() {
                 phone or email you want to be paid with.
               </li>
               <li>
-                <strong>Group activity:</strong> your goals (with what they count, their color and emoji, and whether
-                your group sees them) and updates, group posts, cheers and reactions, bulletin replies and poll votes. In
+                <strong>Group activity:</strong> your goals (with their week, what you ticked and when, their color and
+                emoji, and whether your group sees them) and updates, group posts, cheers and reactions, bulletin replies and poll votes. In
                 an anonymous poll, the app never shows anyone who chose what. When you report a group post: who
                 reported it, your reason, and what officers decided.
               </li>
@@ -180,9 +180,9 @@ export function PrivacyPage() {
                 your group, unless you set a goal to <strong>Only me</strong>: then only you see it, and it's left out
                 of everything your group sees, counts included. Switching it back shows it again; nothing is deleted.
                 Officers see your goals only if they're in your group. Teammates can open your week from the top of
-                Group: your shared goals, with the days you logged them this semester, and your latest update, never
-                your Only me goals or your points. Your profile shows your semester grid (your shared goals, week by
-                week) to your group only.
+                Group: this week's shared goals with what you ticked, and your latest update, never your Only me goals
+                or your points. Your past weeks, and goals from before goals were weekly, are listed for you only; what
+                you logged on a shared goal stays in your group's Activity.
               </li>
               <li>
                 <strong>Challenge photos</strong> are seen by your group.

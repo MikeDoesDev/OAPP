@@ -58,9 +58,10 @@ public class GoalController {
     });
   }
 
-  @GetMapping("/{semester}/archived")
-  Object archived(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
-    return goals.archived(member(user), semester);
+  /** Your own past weeks, and your goals from before weekly goals. */
+  @GetMapping("/{semester}/weeks")
+  Object history(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
+    return goals.history(member(user), semester);
   }
 
   /** A teammate's week (T31): same group only; anyone else is 404, whatever their role. */
@@ -75,28 +76,33 @@ public class GoalController {
     return Map.of("id", goals.create(member(user), semester, input));
   }
 
+  @PostMapping("/{semester}/goals/copy")
+  Object copyLastWeek(@AuthenticationPrincipal OidcUser user, @PathVariable UUID semester) {
+    return Map.of("copied", goals.copyLastWeek(member(user), semester));
+  }
+
   @PostMapping("/goals/{id}")
   Object edit(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody GoalService.Edit input) {
     goals.edit(member(user), id, input);
     return SAVED;
   }
 
-  @PostMapping("/goals/{id}/log")
-  Object log(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody GoalService.Log input) {
-    return goals.log(member(user), id, input);
-  }
-
   public record Flag(@NotNull Boolean on) {}
 
-  @PostMapping("/goals/{id}/complete")
-  Object complete(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody Flag input) {
-    goals.setCompleted(member(user), id, input.on());
+  @PostMapping("/goals/{id}/boxes/{box}")
+  Object tick(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @PathVariable int box, @Valid @RequestBody Flag input) {
+    return goals.tick(member(user), id, box, input.on());
+  }
+
+  @PostMapping("/goals/{id}/remove")
+  Object remove(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    goals.remove(member(user), id);
     return SAVED;
   }
 
-  @PostMapping("/goals/{id}/archive")
-  Object archive(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id, @Valid @RequestBody Flag input) {
-    goals.setArchived(member(user), id, input.on());
+  @PostMapping("/goals/{id}/hide")
+  Object hide(@AuthenticationPrincipal OidcUser user, @PathVariable UUID id) {
+    goals.hide(member(user), id);
     return SAVED;
   }
 

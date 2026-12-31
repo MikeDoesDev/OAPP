@@ -38,7 +38,7 @@ export function foldComments(feed: FeedItem[]): FeedEntry[] {
   return entries;
 }
 
-/** What a feed entry says, e.g. "logged 2 on Read 3 books". The Activity feed and the teammate sheet (T31) use it. */
+/** What a feed entry says, e.g. "checked off Work out", or "logged 2 on Read 3 books" from before weekly goals. The Activity feed and the teammate sheet (T31) use it. */
 export function activityText(item: FeedItem): string {
   switch (item.kind) {
     case 'CREATED':
@@ -46,6 +46,7 @@ export function activityText(item: FeedItem): string {
     case 'COMPLETED':
       return 'completed';
     case 'PROGRESS':
+      if (item.ticked) return 'checked off';
       if (item.goal_kind === 'DONE') return 'finished';
       return (item.delta ?? 0) < 0 ? `corrected progress (${formatTally(item.delta!, item.goal_unit)}) on` : `logged ${formatTally(item.delta ?? 1, item.goal_unit)} on`;
     default:

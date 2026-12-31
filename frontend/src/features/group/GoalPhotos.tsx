@@ -8,9 +8,9 @@ import {CALM, useLiveQuery} from '@/lib/useLiveQuery';
 
 /**
  * Optional photos on a goal. Only the group can see them (only the owner, on an Only me goal); only the owner can add
- * or delete.
+ * or delete. `canAdd` is off for goals from before weekly goals.
  */
-export function GoalPhotos({goal, owner, onlyMe = false}: {goal: string; owner: boolean; onlyMe?: boolean}) {
+export function GoalPhotos({goal, owner, onlyMe = false, canAdd = owner}: {goal: string; owner: boolean; onlyMe?: boolean; canAdd?: boolean}) {
   const audience = onlyMe ? 'you' : 'your group';
   const live = useLiveQuery<Array<{id: string}>>('/api/leadership/goals/' + goal + '/photos', CALM);
   const confirm = useConfirm();
@@ -66,14 +66,14 @@ export function GoalPhotos({goal, owner, onlyMe = false}: {goal: string; owner: 
           ))}
         </ul>
       )}
-      {owner && (
+      {canAdd && (
         <label className="button button-quiet file-button">
           <Camera size={17} aria-hidden="true" />
           {busy ? 'Uploading…' : 'Add a photo'}
           <input type="file" accept="image/jpeg,image/png" className="sr-only" disabled={busy} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
       )}
-      {owner && <p className="muted small">JPEG or PNG up to 20 MB. Only {audience} can see it.</p>}
+      {canAdd && <p className="muted small">JPEG or PNG up to 20 MB. Only {audience} can see it.</p>}
     </div>
   );
 }

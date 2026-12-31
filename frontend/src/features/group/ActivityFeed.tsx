@@ -78,7 +78,7 @@ export function ActivityFeed({semester, feed, memberId, optimistic, refresh}: {
           </Button>
         }
       >
-        When someone in your group posts, sets a goal, logs progress or leaves a comment, it shows up here.
+        When someone in your group posts, sets a goal, checks something off or leaves a comment, it shows up here.
       </EmptyState>
       </>
     );
@@ -106,6 +106,7 @@ export function ActivityFeed({semester, feed, memberId, optimistic, refresh}: {
               {item.body && !threadOnly && <p className="activity-note">{item.body}</p>}
               <p className="muted small">
                 {relativeTime(item.created_at)}
+                {item.ticked && ` · ${item.goal_progress} of ${item.goal_target} done`}
                 {item.kind === 'PROGRESS' && item.goal_kind === 'COUNT' && item.goal_target !== null ? ` · now ${formatProgress(item.goal_progress, item.goal_target, item.goal_unit)}` : ''}
               </p>
               {!threadOnly && (

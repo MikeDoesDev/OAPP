@@ -1,8 +1,7 @@
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {daysAgo, mockApi} from './support/demo';
+import {addDays, centralDay, daysAgo, mockApi, mondayOf, weeklyGoal} from './support/demo';
 import {expectNoSidewaysScroll} from './support/layout';
-import {trackerFor} from './support/tracker';
 
 // T31: teammates' faces at the top of Group, a dot for news since you last looked, and a tap for their week.
 
@@ -11,18 +10,18 @@ const person = (id: string, display_name: string, last_activity: string | null =
 /** Out of order on purpose: the strip sorts them. Ben and Carlos have news this week; Dana has none. */
 const MEMBERS = [person('m', 'Alex Member', daysAgo(0.01)), person('x1', 'Carlos Reyes', daysAgo(0.05)), person('x2', 'Dana Wu'), person('x0', 'Ben Hardy', daysAgo(0.2))];
 
+/** Ben's goals this week as his teammates get them: his Only me goals never leave the server. */
+const his = (id: string, title: string, extra: Record<string, unknown>) => weeklyGoal(id, title, {member_id: 'x0', display_name: 'Ben Hardy', mine: false, ...extra});
 const BENS_WEEK = {
   member: person('x0', 'Ben Hardy'),
-  latest: {id: 'u1', kind: 'PROGRESS', body: 'River trail', delta: 31, created_at: daysAgo(0.2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
-    goal_id: 'run', goal_title: 'Run', goal_kind: 'HABIT', goal_unit: 'MILES', goal_target: 100, goal_progress: 31, cheers: 1, cheered: false},
+  goals: [
+    his('lift', 'Lift', {emoji: '🏋️', color: 'green', target: 3, boxes: [1, 2]}),
+    his('call', 'Call home', {target: 2, boxes: [1, 2], completed_at: daysAgo(0.1)}),
+    his('essay', 'Finish my essay', {kind: 'DONE', target: 1, due_on: addDays(mondayOf(centralDay(new Date())), 6)}),
+  ],
+  latest: {id: 'u1', kind: 'PROGRESS', body: null, delta: 1, ticked: true, created_at: daysAgo(0.2), member_id: 'x0', display_name: 'Ben Hardy', has_photo: false,
+    goal_id: 'lift', goal_title: 'Lift', goal_kind: 'HABIT', goal_target: 3, goal_progress: 2, cheers: 1, cheered: false},
 };
-
-/** Ben's goals as the tracker shows them, read-only (T32): this week, Monday 7 December to Wednesday the 9th. */
-const BENS_TRACKER = trackerFor([
-  {id: 'lift', title: 'Lift', kind: 'HABIT', emoji: '🏋️', color: 'green', target: 3, progress: 0, due_on: null, completed_at: null},
-  {id: 'run', title: 'Run', kind: 'HABIT', unit: 'MILES', target: 100, progress: 0, due_on: null, completed_at: null},
-  {id: 'half', title: 'Run a half marathon', kind: 'DONE', target: 1, progress: 0, due_on: '2027-03-01', completed_at: null},
-], {mine: false, member: 'x0', logs: {lift: {'2026-12-07': 1, '2026-12-08': 1}, run: {'2026-12-08': 31}}});
 
 const home = (members = MEMBERS) => ({assigned: true, memberId: 'm', group: {id: 'g', name: 'Group A'}, members, goals: [], feed: []});
 
@@ -31,9 +30,7 @@ async function open(page: Page, members = MEMBERS) {
     '/api/leadership/s/access': {manager: false},
     '/api/group/s': home(members),
     '/api/group/s/members/x0/week': BENS_WEEK,
-    '/api/group/s/members/x1/week': {member: person('x1', 'Carlos Reyes'), latest: null},
-    '/api/group/s/tracker?member=x0': BENS_TRACKER,
-    '/api/group/s/tracker?member=x1': trackerFor([], {mine: false, member: 'x1'}),
+    '/api/group/s/members/x1/week': {member: person('x1', 'Carlos Reyes'), goals: [], latest: null},
   }});
   await page.goto('/group');
   return page.getByRole('list', {name: 'Teammates'});
@@ -48,40 +45,27 @@ test('the strip shows teammates alphabetically, not you, with a dot for news', a
   await expect(strip.getByTestId('news-dot')).toHaveCount(2);
 });
 
-test("a tap opens their week: their tracker cards with units, boxes and deadlines, and their latest update", async ({page}) => {
+test("a tap opens their week: this week's goals with their boxes, and their latest update", async ({page}) => {
   const strip = await open(page);
   const request = page.waitForRequest('**/api/group/s/members/x0/week');
-  const tracker = page.waitForRequest('**/api/group/s/tracker?member=x0');
   await strip.getByRole('button', {name: /^Ben Hardy's week/}).click();
   await request;
-  await tracker;
   const sheet = page.getByRole('dialog', {name: "Ben's week"});
   await expect(sheet.getByRole('article')).toHaveCount(3);
-  await expect(sheet.getByRole('article', {name: 'Lift'})).toContainText('2 of 3 this week');
-  await expect(sheet.getByRole('article', {name: 'Lift'}).locator('.goal-boxes li.filled')).toHaveCount(2);
-  await expect(sheet.getByRole('article', {name: 'Run', exact: true})).toContainText('3.1 of 10 mi this week');
-  await expect(sheet.getByRole('article', {name: 'Run a half marathon'})).toContainText('Due Mar 1');
-  // Read-only: nothing to log, edit or archive on someone else's goal, and no points anywhere.
-  await expect(sheet.getByRole('button', {name: /^Log|More|Mark done|Check in/})).toHaveCount(0);
-  // One Semester control (T37): the sheet's This week | Semester tabs. The cards show this week, with no switch of their own.
-  await expect(sheet.getByRole('radiogroup')).toHaveCount(1);
-  await expect(sheet.getByRole('radiogroup', {name: "View Ben's"})).toBeVisible();
-  await expect(sheet.getByRole('radiogroup', {name: 'Show goals by'})).toHaveCount(0);
-  await expect(sheet.locator('.semester-grid, .month-grid')).toHaveCount(0);
+  await expect(sheet.getByText('4 of 6 done', {exact: true})).toBeVisible();
+  const lift = sheet.getByRole('article', {name: 'Lift'});
+  await expect(lift).toContainText('2 of 3 done');
+  await expect(lift.locator('.goal-box')).toHaveCount(3);
+  await expect(lift.locator('.goal-box.ticked')).toHaveCount(2);
+  await expect(sheet.getByRole('article', {name: 'Finish my essay'})).toContainText('Not done yet');
+  await expect(sheet.getByRole('article', {name: 'Finish my essay'})).toContainText(/Due (Sun|today)/);
+  // Read-only: nothing to tick or change on someone else's goal, no other time spans, and no points anywhere.
+  await expect(sheet.getByRole('checkbox')).toHaveCount(0);
+  await expect(sheet.getByRole('button', {name: /^Edit/})).toHaveCount(0);
+  await expect(sheet.getByRole('radiogroup')).toHaveCount(0);
   await expect(sheet).not.toContainText('points');
-  await expect(sheet.locator('.teammate-latest')).toContainText('Ben logged 3.1 mi on Run');
-  await expect(sheet.locator('.teammate-latest')).toContainText('River trail');
+  await expect(sheet.locator('.teammate-latest')).toContainText('Ben checked off Lift');
   await expect(sheet.getByRole('link', {name: 'View profile'})).toHaveAttribute('href', '/members/x0');
-});
-
-test('their cards stay on this week even when your own goals are set to Month', async ({page}) => {
-  await page.addInitScript(() => localStorage.setItem('goal-tracker-view', JSON.stringify('month')));
-  const strip = await open(page);
-  await strip.getByRole('button', {name: /^Ben Hardy's week/}).click();
-  const sheet = page.getByRole('dialog', {name: "Ben's week"});
-  await expect(sheet.getByRole('article', {name: 'Lift'})).toContainText('2 of 3 this week');
-  await expect(sheet.locator('.month-grid, .month-nav')).toHaveCount(0);
-  await expect(sheet.getByRole('radiogroup', {name: 'Show goals by'})).toHaveCount(0);
 });
 
 test('opening a week clears its dot, and it stays cleared on this device', async ({page}) => {
@@ -119,7 +103,7 @@ test('a teammate with nothing shared yet', async ({page}) => {
   const strip = await open(page);
   await strip.getByRole('button', {name: /^Carlos Reyes's week/}).click();
   const sheet = page.getByRole('dialog', {name: "Carlos's week"});
-  await expect(sheet).toContainText('No goals yet');
+  await expect(sheet).toContainText('No goals this week yet');
   await expect(sheet).toContainText('No updates yet.');
 });
 

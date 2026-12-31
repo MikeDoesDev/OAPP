@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {challengeAmount, formatAmount, formatProgress, formatSoFar, formatTally, fromStored, GOAL_UNITS, goalAmount, toStored, unitOf} from './units';
+import {challengeAmount, formatAmount, formatProgress, formatSoFar, formatTally} from './units';
 
 describe('formatAmount', () => {
   it('groups thousands and keeps up to two decimals', () => {
@@ -36,25 +36,14 @@ describe('challengeAmount', () => {
   });
 });
 
-describe('goal units', () => {
+describe('goal units, from before goals were weekly boxes', () => {
   it('writes each unit the way people say it', () => {
-    expect(goalAmount(1, 'TIMES')).toBe('1 time');
-    expect(goalAmount(3, 'TIMES')).toBe('3 times');
-    expect(goalAmount(15, 'MINUTES')).toBe('15 min');
-    expect(goalAmount(25, 'MILES')).toBe('2.5 mi');
-    expect(goalAmount(10, 'MILES')).toBe('1 mi');
-    expect(goalAmount(-5, 'MILES')).toBe('-0.5 mi');
-    expect(goalAmount(1, 'PAGES')).toBe('1 page');
-    expect(goalAmount(40, 'PAGES')).toBe('40 pages');
-    expect(goalAmount(5000, 'MINUTES')).toBe('5,000 min');
-  });
-
-  it('keeps miles in tenths, like cents', () => {
-    expect(toStored(3.1, 'MILES')).toBe(31);
-    expect(toStored(2.55, 'MILES')).toBe(26); // the server only takes tenths
-    expect(fromStored(31, 'MILES')).toBe(3.1);
-    expect(toStored(15, 'MINUTES')).toBe(15);
-    expect(formatAmount(fromStored(15005, 'MILES'))).toBe('1,500.5');
+    expect(formatTally(15, 'MINUTES')).toBe('15 min');
+    expect(formatTally(25, 'MILES')).toBe('2.5 mi'); // miles are kept in tenths, like cents
+    expect(formatTally(15005, 'MILES')).toBe('1,500.5 mi');
+    expect(formatTally(-5, 'MILES')).toBe('-0.5 mi');
+    expect(formatTally(1, 'PAGES')).toBe('1 page');
+    expect(formatTally(40, 'PAGES')).toBe('40 pages');
   });
 
   it('leaves "times" out where the count speaks for itself', () => {
@@ -64,17 +53,10 @@ describe('goal units', () => {
     expect(formatProgress(1, 1, 'PAGES')).toBe('1 of 1 page');
     expect(formatTally(12, 'TIMES')).toBe('12');
     expect(formatSoFar(40, 'PAGES')).toBe('40 pages so far');
-    expect(formatSoFar(12, null)).toBe('12 so far');
   });
 
-  it('treats goals from before units as Times, and steps by the spec', () => {
-    expect(unitOf(undefined).unit).toBe('TIMES');
-    expect(unitOf('SOMETHING_NEW').unit).toBe('TIMES');
-    expect(GOAL_UNITS.map((u) => [u.unit, u.step, u.quick])).toEqual([
-      ['TIMES', 1, 1],
-      ['MINUTES', 5, 15],
-      ['MILES', 0.5, 1],
-      ['PAGES', 1, 10],
-    ]);
+  it('treats goals from before units, and unknown units, as Times', () => {
+    expect(formatSoFar(12, null)).toBe('12 so far');
+    expect(formatTally(3, 'SOMETHING_NEW')).toBe('3');
   });
 });

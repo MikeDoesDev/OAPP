@@ -1,5 +1,6 @@
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {addDays, centralDay, mondayOf, weeklyGoal} from './support/demo';
 import {openMe, openOfficerPortal} from './support/nav';
 
 // Accessibility scan of every screen against WCAG 2.1 A/AA, in light and dark themes.
@@ -46,14 +47,15 @@ function data(path: string): unknown {
       contact: {emails: ['ben.hardy.longer.address@example.com'], phone: '9795550188', payout: {method: 'ZELLE', handle: 'ben@bank.example'}}},
     '/api/leadership/s/access': {manager: true},
     '/api/group/s': {assigned: true, memberId: 'm', group: {id: 'g', name: 'Group A'}, members: [{id: 'm', display_name: 'Alex Member', has_photo: false}],
-      goals: [{id: 'g1', member_id: 'm', display_name: 'Alex Member', title: 'Read 3 books', kind: 'COUNT', target: 3, progress: 1, week_progress: 1, due_on: '2026-12-01', completed_at: null, mine: true, photo_count: 0}],
-      feed: [{id: 'f1', kind: 'PROGRESS', body: 'Finished Dune', delta: 1, created_at: daysAgo(1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
-        goal_id: 'g1', goal_title: 'Read 3 books', goal_kind: 'COUNT', goal_target: 3, goal_progress: 1, cheers: 1, cheered: false}]},
+      goals: [weeklyGoal('g1', 'Work out', {boxes: [1, 2]}), weeklyGoal('g2', 'Finish studying', {kind: 'DONE', target: 1, due_on: addDays(mondayOf(centralDay(new Date())), 6)})],
+      feed: [{id: 'f1', kind: 'PROGRESS', body: null, delta: 1, ticked: true, created_at: daysAgo(1), member_id: 'm', display_name: 'Alex Member', has_photo: false,
+        goal_id: 'g1', goal_title: 'Work out', goal_kind: 'HABIT', goal_target: 4, goal_progress: 2, cheers: 1, cheered: false}]},
     '/api/leadership/s/challenges': [{id: 'c1', title: 'Nickels and dimes', instructions: '10 pushups and 5 pullups each minute.', format: 'rounds', unit: 'rounds',
       target: 20, starts_on: '2026-11-09', ends_on: '2026-11-15', scoring: 'TOTAL', status: 'active', participating: true, my_progress: 12}],
     '/api/leadership/challenges/c1/standings': [{name: 'Group A', participants: 2, completed: 0, score: 30, total: 18, per_member: 9, mine: true, you: 12},
       {name: 'Group B', participants: 2, completed: 0, score: 10, total: 6, per_member: 3, mine: false, you: null}],
     '/api/leadership/challenges/c1/logs': [],
+    '/api/group/s/weeks': {weeks: [{week_of: '2026-11-30', done: 8, total: 10}], earlier: [{id: 'old1', title: 'Read 3 books', kind: 'COUNT', unit: 'TIMES', visibility: 'GROUP', emoji: null, target: 3, progress: 1, completed_at: null, archived: false, photo_count: 0}]},
     '/api/leadership/goals/g1/photos': [],
     '/api/leadership/s/groups': [{id: 'g', name: 'Group A', display_name: 'Alex Member'}],
     '/api/leadership/s/roster': [{id: 'm', display_name: 'Alex Member'}],

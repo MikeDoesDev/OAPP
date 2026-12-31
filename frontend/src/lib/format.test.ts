@@ -8,6 +8,7 @@ import {
   dayKey,
   formatTime,
   longDay,
+  mondayOf,
   monthLabel,
   relativeTime,
   shortDate,
@@ -299,5 +300,15 @@ describe('relative time ("3 days ago")', () => {
 
   it('reads a malformed timestamp as "just now" rather than crashing', () => {
     expect(relativeTime('not a date', now)).toBe('just now');
+  });
+});
+
+describe('mondayOf', () => {
+  it('goes back to Monday, and Sunday ends the week', () => {
+    expect(mondayOf('2026-11-30')).toBe('2026-11-30');
+    expect(mondayOf('2026-12-06')).toBe('2026-11-30');
+    expect(mondayOf('2027-01-01')).toBe('2026-12-28');
+    expect(mondayOf('2026-11-01')).toBe('2026-10-26'); // the day the clocks go back
+    expect(mondayOf('2027-03-14')).toBe('2027-03-08'); // and forward
   });
 });

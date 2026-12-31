@@ -166,10 +166,10 @@ test('when another officer decided first, the portal says so and refreshes the q
   await expect(queue).not.toContainText('Christopher Hale');
 });
 
-test('with an open goal, Check-in leads each card; with none, adding a goal is the way in', async ({page}) => {
+test('with goals, their boxes lead each card; with none, adding a goal is the way in', async ({page}) => {
   await mockApi(page, {role: 'member', overrides: {'/api/leadership/s/access': {manager: false}}});
   await page.goto('/group');
-  await expect(page.locator('.goal-list').first().getByRole('button', {name: /^Check in on/}).first()).toBeVisible();
+  await expect(page.locator('.goal-list').first().getByRole('checkbox').first()).toBeVisible();
   await expect(page.getByRole('button', {name: 'Add a goal'})).toBeVisible();
 
   await page.unrouteAll({behavior: 'ignoreErrors'});

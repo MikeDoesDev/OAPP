@@ -270,8 +270,8 @@ class ProfileIdentityTest {
         Settings.GROUP_SEES_ATTENDANCE);
 
     var goals = database.bean(GoalService.class);
-    UUID goal = goals.create(owner, semester, new GoalService.NewGoal("Walk", "DONE", null, null, null, null, null, null));
-    goals.log(owner, goal, new GoalService.Log(1, null));
+    UUID goal = goals.create(owner, semester, new GoalService.NewGoal("Walk", "DONE", null, 7, null, null, null));
+    goals.tick(owner, goal, 1, true);
     var challenges = database.bean(ChallengeService.class);
     var date = LocalDate.of(2026, 11, 10);
     UUID challenge = challenges.publish(peer, semester,

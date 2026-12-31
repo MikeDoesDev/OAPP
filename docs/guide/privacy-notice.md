@@ -49,6 +49,10 @@ same pull request and change `LAST_UPDATED` at the top of the file.
 - **Semester at a glance (T33, 10 December):** "Who can see what" adds that your profile shows your semester grid to
   your group only (and the teammate sheet's Semester tab shows the same grid). Still never Only me goals, never to
   alumni.
+- **Weekly goals (T42, D27, 31 December):** teammates see this week's shared goals and their boxes, not a semester of
+  days, and profiles no longer show a semester grid, so "Who can see what" says so. It adds that your past weeks, and
+  your goals from before goals were weekly, are listed for you only (what was logged on them stays in the group's
+  Activity unless the goal is Only me).
 - **Slack direct messages (T17, D24, 10 December):** "What the app stores" adds a Notifications item (preferences,
   what was already delivered, phone push addresses, and the Slack user ID and connection time for members who
   connect Slack, deleted when they disconnect). "Where it is hosted" adds Slack: only for members who connect it,

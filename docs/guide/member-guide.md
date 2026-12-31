@@ -26,7 +26,7 @@ the first updates of January.
 | **Install it like an app** | Members, Alumni | iPhone: Share → **Add to Home Screen**. Android: Me → Settings → **Install app**. It opens full screen, like a real app. |
 | **Getting started list** | Members | On Progress until done: fill in your profile (CC class, major, graduation), press **I've reviewed my points**, and request a group. You can hide it. |
 | **The tabs** | Members | **Progress**, **Events**, **Group**, **People**, **More**. Your photo (top bar) opens **Me**. |
-| **Pull to refresh** (January) | Members | On Progress, Events and Group, pull down from the top: the page slides down, the One Army mark shows while the screen reloads. |
+| **Pull to refresh** | Members | On Progress, Events and Group, pull down from the top: the page slides down, the One Army mark shows while the screen reloads. |
 | **Light and dark** | Members, Alumni | Me → Settings → Appearance: Light, Dark or System. |
 
 ---

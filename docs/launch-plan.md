@@ -32,7 +32,7 @@ If any of these isn't done, move the launch.
 - [x] **Mike**: merge **#66** (Events switch), **#67** (pull to refresh) and **#68** (notification cards). Done 30 December.
 - [x] **Mike**: merge **#70** (offline check-in). Done 30 December.
 - [x] **Lead**: between merges, have the next thread update its branch; check the live site after each.
-- [ ] **Lead**: release **v0.8.1**: the changelog heading and one docs pull request (it carries this plan, the member
+- [x] **Lead**: release **v0.8.1**: the changelog heading and one docs pull request (it carries this plan, the member
   guide and the contributing guide). **Mike** merges it.
 
 ### Sun 3 – Tue 5 Jan: Slack messages and sign-in

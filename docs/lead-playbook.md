@@ -185,11 +185,16 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 **As of 30 December 2026: Wave 8 step 8.1 merged. Lead: "OAPP · lead · wave-8 (4)", `session_01EHrDd9DSJbcAaGbTsrc3MN`. Migrations V1–V52 on main; V53 reserved for T47, V54 and D27 onward for T42. Next task ID T49.**
 
-- **Wave 8.1 is merged (30 Dec):** #66 T41, #67 T40, #68 T44, #70 T48. Next: the v0.8.1 docs PR (`docs/wave-8`), then
-  #69 T47 Slack messages (approved; V53: Mike's backup first). When a PR is up to date and green, label it
-  `who-needed: Mike  -_-` and push-notify Mike.
-- **Running threads:** T47 `session_01EHrDdCdMJfmLBt5ZswDisw` (done, holding), T42
-  `session_01EHrDdD83ThR8MWmfm38wUj` (plan approved 30 Dec; PR due for review by Tue 5 January; V54).
+- **Wave 8.1 is merged and released as v0.8.1 (30 Dec):** #66 T41, #67 T40, #68 T44, #70 T48, #71 docs. Next: #69 T47
+  Slack messages (V53), then #72 T42 weekly goals (V54). Both are approved. One `oabackup` from Mike covers both if they
+  merge within 24 hours of it. **V53 must be live before #72 merges**, or Flyway refuses V53. When a PR is up to date
+  and green, label it `who-needed: Mike  -_-` and push-notify Mike.
+- **Running threads:** T47 `session_01EHrDdCdMJfmLBt5ZswDisw`, T42 `session_01EHrDdD83ThR8MWmfm38wUj` (done, holding).
+- **When T42 is live:** update the member guide's goals section and its page (the thread's wording is in its report
+  below), and one release later remove `RetiredGoals`.
+  - Wording: goals are for this week, Monday to Sunday: a number of times, or done by a day. Tap a box each time. Copy
+    last week's goals on Monday. A week can change until Sunday midnight Central, then moves to Past weeks, which only
+    you see. Goals from before are under Past weeks, Earlier goals.
 - **T47 grew (Mike, 30 Dec):** `feat/slack-new-event` now builds all three channel event messages in Slack blocks:
   new-event post, a daily 8 am morning update (Mondays add the rest of the week), and a 2-hour alert for every
   event by default. The exact wording is in the lead's message to the thread; copy it into the member guide's Slack
@@ -201,8 +206,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
   `ef73b173-be5e-4f18-9913-d3af32867dce`. When a file changes, change its page too (`edit_version`): drop the
   "January" marks as each PR ships, and tick plan items as they're done.
 - **Mike wants a phone notification only when he must do something** (30 Dec): a merge, a backup, a decision.
-- **After the v0.8.1 docs PR merges:** check the release was tagged, then create the `good first issue` label and starter
-  issues.
+- **Starter issues** are open with the `good first issue` label (Events switch on desktop, iPad launch images).
 - **Then:** T43 challenge kinds (8.3). T36 stays deferred.
 - **Found, not fixed (8.1):** desktop events switch capped at 280 px; week-grid titles break letter by letter at 320 px;
   the Alumni map switch at 200 % text is unchecked; challenges.spec.ts:181 flakes (checks the request too early);

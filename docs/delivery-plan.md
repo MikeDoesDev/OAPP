@@ -977,7 +977,7 @@ member's Slack user is found by their email **only after they opt in** in Me. De
 | T47 | `feat/slack-new-event` | OAPP · T47 | Approved, green 30 Dec; waits for Mike's backup | #69 | new-event post, 8 am morning update and 2-hour alert in #oapp, as Slack blocks; migration V53, so Mike's backup first; after the 8.1 PRs |
 | S8 | `docs/wave-8` | lead | **Written** 30 Dec | | [member guide](guide/member-guide.md) and [launch plan](launch-plan.md) (Mike, 30 Dec); reach main in the v0.8.1 docs PR |
 | T48 | `feat/offline-identity` | OAPP · T48 | **Merged** 30 Dec | #70 | check-in link saved with no signal at all |
-| T42 | `feat/weekly-goals` | OAPP · T42 | Running 30 Dec; V54 | | |
+| T42 | `feat/weekly-goals` | OAPP · T42 | Approved, green 30 Dec; V54, merges after #69 is live | #72 | |
 | T43 | `feat/challenge-kinds` | n/a | Wave 8.3, after T42 | | |
 
 ---

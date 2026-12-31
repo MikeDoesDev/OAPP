@@ -64,19 +64,19 @@ class RateLimitTest {
   void overTheLimitGets429WithRetryAfterAndNeverReachesTheApp() throws Exception {
     var filter = new RateLimitFilter(new RateLimiter(new MovableClock()));
     var reached = new AtomicInteger();
-    for (int i = 0; i < 21; i++) {
+    for (int i = 0; i < 301; i++) {
       var request = new MockHttpServletRequest("GET", "/sign-in");
       request.setRemoteAddr("203.0.113.9");
       var response = new MockHttpServletResponse();
       filter.doFilter(request, response, new MockFilterChain() {
         @Override public void doFilter(jakarta.servlet.ServletRequest q, jakarta.servlet.ServletResponse s) { reached.incrementAndGet(); }
       });
-      if (i == 20) {
+      if (i == 300) {
         assertEquals(429, response.getStatus());
         assertEquals("55", response.getHeader("Retry-After"));
         assertTrue(response.getContentAsString().contains("RATE_LIMITED"));
       }
     }
-    assertEquals(20, reached.get());
+    assertEquals(300, reached.get());
   }
 }

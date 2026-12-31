@@ -52,6 +52,11 @@ once they connect Slack ([below](#slack-direct-messages)).
 
 - The bell (desktop header) or the OA logo (phone top bar, with the unread count on its corner) opens recent updates
   at `/notifications`.
+- Updates show as cards, like a phone's notification center (T44): a colored icon for the kind, the title in bold,
+  the kind underneath, a short time ("2 min", "1 h", "Yesterday", then the date; "Tomorrow" or "In 2 h" for an
+  upcoming event) and a dot while unread. Tapping anywhere on a card opens its screen. Cards sit under **Coming up**
+  (mandatory events on a later day), **Today**, **Yesterday** and **Earlier**, by Central Time. **Mark all as read**
+  is at the top; one card is marked read with its check button, or on a phone by swiping it left.
 - Five kinds, each with its own on/off preference in Me → Settings: **request decisions** (point requests, absences
   and reimbursements, including "Reimbursement paid"), **bulletin posts**, **open polls**, **upcoming mandatory
   events** (shown until the event starts), and the **semester recap**, once a semester when the recap opens (see

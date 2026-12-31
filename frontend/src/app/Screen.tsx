@@ -87,7 +87,7 @@ export function Screen({path}: {path: string}) {
       </section>
     );
 
-  // Progress, Events and Group load again with a pull from the top (T24a).
+  // Progress, Events and Group load again with a pull from the top (T24a; the page moves since T40).
   if (path === '/' || path === '/progress')
     return (
       <PullToRefresh>

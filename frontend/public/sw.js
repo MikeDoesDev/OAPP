@@ -9,7 +9,8 @@
  *  - Never touches /api, sign-in or sign-out: member data is never cached here.
  *  - Pages: the saved shell answers at once, and the network refreshes the copy in the background for next time
  *    (T24). After a deploy, the open after next picks up the new shell; a screen whose old code is gone says so and
- *    reloads (onDemand.tsx). With no saved shell yet, the page comes from the network as usual.
+ *    reloads (onDemand.tsx). With no saved shell yet, the page comes from the network as usual. A shell is saved only
+ *    together with the scripts and styles it names, so it can always start with no signal (T48).
  *  - /assets: their names change on every build, so a saved copy is always the right one.
  *
  * Phone notifications (T9): the server sends {title, body, url, tag}. A repeat with the same tag replaces the last
@@ -22,7 +23,7 @@ const STATIC_FILE = /^\/(oa-mark\.png|icon-[\w-]+\.png|favicon-\d+\.png|apple-to
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL).then((cache) => cache.add(new Request('/', {cache: 'reload'}))).catch(() => undefined),
+    fetch(new Request('/', {cache: 'reload'})).then((response) => (response.ok ? keepShell(response) : undefined)).catch(() => undefined),
   );
   self.skipWaiting();
 });
@@ -46,23 +47,33 @@ self.addEventListener('fetch', (event) => {
 });
 
 async function page(event) {
-  const network = fetch(event.request).then((response) => {
+  const network = fetch(event.request);
+  const kept = network.then((response) => {
     const html = (response.headers.get('content-type') || '').includes('text/html');
-    if (response.ok && html && !response.redirected) {
-      const copy = response.clone();
-      return caches.open(SHELL).then((cache) => cache.put('/', copy)).then(() => response);
-    }
-    return response;
+    return response.ok && html && !response.redirected ? keepShell(response.clone()) : undefined;
   });
-  const saved = await caches.match('/', {cacheName: SHELL});
-  if (!saved) return network;
   // Keep the worker alive until the fresh copy is saved; a sleeping server just leaves the old one in place.
-  event.waitUntil(network.catch(() => undefined));
-  return saved;
+  event.waitUntil(kept.catch(() => undefined));
+  return (await caches.match('/', {cacheName: SHELL})) || network;
+}
+
+/**
+ * Saves a page shell for next time, after the scripts and styles it names (T48). A saved shell can therefore always
+ * start with no signal, even if the app was opened only once or a new version came out since. If a file can't be
+ * downloaded, the old shell stays.
+ */
+async function keepShell(response) {
+  const html = await response.clone().text();
+  const files = await caches.open(STATIC);
+  const named = [...new Set(html.match(/\/assets\/[^"']+/g))];
+  await Promise.all(named.map(async (file) => (await files.match(file, {ignoreVary: true})) || files.add(file)));
+  const shell = await caches.open(SHELL);
+  await shell.put('/', response);
 }
 
 async function cacheFirst(request) {
-  const saved = await caches.match(request, {cacheName: STATIC});
+  // The name alone says which file it is, so a Vary header (e.g. Origin) must not hide the copy keepShell saved.
+  const saved = await caches.match(request, {cacheName: STATIC, ignoreVary: true});
   if (saved) return saved;
   const response = await fetch(request);
   if (response.ok) {

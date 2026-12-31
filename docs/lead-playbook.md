@@ -187,7 +187,7 @@ Newest first. Each lead adds one to three when handing off; Mike reads them at t
 
 - **Released:** v0.8.1 (#66 T41, #67 T40, #68 T44, #70 T48, #71 docs) and v0.8.2 (#69 T47 Slack messages, V53; #72 T42
   weekly goals, V54).
-- **v0.8.3** (#76 T43 challenges, #77 launch-night limits), once this page's docs PR merges. No thread is running.
+- **v0.8.3** (#76 T43 challenges, #77 launch-night limits). No thread is running and no pull request is open.
 - **Found in T43, not fixed:** publishing and logging don't check that the semester is open; the teammate strip's buttons
   have an axe label mismatch, which a11y.spec.ts misses because its demo group has no teammates.
 - **Slack channel posts are on** in #oapp, with reminders for every event (Mike, 30 Dec). T47's wording is in the member

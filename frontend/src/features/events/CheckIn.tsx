@@ -42,7 +42,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
   const {member} = useSession();
   const pending = usePendingCheckIns(member.id);
   const saved = pending.list.find((e) => e.token === token);
-  const [refused, setRefused] = useState<{problem: queue.Problem; message?: string} | null>(null);
+  const [refused, setRefused] = useState<{problem: queue.Problem; message?: string; savedAt: number; blind: boolean} | null>(null);
 
   const show = useCallback((response: CheckInResult) => {
     setResult(response.status);
@@ -57,7 +57,8 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
   // A saved check-in the server turned down is explained here once, then forgotten.
   useEffect(() => {
     if (!saved?.problem) return;
-    setRefused({problem: saved.problem, message: saved.message});
+    // Saved blind: from a link opened with no signal, before anything was known about the event (T48).
+    setRefused({problem: saved.problem, message: saved.message, savedAt: saved.savedAt, blind: !saved.title});
     if (saved.problem === 'code-expired') setExpired(true);
     if (saved.problem === 'password') setPassword('');
     queue.remove(saved);
@@ -104,7 +105,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
         <p className="board-eyebrow">
           <QrCode size={16} aria-hidden="true" /> Event check-in
         </p>
-        <h1 id="check-in-title">{saved.title}</h1>
+        <h1 id="check-in-title">{saved.title || 'Check in to your event'}</h1>
         <SavedNotice needsSignIn={pending.needsSignIn} />
       </section>
     );
@@ -116,6 +117,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
           <QrCode size={16} aria-hidden="true" /> Event check-in
         </p>
         <h1 id="check-in-title">We couldn't open this check-in</h1>
+        {refused && <p className="board-note">Your saved check-in wasn't recorded. You're not checked in.</p>}
         <p className="board-note" role="alert">
           {loadError}
         </p>
@@ -164,7 +166,9 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
   const done = result !== null;
   const waiting = !done && !!saved && !saved.problem;
   // The server's word beats this phone's clock: once it said check-in closed, the form doesn't come back.
-  const closedByServer = !done && refused?.problem === 'closed';
+  // The exception is a check-in saved blind before the window opened, which the server refuses the same way.
+  const early = !done && refused?.problem === 'closed' && refused.blind && refused.savedAt < new Date(event.opens_at).getTime() && phase !== 'CLOSED';
+  const closedByServer = !done && refused?.problem === 'closed' && !early;
 
   return (
     <section className={'check-in-board' + (done ? ' done' : '')} aria-labelledby="check-in-title">
@@ -248,9 +252,16 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
           </span>
         </div>
       )}
+      {early && (
+        <p className="board-error" role="alert">
+          You confirmed before check-in opened, so you're not checked in yet. Confirm again once it's open.
+        </p>
+      )}
       {!done && refused?.problem === 'password' && (
         <p className="board-error" role="alert">
-          The event password was incorrect, so you're not checked in yet. Enter it again.
+          {refused.blind
+            ? "This event has a password, so you're not checked in yet. Enter it to check in."
+            : "The event password was incorrect, so you're not checked in yet. Enter it again."}
         </p>
       )}
       {!done && refused?.problem === 'failed' && (
@@ -322,7 +333,7 @@ export function CheckIn({token, code}: {token: string; code: string | null}) {
 }
 
 /** "Saved on this phone": the check-in is waiting for signal (or for sign-in), and the member is NOT checked in yet. */
-function SavedNotice({needsSignIn}: {needsSignIn: boolean}) {
+export function SavedNotice({needsSignIn}: {needsSignIn: boolean}) {
   return (
     <p className="board-notice" role="status">
       <CloudUpload size={26} aria-hidden="true" />

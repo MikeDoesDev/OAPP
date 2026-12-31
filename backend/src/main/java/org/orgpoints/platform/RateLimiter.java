@@ -11,7 +11,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class RateLimiter {
   public enum Rule {
-    SIGN_IN(20), CHECK_IN(30), UPLOAD(10), WRITE(120), READ(600), PUSH_TEST(3, 60);
+    // Sign-in is counted per address, and a whole meeting on one Wi-Fi network can share an address: leave room for it.
+    SIGN_IN(300), CHECK_IN(30), UPLOAD(10), WRITE(120), READ(600), PUSH_TEST(3, 60);
     final int limit;
     final int minutes;
     Rule(int perMinute) { this(perMinute, 1); }

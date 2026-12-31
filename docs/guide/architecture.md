@@ -48,7 +48,7 @@ class goes in the package of the feature it belongs to.
 2. **CSRF.** Every write needs the CSRF token. The browser gets it from `GET /api/csrf` (`{token, headerName}`)
    and sends it as a header (`frontend/src/lib/api.ts` does this for every write, uploads included).
 3. **Rate limit** (`RateLimitFilter`, `RateLimiter`). Per signed-in account, or per IP before sign-in, per minute:
-   sign-in 20, check-in 30, photo uploads 10, other writes 120, reads 600. Over the limit: `429` with `Retry-After`.
+   sign-in 300 (a whole meeting can share one Wi-Fi address), check-in 30, photo uploads 10, other writes 120, reads 600. Over the limit: `429` with `Retry-After`.
    The counters live in memory, which is right for one server.
 4. **Idle sign-out** (`SessionIdleFilter`, `KeepSignedIn`): signs a member out after the idle time set in Settings,
    or keeps them signed in for the "kept" length when they ticked **Keep me signed in on this device**.
